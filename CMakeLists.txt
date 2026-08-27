@@ -8,6 +8,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Gui Qml Quick)
+find_package(Freetype REQUIRED)
 
 qt_standard_project_setup()
 qt_policy(SET QTP0001 NEW) 
@@ -15,6 +16,7 @@ qt_policy(SET QTP0001 NEW)
 qt_add_executable(keyscore
     main.cpp
     MainCanvas.cpp
+    MusicGlyph.cpp
 )
 
 qt_add_qml_module(keyscore
@@ -29,4 +31,5 @@ target_link_libraries(keyscore
         Qt6::Gui
         Qt6::Qml
         Qt6::Quick
+        Freetype::Freetype
 )

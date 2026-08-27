@@ -1,8 +1,17 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+#include <print>
+
+#include "MusicGlyph.h"
 
 int main(int argc, char *argv[])
 {
+    auto result = MusicGlyph::loadFont("./Bravura.otf");
+    if (!result) {
+        std::println(stderr, "MusicGlyph::loadFont() failed.: {}", result.error());
+        return -1;
+    }
+
     QGuiApplication app(argc, argv);
     QQmlApplicationEngine engine;
 
