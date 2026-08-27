@@ -1,8 +1,6 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 
-#include "MainCanvas.h"
-
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
