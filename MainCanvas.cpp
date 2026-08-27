@@ -1,20 +1,27 @@
 #include "MainCanvas.h"
 
-void MainCanvas::drawCore(QPainter *painter, const QRectF &rect)
+MainCanvas::MainCanvas(QQuickItem *parent) : QQuickPaintedItem(parent)
 {
-    painter->setRenderHint(QPainter::Antialiasing);
-
-    painter->setPen(QPen(Qt::blue, 3));
-    painter->setBrush(QBrush(Qt::lightGray));
-    painter->drawRect(rect);
-
-    painter->setPen(Qt::black);
-    painter->setFont(QFont("Arial", 20, QFont::Bold));
-    painter->drawText(rect, Qt::AlignCenter, "Hello World");
+    setAntialiasing(true); 
 }
 
 void MainCanvas::paint(QPainter *painter)
 {
     QRectF sceneRect{0.0, 0.0, width(), height()};
-    drawCore(painter, sceneRect);
+
+    painter->setPen(QPen(Qt::blue, 3));
+    painter->setBrush(QBrush(Qt::lightGray));
+    painter->drawRect(sceneRect);
+
+    painter->setPen(Qt::black);
+    painter->setFont(QFont("Arial", 20, QFont::Bold));
+    painter->drawText(sceneRect, Qt::AlignCenter, "Hello World");
+
+    painter->save();
+    painter->translate(50.0, 200.0);
+    painter->scale(2.5, 2.5);
+
+    renderer.drawGlyph(painter, u'\uE050');
+
+    painter->restore();
 }

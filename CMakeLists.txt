@@ -17,6 +17,7 @@ qt_add_executable(keyscore
     main.cpp
     MainCanvas.cpp
     MusicGlyph.cpp
+    ScoreRenderer.cpp
 )
 
 qt_add_qml_module(keyscore
