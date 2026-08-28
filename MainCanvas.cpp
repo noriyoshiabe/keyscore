@@ -1,4 +1,5 @@
 #include "MainCanvas.h"
+#include "MusicGlyph.h"
 
 MainCanvas::MainCanvas(QQuickItem *parent) : QQuickPaintedItem(parent)
 {
@@ -21,7 +22,7 @@ void MainCanvas::paint(QPainter *painter)
     painter->translate(50.0, 200.0);
     painter->scale(2.5, 2.5);
 
-    renderer.drawGlyph(painter, u'\uE050');
+    renderer.drawGlyph(painter, MusicGlyph::glyphs[U'\uE050']);
 
     painter->restore();
 }

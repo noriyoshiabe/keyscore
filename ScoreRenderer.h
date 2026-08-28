@@ -8,10 +8,10 @@
 
 class ScoreRenderer {
 public:
-    static void initialize(std::vector<MusicGlyph> glyphs);
-
-    void drawGlyph(QPainter *painter, char16_t charCode, const QBrush &brush = Qt::black);
+    void drawGlyph(QPainter *painter, MusicGlyph &glyph, const QBrush &brush = Qt::black);
 
 private:
-    static std::unordered_map<char16_t, QPainterPath> glyphPaths;
+    static std::unordered_map<char32_t, QPainterPath> qPathCaches;
+
+    QPainterPath qPathFromGlyph(MusicGlyph &glyph);
 };

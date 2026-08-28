@@ -2,25 +2,24 @@
 
 #include <expected>
 #include <vector>
+#include <variant>
+#include <unordered_map>
 
 #include "Type.h"
 
-enum MusicGlyphDrawType {
-    Move,
-    Line,
-    Conic,
-    Cubic,
-};
+struct MoveTo  { Point to; };
+struct LineTo  { Point to; };
+struct ConicTo { Point control; Point to; };
+struct CubicTo { Point control1; Point control2; Point to; };
 
-struct MusicGlyphDrawCommand {
-    MusicGlyphDrawType type;
-    std::vector<Point> points;
-};
+using PathCommand = std::variant<MoveTo, LineTo, ConicTo, CubicTo>;
+using Path = std::vector<PathCommand>;
 
 class MusicGlyph {
 public:
-    char16_t charCode;
-    std::vector<MusicGlyphDrawCommand> commands;
+    char32_t codepoint;
+    Path path;
 
-    static std::expected<std::vector<MusicGlyph>, std::string> loadFont(const std::string &filepath);
+    static std::expected<void, std::string> load(const std::string &fontPath);
+    static std::unordered_map<char32_t, MusicGlyph> glyphs;
 };

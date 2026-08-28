@@ -3,17 +3,14 @@
 #include <print>
 
 #include "MusicGlyph.h"
-#include "ScoreRenderer.h"
 
 int main(int argc, char *argv[])
 {
-    auto result = MusicGlyph::loadFont("./Bravura.otf");
+    auto result = MusicGlyph::load("./Bravura.otf");
     if (!result) {
         std::println(stderr, "MusicGlyph::loadFont() failed.: {}", result.error());
         return -1;
     }
-
-    ScoreRenderer::initialize(result.value());
 
     QGuiApplication app(argc, argv);
     QQmlApplicationEngine engine;

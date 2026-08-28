@@ -1,53 +1,41 @@
 #include "ScoreRenderer.h"
+#include "MusicGlyph.h"
+#include "Util.h"
 
-std::unordered_map<char16_t, QPainterPath> ScoreRenderer::glyphPaths;
+std::unordered_map<char32_t, QPainterPath> ScoreRenderer::qPathCaches;
 
-void ScoreRenderer::initialize(std::vector<MusicGlyph> glyphs)
+void ScoreRenderer::drawGlyph(QPainter *painter, MusicGlyph &glyph, const QBrush &brush)
 {
-    for (auto glyph : glyphs) {
-        QPainterPath path;
-
-        for (auto &cmd : glyph.commands) {
-            switch (cmd.type) {
-            case MusicGlyphDrawType::Move:
-                {
-                    const auto& p = cmd.points[0];
-                    path.moveTo(p.x, p.y);
-                }
-                break;
-            case MusicGlyphDrawType::Line:
-                {
-                    const auto& p = cmd.points[0];
-                    path.lineTo(p.x, p.y);
-                }
-                break;
-            case MusicGlyphDrawType::Conic:
-                {
-                    const auto& cp = cmd.points[0];
-                    const auto& tp = cmd.points[1];
-                    path.quadTo(cp.x, cp.y, tp.x, tp.y);
-                }
-                break;
-            case MusicGlyphDrawType::Cubic:
-                {
-                    const auto& cp1 = cmd.points[0];
-                    const auto& cp2 = cmd.points[1];
-                    const auto& tp  = cmd.points[2];
-                    path.cubicTo(cp1.x, cp1.y, cp2.x, cp2.y, tp.x, tp.y);
-                }
-                break;
-            }
-        }
-
-        path.closeSubpath();
-
-        glyphPaths[glyph.charCode] = path;
-    }
+    painter->fillPath(qPathFromGlyph(glyph), brush);
 }
 
-void ScoreRenderer::drawGlyph(QPainter *painter, char16_t charCode, const QBrush &brush)
+QPainterPath ScoreRenderer::qPathFromGlyph(MusicGlyph &glyph)
 {
-    if (auto it = glyphPaths.find(charCode); it != glyphPaths.end()) {
-        painter->fillPath(it->second, brush);
+    if (auto it = qPathCaches.find(glyph.codepoint); it != qPathCaches.end()) {
+        return it->second;
     }
+
+    QPainterPath qPath;
+
+    for (const auto& cmd : glyph.path) {
+        std::visit(util::overloaded {
+            [&qPath](const MoveTo& c) {
+                qPath.moveTo(c.to.x, c.to.y);
+            },
+            [&qPath](const LineTo& c) {
+                qPath.lineTo(c.to.x, c.to.y);
+            },
+            [&qPath](const ConicTo& c) {
+                qPath.quadTo(c.control.x, c.control.y, c.to.x, c.to.y);
+            },
+            [&qPath](const CubicTo& c) {
+                qPath.cubicTo(c.control1.x, c.control1.y, c.control2.x, c.control2.y, c.to.x, c.to.y);
+            },
+        }, cmd);
+    }
+
+    qPath.closeSubpath();
+    qPathCaches[glyph.codepoint] = qPath;
+
+    return qPath;
 }
