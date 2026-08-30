@@ -1,6 +1,6 @@
 #pragma once
 
-#include "MusicGlyph.h"
+#include "Glyph.h"
 
 #include <QPainter>
 #include <QPainterPath>
@@ -8,10 +8,10 @@
 
 class ScoreRenderer {
 public:
-    void drawGlyph(QPainter *painter, MusicGlyph &glyph, const QBrush &brush = Qt::black);
+    void drawGlyph(QPainter *painter, Glyph &glyph, const QBrush &brush = Qt::black);
 
 private:
     static std::unordered_map<char32_t, QPainterPath> qPathCaches;
 
-    QPainterPath qPathFromGlyph(MusicGlyph &glyph);
+    QPainterPath qPathFromGlyph(Glyph &glyph);
 };

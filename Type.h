@@ -1,13 +1,13 @@
 #pragma once
 
 struct Point {
-    double x = 0.0;
-    double y = 0.0;
+    float x = 0.0;
+    float y = 0.0;
 };
 
 struct Size {
-    double width = 0.0;
-    double height = 0.0;
+    float width = 0.0;
+    float height = 0.0;
 };
 
 struct Rect {

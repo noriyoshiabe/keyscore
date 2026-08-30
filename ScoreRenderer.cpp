@@ -1,15 +1,15 @@
 #include "ScoreRenderer.h"
-#include "MusicGlyph.h"
+#include "Glyph.h"
 #include "Util.h"
 
 std::unordered_map<char32_t, QPainterPath> ScoreRenderer::qPathCaches;
 
-void ScoreRenderer::drawGlyph(QPainter *painter, MusicGlyph &glyph, const QBrush &brush)
+void ScoreRenderer::drawGlyph(QPainter *painter, Glyph &glyph, const QBrush &brush)
 {
     painter->fillPath(qPathFromGlyph(glyph), brush);
 }
 
-QPainterPath ScoreRenderer::qPathFromGlyph(MusicGlyph &glyph)
+QPainterPath ScoreRenderer::qPathFromGlyph(Glyph &glyph)
 {
     if (auto it = qPathCaches.find(glyph.codepoint); it != qPathCaches.end()) {
         return it->second;

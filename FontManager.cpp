@@ -1,0 +1,248 @@
+#include "FontManager.h"
+#include "Glyph.h"
+#include "Util.h"
+
+#include <format>
+#include <fstream>
+
+#include <ft2build.h>
+#include FT_FREETYPE_H
+#include FT_OUTLINE_H
+
+struct OutlineContext {
+    float upm;
+    Path path;
+};
+
+inline float toEM(OutlineContext *ctx, long ftVal) {
+    return static_cast<float>(ftVal) / (ctx->upm / 4.0f);
+}
+
+static int moveTo(const FT_Vector *to, void *user)
+{
+    auto *ctx = static_cast<OutlineContext *>(user);
+
+    ctx->path.push_back(MoveTo{
+        .to = { .x = toEM(ctx, to->x), .y = toEM(ctx, to->y) },
+    });
+
+    return 0;
+}
+
+static int lineTo(const FT_Vector *to, void *user)
+{
+    auto *ctx = static_cast<OutlineContext *>(user);
+
+    ctx->path.push_back(LineTo{
+        .to = { .x = toEM(ctx, to->x), .y = toEM(ctx, to->y) },
+    });
+
+    return 0;
+}
+
+static int conicTo(const FT_Vector *control, const FT_Vector *to, void *user)
+{
+    auto *ctx = static_cast<OutlineContext *>(user);
+
+    ctx->path.push_back(ConicTo{
+        .control = { .x = toEM(ctx, control->x), .y = toEM(ctx, control->y) },
+        .to = { .x = toEM(ctx, to->x), .y = toEM(ctx, to->y) },
+    });
+
+    return 0;
+}
+
+static int cubicTo(const FT_Vector *control1, const FT_Vector *control2, const FT_Vector *to, void *user)
+{
+    auto *ctx = static_cast<OutlineContext *>(user);
+
+    ctx->path.push_back(CubicTo{
+        .control1 = { .x = toEM(ctx, control1->x), .y = toEM(ctx, control1->y) },
+        .control2 = { .x = toEM(ctx, control2->x), .y = toEM(ctx, control2->y) },
+        .to = { .x = toEM(ctx, to->x), .y = toEM(ctx, to->y) },
+    });
+
+    return 0;
+}
+
+static FT_Outline_Funcs callbacks = {
+    .move_to = moveTo,
+    .line_to = lineTo,
+    .conic_to = conicTo,
+    .cubic_to = cubicTo,
+    .shift = 0,
+    .delta = 0,
+};
+
+std::expected<void, std::string> FontManager::load(const std::string &fontPath, const std::string &metadataPath)
+{
+    auto jsonResult = loadMetadata(metadataPath);
+    if (!jsonResult) {
+        return std::unexpected(jsonResult.error());
+    }
+
+    json metadata = std::move(jsonResult.value());
+
+    json engravingDefaults = metadata["engravingDefaults"];
+    json glyphAdvanceWidths = metadata["glyphAdvanceWidths"];
+    json glyphBBoxes = metadata["glyphBBoxes"];
+
+    auto result = assignEngravingDefaults(engravingDefaults);
+    if (!result) {
+        return std::unexpected(result.error());
+    }
+
+    FT_Error error;
+
+    FT_Library library;
+    error = FT_Init_FreeType(&library);
+    if (error) {
+        return std::unexpected(std::format("Failed to initialize FreeType.: {}", error));
+    }
+    auto libraryDisposer = util::scope_exit([&]{ FT_Done_FreeType(library); });
+
+    FT_Face face;
+    error = FT_New_Face(library, fontPath.c_str(), 0, &face);
+    if (error) {
+        return std::unexpected(std::format("Failed to load font. filepath={}: {}", fontPath, error));
+    }
+    auto faceDisposer = util::scope_exit([&]{ FT_Done_Face(face); });
+
+    for (auto glyphName : GlyphNames) {
+        auto codepoint = static_cast<FT_ULong>(glyphName.codepoint);
+        auto index = FT_Get_Char_Index(face, codepoint);
+
+        error = FT_Load_Glyph(face, index, FT_LOAD_NO_SCALE | FT_LOAD_NO_BITMAP);
+        if (error) {
+            return std::unexpected(std::format("FT_Load_Glyph() failed. codepoint={:#X}: {}", codepoint, error));
+        }
+
+        error = FT_Outline_Check(&face->glyph->outline);
+        if (error) {
+            return std::unexpected(std::format("FT_Outline_Check() failed. codepoint={:#X}: {}", codepoint, error));
+        }
+
+        OutlineContext ctx = { .upm = static_cast<float>(face->units_per_EM) };
+        error = FT_Outline_Decompose(&face->glyph->outline, &callbacks, &ctx);
+        if (error) {
+            return std::unexpected(std::format("FT_Outline_Decompose() failed. codepoint={:#X}: {}", codepoint, error));
+        }
+
+        Glyph glyph = {
+            .id = glyphName.id,
+            .name = glyphName.name,
+            .codepoint = glyphName.codepoint,
+            .path = std::move(ctx.path),
+        };
+
+        result = assignGlyphAdvanceWidth(glyphAdvanceWidths, glyph);
+        if (!result) {
+            return std::unexpected(result.error());
+        }
+
+        result = assignGlyphBBox(glyphBBoxes, glyph);
+        if (!result) {
+            return std::unexpected(result.error());
+        }
+
+        glyphs[glyph.id] = glyph;
+    }
+
+    return {};
+}
+
+std::expected<json, std::string> FontManager::loadMetadata(const std::string &metadataPath)
+{
+    std::ifstream metadataFile(metadataPath);
+    if (!metadataFile.is_open()) {
+        return std::unexpected(std::format("Failed to open metadata file.: {}", metadataPath));
+    }
+
+    json metadata;
+
+    try {
+        metadata = json::parse(metadataFile);
+    } catch (const json::parse_error& e) {
+        return std::unexpected(std::format("Failed to parse metadata file.: {}", metadataPath));
+    }
+
+    if (!metadata.is_object()) {
+        return std::unexpected(std::format("JSON root is not an object."));
+    }
+
+#define Validate(attr) \
+    if (!metadata.contains(attr)) { \
+        return std::unexpected(std::format(attr " does not exist in the metadata.")); \
+    } \
+    if (!metadata[attr].is_object()) { \
+        return std::unexpected(std::format(attr " is not an object.")); \
+    }
+
+    Validate("engravingDefaults");
+    Validate("glyphAdvanceWidths");
+    Validate("glyphBBoxes");
+
+#undef Validate
+
+    return metadata;
+}
+
+std::expected<void, std::string> FontManager::assignEngravingDefaults(json &engravingDefaults)
+{
+#define Assign(attr) \
+    if (!engravingDefaults.contains(#attr)) \
+        return std::unexpected(std::format(#attr " does not exist in the engravingDefaults.")); \
+    if (!engravingDefaults[#attr].is_number()) \
+        return std::unexpected(std::format(#attr " is not a number.")); \
+    \
+    this->engravingDefaults.attr = engravingDefaults[#attr]
+
+    Assign(staffLineThickness);
+    Assign(thinBarlineThickness);
+
+#undef Assign
+
+    return {};
+}
+
+std::expected<void, std::string> FontManager::assignGlyphAdvanceWidth(json &glyphAdvanceWidths, Glyph &glyph)
+{
+    if (!glyphAdvanceWidths.contains(glyph.name)) \
+        return std::unexpected(std::format("{} does not exist in the glyphAdvanceWidths.", glyph.name)); \
+    if (!glyphAdvanceWidths[glyph.name].is_number()) \
+        return std::unexpected(std::format("glyphAdvanceWidth of {} is not a number.", glyph.name)); \
+
+    glyph.advanceWidth = glyphAdvanceWidths[glyph.name];
+
+    return {};
+}
+
+std::expected<void, std::string> FontManager::assignGlyphBBox(json &glyphBBoxes, Glyph &glyph)
+{
+    if (!glyphBBoxes.contains(glyph.name)) \
+        return std::unexpected(std::format("{} does not exist in the glyphBBoxes.", glyph.name)); \
+    if (!glyphBBoxes[glyph.name].is_object()) \
+        return std::unexpected(std::format("glyphBBoxes of {} is not a object.", glyph.name)); \
+
+    auto bBoxData = glyphBBoxes[glyph.name];
+
+#define Assign(attrJson, attrGlyph) \
+    if (!bBoxData.contains(#attrJson)) \
+        return std::unexpected(std::format(#attrJson " does not exist in the glyphBBoxes of {}.", glyph.name)); \
+    \
+    auto attrJson = bBoxData[#attrJson]; \
+    if (!attrJson.is_array()) \
+        return std::unexpected(std::format(#attrJson " of {} is not an array.", glyph.name)); \
+    if (2 != attrJson.get<json::array_t>().size()) \
+        return std::unexpected(std::format("size of " #attrJson " for {} is not valid.", glyph.name)); \
+    \
+    glyph.bBox.attrGlyph.x = attrJson[0]; \
+    glyph.bBox.attrGlyph.y = attrJson[1]
+
+    Assign(bBoxNE, NE);
+    Assign(bBoxSW, SW);
+
+#undef Assign
+
+    return {};
+}

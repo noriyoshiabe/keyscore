@@ -2,13 +2,13 @@
 #include <QQmlApplicationEngine>
 #include <print>
 
-#include "MusicGlyph.h"
+#include "FontManager.h"
 
 int main(int argc, char *argv[])
 {
-    auto result = MusicGlyph::load("./Bravura.otf");
+    auto result = FontManager::instance().load("./Bravura.otf", "./Bravura.json");
     if (!result) {
-        std::println(stderr, "MusicGlyph::loadFont() failed.: {}", result.error());
+        std::println(stderr, "FontManager::instance().load() failed.: {}", result.error());
         return -1;
     }
 
