@@ -3,6 +3,7 @@
 #include <print>
 
 #include "FontManager.h"
+#include "MNX.h"
 
 int main(int argc, char *argv[])
 {
@@ -11,6 +12,13 @@ int main(int argc, char *argv[])
         std::println(stderr, "FontManager::instance().load() failed.: {}", result.error());
         return -1;
     }
+
+    auto mnxResult = MNX::load("./HelloWorld.mnx");
+    if (!mnxResult) {
+        std::println(stderr, "MNX::load() failed.: {}", mnxResult.error());
+        return -1;
+    }
+    std::println(stderr, "{}", mnxResult.value().dump());
 
     QGuiApplication app(argc, argv);
     QQmlApplicationEngine engine;

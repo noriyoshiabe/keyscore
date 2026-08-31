@@ -39,6 +39,16 @@ struct PositionedClef {
     Clef clef;
 };
 
+enum class NoteValueBase {
+    _1024th, _128th, _16th, _2048th, _256th, _32nd, _4096th, _512th, _64th,
+    breve, duplexMaxima, eighth, half, longa, maxima, quarter, whole,
+};
+
+struct NoteValue {
+    NoteValueBase base;
+    uint8_t dots;
+};
+
 enum class NoteStep {
     A, B, C, D, E, F, G,
 };
@@ -53,18 +63,9 @@ struct Note {
     Pitch pitch;
 };
 
-enum class NoteValueBase {
-    _1024th, _128th, _16th, _2048th, _256th, _32nd, _4096th, _512th, _64th,
-    breve, duplexMaxima, eighth, half, longa, maxima, quarter, whole,
-};
-
-struct NoteValue {
-    NoteValueBase base;
-    uint8_t dots;
-};
-
 struct Event {
     NoteValue duration;
+    std::vector<Note> notes;
 };
 
 using SequenceContent = std::variant<Event>;
@@ -111,5 +112,7 @@ struct Score {
 
 struct Document {
     GlobalData global;
+    std::vector<SystemLayout> layouts;
+    std::vector<Part> parts;
     std::vector<Score> scores;
 };

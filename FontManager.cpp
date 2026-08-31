@@ -104,7 +104,7 @@ std::expected<void, std::string> FontManager::load(const std::string &fontPath, 
     FT_Face face;
     error = FT_New_Face(library, fontPath.c_str(), 0, &face);
     if (error) {
-        return std::unexpected(std::format("Failed to load font. filepath={}: {}", fontPath, error));
+        return std::unexpected(std::format("Failed to load font. fontPath={}: {}", fontPath, error));
     }
     auto faceDisposer = util::scope_exit([&]{ FT_Done_Face(face); });
 
