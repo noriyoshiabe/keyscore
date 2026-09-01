@@ -16,8 +16,8 @@ struct MNX {
     };
 
     struct TimeSignature {
-        uint8_t count;
-        uint8_t unit;
+        int count;
+        int unit;
     };
 
     struct MeasureGlobal {
@@ -31,7 +31,7 @@ struct MNX {
 
     struct Clef {
         std::string sign;
-        int8_t staffPosition;
+        int staffPosition;
     };
 
     struct PositionedClef {
@@ -40,12 +40,12 @@ struct MNX {
 
     struct NoteValue {
         std::string base;
-        std::optional<uint8_t> dots;
+        std::optional<int> dots;
     };
 
     struct Pitch {
-        std::optional<int8_t> alter;
-        int8_t octave;
+        std::optional<int> alter;
+        int octave;
         std::string step;
     };
 

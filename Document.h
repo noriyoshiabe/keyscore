@@ -1,8 +1,10 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 #include <variant>
+#include <format>
 
 enum class BarlineType {
     regular,
@@ -18,8 +20,8 @@ struct TimeSignature {
 };
 
 struct MeasureGlobal {
-    Barline barline;
-    TimeSignature time;
+    std::optional<Barline> barline;
+    std::optional<TimeSignature> time;
 };
 
 struct GlobalData {
@@ -46,7 +48,7 @@ enum class NoteValueBase {
 
 struct NoteValue {
     NoteValueBase base;
-    uint8_t dots;
+    std::optional<uint8_t> dots;
 };
 
 enum class NoteStep {
@@ -54,7 +56,7 @@ enum class NoteStep {
 };
 
 struct Pitch {
-    int8_t alter;
+    std::optional<int8_t> alter;
     int8_t octave;
     NoteStep step;
 };
@@ -65,7 +67,7 @@ struct Note {
 
 struct Event {
     NoteValue duration;
-    std::vector<Note> notes;
+    std::optional<std::vector<Note>> notes;
 };
 
 using SequenceContent = std::variant<Event>;
@@ -75,7 +77,7 @@ struct Sequence {
 };
 
 struct PartMeasure {
-    std::vector<PositionedClef> clefs;
+    std::optional<std::vector<PositionedClef>> clefs;
     std::vector<Sequence> sequences;
 };
 
@@ -115,4 +117,31 @@ struct Document {
     std::vector<SystemLayout> layouts;
     std::vector<Part> parts;
     std::vector<Score> scores;
+
+    std::string toString() const;
 };
+
+template <>
+struct std::formatter<Document> {
+    constexpr auto parse(std::format_parse_context &ctx) { return ctx.begin(); }
+    auto format(const Document &doc, std::format_context &ctx) const {
+        return std::format_to(ctx.out(), "{}", doc.toString());
+    }
+};
+
+#define DeclareEnumFormatter(EnumType) \
+    std::string_view toString(EnumType e); \
+    template <> \
+    struct std::formatter<EnumType> { \
+        constexpr auto parse(std::format_parse_context &ctx) { return ctx.begin(); } \
+        auto format(const EnumType &e, std::format_context &ctx) const { \
+            return std::format_to(ctx.out(), "{}", toString(e)); \
+        } \
+    }
+
+DeclareEnumFormatter(BarlineType);
+DeclareEnumFormatter(ClefSign);
+DeclareEnumFormatter(NoteValueBase);
+DeclareEnumFormatter(NoteStep);
+
+#undef DeclareEnumFormatter

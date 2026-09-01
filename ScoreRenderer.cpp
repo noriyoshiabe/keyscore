@@ -19,16 +19,16 @@ QPainterPath ScoreRenderer::qPathFromGlyph(Glyph &glyph)
 
     for (const auto& cmd : glyph.path) {
         std::visit(util::overloaded {
-            [&qPath](const MoveTo& c) {
+            [&qPath](const MoveTo &c) {
                 qPath.moveTo(c.to.x, c.to.y);
             },
-            [&qPath](const LineTo& c) {
+            [&qPath](const LineTo &c) {
                 qPath.lineTo(c.to.x, c.to.y);
             },
-            [&qPath](const ConicTo& c) {
+            [&qPath](const ConicTo &c) {
                 qPath.quadTo(c.control.x, c.control.y, c.to.x, c.to.y);
             },
-            [&qPath](const CubicTo& c) {
+            [&qPath](const CubicTo &c) {
                 qPath.cubicTo(c.control1.x, c.control1.y, c.control2.x, c.control2.y, c.to.x, c.to.y);
             },
         }, cmd);

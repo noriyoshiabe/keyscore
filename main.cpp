@@ -4,6 +4,7 @@
 
 #include "FontManager.h"
 #include "MNX.h"
+#include "DocumentReader.h"
 
 int main(int argc, char *argv[])
 {
@@ -19,6 +20,10 @@ int main(int argc, char *argv[])
         return -1;
     }
     std::println(stderr, "{}", mnxResult.value().dump());
+
+    auto [document, errors] = DocumentReader::read(mnxResult.value());
+    std::println(stderr, "{}", document);
+    std::println(stderr, "{}", errors);
 
     QGuiApplication app(argc, argv);
     QQmlApplicationEngine engine;
