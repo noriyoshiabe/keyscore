@@ -18,6 +18,14 @@ FetchContent_Declare(json
 )
 FetchContent_MakeAvailable(json)
 
+FetchContent_Declare(
+    json_schema_validator
+    URL https://github.com/pboettch/json-schema-validator/archive/refs/tags/2.4.0.tar.gz
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+)
+
+FetchContent_MakeAvailable(json_schema_validator)
+
 qt_standard_project_setup()
 qt_policy(SET QTP0001 NEW) 
 
@@ -43,4 +51,5 @@ target_link_libraries(keyscore
         Qt6::Quick
         Freetype::Freetype
         nlohmann_json::nlohmann_json
+        nlohmann_json_schema_validator::validator
 )

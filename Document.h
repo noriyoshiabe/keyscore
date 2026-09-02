@@ -12,7 +12,6 @@ struct MNXMetadata {
 
 enum class BarlineType {
     regular,
-    __unknown__,
 };
 
 struct Barline {
@@ -35,7 +34,6 @@ struct GlobalData {
 
 enum class ClefSign {
     C, F, G,
-    __unknown__,
 };
 
 struct Clef {
@@ -50,7 +48,6 @@ struct PositionedClef {
 enum class NoteValueBase {
     _1024th, _128th, _16th, _2048th, _256th, _32nd, _4096th, _512th, _64th,
     breve, duplexMaxima, eighth, half, longa, maxima, quarter, whole,
-    __unknown__,
 };
 
 struct NoteValue {
@@ -60,7 +57,6 @@ struct NoteValue {
 
 enum class NoteStep {
     A, B, C, D, E, F, G,
-    __unknown__,
 };
 
 struct Pitch {
