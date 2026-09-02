@@ -199,6 +199,8 @@ std::expected<void, std::string> FontManager::assignEngravingDefaults(json &engr
 
     Assign(staffLineThickness);
     Assign(thinBarlineThickness);
+    Assign(legerLineThickness);
+    Assign(legerLineExtension);
 
 #undef Assign
 

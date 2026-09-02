@@ -1,8 +1,8 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+
 #include <print>
 
-#include "Document.h"
 #include "FontManager.h"
 
 int main(int argc, char *argv[])
@@ -12,13 +12,6 @@ int main(int argc, char *argv[])
         std::println(stderr, "FontManager::instance().load() failed.: {}", result.error());
         return -1;
     }
-
-    auto documentResult = Document::load("./HelloWorld.mnx");
-    if (!documentResult) {
-        std::println(stderr, "Document::load() failed.: {}", documentResult.error());
-        return -1;
-    }
-    std::println(stderr, "{}", documentResult.value().dump());
 
     QGuiApplication app(argc, argv);
     QQmlApplicationEngine engine;

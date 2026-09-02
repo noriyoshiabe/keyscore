@@ -2,10 +2,10 @@ import QtQuick
 import QtQuick.Window
 
 Window {
-    width: 600
-    height: 400
+    width: 800
+    height: 600
     visible: true
-    title: "KeyScore"
+    title: "Keyscore"
 
     MainCanvas {
         id: mainCanvas
