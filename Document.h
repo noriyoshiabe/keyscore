@@ -4,10 +4,15 @@
 #include <optional>
 #include <vector>
 #include <variant>
-#include <format>
+#include <expected>
+
+struct MNXMetadata {
+    int version;
+};
 
 enum class BarlineType {
     regular,
+    __unknown__,
 };
 
 struct Barline {
@@ -30,6 +35,7 @@ struct GlobalData {
 
 enum class ClefSign {
     C, F, G,
+    __unknown__,
 };
 
 struct Clef {
@@ -44,6 +50,7 @@ struct PositionedClef {
 enum class NoteValueBase {
     _1024th, _128th, _16th, _2048th, _256th, _32nd, _4096th, _512th, _64th,
     breve, duplexMaxima, eighth, half, longa, maxima, quarter, whole,
+    __unknown__,
 };
 
 struct NoteValue {
@@ -53,6 +60,7 @@ struct NoteValue {
 
 enum class NoteStep {
     A, B, C, D, E, F, G,
+    __unknown__,
 };
 
 struct Pitch {
@@ -113,35 +121,12 @@ struct Score {
 };
 
 struct Document {
+    MNXMetadata mnx;
     GlobalData global;
     std::vector<SystemLayout> layouts;
     std::vector<Part> parts;
     std::vector<Score> scores;
 
-    std::string toString() const;
+    static std::expected<Document, std::string> load(const std::string &filepath);
+    std::string dump();
 };
-
-template <>
-struct std::formatter<Document> {
-    constexpr auto parse(std::format_parse_context &ctx) { return ctx.begin(); }
-    auto format(const Document &doc, std::format_context &ctx) const {
-        return std::format_to(ctx.out(), "{}", doc.toString());
-    }
-};
-
-#define DeclareEnumFormatter(EnumType) \
-    std::string_view toString(EnumType e); \
-    template <> \
-    struct std::formatter<EnumType> { \
-        constexpr auto parse(std::format_parse_context &ctx) { return ctx.begin(); } \
-        auto format(const EnumType &e, std::format_context &ctx) const { \
-            return std::format_to(ctx.out(), "{}", toString(e)); \
-        } \
-    }
-
-DeclareEnumFormatter(BarlineType);
-DeclareEnumFormatter(ClefSign);
-DeclareEnumFormatter(NoteValueBase);
-DeclareEnumFormatter(NoteStep);
-
-#undef DeclareEnumFormatter

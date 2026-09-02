@@ -2,9 +2,8 @@
 #include <QQmlApplicationEngine>
 #include <print>
 
+#include "Document.h"
 #include "FontManager.h"
-#include "MNX.h"
-#include "DocumentReader.h"
 
 int main(int argc, char *argv[])
 {
@@ -14,16 +13,12 @@ int main(int argc, char *argv[])
         return -1;
     }
 
-    auto mnxResult = MNX::load("./HelloWorld.mnx");
-    if (!mnxResult) {
-        std::println(stderr, "MNX::load() failed.: {}", mnxResult.error());
+    auto documentResult = Document::load("./HelloWorld.mnx");
+    if (!documentResult) {
+        std::println(stderr, "Document::load() failed.: {}", documentResult.error());
         return -1;
     }
-    std::println(stderr, "{}", mnxResult.value().dump());
-
-    auto [document, errors] = DocumentReader::read(mnxResult.value());
-    std::println(stderr, "{}", document);
-    std::println(stderr, "{}", errors);
+    std::println(stderr, "{}", documentResult.value().dump());
 
     QGuiApplication app(argc, argv);
     QQmlApplicationEngine engine;

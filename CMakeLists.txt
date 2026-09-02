@@ -26,9 +26,7 @@ qt_add_executable(keyscore
     MainCanvas.cpp
     FontManager.cpp
     ScoreRenderer.cpp
-    MNX.cpp
     Document.cpp
-    DocumentReader.cpp
 )
 
 qt_add_qml_module(keyscore
