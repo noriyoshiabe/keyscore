@@ -1,18 +1,8 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 
-#include <print>
-
-#include "FontManager.h"
-
 int main(int argc, char *argv[])
 {
-    auto result = FontManager::instance().load("./Bravura.otf", "./Bravura.json");
-    if (!result) {
-        std::println(stderr, "FontManager::instance().load() failed.: {}", result.error());
-        return -1;
-    }
-
     QGuiApplication app(argc, argv);
     QQmlApplicationEngine engine;
 

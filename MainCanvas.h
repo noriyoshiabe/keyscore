@@ -2,8 +2,9 @@
 
 #include <QQuickPaintedItem>
 #include <QPainter>
+#include <QPointer>
 
-#include "ScoreRenderer.h"
+#include "ModelRepresentation.h"
 
 class MainCanvas : public QQuickPaintedItem {
     Q_OBJECT
@@ -16,5 +17,5 @@ protected:
     void paint(QPainter *painter) override;
 
 private:
-    ScoreRenderer renderer;
+    QPointer<ModelRepresentation> modelR;
 };

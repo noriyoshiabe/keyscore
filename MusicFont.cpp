@@ -1,5 +1,4 @@
-#include "FontManager.h"
-#include "Glyph.h"
+#include "MusicFont.h"
 #include "Util.h"
 
 #include <format>
@@ -74,12 +73,19 @@ static FT_Outline_Funcs callbacks = {
     .delta = 0,
 };
 
-std::expected<void, std::string> FontManager::load(const std::string &fontPath, const std::string &metadataPath)
+static std::expected<json, std::string> loadMetadata(const std::string &metadataPath);
+static std::expected<void, std::string> assignEngravingDefaults(json &engravingDefaults, MusicFont &font);
+static std::expected<void, std::string> assignGlyphAdvanceWidth(json &glyphAdvanceWidths, Glyph &glyph);
+static std::expected<void, std::string> assignGlyphBBox(json &glyphBBoxes, Glyph &glyph);
+
+std::expected<MusicFont, std::string> MusicFont::load(const std::string &fontPath, const std::string &metadataPath)
 {
     auto jsonResult = loadMetadata(metadataPath);
     if (!jsonResult) {
         return std::unexpected(jsonResult.error());
     }
+
+    MusicFont font;
 
     json metadata = std::move(jsonResult.value());
 
@@ -87,7 +93,7 @@ std::expected<void, std::string> FontManager::load(const std::string &fontPath, 
     json glyphAdvanceWidths = metadata["glyphAdvanceWidths"];
     json glyphBBoxes = metadata["glyphBBoxes"];
 
-    auto result = assignEngravingDefaults(engravingDefaults);
+    auto result = assignEngravingDefaults(engravingDefaults, font);
     if (!result) {
         return std::unexpected(result.error());
     }
@@ -145,13 +151,13 @@ std::expected<void, std::string> FontManager::load(const std::string &fontPath, 
             return std::unexpected(result.error());
         }
 
-        glyphs[glyph.id] = glyph;
+        font.glyphs[glyph.id] = glyph;
     }
 
-    return {};
+    return std::move(font);
 }
 
-std::expected<json, std::string> FontManager::loadMetadata(const std::string &metadataPath)
+static std::expected<json, std::string> loadMetadata(const std::string &metadataPath)
 {
     std::ifstream metadataFile(metadataPath);
     if (!metadataFile.is_open()) {
@@ -187,7 +193,7 @@ std::expected<json, std::string> FontManager::loadMetadata(const std::string &me
     return metadata;
 }
 
-std::expected<void, std::string> FontManager::assignEngravingDefaults(json &engravingDefaults)
+static std::expected<void, std::string> assignEngravingDefaults(json &engravingDefaults, MusicFont &font)
 {
 #define Assign(attr) \
     if (!engravingDefaults.contains(#attr)) \
@@ -195,7 +201,7 @@ std::expected<void, std::string> FontManager::assignEngravingDefaults(json &engr
     if (!engravingDefaults[#attr].is_number()) \
         return std::unexpected(std::format(#attr " is not a number.")); \
     \
-    this->engravingDefaults.attr = engravingDefaults[#attr]
+    font.engravingDefaults.attr = engravingDefaults[#attr]
 
     Assign(staffLineThickness);
     Assign(thinBarlineThickness);
@@ -207,7 +213,7 @@ std::expected<void, std::string> FontManager::assignEngravingDefaults(json &engr
     return {};
 }
 
-std::expected<void, std::string> FontManager::assignGlyphAdvanceWidth(json &glyphAdvanceWidths, Glyph &glyph)
+static std::expected<void, std::string> assignGlyphAdvanceWidth(json &glyphAdvanceWidths, Glyph &glyph)
 {
     if (!glyphAdvanceWidths.contains(glyph.name)) \
         return std::unexpected(std::format("{} does not exist in the glyphAdvanceWidths.", glyph.name)); \
@@ -219,7 +225,7 @@ std::expected<void, std::string> FontManager::assignGlyphAdvanceWidth(json &glyp
     return {};
 }
 
-std::expected<void, std::string> FontManager::assignGlyphBBox(json &glyphBBoxes, Glyph &glyph)
+static std::expected<void, std::string> assignGlyphBBox(json &glyphBBoxes, Glyph &glyph)
 {
     if (!glyphBBoxes.contains(glyph.name)) \
         return std::unexpected(std::format("{} does not exist in the glyphBBoxes.", glyph.name)); \

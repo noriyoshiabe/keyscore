@@ -31,10 +31,14 @@ qt_policy(SET QTP0001 NEW)
 
 qt_add_executable(keyscore
     main.cpp
-    MainCanvas.cpp
-    FontManager.cpp
-    ScoreRenderer.cpp
+    MusicFont.cpp
     Document.cpp
+    RootGeometry.cpp
+    ScoreGeometry.cpp
+    Model.cpp
+    ModelRepresentation.cpp
+    ScreenRenderer.cpp
+    MainCanvas.cpp
 )
 
 qt_add_qml_module(keyscore

@@ -4,6 +4,11 @@
 #include <vector>
 #include <array>
 #include <string>
+#include <expected>
+#include <unordered_map>
+
+#include <nlohmann/json.hpp>
+using json = nlohmann::json;
 
 #include "Type.h"
 
@@ -49,4 +54,18 @@ struct Glyph {
         Point NE;
         Point SW;
     } bBox;
+};
+
+struct EngravingDefaults {
+    float staffLineThickness;
+    float thinBarlineThickness;
+    float legerLineThickness;
+    float legerLineExtension;
+};
+
+struct MusicFont {
+    EngravingDefaults engravingDefaults;
+    std::unordered_map<GlyphID, Glyph> glyphs;
+
+    static std::expected<MusicFont, std::string> load(const std::string &fontPath, const std::string &metadataPath);
 };
