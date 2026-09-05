@@ -1,14 +1,26 @@
 #pragma once
 
-class BoxGeometry;
-class LineGeometry;
-class GlyphGeometry;
+#include <QPainter>
+#include <QPainterPath>
+
+#include "MusicFont.h"
+#include "Geometry.h"
 
 class Renderer {
 public:
-    virtual ~Renderer() = default;
+    QPainter &painter;
+    MusicFont &font;
 
-    virtual void visit(BoxGeometry &box) = 0;
-    virtual void visit(LineGeometry &line) = 0;
-    virtual void visit(GlyphGeometry &glyph) = 0;
+    Renderer(QPainter &painter, MusicFont &font) : painter(painter), font(font) {}
+    void render(const Geometry &geometry);
+
+    void operator()(const LineGeometry &line);
+    void operator()(const GlyphGeometry &glyph);
+    void operator()(const BoxGeometry &box);
+
+private:
+    static std::unordered_map<char32_t, QPainterPath> qPathCaches;
+
+    void drawGlyph(Glyph &glyph, const QBrush &brush = Qt::black);
+    QPainterPath qPathFromGlyph(Glyph &glyph);
 };

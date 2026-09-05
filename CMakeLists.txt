@@ -37,7 +37,7 @@ qt_add_executable(keyscore
     Observer.cpp
     LayoutEngine.cpp
     Representation.cpp
-    ScreenRenderer.cpp
+    Renderer.cpp
     MainCanvas.cpp
 )
 

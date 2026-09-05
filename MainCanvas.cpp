@@ -1,7 +1,7 @@
 #include "MainCanvas.h"
 #include "Document.h"
 #include "MusicFont.h"
-#include "ScreenRenderer.h"
+#include "Renderer.h"
 
 #include <format>
 #include <print>
@@ -37,6 +37,6 @@ void MainCanvas::paint(QPainter *painter)
 {
     painter->scale(10, -10);
 
-    ScreenRenderer renderer(*painter, *representation->appModel->font);
-    representation->appModel->geometry->accept(renderer);
+    Renderer renderer(*painter, *representation->appModel->font);
+    renderer.render(*representation->appModel->geometry);
 }
