@@ -5,7 +5,6 @@
 #include "Type.h"
 
 #include <vector>
-#include <variant>
 
 class Geometry {
 public:
@@ -20,31 +19,38 @@ public:
     std::vector<std::unique_ptr<Geometry>> children;
 };
 
-struct LineElement {
+class BoxGeometry : public CompositeGeometry {
+public:
+    void accept(Renderer &renderer) override {
+        renderer.visit(*this);
+    };
+
+    BoxGeometry(Point origin) : origin(origin) {}
+
+    Point origin;
+};
+
+class LineGeometry : public LeafGeometry {
+public:
+    void accept(Renderer &renderer) override {
+        renderer.visit(*this);
+    };
+
+    LineGeometry(Point start, Point end, float thickness) : start(start), end(end), thickness(thickness) {}
+
     Point start;
     Point end;
     float thickness;
 };
 
-struct GlyphElement {
-    Point point;
-    GlyphID glyphID;
-};
-
-using RenderElement = std::variant<LineElement, GlyphElement>;
-
-class RootGeometry : public CompositeGeometry {
+class GlyphGeometry : public LeafGeometry {
 public:
     void accept(Renderer &renderer) override {
         renderer.visit(*this);
     };
-};
 
-class StaffGeometry : public LeafGeometry {
-public:
-    void accept(Renderer &renderer) override {
-        renderer.visit(*this);
-    }
+    GlyphGeometry(Point origin, GlyphID glyphID) : origin(origin), glyphID(glyphID) {}
 
-    std::vector<RenderElement> elements;
+    Point origin;
+    GlyphID glyphID;
 };

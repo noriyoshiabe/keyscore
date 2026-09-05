@@ -4,32 +4,30 @@
 
 std::unordered_map<char32_t, QPainterPath> ScreenRenderer::qPathCaches;
 
-void ScreenRenderer::visit(RootGeometry &root)
+void ScreenRenderer::visit(BoxGeometry &box)
 {
-    painter.translate(50.0, 100.0);
-    painter.scale(10, -10);
+    painter.save();
+    painter.translate(box.origin.x, box.origin.y);
 
-    for (auto &child : root.children) {
+    for (auto &child : box.children) {
         child->accept(*this);
     }
+
+    painter.restore();
 }
 
-void ScreenRenderer::visit(StaffGeometry &staff)
+void ScreenRenderer::visit(LineGeometry &line)
 {
-    for (auto element : staff.elements) {
-        std::visit(util::overloaded {
-            [&](const LineElement &e) {
-                painter.setPen(QPen(Qt::black, e.thickness));
-                painter.drawLine(QPointF(e.start.x, e.start.y), QPointF(e.end.x, e.end.y));
-            },
-            [&](const GlyphElement &e) {
-                painter.save();
-                painter.translate(e.point.x, e.point.y);
-                drawGlyph(font.glyphs[e.glyphID]);
-                painter.restore();
-            },
-        }, element);
-    }
+    painter.setPen(QPen(Qt::black, line.thickness));
+    painter.drawLine(QPointF(line.start.x, line.start.y), QPointF(line.end.x, line.end.y));
+}
+
+void ScreenRenderer::visit(GlyphGeometry &glyph)
+{
+    painter.save();
+    painter.translate(glyph.origin.x, glyph.origin.y);
+    drawGlyph(font.glyphs[glyph.glyphID]);
+    painter.restore();
 }
 
 void ScreenRenderer::drawGlyph(Glyph &glyph, const QBrush &brush)

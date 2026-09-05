@@ -1,12 +1,14 @@
 #pragma once
 
-class RootGeometry;
-class StaffGeometry;
+class BoxGeometry;
+class LineGeometry;
+class GlyphGeometry;
 
 class Renderer {
 public:
     virtual ~Renderer() = default;
 
-    virtual void visit(RootGeometry &root) = 0;
-    virtual void visit(StaffGeometry &staff) = 0;
+    virtual void visit(BoxGeometry &box) = 0;
+    virtual void visit(LineGeometry &line) = 0;
+    virtual void visit(GlyphGeometry &glyph) = 0;
 };
