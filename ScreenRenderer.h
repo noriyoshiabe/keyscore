@@ -9,7 +9,7 @@
 class ScreenRenderer : public Renderer {
 public:
     void visit(RootGeometry &root) override;
-    void visit(ScoreGeometry &score) override;
+    void visit(StaffGeometry &staff) override;
 
     QPainter &painter;
     MusicFont &font;

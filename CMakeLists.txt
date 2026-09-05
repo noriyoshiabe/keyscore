@@ -33,10 +33,9 @@ qt_add_executable(keyscore
     main.cpp
     MusicFont.cpp
     Document.cpp
-    RootGeometry.cpp
-    ScoreGeometry.cpp
-    Model.cpp
-    ModelRepresentation.cpp
+    Observer.cpp
+    LayoutEngine.cpp
+    Representation.cpp
     ScreenRenderer.cpp
     MainCanvas.cpp
 )

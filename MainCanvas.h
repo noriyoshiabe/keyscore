@@ -4,7 +4,7 @@
 #include <QPainter>
 #include <QPointer>
 
-#include "ModelRepresentation.h"
+#include "Representation.h"
 
 class MainCanvas : public QQuickPaintedItem {
     Q_OBJECT
@@ -17,5 +17,5 @@ protected:
     void paint(QPainter *painter) override;
 
 private:
-    QPointer<ModelRepresentation> modelR;
+    QPointer<Representation> representation;
 };

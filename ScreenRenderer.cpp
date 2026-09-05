@@ -1,16 +1,17 @@
 #include "ScreenRenderer.h"
+#include "Geometry.h"
 #include "Util.h"
 
 std::unordered_map<char32_t, QPainterPath> ScreenRenderer::qPathCaches;
 
 void ScreenRenderer::visit(RootGeometry &root)
 {
-    for (auto &score : root.scores) {
-        score->accept(*this);
+    for (auto &child : root.children) {
+        child->accept(*this);
     }
 }
 
-void ScreenRenderer::visit(ScoreGeometry &score)
+void ScreenRenderer::visit(StaffGeometry &staff)
 {
     // TODO
 

@@ -1,11 +1,11 @@
-#include "Model.h"
+#include "Observer.h"
 
-void Model::addObserver(std::shared_ptr<ModelObserver> observer)
+void Subject::addObserver(std::shared_ptr<Observer> observer)
 {
     observers.push_back(observer); 
 }
 
-void Model::notify()
+void Subject::notify()
 {
     std::erase_if(observers, [](auto&& weak) {
         if (auto observer = weak.lock()) {
