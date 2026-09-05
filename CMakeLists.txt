@@ -31,8 +31,9 @@ qt_policy(SET QTP0001 NEW)
 
 qt_add_executable(keyscore
     main.cpp
-    MusicFont.cpp
+    ApplicationModel.cpp
     Document.cpp
+    MusicFont.cpp
     Observer.cpp
     LayoutEngine.cpp
     Representation.cpp
