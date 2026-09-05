@@ -1,7 +1,8 @@
 #include "LayoutEngine.h"
+#include "MusicFont.h"
 #include <memory>
 
-std::unique_ptr<Geometry> LayoutEngine::layout(Document &document)
+std::unique_ptr<Geometry> LayoutEngine::layout(Document &document, MusicFont &font)
 {
     RootGeometry root;
     StaffGeometry staff;

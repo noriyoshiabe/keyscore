@@ -7,8 +7,10 @@
 #include "LayoutEngine.h"
 #include "Observer.h"
 
-class Application : public Subject {
+class ApplicationModel : public Subject {
 public:
+    ApplicationModel(Document &document, MusicFont &font);
+
     std::shared_ptr<Document> document;
     std::shared_ptr<MusicFont> font;
     std::unique_ptr<Editor> editor;

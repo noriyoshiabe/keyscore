@@ -1,9 +1,6 @@
 #include "MainCanvas.h"
 #include "Document.h"
 #include "MusicFont.h"
-#include "Editor.h"
-#include "Geometry.h"
-#include "LayoutEngine.h"
 #include "ScreenRenderer.h"
 
 #include <format>
@@ -26,16 +23,10 @@ MainCanvas::MainCanvas(QQuickItem *parent) : QQuickPaintedItem(parent)
 
     std::println(stderr, "{}", document.value().dump());
 
-    auto application = std::make_shared<Application>();
-    application->document = std::make_shared<Document>(std::move(document.value()));
-    application->font = std::make_shared<MusicFont>(std::move(font.value()));
-    application->editor = std::make_unique<Editor>();
-    application->editor->document = application->document;
-    application->layoutEngine = std::make_unique<LayoutEngine>();
-    application->geometry = application->layoutEngine->layout(*document);
+    auto appModel = std::make_shared<ApplicationModel>(document.value(), font.value());
 
-    __representation->application = application;
-    application->addObserver(__representation);
+    __representation->appModel = appModel;
+    appModel->addObserver(__representation);
 
     representation = __representation.get();
 
@@ -44,6 +35,6 @@ MainCanvas::MainCanvas(QQuickItem *parent) : QQuickPaintedItem(parent)
 
 void MainCanvas::paint(QPainter *painter)
 {
-    ScreenRenderer renderer(*painter, *representation->application->font);
-    representation->application->geometry->accept(renderer);
+    ScreenRenderer renderer(*painter, *representation->appModel->font);
+    representation->appModel->geometry->accept(renderer);
 }
