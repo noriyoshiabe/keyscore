@@ -29,10 +29,10 @@ struct TimeSignature {
 };
 
 struct MeasureGlobal {
-    int index;
     BarlineType barline;
     TimeSignature time;
 
+    int index;
     MeasureGlobal *prev = nullptr;
     MeasureGlobal *next = nullptr;
 };
@@ -100,6 +100,7 @@ struct SequenceContent {
     SequenceContent *prev = nullptr;
     SequenceContent *next = nullptr;
     Sequence *parent = nullptr;
+    virtual ~SequenceContent() = default;
 };
 
 struct Event : public SequenceContent {
@@ -138,5 +139,6 @@ public:
     GlobalData global;
     std::vector<std::unique_ptr<Part>> parts;
 
+    std::string description();
     static std::expected<Document, std::string> fromFile(const std::string &filepath);
 };
