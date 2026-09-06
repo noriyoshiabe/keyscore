@@ -36,6 +36,7 @@ struct MNX {
 
     struct PositionedClef {
         Clef clef;
+        std::optional<std::array<int16_t, 2>> position;
     };
 
     struct NoteValue {

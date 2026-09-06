@@ -1,7 +1,7 @@
 #include "ApplicationModel.h"
 
-ApplicationModel::ApplicationModel(Document &document, MusicFont &font) :
-        document(std::make_shared<Document>(document)), font(std::make_shared<MusicFont>(font))
+ApplicationModel::ApplicationModel(std::shared_ptr<Document> document, std::shared_ptr<MusicFont> font) :
+        document(document), font(font)
 {
     editor = std::make_unique<Editor>();
     editor->document = this->document;

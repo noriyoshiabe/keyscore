@@ -9,7 +9,7 @@
 
 class ApplicationModel : public Subject {
 public:
-    ApplicationModel(Document &document, MusicFont &font);
+    ApplicationModel(std::shared_ptr<Document> document, std::shared_ptr<MusicFont> font);
 
     std::shared_ptr<Document> document;
     std::shared_ptr<MusicFont> font;

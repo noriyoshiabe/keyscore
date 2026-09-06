@@ -1,31 +1,28 @@
 #include "MainCanvas.h"
-#include "MNX.h"
 #include "Document.h"
 #include "MusicFont.h"
 #include "Renderer.h"
 
 #include <format>
-#include <print>
 
 // For now
 static auto __representation = std::make_shared<Representation>();
 
 MainCanvas::MainCanvas(QQuickItem *parent) : QQuickPaintedItem(parent)
 {
-    auto mnx = MNX::load("./HelloWorld.mnx");
-    if (!mnx) {
-        throw std::format("MNX::load() failed.: {}", mnx.error());
-    }
-
     auto font = MusicFont::load("./Bravura.otf", "./Bravura.json");
     if (!font) {
         throw std::format("MusicFont::load() failed.: {}", font.error());
     }
 
-    std::println(stderr, "{}", mnx.value().dump());
+    auto document = Document::fromFile("./HelloWorld.mnx");
+    if (!document) {
+        throw std::format("Document::fromMNX() failed.: {}", document.error());
+    }
 
-    auto document = Document::fromMNX(mnx.value());
-    auto appModel = std::make_shared<ApplicationModel>(document, font.value());
+    auto appModel = std::make_shared<ApplicationModel>(
+            std::make_shared<Document>(std::move(document.value())),
+            std::make_shared<MusicFont>(std::move(font.value())));
 
     __representation->appModel = appModel;
     appModel->addObserver(__representation);

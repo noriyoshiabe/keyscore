@@ -36,7 +36,19 @@ struct nlohmann::adl_serializer<MNX::MeasureGlobal> {
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MNX::GlobalData, measures)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MNX::Clef, sign, staffPosition)
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MNX::PositionedClef, clef)
+
+template <>
+struct nlohmann::adl_serializer<MNX::PositionedClef> {
+    static void from_json(const nlohmann::json &j, auto &v) {
+        v.clef = j.at("clef");
+        v.position = j.value("position", std::optional<std::array<int16_t, 2>>(std::nullopt));
+    }
+
+    static void to_json(nlohmann::json &j, const auto &v) {
+        j["clef"] = v.clef;
+        if (v.position) j["position"] = v.position.value();
+    }
+};
 
 template <>
 struct nlohmann::adl_serializer<MNX::NoteValue> {
