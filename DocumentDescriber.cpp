@@ -19,10 +19,10 @@ void DocumentDescriber::visit(const Document &document)
     indent([&]() {
         visit(document.global);
     });
-
     println("parts:");
     indent([&]() {
         for (auto &part : document.parts) {
+            println("- index: {}", part->index);
             indent([&]() {
                 visit(*part);
             });
@@ -35,6 +35,7 @@ void DocumentDescriber::visit(const GlobalData &globalData)
     println("measures:");
     indent([&]() {
         for (auto &measureGlobal : globalData.measures) {
+            println("- index: {}", measureGlobal->index);
             indent([&]() {
                 visit(*measureGlobal);
             });
@@ -44,12 +45,7 @@ void DocumentDescriber::visit(const GlobalData &globalData)
 
 void DocumentDescriber::visit(const MeasureGlobal &measureGlobal)
 {
-    deindent([&]{
-        println("- index: {}", measureGlobal.index);
-    });
-
     println("barline: {}", toString(measureGlobal.barline));
-
     println("time:");
     indent([&]{
         visit(measureGlobal.time);
@@ -64,13 +60,10 @@ void DocumentDescriber::visit(const TimeSignature &timeSignature)
 
 void DocumentDescriber::visit(const Part &part)
 {
-    deindent([&]{
-        println("- index: {}", part.index);
-    });
-
     println("measures:");
     indent([&]() {
         for (auto &partMeasure : part.measures) {
+            println("- index: {}", partMeasure->index);
             indent([&]() {
                 visit(*partMeasure);
             });
@@ -80,22 +73,19 @@ void DocumentDescriber::visit(const Part &part)
 
 void DocumentDescriber::visit(const PartMeasure &partMeasure)
 {
-    deindent([&]{
-        println("- index: {}", partMeasure.index);
-    });
-
     println("clefs:");
     indent([&]() {
         for (auto &positionedClef : partMeasure.clefs) {
+            println("- index: {}", positionedClef->index);
             indent([&]() {
                 visit(*positionedClef);
             });
         }
     });
-
     println("sequences:");
     indent([&]() {
         for (auto &sequence : partMeasure.sequences) {
+            println("- index: {}", sequence->index);
             indent([&]() {
                 visit(*sequence);
             });
@@ -105,15 +95,10 @@ void DocumentDescriber::visit(const PartMeasure &partMeasure)
 
 void DocumentDescriber::visit(const PositionedClef &positionedClef)
 {
-    deindent([&]{
-        println("- index: {}", positionedClef.index);
-    });
-
     println("clef:");
     indent([&]() {
         visit(positionedClef.clef);
     });
-
     println("position: {}", positionedClef.position);
 }
 
@@ -125,13 +110,10 @@ void DocumentDescriber::visit(const Clef &clef)
 
 void DocumentDescriber::visit(const Sequence &sequence)
 {
-    deindent([&]{
-        println("- index: {}", sequence.index);
-    });
-
     println("content:");
     indent([&]() {
         for (auto &sequenceContent : sequence.content) {
+            println("- index: {}", sequenceContent->index);
             indent([&]() {
                 visit(*sequenceContent);
             });
@@ -141,10 +123,6 @@ void DocumentDescriber::visit(const Sequence &sequence)
 
 void DocumentDescriber::visit(const SequenceContent &sequenceContent)
 {
-    deindent([&]{
-        println("- index: {}", sequenceContent.index);
-    });
-
     if (const Event *event = dynamic_cast<const Event *>(&sequenceContent)) {
         visit(*event);
     }
@@ -153,15 +131,14 @@ void DocumentDescriber::visit(const SequenceContent &sequenceContent)
 void DocumentDescriber::visit(const Event &event)
 {
     println("type: event");
-
     println("duration:");
     indent([&]() {
         visit(event.duration);
     });
-
     println("notes:");
     indent([&]() {
         for (auto &note : event.notes) {
+            println("- index: {}", note->index);
             indent([&]() {
                 visit(*note);
             });
@@ -181,10 +158,6 @@ void DocumentDescriber::visit(const NoteValue &noteValue)
 
 void DocumentDescriber::visit(const Note &note)
 {
-    deindent([&]{
-        println("- index: {}", note.index);
-    });
-
     println("pitch:");
     indent([&]() {
         visit(note.pitch);
