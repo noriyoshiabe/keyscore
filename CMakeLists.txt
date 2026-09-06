@@ -33,6 +33,7 @@ qt_add_executable(keyscore
     main.cpp
     ApplicationModel.cpp
     Document.cpp
+    MNX.cpp
     MusicFont.cpp
     Observer.cpp
     LayoutEngine.cpp
