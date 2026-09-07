@@ -148,11 +148,7 @@ void DocumentDescriber::visit(const Event &event)
 
 void DocumentDescriber::visit(const NoteValue &noteValue)
 {
-    println("base:");
-    indent([&]() {
-        println("enum: {}", toString(noteValue.base));
-        println("value: {}", static_cast<int>(noteValue.base));
-    });
+    println("base: {}", toString(noteValue.base));
     println("dots: {}", noteValue.dots);
 }
 

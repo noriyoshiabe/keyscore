@@ -57,21 +57,19 @@ struct PositionedClef {
     PartMeasure *parent = nullptr;
 };
 
-constexpr int TPQN = 1024;
-
-enum class NoteValueBase : int {
-    _128th       = TPQN >> 5,
-    _64th        = TPQN >> 4,
-    _32nd        = TPQN >> 3,
-    _16th        = TPQN >> 2,
-    eighth       = TPQN >> 1,
-    quarter      = TPQN,
-    half         = TPQN << 1,
-    whole        = TPQN << 2,
-    breve        = TPQN << 3,
-    longa        = TPQN << 4,
-    maxima       = TPQN << 5,
-    duplexMaxima = TPQN << 6,
+enum class NoteValueBase {
+    _128th,
+    _64th,
+    _32nd,
+    _16th,
+    eighth,
+    quarter,
+    half,
+    whole,
+    breve,
+    longa,
+    maxima,
+    duplexMaxima,
 };
 
 struct NoteValue {
