@@ -38,7 +38,7 @@ qt_add_executable(keyscore
     MNX.cpp
     MusicFont.cpp
     Observer.cpp
-    LayoutEngine.cpp
+    ScrollLayoutStrategy.cpp
     Representation.cpp
     Renderer.cpp
     MainCanvas.cpp

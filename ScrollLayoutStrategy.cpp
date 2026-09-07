@@ -1,9 +1,6 @@
-#include "LayoutEngine.h"
-#include "Geometry.h"
-#include "MusicFont.h"
-#include <memory>
+#include "ScrollLayoutStrategy.h"
 
-std::unique_ptr<Geometry> LayoutEngine::layout(Document &document, MusicFont &font)
+std::unique_ptr<Geometry> ScrollLayoutStrategy::layout(Document &document, MusicFont &font)
 {
     // TODO: build from document
 
