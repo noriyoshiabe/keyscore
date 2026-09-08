@@ -2,6 +2,7 @@
 
 #include "Document.h"
 #include "MNX.h"
+#include "Type.h"
 
 class DocumentParser {
 public:
@@ -13,15 +14,22 @@ private:
     const MNX &mnx;
     Document document;
 
+    int currentMeasure;
+    Part *currentPart;
+    Voice *currentVoice;
+    NoteEvent *currentNoteEvent;
+    Fraction currentTime;
+    Fraction currentTimeOnMeasure;
+
     std::expected<Document, std::string> parse();
     std::expected<void, std::string> parseGlobal();
-    std::expected<std::unique_ptr<MeasureGlobal>, std::string> parseMeasureGlobal(const MNX::MeasureGlobal &mnxMeasureGlobal);
+    std::expected<void, std::string> parseMeasureGlobal(const MNX::MeasureGlobal &mnxMeasureGlobal);
     std::expected<void, std::string> parseParts();
-    std::expected<std::unique_ptr<Part>, std::string> parsePart(const MNX::Part &mnxPart);
-    std::expected<std::unique_ptr<PartMeasure>, std::string> parsePartMeasure(const MNX::PartMeasure &mnxPartMeasure);
-    std::expected<std::unique_ptr<PositionedClef>, std::string> parsePositionedClef(const MNX::PositionedClef &mnxPositionedClef);
-    std::expected<std::unique_ptr<Sequence>, std::string> parseSequence(const MNX::Sequence &mnxSequence);
-    std::expected<std::unique_ptr<Event>, std::string> parseEvent(const MNX::Event &mnxEvent);
-    std::expected<std::unique_ptr<Note>, std::string> parseNote(const MNX::Note &mnxNote);
+    std::expected<void, std::string> parsePart(const MNX::Part &mnxPart);
+    std::expected<void, std::string> parsePartMeasure(const MNX::PartMeasure &mnxPartMeasure);
+    std::expected<void, std::string> parsePositionedClef(const MNX::PositionedClef &mnxPositionedClef);
+    std::expected<void, std::string> parseSequence(const MNX::Sequence &mnxSequence);
+    std::expected<void, std::string> parseEvent(const MNX::Event &mnxEvent);
+    std::expected<void, std::string> parseNote(const MNX::Note &mnxNote);
 };
 

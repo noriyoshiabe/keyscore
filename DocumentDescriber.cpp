@@ -1,5 +1,6 @@
 #include "DocumentDescriber.h"
 #include "Document.h"
+#include "Util.h"
 
 std::string_view toString(BarlineType e);
 std::string_view toString(ClefSign e);
@@ -22,7 +23,6 @@ void DocumentDescriber::visit(const Document &document)
     println("parts:");
     indent([&]() {
         for (auto &part : document.parts) {
-            println("- index: {}", part->index);
             indent([&]() {
                 visit(*part);
             });
@@ -32,113 +32,118 @@ void DocumentDescriber::visit(const Document &document)
 
 void DocumentDescriber::visit(const GlobalData &globalData)
 {
-    println("measures:");
+    println("timeSignatures:");
     indent([&]() {
-        for (auto &measureGlobal : globalData.measures) {
-            println("- index: {}", measureGlobal->index);
+        for (auto &[time, timeSignature] : globalData.timeSignatures) {
+            println("{}:", time);
             indent([&]() {
-                visit(*measureGlobal);
+                visit(*timeSignature);
             });
         }
     });
-}
 
-void DocumentDescriber::visit(const MeasureGlobal &measureGlobal)
-{
-    println("barline: {}", toString(measureGlobal.barline));
-    println("time:");
-    indent([&]{
-        visit(measureGlobal.time);
+    println("barlines:");
+    indent([&]() {
+        for (auto &[time, barline] : globalData.barlines) {
+            println("{}:", time);
+            indent([&]() {
+                visit(*barline);
+            });
+        }
     });
 }
 
 void DocumentDescriber::visit(const TimeSignature &timeSignature)
 {
+    println("time: {}", timeSignature.time);
     println("count: {}", timeSignature.count);
     println("unit: {}", timeSignature.unit);
 }
 
+void DocumentDescriber::visit(const Barline &barline)
+{
+    println("time: {}", barline.time);
+    println("barline: {}", toString(barline.barline));
+}
+
 void DocumentDescriber::visit(const Part &part)
 {
-    println("measures:");
+    deindent([&]() {
+        println("- measureEvents:");
+    });
     indent([&]() {
-        for (auto &partMeasure : part.measures) {
-            println("- index: {}", partMeasure->index);
+        for (auto &[time, measureEvent] : part.measureEvents) {
+            println("{}:", time);
             indent([&]() {
-                visit(*partMeasure);
+                visit(*measureEvent);
+            });
+        }
+    });
+    deindent([&]() {
+        println("- voices:");
+    });
+    indent([&]() {
+        for (auto &voice : part.voices) {
+            indent([&]() {
+                visit(*voice);
             });
         }
     });
 }
 
-void DocumentDescriber::visit(const PartMeasure &partMeasure)
+void DocumentDescriber::visit(const MeasureEvent &measureEvent)
 {
-    println("clefs:");
-    indent([&]() {
-        for (auto &positionedClef : partMeasure.clefs) {
-            println("- index: {}", positionedClef->index);
-            indent([&]() {
-                visit(*positionedClef);
-            });
-        }
-    });
-    println("sequences:");
-    indent([&]() {
-        for (auto &sequence : partMeasure.sequences) {
-            println("- index: {}", sequence->index);
-            indent([&]() {
-                visit(*sequence);
-            });
-        }
-    });
+    std::visit(util::overloaded {
+        [&](const ClefEvent &e) {
+            visit(e);
+        },
+    }, measureEvent);
 }
 
-void DocumentDescriber::visit(const PositionedClef &positionedClef)
+void DocumentDescriber::visit(const ClefEvent &clefEvent)
 {
-    println("clef:");
-    indent([&]() {
-        visit(positionedClef.clef);
+    println("type: ClefEvent");
+    println("time: {}", clefEvent.time);
+    println("sign: {}", toString(clefEvent.sign));
+    println("staffPosition: {}", clefEvent.staffPosition);
+}
+
+
+void DocumentDescriber::visit(const Voice &voice)
+{
+    deindent([&]() {
+        println("- events:");
     });
-    println("position: {}", positionedClef.position);
-}
-
-void DocumentDescriber::visit(const Clef &clef)
-{
-    println("sign: {}", toString(clef.sign));
-    println("staffPosition: {}", clef.staffPosition);
-}
-
-void DocumentDescriber::visit(const Sequence &sequence)
-{
-    println("content:");
     indent([&]() {
-        for (auto &sequenceContent : sequence.content) {
-            println("- index: {}", sequenceContent->index);
+        for (auto &[time, voiceEvent] : voice.events) {
+            println("{}:", time);
             indent([&]() {
-                visit(*sequenceContent);
+                visit(*voiceEvent);
             });
         }
     });
 }
 
-void DocumentDescriber::visit(const SequenceContent &sequenceContent)
+void DocumentDescriber::visit(const VoiceEvent &voiceEvent)
 {
-    if (const Event *event = dynamic_cast<const Event *>(&sequenceContent)) {
-        visit(*event);
-    }
+    std::visit(util::overloaded {
+        [&](const NoteEvent &e) {
+            visit(e);
+        },
+    }, voiceEvent);
 }
 
-void DocumentDescriber::visit(const Event &event)
+void DocumentDescriber::visit(const NoteEvent &noteEvent)
 {
-    println("type: event");
+    println("type: NoteEvent");
+    println("time: {}", noteEvent.time);
     println("duration:");
     indent([&]() {
-        visit(event.duration);
+        visit(noteEvent.duration);
     });
     println("notes:");
     indent([&]() {
-        for (auto &note : event.notes) {
-            println("- index: {}", note->index);
+        for (auto &note : noteEvent.notes) {
             indent([&]() {
                 visit(*note);
             });
@@ -148,13 +153,16 @@ void DocumentDescriber::visit(const Event &event)
 
 void DocumentDescriber::visit(const NoteValue &noteValue)
 {
+    println("time: {}", noteValue.time);
     println("base: {}", toString(noteValue.base));
     println("dots: {}", noteValue.dots);
 }
 
 void DocumentDescriber::visit(const Note &note)
 {
-    println("pitch:");
+    deindent([&]() {
+        println("- pitch:");
+    });
     indent([&]() {
         visit(note.pitch);
     });

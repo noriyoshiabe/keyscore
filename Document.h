@@ -1,13 +1,12 @@
 #pragma once
 
 #include <memory>
+#include <variant>
+#include <map>
 #include <vector>
 #include <expected>
 
-struct Event;
-struct Sequence;
-struct Part;
-struct PartMeasure;
+#include "Type.h"
 
 enum class BarlineType {
     dashed,
@@ -23,38 +22,8 @@ enum class BarlineType {
     tick,
 };
 
-struct TimeSignature {
-    int16_t count;
-    int16_t unit;
-};
-
-struct MeasureGlobal {
-    BarlineType barline;
-    TimeSignature time;
-
-    int index;
-    MeasureGlobal *prev = nullptr;
-    MeasureGlobal *next = nullptr;
-};
-
-struct GlobalData {
-    std::vector<std::unique_ptr<MeasureGlobal>> measures;
-};
-
 enum class ClefSign {
     C, F, G,
-};
-
-struct Clef {
-    ClefSign sign;
-    int staffPosition;
-};
-
-struct PositionedClef {
-    int index;
-    Clef clef;
-    std::array<int16_t, 2> position = {0, 0};
-    PartMeasure *parent = nullptr;
 };
 
 enum class NoteValueBase {
@@ -72,13 +41,45 @@ enum class NoteValueBase {
     duplexMaxima,
 };
 
-struct NoteValue {
-    NoteValueBase base;
-    int dots;
-};
-
 enum class NoteStep {
     A, B, C, D, E, F, G,
+};
+
+struct Voice;
+struct Part;
+struct NoteEvent;
+
+struct TimeSignature {
+    Fraction time;
+    int16_t count;
+    int16_t unit;
+};
+
+struct Barline {
+    Fraction time;
+    BarlineType barline;
+};
+
+struct GlobalData {
+    std::map<Fraction, std::unique_ptr<TimeSignature>> timeSignatures;
+    std::map<Fraction, std::unique_ptr<Barline>> barlines;
+
+    Fraction timeForMeasure(int measure);
+};
+
+struct ClefEvent {
+    Fraction time;
+    ClefSign sign;
+    int staffPosition;
+    Part *parent = nullptr;
+};
+
+using MeasureEvent = std::variant<ClefEvent>;
+
+struct NoteValue {
+    Fraction time;
+    NoteValueBase base;
+    int dots;
 };
 
 struct Pitch {
@@ -89,47 +90,25 @@ struct Pitch {
 
 struct Note {
     Pitch pitch;
-    int index;
-    Event *parent = nullptr;
+    NoteEvent *parent = nullptr;
 };
 
-struct SequenceContent {
-    int index;
-    SequenceContent *prev = nullptr;
-    SequenceContent *next = nullptr;
-    Sequence *parent = nullptr;
-    virtual ~SequenceContent() = default;
-};
-
-struct Event : public SequenceContent {
+struct NoteEvent {
+    Fraction time;
     NoteValue duration;
     std::vector<std::unique_ptr<Note>> notes;
+    Voice *parent = nullptr;
 };
 
-struct Sequence {
-    std::vector<std::unique_ptr<SequenceContent>> content;
-    int index;
-    PartMeasure *parent = nullptr;
-};
+using VoiceEvent = std::variant<NoteEvent>;
 
-struct PartMeasure {
-    std::vector<std::unique_ptr<PositionedClef>> clefs;
-    std::vector<std::unique_ptr<Sequence>> sequences;
-
-    MeasureGlobal *globaMeasurel = nullptr; 
-
-    int index;
-    PartMeasure *prev = nullptr;
-    PartMeasure *next = nullptr;
-    Part* parent = nullptr;
+struct Voice {
+    std::multimap<Fraction, std::unique_ptr<VoiceEvent>> events;
 };
 
 struct Part {
-    std::vector<std::unique_ptr<PartMeasure>> measures;
-
-    int index;
-    Part *prev = nullptr;
-    Part *next = nullptr;
+    std::multimap<Fraction, std::unique_ptr<MeasureEvent>> measureEvents;
+    std::vector<std::unique_ptr<Voice>> voices;
 };
 
 class Document {

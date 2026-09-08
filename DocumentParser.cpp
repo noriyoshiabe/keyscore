@@ -1,10 +1,14 @@
 #include "DocumentParser.h"
+#include "Document.h"
+#include "Type.h"
 #include "Util.h"
 
+#include <memory>
 #include <print>
 #include <unordered_map>
 #include <algorithm>
 #include <unordered_set>
+#include <utility>
 
 static auto between = [](auto val, auto low, auto high) {
     return low <= val && val <= high;
@@ -45,8 +49,7 @@ std::expected<Document, std::string> DocumentParser::parse()
 
 std::expected<void, std::string> DocumentParser::parseGlobal()
 {
-    int index = 0;
-    MeasureGlobal *prev = nullptr;
+    currentMeasure = 1;
 
     for (auto mnxMeasureGlobal: mnx.global.measures) {
         auto result = parseMeasureGlobal(mnxMeasureGlobal);
@@ -54,24 +57,15 @@ std::expected<void, std::string> DocumentParser::parseGlobal()
             return std::unexpected<std::string>(result.error());
         }
 
-        auto current = std::move(result.value());
-        current->index = index++;
-
-        current->prev = prev;
-        if (prev) {
-            prev->next = current.get();
-        }
-        prev = current.get();
-
-        document.global.measures.push_back(std::move(current));
+        ++currentMeasure;
     }
 
     return {};
 }
 
-std::expected<std::unique_ptr<MeasureGlobal>, std::string> DocumentParser::parseMeasureGlobal(const MNX::MeasureGlobal &mnxMeasureGlobal)
+std::expected<void, std::string> DocumentParser::parseMeasureGlobal(const MNX::MeasureGlobal &mnxMeasureGlobal)
 {
-    auto convertBarLine = [](std::string_view str) -> std::expected<BarlineType, std::string> {
+    auto convertBarLineType = [](std::string_view str) -> std::expected<BarlineType, std::string> {
         static const std::unordered_map<std::string_view, BarlineType> conversion = {
             {"dashed", BarlineType::dashed},
             {"dotted", BarlineType::dotted},
@@ -94,16 +88,16 @@ std::expected<std::unique_ptr<MeasureGlobal>, std::string> DocumentParser::parse
         return it->second;
     };
 
-    auto measureGlobal = std::make_unique<MeasureGlobal>();
+    auto time = document.global.timeForMeasure(currentMeasure);
 
     if (mnxMeasureGlobal.barline) {
-        auto barline = convertBarLine(mnxMeasureGlobal.barline.value().type);
-        if (!barline) {
-            return std::unexpected(barline.error());
+        auto barlineType = convertBarLineType(mnxMeasureGlobal.barline.value().type);
+        if (!barlineType) {
+            return std::unexpected(barlineType.error());
         }
-        else {
-            measureGlobal->barline = barline.value();
-        }
+
+        auto barline = std::make_unique<Barline>(time, barlineType.value());
+        document.global.barlines[time] = std::move(barline);
     }
 
     if (mnxMeasureGlobal.time) {
@@ -119,47 +113,31 @@ std::expected<std::unique_ptr<MeasureGlobal>, std::string> DocumentParser::parse
             return std::unexpected(std::format("unit of time signature is invalid.: {}", count));
         }
 
-        measureGlobal->time = TimeSignature{
-            .count = static_cast<uint8_t>(count),
-            .unit = static_cast<uint8_t>(unit),
-        };
-    }
-
-    return measureGlobal;
-}
-
-std::expected<void, std::string> DocumentParser::parseParts()
-{
-    int index = 0;
-    Part *prev = nullptr;
-
-    for (auto mnxPart: mnx.parts) {
-        auto result = parsePart(mnxPart);
-        if (!result) {
-            return std::unexpected<std::string>(result.error());
-        }
-
-        auto current = std::move(result.value());
-        current->index = index++;
-
-        current->prev = prev;
-        if (prev) {
-            prev->next = current.get();
-        }
-        prev = current.get();
-
-        document.parts.push_back(std::move(current));
+        auto timeSignature = std::make_unique<TimeSignature>(time, count, unit);
+        document.global.timeSignatures[time] = std::move(timeSignature);
     }
 
     return {};
 }
 
-std::expected<std::unique_ptr<Part>, std::string> DocumentParser::parsePart(const MNX::Part &mnxPart)
+std::expected<void, std::string> DocumentParser::parseParts()
+{
+    for (auto mnxPart: mnx.parts) {
+        auto result = parsePart(mnxPart);
+        if (!result) {
+            return std::unexpected<std::string>(result.error());
+        }
+    }
+
+    return {};
+}
+
+std::expected<void, std::string> DocumentParser::parsePart(const MNX::Part &mnxPart)
 {
     auto part = std::make_unique<Part>();
 
-    int index = 0;
-    PartMeasure *prev = nullptr;
+    currentPart = part.get();
+    currentMeasure = 1;
 
     for (auto mnxPartMeasure : mnxPart.measures) {
         auto result = parsePartMeasure(mnxPartMeasure);
@@ -167,64 +145,38 @@ std::expected<std::unique_ptr<Part>, std::string> DocumentParser::parsePart(cons
             return std::unexpected<std::string>(result.error());
         }
 
-        auto current = std::move(result.value());
-        current->index = index++;
-
-        current->prev = prev;
-        if (prev) {
-            prev->next = current.get();
-        }
-        prev = current.get();
-
-        current.get()->parent = part.get();
-
-        part->measures.push_back(std::move(current));
+        ++currentMeasure;
     }
 
-    return part;
+    document.parts.push_back(std::move(part));
+
+    return {};
 }
 
-std::expected<std::unique_ptr<PartMeasure>, std::string> DocumentParser::parsePartMeasure(const MNX::PartMeasure &mnxPartMeasure)
+std::expected<void, std::string> DocumentParser::parsePartMeasure(const MNX::PartMeasure &mnxPartMeasure)
 {
-    auto partMeasure = std::make_unique<PartMeasure>();
-
-    int index = 0;
-
     if (mnxPartMeasure.clefs) {
         for (auto mnxPositionedClef : mnxPartMeasure.clefs.value()) {
             auto result = parsePositionedClef(mnxPositionedClef);
             if (!result) {
                 return std::unexpected<std::string>(result.error());
             }
-
-            auto current = std::move(result.value());
-            current.get()->index = index++;
-            current.get()->parent = partMeasure.get();
-
-            partMeasure->clefs.push_back(std::move(current));
         }
     }
 
-    index = 0;
+    currentTimeOnMeasure = Fraction{};
 
     for (auto mnxSequence : mnxPartMeasure.sequences) {
         auto result = parseSequence(mnxSequence);
         if (!result) {
             return std::unexpected<std::string>(result.error());
         }
-
-        auto current = std::move(result.value());
-        current.get()->index = index++;
-        current.get()->parent = partMeasure.get();
-
-        partMeasure->sequences.push_back(std::move(current));
     }
 
-    return partMeasure;
-
+    return {};
 }
 
-std::expected<std::unique_ptr<PositionedClef>, std::string> DocumentParser::parsePositionedClef(const MNX::PositionedClef &mnxPositionedClef)
+std::expected<void, std::string> DocumentParser::parsePositionedClef(const MNX::PositionedClef &mnxPositionedClef)
 {
     auto convertClefSign = [](std::string_view str) -> std::expected<ClefSign, std::string> {
         static const std::unordered_map<std::string_view, ClefSign> conversion = {
@@ -241,38 +193,42 @@ std::expected<std::unique_ptr<PositionedClef>, std::string> DocumentParser::pars
         return it->second;
     };
 
-    auto positionedClef = std::make_unique<PositionedClef>();
+    auto clef = ClefEvent{};
 
     auto clefSign = convertClefSign(mnxPositionedClef.clef.sign);
     if (!clefSign) {
         return std::unexpected(clefSign.error());
     }
-
-    positionedClef->clef.sign = clefSign.value();
+    clef.sign = clefSign.value();
 
     auto staffPosition = mnxPositionedClef.clef.staffPosition;
     if (!between(staffPosition, -128, 127)) {
         return std::unexpected(std::format("staffPosition of Clef is invalid.: {}", staffPosition));
     }
-    positionedClef->clef.staffPosition = staffPosition;
+    clef.staffPosition = staffPosition;
 
+    auto time = document.global.timeForMeasure(currentMeasure);
     if (mnxPositionedClef.position) {
-        positionedClef->position = mnxPositionedClef.position.value();
+        auto position = mnxPositionedClef.position.value();
+        time += Fraction{position[0], position[1]};
     }
 
-    return positionedClef;
+    clef.time = time;
+    clef.parent = currentPart;
+
+    currentPart->measureEvents.insert({time, std::make_unique<MeasureEvent>(clef)});
+
+    return {};
 }
 
-std::expected<std::unique_ptr<Sequence>, std::string> DocumentParser::parseSequence(const MNX::Sequence &mnxSequence)
+std::expected<void, std::string> DocumentParser::parseSequence(const MNX::Sequence &mnxSequence)
 {
-    auto sequence = std::make_unique<Sequence>();
+    auto voice = std::make_unique<Voice>();
 
-    int index = 0;
-    SequenceContent *prev = nullptr;
+    currentVoice = voice.get();
 
     for (auto mnxSequenceContent : mnxSequence.content) {
         std::string error;
-        std::unique_ptr<SequenceContent> current;
 
         std::visit(util::overloaded {
             [&](MNX::Event &mnxEvent) {
@@ -280,31 +236,20 @@ std::expected<std::unique_ptr<Sequence>, std::string> DocumentParser::parseSeque
                 if (!result) {
                     error = result.error();
                 }
-                current = std::move(result.value());
             },
         }, mnxSequenceContent);
 
         if (!error.empty()) {
             return std::unexpected(error);
         }
-
-        current->index = index++;
-
-        current->prev = prev;
-        if (prev) {
-            prev->next = current.get();
-        }
-        prev = current.get();
-
-        current->parent = sequence.get();
-
-        sequence->content.push_back(std::move(current));
     }
 
-    return sequence;
+    currentPart->voices.push_back(std::move(voice));
+
+    return {};
 }
 
-std::expected<std::unique_ptr<Event>, std::string> DocumentParser::parseEvent(const MNX::Event &mnxEvent)
+std::expected<void, std::string> DocumentParser::parseEvent(const MNX::Event &mnxEvent)
 {
     auto convertNoteValueBase = [](std::string_view str) -> std::expected<NoteValueBase, std::string> {
         static const std::unordered_set<std::string_view> unsupported = {
@@ -342,38 +287,89 @@ std::expected<std::unique_ptr<Event>, std::string> DocumentParser::parseEvent(co
         return it->second;
     };
 
-    auto event = std::make_unique<Event>();
+    auto noteValueBaseToFraction = [](NoteValueBase noteValueBase) -> std::expected<Fraction, std::string> {
+        static const std::unordered_map<NoteValueBase, Fraction> conversion = {
+            {NoteValueBase::_128th, Fraction{1, 128}},
+            {NoteValueBase::_64th, Fraction{1, 64}},
+            {NoteValueBase::_32nd, Fraction{1, 32}},
+            {NoteValueBase::_16th, Fraction{1, 16}},
+            {NoteValueBase::eighth, Fraction{1, 8}},
+            {NoteValueBase::quarter, Fraction{1, 4}},
+            {NoteValueBase::half, Fraction{1, 2}},
+            {NoteValueBase::whole, Fraction{1, 1}},
+            {NoteValueBase::breve, Fraction{2, 1}},
+            {NoteValueBase::longa, Fraction{4, 1}},
+            {NoteValueBase::maxima, Fraction{8, 1}},
+            {NoteValueBase::duplexMaxima, Fraction{16, 1}},
+        };
+
+        auto it = conversion.find(noteValueBase);
+        if (it == conversion.end()) {
+            return std::unexpected(std::format("Unexpected NoteValueBase enum: {}", static_cast<int>(noteValueBase)));
+        }
+
+        return it->second;
+    };
+
+    auto applyDots = [](Fraction baseNote, int dots) -> Fraction {
+        if (dots <= 0) {
+            return baseNote;
+        }
+
+        int64_t denominator = static_cast<int64_t>(1) << dots;
+        int64_t numerator = (denominator << 1) - 1;
+        Fraction dotMultiplier{numerator, denominator};
+
+        return baseNote * dotMultiplier;
+    };
+
+    currentTime = currentTimeOnMeasure + document.global.timeForMeasure(currentMeasure);
 
     auto noteValueBase = convertNoteValueBase(mnxEvent.duration.base);
     if (!noteValueBase) {
         return std::unexpected(noteValueBase.error());
     }
-    event->duration.base = noteValueBase.value();
+    auto durationBase = noteValueBaseToFraction(noteValueBase.value());
+    if (!durationBase) {
+        return std::unexpected(durationBase.error());
+    }
 
+    int dots = 0;
     if (mnxEvent.duration.dots) {
         auto dots = mnxEvent.duration.dots.value();
         if (!between(dots, 0, 5)) {
             return std::unexpected(std::format("dots of NoteValue is invalid.: {}", dots));
         }
-        event->duration.dots = dots;
     }
 
-    int index = 0;
+    auto duration = applyDots(durationBase.value(), dots);
+
+    auto noteEvent = NoteEvent{};
+    currentNoteEvent = &noteEvent;
+
+    noteEvent.time = currentTime;
+    noteEvent.duration.time = duration;
+    noteEvent.duration.base = noteValueBase.value();
+    noteEvent.duration.dots = dots;
+    noteEvent.parent = currentVoice;
 
     if (mnxEvent.notes) {
         for (auto mnxNote : mnxEvent.notes.value()) {
             auto result = parseNote(mnxNote);
-            auto current = std::move(result.value());
-            current->index = index++;
-            current->parent = event.get();
-            event->notes.push_back(std::move(current));
+            if (!result) {
+                return std::unexpected(result.error());
+            }
         }
     }
 
-    return event;
+    currentTimeOnMeasure += duration;
+
+    currentVoice->events.insert({currentTime, std::make_unique<VoiceEvent>(std::move(noteEvent))});
+
+    return {};
 }
 
-std::expected<std::unique_ptr<Note>, std::string> DocumentParser::parseNote(const MNX::Note &mnxNote)
+std::expected<void, std::string> DocumentParser::parseNote(const MNX::Note &mnxNote)
 {
     auto convertNoteStep = [](std::string_view str) -> std::expected<NoteStep, std::string> {
         static const std::unordered_map<std::string_view, NoteStep> conversion = {
@@ -410,13 +406,15 @@ std::expected<std::unique_ptr<Note>, std::string> DocumentParser::parseNote(cons
     if (!between(octave, -1, 9)) {
         return std::unexpected(std::format("octave of Pitch is invalid.: {}", octave));
     }
+    note->pitch.octave = octave;
 
     auto step = convertNoteStep(mnxNote.pitch.step);
     if (!step) {
         return std::unexpected(step.error());
     }
-
     note->pitch.step = step.value();
 
-    return note;
+    currentNoteEvent->notes.push_back(std::move(note));
+
+    return {};
 }

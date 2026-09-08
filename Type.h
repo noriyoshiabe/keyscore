@@ -24,7 +24,7 @@ struct Rect {
 
 struct Fraction {
     int64_t numerator = 0;
-    int64_t denominator = 0;
+    int64_t denominator = 1;
 
     constexpr Fraction() = default;
     constexpr Fraction(int64_t numerator, int64_t denominator) 
@@ -41,6 +41,10 @@ struct Fraction {
 
     constexpr double toFloat() const noexcept {
         return static_cast<float>(numerator) / static_cast<float>(denominator);
+    }
+
+    constexpr int64_t toInteger() const noexcept {
+        return denominator == 0 ? 0 : numerator / denominator;
     }
 
     constexpr Fraction operator+(const Fraction &other) const noexcept {
