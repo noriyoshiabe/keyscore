@@ -39,6 +39,7 @@ qt_add_executable(keyscore
     MusicFont.cpp
     Observer.cpp
     ScrollLayoutStrategy.cpp
+    Blackboard.cpp
     Representation.cpp
     Renderer.cpp
     MainCanvas.cpp

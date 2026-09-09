@@ -1,9 +1,19 @@
 #include "ScrollLayoutStrategy.h"
+#include "Document.h"
+#include "MusicFont.h"
+#include "Blackboard.h"
+
+static std::unique_ptr<Geometry> mockGeometry(MusicFont &font);
 
 std::unique_ptr<Geometry> ScrollLayoutStrategy::layout(Document &document, MusicFont &font)
 {
-    // TODO: build from document
+    blackboard = Blackboard::build(document, font);
+    
+    return mockGeometry(font);
+}
 
+static std::unique_ptr<Geometry> mockGeometry(MusicFont &font)
+{
     auto box = BoxGeometry{{5, -7}};
 
     box.children.push_back(LineGeometry{{0, -1}, {50, -1}, font.engravingDefaults.staffLineThickness});
