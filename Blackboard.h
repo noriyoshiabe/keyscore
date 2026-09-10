@@ -24,6 +24,7 @@ struct Blackboard {
     std::map<Fraction, TimeSlot> timeline;
 
     static Blackboard build(const Document &document, const MusicFont &font);
+    std::string description();
 
 private:
     void buildTimeline(const Document &document);

@@ -1,4 +1,5 @@
 #include "Blackboard.h"
+#include "BlackboardDescriber.h"
 #include "Document.h"
 #include "MusicFont.h"
 #include "Util.h"
@@ -10,7 +11,15 @@ Blackboard Blackboard::build(const Document &document, const MusicFont &font)
 {
     Blackboard blackboard;
     blackboard.buildTimeline(document);
+
+    std::println(stderr, "{}", blackboard.description());
+
     return std::move(blackboard);
+}
+
+std::string Blackboard::description()
+{
+    return BlackboardDescriber::describe(*this);
 }
 
 void Blackboard::buildTimeline(const Document &document)

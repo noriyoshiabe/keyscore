@@ -119,3 +119,68 @@ public:
     std::string description();
     static std::expected<Document, std::string> fromFile(const std::string &filepath);
 };
+
+inline std::string_view toString(BarlineType e)
+{
+#define CASE(v) case BarlineType::v: return #v
+    switch (e) {
+    CASE(dashed);
+    CASE(dotted);
+    CASE(_double);
+    CASE(final);
+    CASE(heavy);
+    CASE(heavyHeavy);
+    CASE(heavyLight);
+    CASE(noBarline);
+    CASE(regular);
+    CASE(_short);
+    CASE(tick);
+    }
+#undef CASE
+}
+
+inline std::string_view toString(ClefSign e)
+{
+#define CASE(v) case ClefSign::v: return #v
+    switch (e) {
+    CASE(C);
+    CASE(F);
+    CASE(G);
+    }
+#undef CASE
+}
+
+inline std::string_view toString(NoteValueBase e)
+{
+#define CASE(v) case NoteValueBase::v: return #v
+    switch (e) {
+    CASE(_128th);
+    CASE(_64th);
+    CASE(_32nd);
+    CASE(_16th);
+    CASE(eighth);
+    CASE(quarter);
+    CASE(half);
+    CASE(whole);
+    CASE(breve);
+    CASE(longa);
+    CASE(maxima);
+    CASE(duplexMaxima);
+    }
+#undef CASE
+}
+
+inline std::string_view toString(NoteStep e)
+{
+#define CASE(v) case NoteStep::v: return #v
+    switch (e) {
+    CASE(A);
+    CASE(B);
+    CASE(C);
+    CASE(D);
+    CASE(E);
+    CASE(F);
+    CASE(G);
+    }
+#undef CASE
+}

@@ -2,16 +2,11 @@
 #include "Document.h"
 #include "Util.h"
 
-std::string_view toString(BarlineType e);
-std::string_view toString(ClefSign e);
-std::string_view toString(NoteValueBase e);
-std::string_view toString(NoteStep e);
-
 std::string DocumentDescriber::describe(const Document &document)
 {
     DocumentDescriber describer;
     describer.visit(document);
-    return describer.result;
+    return describer.result();
 }
 
 void DocumentDescriber::visit(const Document &document)
@@ -173,69 +168,4 @@ void DocumentDescriber::visit(const Pitch &pitch)
     println("alter: {}", pitch.alter);
     println("octave: {}", pitch.octave);
     println("step: {}", toString(pitch.step));
-}
-
-std::string_view toString(BarlineType e)
-{
-#define CASE(v) case BarlineType::v: return #v
-    switch (e) {
-    CASE(dashed);
-    CASE(dotted);
-    CASE(_double);
-    CASE(final);
-    CASE(heavy);
-    CASE(heavyHeavy);
-    CASE(heavyLight);
-    CASE(noBarline);
-    CASE(regular);
-    CASE(_short);
-    CASE(tick);
-    }
-#undef CASE
-}
-
-std::string_view toString(ClefSign e)
-{
-#define CASE(v) case ClefSign::v: return #v
-    switch (e) {
-    CASE(C);
-    CASE(F);
-    CASE(G);
-    }
-#undef CASE
-}
-
-std::string_view toString(NoteValueBase e)
-{
-#define CASE(v) case NoteValueBase::v: return #v
-    switch (e) {
-    CASE(_128th);
-    CASE(_64th);
-    CASE(_32nd);
-    CASE(_16th);
-    CASE(eighth);
-    CASE(quarter);
-    CASE(half);
-    CASE(whole);
-    CASE(breve);
-    CASE(longa);
-    CASE(maxima);
-    CASE(duplexMaxima);
-    }
-#undef CASE
-}
-
-std::string_view toString(NoteStep e)
-{
-#define CASE(v) case NoteStep::v: return #v
-    switch (e) {
-    CASE(A);
-    CASE(B);
-    CASE(C);
-    CASE(D);
-    CASE(E);
-    CASE(F);
-    CASE(G);
-    }
-#undef CASE
 }

@@ -1,36 +1,13 @@
 #pragma once
 
 #include "Document.h"
+#include "Describer.h"
 
-#include <format>
-#include <functional>
-
-class DocumentDescriber {
+class DocumentDescriber : public Describer {
 public:
     static std::string describe(const Document &document);
 
 private:
-    int _indent = 0;
-    std::string result;
-
-    void indent(const std::function<void()>& action) {
-        _indent += 2;
-        action();
-        _indent -= 2;
-    }
-
-    void deindent(const std::function<void()>& action) {
-        _indent -= 2;
-        action();
-        _indent += 2;
-    }
-
-    template <typename... Args>
-    void println(std::format_string<Args...> fmt, Args && ...args) {
-        std::string str = std::format(fmt, std::forward<Args>(args)...);
-        result += std::format("{:{}}{}\n", "", _indent, str);
-    }
-
     void visit(const Document &document);
     void visit(const GlobalData &globalData);
     void visit(const TimeSignature &timeSignature);

@@ -40,6 +40,7 @@ qt_add_executable(keyscore
     Observer.cpp
     ScrollLayoutStrategy.cpp
     Blackboard.cpp
+    BlackboardDescriber.cpp
     Representation.cpp
     Renderer.cpp
     MainCanvas.cpp
