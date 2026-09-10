@@ -1,6 +1,5 @@
 #include "Document.h"
 #include "DocumentParser.h"
-#include "DocumentDescriber.h"
 
 Fraction GlobalData::timeForMeasure(int measure)
 {
@@ -45,9 +44,4 @@ Fraction GlobalData::timeForMeasure(int measure)
 std::expected<Document, std::string> Document::fromFile(const std::string &filepath)
 {
     return DocumentParser::parseFromFile(filepath);
-}
-
-std::string Document::description()
-{
-    return DocumentDescriber::describe(*this);
 }

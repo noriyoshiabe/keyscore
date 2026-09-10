@@ -2,15 +2,39 @@
 
 #include <utility>
 #include <ranges>
+#include <string>
+#include <format>
+#include <functional>
 
 namespace util {
-    template<class... Ts> struct overloaded : Ts... { using Ts::operator()...; };
-    template<class... Ts> overloaded(Ts...) -> overloaded<Ts...>;
 
-    template <typename F> struct ScopeGuard { F func; ~ScopeGuard() { func(); } };
-    template <typename F> auto scope_exit(F &&func) { return ScopeGuard<std::decay_t<F>>{std::forward<F>(func)}; }
+template<class... Ts> struct overloaded : Ts... { using Ts::operator()...; };
+template<class... Ts> overloaded(Ts...) -> overloaded<Ts...>;
 
-    inline constexpr auto enumerate = [](auto &&range) {
-        return std::views::zip(std::views::iota(0), std::forward<decltype(range)>(range));
-    };
+template <typename F> struct scope_guard { F func; ~scope_guard() { func(); } };
+template <typename F> auto scope_exit(F &&func) { return scope_guard<std::decay_t<F>>{std::forward<F>(func)}; }
+
+inline constexpr auto enumerate = [](auto &&range) {
+    return std::views::zip(std::views::iota(0), std::forward<decltype(range)>(range));
+};
+
+class indent_string_builder {
+public:
+    template <typename... Args>
+    void appendln(std::format_string<Args...> fmt, Args && ...args) {
+        _appendln(std::format(fmt, std::forward<Args>(args)...));
+    }
+    std::string str(bool remove_trailing_newline = true);
+
+    void indent(const std::function<void()> &action);
+    void list(const std::function<void()> &action, char bullet = '-');
+
+private:
+    int _indent = 0;
+    std::string buffer;
+    bool ignore_once = false;
+
+    void _appendln(const std::string& str);
+};
+
 }

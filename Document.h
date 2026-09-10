@@ -5,9 +5,9 @@
 #include <map>
 #include <vector>
 #include <expected>
-#include <format>
 
 #include "Type.h"
+#include "Util.h"
 
 enum class BarlineType {
     dashed,
@@ -117,7 +117,6 @@ public:
     GlobalData global;
     std::vector<std::unique_ptr<Part>> parts;
 
-    std::string description();
     static std::expected<Document, std::string> fromFile(const std::string &filepath);
 };
 
@@ -203,5 +202,241 @@ struct std::formatter<NoteStep> {
             CASE(G);
         }
 #undef CASE
+    }
+};
+
+template <>
+struct std::formatter<TimeSignature> {
+    constexpr auto parse(std::format_parse_context &ctx) {
+        return ctx.begin();
+    }
+    auto format(const auto &timeSignature, std::format_context &ctx) const {
+        auto b = util::indent_string_builder();
+        b.appendln("time: {}", timeSignature.time);
+        b.appendln("count: {}", timeSignature.count);
+        b.appendln("unit: {}", timeSignature.unit);
+        return std::format_to(ctx.out(), "{}", b.str());
+    }
+};
+
+template <>
+struct std::formatter<Barline> {
+    constexpr auto parse(std::format_parse_context &ctx) {
+        return ctx.begin();
+    }
+    auto format(const auto &barline, std::format_context &ctx) const {
+        auto b = util::indent_string_builder();
+        b.appendln("time: {}", barline.time);
+        b.appendln("barline: {}", barline.barline);
+        return std::format_to(ctx.out(), "{}", b.str());
+    }
+};
+
+template <>
+struct std::formatter<GlobalData> {
+    constexpr auto parse(std::format_parse_context &ctx) {
+        return ctx.begin();
+    }
+    auto format(const auto &globalData, std::format_context &ctx) const {
+        auto b = util::indent_string_builder();
+        b.appendln("timeSignatures:");
+        b.indent([&]() {
+            for (auto &[time, timeSignature] : globalData.timeSignatures) {
+                b.appendln("{}:", time);
+                b.indent([&]() {
+                    b.appendln("{}", *timeSignature);
+                });
+            }
+        });
+        return std::format_to(ctx.out(), "{}", b.str());
+    }
+};
+
+template <>
+struct std::formatter<ClefEvent> {
+    constexpr auto parse(std::format_parse_context &ctx) {
+        return ctx.begin();
+    }
+    auto format(const auto &clefEvent, std::format_context &ctx) const {
+        auto b = util::indent_string_builder();
+        b.appendln("type: ClefEvent");
+        b.appendln("time: {}", clefEvent.time);
+        b.appendln("sign: {}", clefEvent.sign);
+        b.appendln("staffPosition: {}", clefEvent.staffPosition);
+        return std::format_to(ctx.out(), "{}", b.str());
+    }
+};
+
+template <>
+struct std::formatter<MeasureEvent> {
+    constexpr auto parse(std::format_parse_context &ctx) {
+        return ctx.begin();
+    }
+    auto format(const auto &measureEvent, std::format_context &ctx) const {
+        auto b = util::indent_string_builder();
+        std::visit(util::overloaded {
+            [&](const ClefEvent &e) {
+                b.appendln("{}", e);
+            },
+        }, measureEvent);
+        return std::format_to(ctx.out(), "{}", b.str());
+    }
+};
+
+template <>
+struct std::formatter<NoteValue> {
+    constexpr auto parse(std::format_parse_context &ctx) {
+        return ctx.begin();
+    }
+    auto format(const auto &noteValue, std::format_context &ctx) const {
+        auto b = util::indent_string_builder();
+        b.appendln("time: {}", noteValue.time);
+        b.appendln("base: {}", noteValue.base);
+        b.appendln("dots: {}", noteValue.dots);
+        return std::format_to(ctx.out(), "{}", b.str());
+    }
+};
+
+template <>
+struct std::formatter<Pitch> {
+    constexpr auto parse(std::format_parse_context &ctx) {
+        return ctx.begin();
+    }
+    auto format(const auto &pitch, std::format_context &ctx) const {
+        auto b = util::indent_string_builder();
+        b.appendln("alter: {}", pitch.alter);
+        b.appendln("octave: {}", pitch.octave);
+        b.appendln("step: {}", pitch.step);
+        return std::format_to(ctx.out(), "{}", b.str());
+    }
+};
+
+template <>
+struct std::formatter<Note> {
+    constexpr auto parse(std::format_parse_context &ctx) {
+        return ctx.begin();
+    }
+    auto format(const auto &note, std::format_context &ctx) const {
+        auto b = util::indent_string_builder();
+        b.appendln("pitch:");
+        b.indent([&]() {
+            b.appendln("{}", note.pitch);
+        });
+        return std::format_to(ctx.out(), "{}", b.str());
+    }
+};
+
+template <>
+struct std::formatter<NoteEvent> {
+    constexpr auto parse(std::format_parse_context &ctx) {
+        return ctx.begin();
+    }
+    auto format(const auto &noteEvent, std::format_context &ctx) const {
+        auto b = util::indent_string_builder();
+        b.appendln("type: NoteEvent");
+        b.appendln("time: {}", noteEvent.time);
+        b.appendln("duration:");
+        b.indent([&]() {
+            b.appendln("{}", noteEvent.duration);
+        });
+        b.appendln("notes:");
+        b.indent([&]() {
+            for (auto &note : noteEvent.notes) {
+                b.list([&]() {
+                    b.appendln("{}", *note);
+                });
+            }
+        });
+        return std::format_to(ctx.out(), "{}", b.str());
+    }
+};
+
+template <>
+struct std::formatter<VoiceEvent> {
+    constexpr auto parse(std::format_parse_context &ctx) {
+        return ctx.begin();
+    }
+    auto format(const auto &voiceEvent, std::format_context &ctx) const {
+        auto b = util::indent_string_builder();
+        std::visit(util::overloaded {
+            [&](const NoteEvent &e) {
+                b.appendln("{}", e);
+            },
+        }, voiceEvent);
+        return std::format_to(ctx.out(), "{}", b.str());
+    }
+};
+
+template <>
+struct std::formatter<Voice> {
+    constexpr auto parse(std::format_parse_context &ctx) {
+        return ctx.begin();
+    }
+    auto format(const auto &voice, std::format_context &ctx) const {
+        auto b = util::indent_string_builder();
+        b.appendln("events:");
+        b.indent([&]() {
+            for (auto &[time, voiceEvent] : voice.events) {
+                b.appendln("{}:", time);
+                b.indent([&]() {
+                    b.appendln("{}", *voiceEvent);
+                });
+            }
+        });
+        return std::format_to(ctx.out(), "{}", b.str());
+    }
+};
+
+template <>
+struct std::formatter<Part> {
+    constexpr auto parse(std::format_parse_context &ctx) {
+        return ctx.begin();
+    }
+    auto format(const auto &part, std::format_context &ctx) const {
+        auto b = util::indent_string_builder();
+        b.appendln("measureEvents:");
+        b.indent([&]() {
+            for (auto &[time, measureEvent] : part.measureEvents) {
+                b.appendln("{}:", time);
+                b.indent([&]() {
+                    b.appendln("{}", *measureEvent);
+                });
+            }
+        });
+        b.appendln("voices:");
+        b.indent([&]() {
+            for (auto &voice : part.voices) {
+                b.list([&]() {
+                    b.appendln("{}", *voice);
+                });
+            }
+        });
+        return std::format_to(ctx.out(), "{}", b.str());
+    }
+};
+
+template <>
+struct std::formatter<Document> {
+    constexpr auto parse(std::format_parse_context &ctx) {
+        return ctx.begin();
+    }
+    auto format(const auto &document, std::format_context &ctx) const {
+        auto b = util::indent_string_builder();
+        b.appendln("document:");
+        b.indent([&]() {
+            b.appendln("global:");
+            b.indent([&]() {
+                b.appendln("{}", document.global);
+            });
+            b.appendln("parts:");
+            b.indent([&]() {
+                for (auto &part : document.parts) {
+                    b.list([&]() {
+                        b.appendln("{}", *part);
+                    });
+                }
+            });
+        });
+        return std::format_to(ctx.out(), "{}", b.str());
     }
 };
