@@ -58,7 +58,7 @@ void DocumentDescriber::visit(const TimeSignature &timeSignature)
 void DocumentDescriber::visit(const Barline &barline)
 {
     println("time: {}", barline.time);
-    println("barline: {}", toString(barline.barline));
+    println("barline: {}", barline.barline);
 }
 
 void DocumentDescriber::visit(const Part &part)
@@ -99,7 +99,7 @@ void DocumentDescriber::visit(const ClefEvent &clefEvent)
 {
     println("type: ClefEvent");
     println("time: {}", clefEvent.time);
-    println("sign: {}", toString(clefEvent.sign));
+    println("sign: {}", clefEvent.sign);
     println("staffPosition: {}", clefEvent.staffPosition);
 }
 
@@ -149,7 +149,7 @@ void DocumentDescriber::visit(const NoteEvent &noteEvent)
 void DocumentDescriber::visit(const NoteValue &noteValue)
 {
     println("time: {}", noteValue.time);
-    println("base: {}", toString(noteValue.base));
+    println("base: {}", noteValue.base);
     println("dots: {}", noteValue.dots);
 }
 
@@ -167,5 +167,5 @@ void DocumentDescriber::visit(const Pitch &pitch)
 {
     println("alter: {}", pitch.alter);
     println("octave: {}", pitch.octave);
-    println("step: {}", toString(pitch.step));
+    println("step: {}", pitch.step);
 }

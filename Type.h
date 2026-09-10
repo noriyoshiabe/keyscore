@@ -97,10 +97,10 @@ private:
 
 template <>
 struct std::formatter<Fraction> {
-    constexpr auto parse(std::format_parse_context& ctx) {
+    constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const Fraction& f, std::format_context& ctx) const {
+    auto format(const auto &f, std::format_context &ctx) const {
         return f.denominator == 1 ? std::format_to(ctx.out(), "{}", f.numerator) : std::format_to(ctx.out(), "{}/{}", f.numerator, f.denominator);
     }
 };

@@ -5,6 +5,7 @@
 #include <map>
 #include <vector>
 #include <expected>
+#include <format>
 
 #include "Type.h"
 
@@ -120,67 +121,87 @@ public:
     static std::expected<Document, std::string> fromFile(const std::string &filepath);
 };
 
-inline std::string_view toString(BarlineType e)
-{
-#define CASE(v) case BarlineType::v: return #v
-    switch (e) {
-    CASE(dashed);
-    CASE(dotted);
-    CASE(_double);
-    CASE(final);
-    CASE(heavy);
-    CASE(heavyHeavy);
-    CASE(heavyLight);
-    CASE(noBarline);
-    CASE(regular);
-    CASE(_short);
-    CASE(tick);
+template <>
+struct std::formatter<BarlineType> {
+    constexpr auto parse(std::format_parse_context &ctx) {
+        return ctx.begin();
     }
+    auto format(const auto e, std::format_context &ctx) const {
+#define CASE(v) case BarlineType::v: return std::format_to(ctx.out(), "{}", #v)
+        switch (e) {
+            CASE(dashed);
+            CASE(dotted);
+            CASE(_double);
+            CASE(final);
+            CASE(heavy);
+            CASE(heavyHeavy);
+            CASE(heavyLight);
+            CASE(noBarline);
+            CASE(regular);
+            CASE(_short);
+            CASE(tick);
+        }
 #undef CASE
-}
+    }
+};
 
-inline std::string_view toString(ClefSign e)
-{
-#define CASE(v) case ClefSign::v: return #v
-    switch (e) {
-    CASE(C);
-    CASE(F);
-    CASE(G);
+template <>
+struct std::formatter<ClefSign> {
+    constexpr auto parse(std::format_parse_context &ctx) {
+        return ctx.begin();
     }
+    auto format(const auto e, std::format_context &ctx) const {
+#define CASE(v) case ClefSign::v: return std::format_to(ctx.out(), "{}", #v)
+        switch (e) {
+            CASE(C);
+            CASE(F);
+            CASE(G);
+        }
 #undef CASE
-}
+    }
+};
 
-inline std::string_view toString(NoteValueBase e)
-{
-#define CASE(v) case NoteValueBase::v: return #v
-    switch (e) {
-    CASE(_128th);
-    CASE(_64th);
-    CASE(_32nd);
-    CASE(_16th);
-    CASE(eighth);
-    CASE(quarter);
-    CASE(half);
-    CASE(whole);
-    CASE(breve);
-    CASE(longa);
-    CASE(maxima);
-    CASE(duplexMaxima);
+template <>
+struct std::formatter<NoteValueBase> {
+    constexpr auto parse(std::format_parse_context &ctx) {
+        return ctx.begin();
     }
+    auto format(const auto e, std::format_context &ctx) const {
+#define CASE(v) case NoteValueBase::v: return std::format_to(ctx.out(), "{}", #v)
+        switch (e) {
+            CASE(_128th);
+            CASE(_64th);
+            CASE(_32nd);
+            CASE(_16th);
+            CASE(eighth);
+            CASE(quarter);
+            CASE(half);
+            CASE(whole);
+            CASE(breve);
+            CASE(longa);
+            CASE(maxima);
+            CASE(duplexMaxima);
+        }
 #undef CASE
-}
+    }
+};
 
-inline std::string_view toString(NoteStep e)
-{
-#define CASE(v) case NoteStep::v: return #v
-    switch (e) {
-    CASE(A);
-    CASE(B);
-    CASE(C);
-    CASE(D);
-    CASE(E);
-    CASE(F);
-    CASE(G);
+template <>
+struct std::formatter<NoteStep> {
+    constexpr auto parse(std::format_parse_context &ctx) {
+        return ctx.begin();
     }
+    auto format(const auto e, std::format_context &ctx) const {
+#define CASE(v) case NoteStep::v: return std::format_to(ctx.out(), "{}", #v)
+        switch (e) {
+            CASE(A);
+            CASE(B);
+            CASE(C);
+            CASE(D);
+            CASE(E);
+            CASE(F);
+            CASE(G);
+        }
 #undef CASE
-}
+    }
+};
