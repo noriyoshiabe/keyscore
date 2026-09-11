@@ -61,10 +61,8 @@ struct Barline {
     BarlineType barline;
 };
 
-struct GlobalData {
+struct TimeTable {
     std::map<Fraction, std::unique_ptr<TimeSignature>> timeSignatures;
-    std::map<Fraction, std::unique_ptr<Barline>> barlines;
-
     Fraction timeForMeasure(int measure);
 };
 
@@ -114,7 +112,8 @@ struct Part {
 
 class Document {
 public:
-    GlobalData global;
+    TimeTable timeTable;
+    std::map<Fraction, std::unique_ptr<Barline>> barlines;
     std::vector<std::unique_ptr<Part>> parts;
 
     static std::expected<Document, std::string> fromFile(const std::string &filepath);
@@ -233,7 +232,7 @@ struct std::formatter<Barline> {
 };
 
 template <>
-struct std::formatter<GlobalData> {
+struct std::formatter<TimeTable> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
@@ -424,9 +423,18 @@ struct std::formatter<Document> {
         auto b = util::indent_string_builder();
         b.appendln("document:");
         b.indent([&]() {
-            b.appendln("global:");
+            b.appendln("timeTable:");
             b.indent([&]() {
-                b.appendln("{}", document.global);
+                b.appendln("{}", document.timeTable);
+            });
+            b.appendln("barlines:");
+            b.indent([&]() {
+                for (auto &[time, barline] : document.barlines) {
+                    b.appendln("{}:", time);
+                    b.indent([&]() {
+                        b.appendln("{}", *barline);
+                    });
+                }
             });
             b.appendln("parts:");
             b.indent([&]() {

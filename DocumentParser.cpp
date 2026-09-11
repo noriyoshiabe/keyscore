@@ -88,7 +88,7 @@ std::expected<void, std::string> DocumentParser::parseMeasureGlobal(const MNX::M
         return it->second;
     };
 
-    auto time = document.global.timeForMeasure(currentMeasure);
+    auto time = document.timeTable.timeForMeasure(currentMeasure);
 
     if (mnxMeasureGlobal.barline) {
         auto barlineType = convertBarLineType(mnxMeasureGlobal.barline.value().type);
@@ -97,7 +97,7 @@ std::expected<void, std::string> DocumentParser::parseMeasureGlobal(const MNX::M
         }
 
         auto barline = std::make_unique<Barline>(time, barlineType.value());
-        document.global.barlines[time] = std::move(barline);
+        document.barlines[time] = std::move(barline);
     }
 
     if (mnxMeasureGlobal.time) {
@@ -114,7 +114,7 @@ std::expected<void, std::string> DocumentParser::parseMeasureGlobal(const MNX::M
         }
 
         auto timeSignature = std::make_unique<TimeSignature>(time, count, unit);
-        document.global.timeSignatures[time] = std::move(timeSignature);
+        document.timeTable.timeSignatures[time] = std::move(timeSignature);
     }
 
     return {};
@@ -207,7 +207,7 @@ std::expected<void, std::string> DocumentParser::parsePositionedClef(const MNX::
     }
     clef.staffPosition = staffPosition;
 
-    auto time = document.global.timeForMeasure(currentMeasure);
+    auto time = document.timeTable.timeForMeasure(currentMeasure);
     if (mnxPositionedClef.position) {
         auto position = mnxPositionedClef.position.value();
         time += Fraction{position[0], position[1]};
@@ -323,7 +323,7 @@ std::expected<void, std::string> DocumentParser::parseEvent(const MNX::Event &mn
         return baseNote * dotMultiplier;
     };
 
-    currentTime = currentTimeOnMeasure + document.global.timeForMeasure(currentMeasure);
+    currentTime = currentTimeOnMeasure + document.timeTable.timeForMeasure(currentMeasure);
 
     auto noteValueBase = convertNoteValueBase(mnxEvent.duration.base);
     if (!noteValueBase) {

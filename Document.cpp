@@ -1,7 +1,7 @@
 #include "Document.h"
 #include "DocumentParser.h"
 
-Fraction GlobalData::timeForMeasure(int measure)
+Fraction TimeTable::timeForMeasure(int measure)
 {
     if (measure <= 1 || timeSignatures.empty()) {
         return Fraction{0, 1};
