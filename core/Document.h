@@ -112,11 +112,23 @@ struct Part {
 
 class Document {
 public:
+    class Observer {
+    public:
+        virtual ~Observer() = default;
+        virtual void update(Document &document) = 0;
+    };
+
     TimeTable timeTable;
     std::map<Fraction, std::unique_ptr<Barline>> barlines;
     std::vector<std::unique_ptr<Part>> parts;
 
     static std::expected<Document, std::string> fromFile(const std::string &filepath);
+
+    void addObserver(std::shared_ptr<Observer> observer);
+    void notify();
+
+private:
+    std::vector<std::weak_ptr<Observer>> observers;
 };
 
 template <>

@@ -29,20 +29,20 @@ std::string indent_string_builder::str(bool remove_trailing_newline)
     return std::move(buffer);
 }
 
-void indent_string_builder::indent(const std::function<void()> &action)
+void indent_string_builder::indent(const std::function<void()> &func)
 {
     _indent += 2;
-    action();
+    func();
     _indent -= 2;
 }
 
-void indent_string_builder::list(const std::function<void()> &action, char bullet)
+void indent_string_builder::list(const std::function<void()> &func, char bullet)
 {
     buffer += std::format("{:{}}{} ", "", _indent, bullet);
     ignore_once = true;
 
     indent([&]() {
-        action();
+        func();
     });
 }
 

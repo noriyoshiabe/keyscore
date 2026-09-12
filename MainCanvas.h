@@ -4,7 +4,8 @@
 #include <QPainter>
 #include <QPointer>
 
-#include "Representation.h"
+#include "core/Controller.h"
+#include "QObjectAdapter.h"
 
 class MainCanvas : public QQuickPaintedItem {
     Q_OBJECT
@@ -17,5 +18,6 @@ protected:
     void paint(QPainter *painter) override;
 
 private:
-    QPointer<Representation> representation;
+    std::shared_ptr<Controller> controller;
+    QPointer<QObjectAdapter> objectAdapter;
 };

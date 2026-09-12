@@ -26,8 +26,8 @@ public:
     }
     std::string str(bool remove_trailing_newline = true);
 
-    void indent(const std::function<void()> &action);
-    void list(const std::function<void()> &action, char bullet = '-');
+    void indent(const std::function<void()> &func);
+    void list(const std::function<void()> &func, char bullet = '-');
 
 private:
     int _indent = 0;

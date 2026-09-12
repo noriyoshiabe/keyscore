@@ -45,3 +45,19 @@ std::expected<Document, std::string> Document::fromFile(const std::string &filep
 {
     return DocumentParser::parseFromFile(filepath);
 }
+
+void Document::addObserver(std::shared_ptr<Document::Observer> observer)
+{
+    observers.push_back(observer); 
+}
+
+void Document::notify()
+{
+    std::erase_if(observers, [&](auto &&weak) {
+        if (auto observer = weak.lock()) {
+            observer->update(*this);
+            return false;
+        }
+        return true;
+    });
+}
