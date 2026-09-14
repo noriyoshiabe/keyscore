@@ -95,9 +95,7 @@ std::expected<void, std::string> DocumentParser::parseMeasureGlobal(const MNX::M
         if (!barlineType) {
             return std::unexpected(barlineType.error());
         }
-
-        auto barline = std::make_unique<Barline>(time, barlineType.value());
-        document.barlines[time] = std::move(barline);
+        document.barlines[time] = std::make_unique<Barline>(time, barlineType.value());
     }
 
     if (mnxMeasureGlobal.time) {
@@ -113,8 +111,7 @@ std::expected<void, std::string> DocumentParser::parseMeasureGlobal(const MNX::M
             return std::unexpected(std::format("unit of time signature is invalid.: {}", count));
         }
 
-        auto timeSignature = std::make_unique<TimeSignature>(time, count, unit);
-        document.timeTable.timeSignatures[time] = std::move(timeSignature);
+        document.timeTable.timeSignatures[time] = std::make_unique<TimeSignature>(time, count, unit);
     }
 
     return {};
@@ -216,7 +213,7 @@ std::expected<void, std::string> DocumentParser::parsePositionedClef(const MNX::
     clef.time = time;
     clef.parent = currentPart;
 
-    currentPart->measureEvents.insert({time, std::make_unique<MeasureEvent>(clef)});
+    currentPart->clefEvents[time] = std::make_unique<ClefEvent>(clef);
 
     return {};
 }

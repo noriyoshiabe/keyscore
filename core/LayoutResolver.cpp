@@ -12,12 +12,8 @@ void LayoutResolver::layout()
 void LayoutResolver::buildTimeline()
 {
     for (auto [partIndex, part] : util::enumerate(vc->document->parts)) {
-        for (auto &[time, measureEvent] : part->measureEvents) {
-            std::visit(util::overloaded {
-                [&](const ClefEvent &clefEvent) {
-                    vc->timeline[time].clefEvents.push_back(&clefEvent);
-                },
-            }, *measureEvent);
+        for (auto &[time, clefEvent] : part->clefEvents) {
+            vc->timeline[time].clefEvents.push_back(clefEvent.get());
         }
 
         for (auto [voiceIndex, voice] : util::enumerate(part->voices)) {

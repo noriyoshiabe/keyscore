@@ -73,8 +73,6 @@ struct ClefEvent {
     Part *parent = nullptr;
 };
 
-using MeasureEvent = std::variant<ClefEvent>;
-
 struct NoteValue {
     Fraction time;
     NoteValueBase base;
@@ -106,7 +104,7 @@ struct Voice {
 };
 
 struct Part {
-    std::multimap<Fraction, std::unique_ptr<MeasureEvent>> measureEvents;
+    std::map<Fraction, std::unique_ptr<ClefEvent>> clefEvents;
     std::vector<std::unique_ptr<Voice>> voices;
 };
 
@@ -279,22 +277,6 @@ struct std::formatter<ClefEvent> {
 };
 
 template <>
-struct std::formatter<MeasureEvent> {
-    constexpr auto parse(std::format_parse_context &ctx) {
-        return ctx.begin();
-    }
-    auto format(const auto &measureEvent, std::format_context &ctx) const {
-        auto b = util::indent_string_builder();
-        std::visit(util::overloaded {
-            [&](const ClefEvent &e) {
-                b.appendln("{}", e);
-            },
-        }, measureEvent);
-        return std::format_to(ctx.out(), "{}", b.str());
-    }
-};
-
-template <>
 struct std::formatter<NoteValue> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
@@ -405,12 +387,12 @@ struct std::formatter<Part> {
     }
     auto format(const auto &part, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
-        b.appendln("measureEvents:");
+        b.appendln("clefs:");
         b.indent([&]() {
-            for (auto &[time, measureEvent] : part.measureEvents) {
+            for (auto &[time, clefEvent] : part.clefEvents) {
                 b.appendln("{}:", time);
                 b.indent([&]() {
-                    b.appendln("{}", *measureEvent);
+                    b.appendln("{}", *clefEvent);
                 });
             }
         });
