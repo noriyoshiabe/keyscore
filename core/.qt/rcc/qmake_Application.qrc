@@ -1,6 +1,0 @@
-<RCC>
-  <qresource prefix="/qt/qml/Application">
-    <file alias="qmldir">/Users/abechan/workspace/keyscore/core/Application/qmldir</file>
-  </qresource>
-</RCC>
-
