@@ -32,6 +32,7 @@ set(SOURCES
   Controller.cpp
   View.cpp
   RootView.cpp
+  LayoutResolver.cpp
 )
 
 add_library(keyscore-core ${SOURCES})

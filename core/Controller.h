@@ -24,7 +24,7 @@ public:
     std::unique_ptr<State> state;
     std::shared_ptr<const MusicFont> font;
     std::shared_ptr<ViewContext> viewContext;
-    std::unique_ptr<RootView> rootView;
+    std::shared_ptr<RootView> rootView;
     std::unique_ptr<LayoutResolver> layoutResolver;
 
     void addObserver(std::shared_ptr<Observer> observer);
