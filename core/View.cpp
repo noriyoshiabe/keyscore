@@ -3,6 +3,23 @@
 
 void View::draw(DrawContext &dc)
 {
+    for (auto child : children) {
+        child->draw(dc);
+    }
+}
+
+void View::measure()
+{
+    for (auto child : children) {
+        child->measure();
+    }
+}
+
+void View::layout()
+{
+    for (auto child : children) {
+        child->layout();
+    }
 }
 
 std::string View::name() const

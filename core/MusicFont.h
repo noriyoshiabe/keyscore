@@ -69,3 +69,19 @@ struct MusicFont {
 
     static std::expected<MusicFont, std::string> load(const std::string &fontPath, const std::string &metadataPath);
 };
+
+template <>
+struct std::formatter<GlyphID> {
+    constexpr auto parse(std::format_parse_context &ctx) {
+        return ctx.begin();
+    }
+    auto format(const auto e, std::format_context &ctx) const {
+#define CASE(v) case GlyphID::v: return std::format_to(ctx.out(), "{}", #v)
+        switch (e) {
+            CASE(gClef);
+            CASE(timeSig4);
+            CASE(noteheadWhole);
+        }
+#undef CASE
+    }
+};

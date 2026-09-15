@@ -10,6 +10,7 @@ void LayoutResolver::layout()
     std::println(stderr, "{}", *vc);
 
     rootView->children.push_back(inflateStaffView());
+    rootView->measure();
 
     std::println(stderr, "{}", rootView->description());
 }
