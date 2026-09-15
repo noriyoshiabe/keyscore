@@ -8,7 +8,6 @@ struct TimeSlot {
     std::vector<const NoteEvent *> noteEvents;
 
     float advanceClef;
-    float advanceTimeSignature;
     float advanceVoice;
 };
 
@@ -44,7 +43,6 @@ struct std::formatter<TimeSlot> {
             }
         });
         b.appendln("advanceClef: {}", timeSlot.advanceClef);
-        b.appendln("advanceTimeSignature: {}", timeSlot.advanceTimeSignature);
         b.appendln("advanceVoice: {}", timeSlot.advanceVoice);
         return std::format_to(ctx.out(), "{}", b.str());
     }

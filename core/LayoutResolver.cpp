@@ -38,7 +38,6 @@ void LayoutResolver::measureTimeline()
 void LayoutResolver::measureTimeSlot(Fraction time, TimeSlot &timeSlot)
 {
     float advanceClef = 0;
-    float advanceTimeSignature = 0;
     float advanceVoice = 0;
 
     for (auto clefEvent : timeSlot.clefEvents) {
@@ -69,30 +68,6 @@ void LayoutResolver::measureTimeSlot(Fraction time, TimeSlot &timeSlot)
         advanceVoice = std::max(advanceVoice, advance);
     }
 
-    auto it = vc->document->timeTable.timeSignatures.find(time);
-    if (it != vc->document->timeTable.timeSignatures.end()) {
-        float advanceCount = 0;
-        float advanceUnit = 0;
-
-        auto count = it->second->count;
-        auto unit = it->second->unit;
-
-        switch (count) {
-        case 4:
-            advanceCount = vc->font->glyphs.at(GlyphID::timeSig4).advanceWidth;
-            break;
-        }
-
-        switch (unit) {
-        case 4:
-            advanceUnit = vc->font->glyphs.at(GlyphID::timeSig4).advanceWidth;
-            break;
-        }
-        
-        advanceTimeSignature = std::max(advanceCount, advanceUnit);
-    }
-
     timeSlot.advanceClef = advanceClef;
     timeSlot.advanceVoice = advanceVoice;
-    timeSlot.advanceTimeSignature = advanceTimeSignature;
 }
