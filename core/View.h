@@ -15,5 +15,11 @@ public:
     std::weak_ptr<Controller> controller;
     std::vector<std::shared_ptr<View>> children;
 
+    Rect rect;
+
     virtual void draw(DrawContext &dc);
+
+    virtual std::string name() const;
+    virtual std::string attributes() const;
+    std::string description() const;
 };

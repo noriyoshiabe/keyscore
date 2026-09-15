@@ -32,6 +32,7 @@ set(SOURCES
   Controller.cpp
   View.cpp
   RootView.cpp
+  ObjectView.cpp
   LayoutResolver.cpp
 )
 

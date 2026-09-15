@@ -8,4 +8,5 @@ public:
     std::shared_ptr<ViewContext> vc;
 
     void draw(DrawContext &dc) override;
+    std::string name() const override;
 };

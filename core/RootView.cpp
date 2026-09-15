@@ -46,3 +46,7 @@ void RootView::draw(DrawContext &dc)
     dc.strokeLine(currentX, -1, currentX, 3);
 }
 
+std::string RootView::name() const
+{
+    return "RootView";
+}

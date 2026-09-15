@@ -26,6 +26,8 @@ struct Fraction {
     int64_t numerator = 0;
     int64_t denominator = 1;
 
+    constexpr static Fraction zero() { return Fraction{}; }
+
     constexpr Fraction() = default;
     constexpr Fraction(int64_t numerator, int64_t denominator) 
         : numerator(numerator), denominator(denominator) 
