@@ -63,7 +63,9 @@ struct Barline {
 
 struct TimeTable {
     std::map<Fraction, std::unique_ptr<TimeSignature>> timeSignatures;
-    Fraction timeForMeasure(int measure);
+    Fraction timeForMeasure(int measure) const;
+    int measureForTime(Fraction time) const;
+    Fraction timeInMeasure(Fraction time) const;
 };
 
 struct ClefEvent {

@@ -9,35 +9,55 @@ public:
     Point offset;
 };
 
-class StaffView : public ObjectView {
+class MeasureView : public ObjectView {
 public:
-    std::string name() const override;
-    void measure() override;
-};
+    int measureNumber;
 
-class ClefEventView : public ObjectView {
-public:
-    const ClefEvent *ref;
     std::string name() const override;
     void measure() override;
 };
 
 class TimeSignatureView : public ObjectView {
 public:
-    const TimeSignature *ref;
+    const TimeSignature *timeSignature;
     std::string name() const override;
     void measure() override;
 };
 
-class MeasureView : public ObjectView {
+class BarlineView : public ObjectView {
 public:
+    const Barline *barline;
+    std::string name() const override;
+    void measure() override;
+};
+
+class StaffView : public ObjectView {
+public:
+    int partIndex;
+    int staffIndex;
+
+    std::string name() const override;
+    void measure() override;
+};
+
+class ClefEventView : public ObjectView {
+public:
+    const ClefEvent *clefEvent;
     std::string name() const override;
     void measure() override;
 };
 
 class NoteEventView : public ObjectView {
 public:
-    const NoteEvent *ref;
+    int voiceIndex;
+    const NoteEvent *noteEvent;
+    std::string name() const override;
+    void measure() override;
+};
+
+class NoteView : public ObjectView {
+public:
+    const Note *note;
     std::string name() const override;
     void measure() override;
 };
