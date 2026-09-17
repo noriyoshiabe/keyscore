@@ -33,18 +33,19 @@ Plan Plan::build(const Document &document)
 
         for (auto [voiceIndex, voice] : util::enumerate(part->voices)) {
             for (auto &[time, voiceEvent] : voice->events) {
-                int measureNumber = document.timeTable.measureForTime(time);
+                auto measureNumber = document.timeTable.measureForTime(time);
+
+                auto endTime = std::visit([&](const auto &e) { return time - e.duration.time; }, *voiceEvent);
+                auto endTimeInMeasure = document.timeTable.timeInMeasure(endTime);
+                auto measureNumberAtEnd = document.timeTable.measureForTime(endTime);
+                auto shouldAppendNextMeasure = measureNumber < measureNumberAtEnd && Fraction::zero() < endTimeInMeasure;
 
                 std::visit(util::overloaded {
                     [&](const NoteEvent &noteEvent) {
                         auto &voice = plan.measures[measureNumber].parts[partIndex].staffs[staffIndex].voices[voiceIndex];
                         voice.noteEvents.push_back(&noteEvent);
 
-                        auto endTime = time + noteEvent.duration.time;
-                        auto endTimeInMeasure = document.timeTable.timeInMeasure(endTime);
-                        int measureNumberAtEnd = document.timeTable.measureForTime(endTime);
-
-                        if (measureNumber < measureNumberAtEnd && Fraction::zero() < endTimeInMeasure) {
+                        if (shouldAppendNextMeasure) {
                             auto &voice = plan.measures[measureNumberAtEnd].parts[partIndex].staffs[staffIndex].voices[voiceIndex];
                             voice.noteEvents.push_back(&noteEvent);
                         }
