@@ -115,7 +115,7 @@ std::expected<MusicFont, std::string> MusicFont::load(const std::string &fontPat
     auto faceDisposer = util::scope_exit([&]{ FT_Done_Face(face); });
 
     for (auto glyphName : GlyphNames) {
-        auto codepoint = static_cast<FT_ULong>(glyphName.codepoint);
+        auto codepoint = static_cast<FT_ULong>(glyphName.id);
         auto index = FT_Get_Char_Index(face, codepoint);
 
         error = FT_Load_Glyph(face, index, FT_LOAD_NO_SCALE | FT_LOAD_NO_BITMAP);
@@ -137,7 +137,6 @@ std::expected<MusicFont, std::string> MusicFont::load(const std::string &fontPat
         Glyph glyph = {
             .id = glyphName.id,
             .name = glyphName.name,
-            .codepoint = glyphName.codepoint,
             .path = std::move(ctx.path),
         };
 

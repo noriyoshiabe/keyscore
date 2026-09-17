@@ -1,7 +1,7 @@
 #include "PainterContext.h"
 #include "core/Util.h"
 
-std::unordered_map<char32_t, QPainterPath> PainterContext::qPathCaches;
+std::unordered_map<GlyphID, QPainterPath> PainterContext::qPathCaches;
 
 void PainterContext::save() 
 {
@@ -71,7 +71,7 @@ void PainterContext::cubicTo(float cx1, float cy1, float cx2, float cy2, float x
 
 QPainterPath PainterContext::qPathFromGlyph(const Glyph &glyph)
 {
-    if (auto it = qPathCaches.find(glyph.codepoint); it != qPathCaches.end()) {
+    if (auto it = qPathCaches.find(glyph.id); it != qPathCaches.end()) {
         return it->second;
     }
 
@@ -89,7 +89,7 @@ QPainterPath PainterContext::qPathFromGlyph(const Glyph &glyph)
     }
 
     qPath.closeSubpath();
-    qPathCaches[glyph.codepoint] = qPath;
+    qPathCaches[glyph.id] = qPath;
 
     return qPath;
 }

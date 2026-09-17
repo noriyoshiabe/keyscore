@@ -2,7 +2,6 @@
 
 #include <variant>
 #include <vector>
-#include <array>
 #include <string>
 #include <expected>
 #include <unordered_map>
@@ -12,27 +11,24 @@ using json = nlohmann::json;
 
 #include "Type.h"
 
-enum class GlyphID {
-    gClef,
-    timeSig4,
-    noteheadWhole,
-
-    Count,
+enum class GlyphID : char32_t {
+    gClef = 0xE050,
+    timeSig4 = 0xE084,
+    noteheadWhole = 0xE0A2,
 };
 
 struct GlyphName {
     GlyphID id;
     std::string name;
-    char32_t codepoint;
 };
 
-#define Entry(id, codepoint) { GlyphID::id, #id, codepoint }
+#define Entry(id) { GlyphID::id, #id }
 
-inline const std::array<GlyphName, static_cast<size_t>(GlyphID::Count)> GlyphNames = {{
-    Entry(gClef, U'\uE050'),
-    Entry(timeSig4, U'\uE084'),
-    Entry(noteheadWhole, U'\uE0A2'),
-}};
+inline const GlyphName GlyphNames[] = {
+    Entry(gClef),
+    Entry(timeSig4),
+    Entry(noteheadWhole),
+};
 
 #undef Entry
 
@@ -47,7 +43,6 @@ using Path = std::vector<PathCommand>;
 struct Glyph {
     GlyphID id;
     std::string_view name;
-    char32_t codepoint;
     Path path;
     double advanceWidth;
     struct {
@@ -68,20 +63,4 @@ struct MusicFont {
     std::unordered_map<GlyphID, Glyph> glyphs;
 
     static std::expected<MusicFont, std::string> load(const std::string &fontPath, const std::string &metadataPath);
-};
-
-template <>
-struct std::formatter<GlyphID> {
-    constexpr auto parse(std::format_parse_context &ctx) {
-        return ctx.begin();
-    }
-    auto format(const auto e, std::format_context &ctx) const {
-#define CASE(v) case GlyphID::v: return std::format_to(ctx.out(), "{}", #v)
-        switch (e) {
-            CASE(gClef);
-            CASE(timeSig4);
-            CASE(noteheadWhole);
-        }
-#undef CASE
-    }
 };

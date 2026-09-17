@@ -28,6 +28,6 @@ private:
     QPainterPath qPath;
     QBrush brush = Qt::black;
 
-    static std::unordered_map<char32_t, QPainterPath> qPathCaches;
+    static std::unordered_map<GlyphID, QPainterPath> qPathCaches;
     QPainterPath qPathFromGlyph(const Glyph &glyph);
 };
