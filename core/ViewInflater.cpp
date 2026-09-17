@@ -18,7 +18,7 @@ std::shared_ptr<MeasureView> ViewInflater::inflateMeasureView(MeasurePlan &measu
 
     for (auto &[partIndex, part] : measurePlan.parts) {
         for (auto &[staffIndex, staff] : part.staffs) {
-            auto staffView = inflateStaffView(staff, measurePlan);
+            auto staffView = inflateStaffView(staff);
             staffView->parent = view;
             staffView->partIndex = partIndex;
             staffView->staffIndex = staffIndex;
@@ -45,19 +45,19 @@ std::shared_ptr<BarlineView> ViewInflater::inflateBarlineView(const Barline *bar
     return view;
 }
 
-std::shared_ptr<StaffView> ViewInflater::inflateStaffView(StaffPlan &staffPlan, MeasurePlan &measurePlan)
+std::shared_ptr<StaffView> ViewInflater::inflateStaffView(StaffPlan &staffPlan)
 {
     auto view = std::make_shared<StaffView>();
     view->vc = vc;
 
-    if (measurePlan.timeSignature) {
-        auto timeSignatureView = inflateTimeSignatureView(measurePlan.timeSignature);
+    if (staffPlan.timeSignature) {
+        auto timeSignatureView = inflateTimeSignatureView(staffPlan.timeSignature);
         timeSignatureView->parent = view;
         view->children.push_back(timeSignatureView);
     }
 
-    if (measurePlan.barline) {
-        auto barlineView = inflateBarlineView(measurePlan.barline);
+    if (staffPlan.barline) {
+        auto barlineView = inflateBarlineView(staffPlan.barline);
         barlineView->parent = view;
         view->children.push_back(barlineView);
     }

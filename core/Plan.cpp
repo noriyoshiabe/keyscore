@@ -4,18 +4,6 @@ Plan Plan::build(const Document &document)
 {
     Plan plan;
 
-    for (auto &[time, timeSignature] : document.timeTable.timeSignatures) {
-        auto measureNumber = document.timeTable.measureForTime(time);
-        auto &measure = plan.measures[measureNumber];
-        measure.timeSignature = timeSignature.get();
-    }
-
-    for (auto &[time, barline] : document.barlines) {
-        auto measureNumber = document.timeTable.measureForTime(time);
-        auto &measure = plan.measures[measureNumber];
-        measure.barline = barline.get();
-    }
-
     for (auto [partIndex, part] : util::enumerate(document.parts)) {
         const int staffIndex = 0; // TODO
 
@@ -51,6 +39,37 @@ Plan Plan::build(const Document &document)
                         }
                     },
                 }, *voiceEvent);
+            }
+        }
+    }
+
+    std::map<int, const TimeSignature *> timeSignatures;
+    std::map<int, const Barline *> barlines;
+
+    for (auto &[time, timeSignature] : document.timeTable.timeSignatures) {
+        auto measureNumber = document.timeTable.measureForTime(time);
+        timeSignatures[measureNumber] = timeSignature.get();
+    }
+
+    for (auto &[time, barline] : document.barlines) {
+        auto measureNumber = document.timeTable.measureForTime(time);
+        barlines[measureNumber] = barline.get();
+    }
+
+    for (auto &[measureNumber, measure] : plan.measures) {
+        if (timeSignatures.contains(measureNumber)) {
+            for (auto &[_, part] : measure.parts) {
+                for (auto &[_, staff] : part.staffs) {
+                    staff.timeSignature = timeSignatures[measureNumber];
+                }
+            }
+        }
+
+        if (barlines.contains(measureNumber)) {
+            for (auto &[_, part] : measure.parts) {
+                for (auto &[_, staff] : part.staffs) {
+                    staff.barline = barlines[measureNumber];
+                }
             }
         }
     }

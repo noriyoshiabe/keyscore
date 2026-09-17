@@ -7,6 +7,8 @@ struct VoicePlan {
 };
 
 struct StaffPlan {
+    const TimeSignature *timeSignature = nullptr;
+    const Barline *barline = nullptr;
     std::vector<const ClefEvent *> clefEvents;
     std::map<int, VoicePlan> voices;
 };
@@ -16,8 +18,6 @@ struct PartPlan {
 };
 
 struct MeasurePlan {
-    const TimeSignature *timeSignature = nullptr;
-    const Barline *barline = nullptr;
     std::map<int, PartPlan> parts;
 };
 
@@ -53,6 +53,18 @@ struct std::formatter<StaffPlan> {
     }
     auto format(const auto &staff, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
+        if (staff.timeSignature) {
+            b.appendln("timeSignature:");
+            b.indent([&]() {
+                b.appendln("{}", *staff.timeSignature);
+            });
+        }
+        if (staff.barline) {
+            b.appendln("barline:");
+            b.indent([&]() {
+                b.appendln("{}", *staff.barline);
+            });
+        }
         b.appendln("clefEvents:");
         b.indent([&]() {
             for (auto &clefEvent : staff.clefEvents) {
@@ -101,18 +113,6 @@ struct std::formatter<MeasurePlan> {
     }
     auto format(const auto &measure, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
-        if (measure.timeSignature) {
-            b.appendln("timeSignature:");
-            b.indent([&]() {
-                b.appendln("{}", *measure.timeSignature);
-            });
-        }
-        if (measure.barline) {
-            b.appendln("barline:");
-            b.indent([&]() {
-                b.appendln("{}", *measure.barline);
-            });
-        }
         b.appendln("parts:");
         b.indent([&]() {
             for (auto &[index, part] : measure.parts) {
@@ -133,14 +133,17 @@ struct std::formatter<Plan> {
     }
     auto format(const auto &plan, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
-        b.appendln("measures:");
+        b.appendln("plan:");
         b.indent([&]() {
-            for (auto &[measureNumber, measure] : plan.measures) {
-                b.appendln("{}:", measureNumber);
-                b.list([&]() {
-                    b.appendln("{}", measure);
-                });
-            }
+            b.appendln("measures:");
+            b.indent([&]() {
+                for (auto &[measureNumber, measure] : plan.measures) {
+                    b.appendln("{}:", measureNumber);
+                    b.indent([&]() {
+                        b.appendln("{}", measure);
+                    });
+                }
+            });
         });
         return std::format_to(ctx.out(), "{}", b.str());
     }
