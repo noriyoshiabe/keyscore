@@ -29,9 +29,7 @@ struct Fraction {
     constexpr static Fraction zero() { return Fraction{}; }
 
     constexpr Fraction() = default;
-    constexpr Fraction(int64_t numerator, int64_t denominator) 
-        : numerator(numerator), denominator(denominator) 
-    {
+    constexpr Fraction(int64_t numerator, int64_t denominator) : numerator(numerator), denominator(denominator) {
         if (denominator == 0) {
             throw std::invalid_argument("cannot specify 0 as the denominator.");
         }
@@ -46,7 +44,7 @@ struct Fraction {
     }
 
     constexpr int64_t toInteger() const noexcept {
-        return denominator == 0 ? 0 : numerator / denominator;
+        return 0 <= numerator ? numerator / denominator : (numerator - denominator + 1) / denominator;
     }
 
     constexpr Fraction operator+(const Fraction &other) const noexcept {
@@ -64,11 +62,17 @@ struct Fraction {
         }
         return Fraction(numerator * other.denominator, denominator * other.numerator);
     }
+    constexpr Fraction operator%(const Fraction &other) const {
+        auto division = *this / other;
+        int64_t quotient = division.toInteger();
+        return *this - other * Fraction(quotient, 1);
+    }
 
     constexpr Fraction &operator+=(const Fraction &other) noexcept { return *this = *this + other; }
     constexpr Fraction &operator-=(const Fraction &other) noexcept { return *this = *this - other; }
     constexpr Fraction &operator*=(const Fraction &other) noexcept { return *this = *this * other; }
     constexpr Fraction &operator/=(const Fraction &other) { return *this = *this / other; }
+    constexpr Fraction &operator%=(const Fraction &other) { return *this = *this % other; }
 
     constexpr Fraction operator-() const noexcept { return Fraction(-numerator, denominator); }
 

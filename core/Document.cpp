@@ -100,8 +100,7 @@ Fraction TimeTable::timeInMeasure(Fraction time) const
 
         if (itNext == timeSignatures.end() || time < itNext->first) {
             Fraction timeFromWindowStart = time - currentTime;
-            int pastMeasures = (timeFromWindowStart / measureLength).toInteger();
-            return timeFromWindowStart - (measureLength * Fraction(pastMeasures, 1));
+            return timeFromWindowStart % measureLength;
         }
 
         auto nextChangeTime = itNext->first;
