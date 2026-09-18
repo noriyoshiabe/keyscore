@@ -7,15 +7,10 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     editor = std::make_unique<Editor>();
     editor->document = this->document;
     state = std::make_unique<State>();
-    viewContext = std::make_shared<ViewContext>();
-    viewContext->document = document;
-    viewContext->font = font;
     rootView = std::make_shared<RootView>();
-    rootView->vc = viewContext;
+    rootView->font = font;
     layoutResolver = std::make_unique<LayoutResolver>();
-    layoutResolver->vc = viewContext;
-    layoutResolver->rootView = rootView;
-
+    layoutResolver->ctx = std::make_shared<LayoutContext>(document, font);
     layoutResolver->layout();
 }
 

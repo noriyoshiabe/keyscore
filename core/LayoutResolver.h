@@ -1,12 +1,10 @@
 #pragma once
 
-#include "ViewContext.h"
-#include "RootView.h"
+#include "LayoutContext.h"
 
 class LayoutResolver {
 public:
-    std::shared_ptr<ViewContext> vc;
-    std::shared_ptr<RootView> rootView;
+    std::shared_ptr<LayoutContext> ctx;
 
     void layout();
 };

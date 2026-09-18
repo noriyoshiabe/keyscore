@@ -32,10 +32,10 @@ set(SOURCES
   Controller.cpp
   View.cpp
   RootView.cpp
-  ObjectView.cpp
+  Layout.cpp
   LayoutResolver.cpp
-  Plan.cpp
-  ViewInflater.cpp
+  LayoutPlan.cpp
+  LayoutInflater.cpp
 )
 
 add_library(keyscore-core ${SOURCES})

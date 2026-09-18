@@ -5,7 +5,6 @@
 #include "Editor.h"
 #include "State.h"
 #include "MusicFont.h"
-#include "ViewContext.h"
 #include "RootView.h"
 #include "LayoutResolver.h"
 
@@ -23,7 +22,6 @@ public:
     std::unique_ptr<Editor> editor;
     std::unique_ptr<State> state;
     std::shared_ptr<const MusicFont> font;
-    std::shared_ptr<ViewContext> viewContext;
     std::shared_ptr<RootView> rootView;
     std::unique_ptr<LayoutResolver> layoutResolver;
 

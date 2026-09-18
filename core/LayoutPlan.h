@@ -21,10 +21,10 @@ struct MeasurePlan {
     std::map<int, PartPlan> parts;
 };
 
-struct Plan {
+struct LayoutPlan {
     std::map<int, MeasurePlan> measures;
 
-    static Plan build(const Document &document);
+    static LayoutPlan build(const Document &document);
 
 private:
     void allocateSlots(const Document &document);
@@ -132,7 +132,7 @@ struct std::formatter<MeasurePlan> {
 };
 
 template <>
-struct std::formatter<Plan> {
+struct std::formatter<LayoutPlan> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }

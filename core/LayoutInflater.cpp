@@ -1,0 +1,115 @@
+#include "LayoutInflater.h"
+
+std::shared_ptr<Layout> LayoutInflater::inflate(LayoutPlan &plan)
+{
+    auto layout = std::make_shared<Layout>();
+
+    for (auto &[measureNumber, measurePlan] : plan.measures) {
+        auto measmureLayout = inflateMeasureLayout(measurePlan);
+        measmureLayout->parent = layout;
+        measmureLayout->measureNumber = measureNumber;
+        layout->children.push_back(measmureLayout);
+    }
+
+    return layout;
+}
+
+std::shared_ptr<MeasureLayout> LayoutInflater::inflateMeasureLayout(MeasurePlan &measurePlan)
+{
+    auto layout = std::make_shared<MeasureLayout>();
+    layout->ctx = ctx;
+
+    for (auto &[partIndex, part] : measurePlan.parts) {
+        for (auto &[staffIndex, staff] : part.staffs) {
+            auto staffLayout = inflateStaffLayout(staff);
+            staffLayout->parent = layout;
+            staffLayout->partIndex = partIndex;
+            staffLayout->staffIndex = staffIndex;
+            layout->children.push_back(staffLayout);
+        }
+    }
+
+    return layout;
+}
+
+std::shared_ptr<TimeSignatureLayout> LayoutInflater::inflateTimeSignatureLayout(const TimeSignature *timeSignature)
+{
+    auto layout = std::make_shared<TimeSignatureLayout>();
+    layout->ctx = ctx;
+    layout->timeSignature = timeSignature;
+    return layout;
+}
+
+std::shared_ptr<BarlineLayout> LayoutInflater::inflateBarlineLayout(const Barline *barline)
+{
+    auto layout = std::make_shared<BarlineLayout>();
+    layout->ctx = ctx;
+    layout->barline = barline;
+    return layout;
+}
+
+std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(StaffPlan &staffPlan)
+{
+    auto layout = std::make_shared<StaffLayout>();
+    layout->ctx = ctx;
+
+    if (staffPlan.timeSignature) {
+        auto timeSignatureLayout = inflateTimeSignatureLayout(staffPlan.timeSignature);
+        timeSignatureLayout->parent = layout;
+        layout->children.push_back(timeSignatureLayout);
+    }
+
+    if (staffPlan.barline) {
+        auto barlineLayout = inflateBarlineLayout(staffPlan.barline);
+        barlineLayout->parent = layout;
+        layout->children.push_back(barlineLayout);
+    }
+
+    for (auto clefEvent : staffPlan.clefEvents) {
+        auto clefEventLayout = inflateClefEventLayout(clefEvent);
+        clefEventLayout->parent = layout;
+        layout->children.push_back(clefEventLayout);
+    }
+
+    for (auto &[voiceIndex, voice] : staffPlan.voices) {
+        for (auto noteEvent : voice.noteEvents) {
+            auto noteEventLayout = inflateNoteEventLayout(noteEvent);
+            noteEventLayout->parent = layout;
+            noteEventLayout->voiceIndex = voiceIndex;
+            layout->children.push_back(noteEventLayout);
+        }
+    }
+
+    return layout;
+}
+
+std::shared_ptr<ClefEventLayout> LayoutInflater::inflateClefEventLayout(const ClefEvent *clefEvent)
+{
+    auto layout = std::make_shared<ClefEventLayout>();
+    layout->ctx = ctx;
+    layout->clefEvent = clefEvent;
+    return layout;
+}
+
+std::shared_ptr<NoteEventLayout> LayoutInflater::inflateNoteEventLayout(const NoteEvent *noteEvent)
+{
+    auto layout = std::make_shared<NoteEventLayout>();
+    layout->ctx = ctx;
+    layout->noteEvent = noteEvent;
+
+    for (auto &note : noteEvent->notes) {
+        auto noteLayout = inflateNoteLayout(note.get());
+        noteLayout->parent = layout;
+        layout->children.push_back(noteLayout);
+    }
+
+    return layout;
+}
+
+std::shared_ptr<NoteLayout> LayoutInflater::inflateNoteLayout(const Note *note)
+{
+    auto layout = std::make_shared<NoteLayout>();
+    layout->ctx = ctx;
+    layout->note = note;
+    return layout;
+}

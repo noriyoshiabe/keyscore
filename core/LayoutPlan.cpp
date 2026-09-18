@@ -1,15 +1,15 @@
-#include "Plan.h"
+#include "LayoutPlan.h"
 
-Plan Plan::build(const Document &document)
+LayoutPlan LayoutPlan::build(const Document &document)
 {
-    Plan plan;
+    LayoutPlan plan;
     plan.allocateSlots(document);
     plan.assignMeasureEvents(document);
     plan.assignTimeEvents(document);
     return plan;
 }
 
-void Plan::allocateSlots(const Document &document)
+void LayoutPlan::allocateSlots(const Document &document)
 {
     for (auto measureIndex : std::views::iota(0, document.measureCount())) {
         auto &measurePlan = measures[measureIndex + 1];
@@ -27,7 +27,7 @@ void Plan::allocateSlots(const Document &document)
     }
 }
 
-void Plan::assignMeasureEvents(const Document &document)
+void LayoutPlan::assignMeasureEvents(const Document &document)
 {
     std::map<int, const TimeSignature *> timeSignatures;
     std::map<int, const Barline *> barlines;
@@ -61,7 +61,7 @@ void Plan::assignMeasureEvents(const Document &document)
     }
 }
 
-void Plan::assignTimeEvents(const Document &document)
+void LayoutPlan::assignTimeEvents(const Document &document)
 {
     for (auto [partIndex, part] : util::enumerate(document.parts)) {
         const int staffIndex = 0; // TODO

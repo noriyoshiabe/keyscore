@@ -1,11 +1,10 @@
 #pragma once
 
 #include "View.h"
-#include "ViewContext.h"
 
 class RootView : public View {
 public:
-    std::shared_ptr<ViewContext> vc;
+    std::shared_ptr<const MusicFont> font;
 
     void draw(DrawContext &dc) override;
     std::string name() const override;
