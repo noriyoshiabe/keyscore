@@ -38,6 +38,10 @@ void LayoutAligner::visit(StaffLayout &layout)
     for (auto &child : layout.children) {
         child->accept(*this);
     }
+
+    std::sort(layout.children.begin(), layout.children.end(), [](const std::shared_ptr<Layout> &a, const std::shared_ptr<Layout> &b) {
+        return a->alignment->key() < b->alignment->key(); 
+    });
 }
 
 void LayoutAligner::visit(TimeSignatureLayout &layout)

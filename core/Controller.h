@@ -7,6 +7,7 @@
 #include "MusicFont.h"
 #include "RootView.h"
 #include "LayoutResolver.h"
+#include "ViewInflater.h"
 
 class Controller : public Document::Observer, public Responder {
 public:
@@ -24,6 +25,7 @@ public:
     std::shared_ptr<const MusicFont> font;
     std::shared_ptr<RootView> rootView;
     std::unique_ptr<LayoutResolver> layoutResolver;
+    std::unique_ptr<ViewInflater> viewInflater;
 
     void addObserver(std::shared_ptr<Observer> observer);
 

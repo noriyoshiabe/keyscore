@@ -33,9 +33,13 @@ struct Alignment {
     float width;
     std::vector<const Layout *> elements;
     Spring spring;
+
+    inline AlignmentKey key() {
+        return AlignmentKey(time, type);
+    }
 };
 
-class Layout {
+class Layout : public std::enable_shared_from_this<Layout> {
 public:
     class Visitor {
     public:
@@ -64,6 +68,11 @@ public:
     virtual std::string name() const;
     virtual std::string attributes() const;
     std::string description() const;
+
+    template<typename T>
+    std::shared_ptr<T> shared() {
+        return std::static_pointer_cast<T>(shared_from_this());
+    }
 };
 
 class MeasureLayout : public Layout {

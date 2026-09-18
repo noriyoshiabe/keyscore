@@ -2,7 +2,7 @@
 #include "LayoutInflater.h"
 #include "LayoutAligner.h"
 
-void LayoutResolver::layout()
+std::shared_ptr<Layout> LayoutResolver::layout()
 {
     auto plan = LayoutPlan::build(*ctx->document);
     std::println(stderr, "{}", plan);
@@ -12,4 +12,6 @@ void LayoutResolver::layout()
     LayoutAligner(ctx).process(*layout);
 
     std::println(stderr, "{}", layout->description());
+
+    return layout;
 }

@@ -1,5 +1,6 @@
 #include "Controller.h"
 #include "Document.h"
+#include "ViewInflater.h"
 
 Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font) :
     document(document), font(font)
@@ -9,9 +10,16 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     state = std::make_unique<State>();
     rootView = std::make_shared<RootView>();
     rootView->font = font;
+
     layoutResolver = std::make_unique<LayoutResolver>();
     layoutResolver->ctx = std::make_shared<LayoutContext>(document, font);
-    layoutResolver->layout();
+    auto layout = layoutResolver->layout();
+
+    viewInflater = std::make_unique<ViewInflater>();
+
+    rootView->children.push_back(viewInflater->inflate(*layout));
+
+    std::println(stderr, "{}", rootView->description());
 }
 
 void Controller::addObserver(std::shared_ptr<Controller::Observer> observer)

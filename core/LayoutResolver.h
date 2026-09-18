@@ -1,10 +1,10 @@
 #pragma once
 
+#include "Layout.h"
 #include "LayoutContext.h"
 
 class LayoutResolver {
 public:
     std::shared_ptr<LayoutContext> ctx;
-
-    void layout();
+    std::shared_ptr<Layout> layout();
 };
