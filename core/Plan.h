@@ -25,6 +25,11 @@ struct Plan {
     std::map<int, MeasurePlan> measures;
 
     static Plan build(const Document &document);
+
+private:
+    void allocateSlots(const Document &document);
+    void assignMeasureEvents(const Document &document);
+    void assignTimeEvents(const Document &document);
 };
 
 template <>

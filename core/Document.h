@@ -127,6 +127,8 @@ public:
     void addObserver(std::shared_ptr<Observer> observer);
     void notify();
 
+    int measureCount() const;
+
 private:
     std::vector<std::weak_ptr<Observer>> observers;
 };

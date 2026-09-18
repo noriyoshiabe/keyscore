@@ -3,46 +3,32 @@
 Plan Plan::build(const Document &document)
 {
     Plan plan;
+    plan.allocateSlots(document);
+    plan.assignMeasureEvents(document);
+    plan.assignTimeEvents(document);
+    return plan;
+}
 
-    for (auto [partIndex, part] : util::enumerate(document.parts)) {
-        const int staffIndex = 0; // TODO
+void Plan::allocateSlots(const Document &document)
+{
+    for (auto measureIndex : std::views::iota(0, document.measureCount())) {
+        auto &measurePlan = measures[measureIndex + 1];
 
-        for (auto &[time, clefEvent] : part->clefEvents) {
-            auto measureNumber = document.timeTable.measureForTime(time);
-            auto timeInMeasure = document.timeTable.timeInMeasure(time);
-            if (Fraction::zero() < time && Fraction::zero() == timeInMeasure) {
-                --measureNumber;
-            }
+        for (auto [partIndex, part] : util::enumerate(document.parts)) {
+            auto &partPlan = measurePlan.parts[partIndex];
 
-            auto &staff = plan.measures[measureNumber].parts[partIndex].staffs[staffIndex];
+            auto staffIndex = 0; // TODO
+            auto &staffPlan = partPlan.staffs[staffIndex];
 
-            staff.clefEvents.push_back(clefEvent.get());
-        }
-
-        for (auto [voiceIndex, voice] : util::enumerate(part->voices)) {
-            for (auto &[time, voiceEvent] : voice->events) {
-                auto measureNumber = document.timeTable.measureForTime(time);
-
-                auto endTime = std::visit([&](const auto &e) { return time - e.duration.time; }, *voiceEvent);
-                auto endTimeInMeasure = document.timeTable.timeInMeasure(endTime);
-                auto measureNumberAtEnd = document.timeTable.measureForTime(endTime);
-                auto shouldAppendNextMeasure = measureNumber < measureNumberAtEnd && Fraction::zero() < endTimeInMeasure;
-
-                std::visit(util::overloaded {
-                    [&](const NoteEvent &noteEvent) {
-                        auto &voice = plan.measures[measureNumber].parts[partIndex].staffs[staffIndex].voices[voiceIndex];
-                        voice.noteEvents.push_back(&noteEvent);
-
-                        if (shouldAppendNextMeasure) {
-                            auto &voice = plan.measures[measureNumberAtEnd].parts[partIndex].staffs[staffIndex].voices[voiceIndex];
-                            voice.noteEvents.push_back(&noteEvent);
-                        }
-                    },
-                }, *voiceEvent);
+            for (auto [voiceIndex, _] : util::enumerate(part->voices)) {
+                staffPlan.voices[voiceIndex] = VoicePlan{};
             }
         }
     }
+}
 
+void Plan::assignMeasureEvents(const Document &document)
+{
     std::map<int, const TimeSignature *> timeSignatures;
     std::map<int, const Barline *> barlines;
 
@@ -56,7 +42,7 @@ Plan Plan::build(const Document &document)
         barlines[measureNumber] = barline.get();
     }
 
-    for (auto &[measureNumber, measure] : plan.measures) {
+    for (auto &[measureNumber, measure] : measures) {
         if (timeSignatures.contains(measureNumber)) {
             for (auto &[_, part] : measure.parts) {
                 for (auto &[_, staff] : part.staffs) {
@@ -73,6 +59,30 @@ Plan Plan::build(const Document &document)
             }
         }
     }
+}
 
-    return plan;
+void Plan::assignTimeEvents(const Document &document)
+{
+    for (auto [partIndex, part] : util::enumerate(document.parts)) {
+        const int staffIndex = 0; // TODO
+
+        for (auto &[time, clefEvent] : part->clefEvents) {
+            auto measureNumber = document.timeTable.measureForTime(time);
+            auto &staff = measures[measureNumber].parts[partIndex].staffs[staffIndex];
+            staff.clefEvents.push_back(clefEvent.get());
+        }
+
+        for (auto [voiceIndex, voice] : util::enumerate(part->voices)) {
+            for (auto &[time, voiceEvent] : voice->events) {
+                auto measureNumber = document.timeTable.measureForTime(time);
+
+                std::visit(util::overloaded {
+                    [&](const NoteEvent &noteEvent) {
+                        auto &voice = measures[measureNumber].parts[partIndex].staffs[staffIndex].voices[voiceIndex];
+                        voice.noteEvents.push_back(&noteEvent);
+                    },
+                }, *voiceEvent);
+            }
+        }
+    }
 }

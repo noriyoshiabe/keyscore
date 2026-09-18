@@ -1,6 +1,7 @@
 #include "Document.h"
 #include "DocumentParser.h"
 #include "Type.h"
+#include <utility>
 
 Fraction TimeTable::timeForMeasure(int measure) const
 {
@@ -134,4 +135,30 @@ void Document::notify()
         }
         return true;
     });
+}
+
+int Document::measureCount() const
+{
+    Fraction timeAtEnd;
+
+    for (auto &part : parts) {
+        if (!part->clefEvents.empty()) {
+            timeAtEnd = std::max(timeAtEnd, part->clefEvents.rbegin()->second->time);
+        }
+
+        for (auto &voice : part->voices) {
+            if (!voice->events.empty()) {
+                auto [time, timeValue] = std::visit([](auto &e) {
+                    return std::pair<Fraction, Fraction>(e.time, e.duration.time);
+                }, *voice->events.rbegin()->second);
+
+                timeAtEnd = std::max(timeAtEnd, time + timeValue);
+            }
+        }
+    }
+
+    auto measureNumber = timeTable.measureForTime(timeAtEnd);
+    auto timeInMeasure = timeTable.timeInMeasure(timeAtEnd);
+
+    return Fraction::zero() < timeInMeasure ? measureNumber : measureNumber - 1;
 }
