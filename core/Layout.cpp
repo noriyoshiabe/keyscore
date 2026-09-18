@@ -1,5 +1,9 @@
 #include "Layout.h"
 
+void Layout::accept(Visitor &visitor)
+{
+}
+
 std::string Layout::name() const
 {
     return "Layout";
@@ -31,9 +35,19 @@ std::string Layout::description() const
     return b.str();
 }
 
+void MeasureLayout::accept(Visitor &visitor)
+{
+    visitor.visit(*this);
+}
+
 std::string MeasureLayout::name() const
 {
     return "MeasureLayout";
+}
+
+void TimeSignatureLayout::accept(Visitor &visitor)
+{
+    visitor.visit(*this);
 }
 
 std::string TimeSignatureLayout::name() const
@@ -41,9 +55,19 @@ std::string TimeSignatureLayout::name() const
     return "TimeSignatureLayout";
 }
 
+void BarlineLayout::accept(Visitor &visitor)
+{
+    visitor.visit(*this);
+}
+
 std::string BarlineLayout::name() const
 {
     return "BarlineLayout";
+}
+
+void StaffLayout::accept(Visitor &visitor)
+{
+    visitor.visit(*this);
 }
 
 std::string StaffLayout::name() const
@@ -51,14 +75,29 @@ std::string StaffLayout::name() const
     return "StaffLayout";
 }
 
+void ClefEventLayout::accept(Visitor &visitor)
+{
+    visitor.visit(*this);
+}
+
 std::string ClefEventLayout::name() const
 {
     return "ClefEventLayout";
 }
 
+void NoteEventLayout::accept(Visitor &visitor)
+{
+    visitor.visit(*this);
+}
+
 std::string NoteEventLayout::name() const
 {
     return "NoteEventLayout";
+}
+
+void NoteLayout::accept(Visitor &visitor)
+{
+    visitor.visit(*this);
 }
 
 std::string NoteLayout::name() const
