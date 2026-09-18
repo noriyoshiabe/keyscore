@@ -33,9 +33,11 @@ set(SOURCES
   View.cpp
   RootView.cpp
   Layout.cpp
+  LayoutContext.cpp
   LayoutResolver.cpp
   LayoutPlan.cpp
   LayoutInflater.cpp
+  LayoutAligner.cpp
 )
 
 add_library(keyscore-core ${SOURCES})

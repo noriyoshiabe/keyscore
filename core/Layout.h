@@ -1,7 +1,9 @@
 #pragma once
 
+#include "Document.h"
 #include "LayoutContext.h"
 
+class Layout;
 class MeasureLayout;
 class TimeSignatureLayout;
 class BarlineLayout;
@@ -10,15 +12,38 @@ class ClefEventLayout;
 class NoteEventLayout;
 class NoteLayout;
 
+enum class AlignmentType : int {
+    ClefEvent,
+    Barline,
+    TimeSignature,
+    NoteEvent,
+};
+
+using AlignmentKey = std::pair<Fraction, AlignmentType>;
+
+struct Spring {
+    float left = 1.0;
+    float right = 1.0;
+};
+
+struct Alignment {
+    Fraction time;
+    AlignmentType type;
+    float x;
+    float width;
+    std::vector<const Layout *> elements;
+    Spring spring;
+};
+
 class Layout {
 public:
     class Visitor {
     public:
         virtual ~Visitor() = default;
         virtual void visit(MeasureLayout &layout) = 0;
+        virtual void visit(StaffLayout &layout) = 0;
         virtual void visit(TimeSignatureLayout &layout) = 0;
         virtual void visit(BarlineLayout &layout) = 0;
-        virtual void visit(StaffLayout &layout) = 0;
         virtual void visit(ClefEventLayout &layout) = 0;
         virtual void visit(NoteEventLayout &layout) = 0;
         virtual void visit(NoteLayout &layout) = 0;
@@ -31,7 +56,10 @@ public:
     std::weak_ptr<Layout> parent;
     std::vector<std::shared_ptr<Layout>> children;
 
+    Alignment *alignment = nullptr;
+
     virtual void accept(Visitor &visitor);
+    virtual float minWidth() const;
 
     virtual std::string name() const;
     virtual std::string attributes() const;
@@ -41,22 +69,8 @@ public:
 class MeasureLayout : public Layout {
 public:
     int measureNumber;
-
-    void accept(Visitor &visitor) override;
-    std::string name() const override;
-};
-
-class TimeSignatureLayout : public Layout {
-public:
-    const TimeSignature *timeSignature;
-
-    void accept(Visitor &visitor) override;
-    std::string name() const override;
-};
-
-class BarlineLayout : public Layout {
-public:
-    const Barline *barline;
+    std::map<AlignmentKey, Alignment> alignments;
+    float width;
 
     void accept(Visitor &visitor) override;
     std::string name() const override;
@@ -71,11 +85,30 @@ public:
     std::string name() const override;
 };
 
+class TimeSignatureLayout : public Layout {
+public:
+    const TimeSignature *timeSignature;
+
+    void accept(Visitor &visitor) override;
+    float minWidth() const override;
+    std::string name() const override;
+};
+
+class BarlineLayout : public Layout {
+public:
+    const Barline *barline;
+
+    void accept(Visitor &visitor) override;
+    float minWidth() const override;
+    std::string name() const override;
+};
+
 class ClefEventLayout : public Layout {
 public:
     const ClefEvent *clefEvent;
 
     void accept(Visitor &visitor) override;
+    float minWidth() const override;
     std::string name() const override;
 };
 
@@ -85,6 +118,7 @@ public:
     const NoteEvent *noteEvent;
 
     void accept(Visitor &visitor) override;
+    float minWidth() const override;
     std::string name() const override;
 };
 
