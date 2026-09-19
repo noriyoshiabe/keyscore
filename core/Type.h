@@ -39,7 +39,7 @@ struct Fraction {
     constexpr explicit Fraction(int64_t wholeNumber) 
         : numerator(wholeNumber), denominator(1) {}
 
-    constexpr double toFloat() const noexcept {
+    constexpr float toFloat() const noexcept {
         return static_cast<float>(numerator) / static_cast<float>(denominator);
     }
 
