@@ -1,5 +1,10 @@
 #include "RootView.h"
 
+std::string RootView::name() const
+{
+    return "RootView";
+}
+
 void RootView::draw(DrawContext &dc)
 {
     dc.translate(2, -7);
@@ -44,9 +49,4 @@ void RootView::draw(DrawContext &dc)
 
     dc.setStrokeWidth(font->engravingDefaults.thinBarlineThickness);
     dc.strokeLine(currentX, -1, currentX, 3);
-}
-
-std::string RootView::name() const
-{
-    return "RootView";
 }

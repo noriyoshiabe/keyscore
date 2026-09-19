@@ -1,15 +1,6 @@
 #include "Layout.h"
 #include "Document.h"
 
-void Layout::accept(Visitor &visitor)
-{
-}
-
-float Layout::minWidth() const
-{
-    return 0;
-}
-
 std::string Layout::name() const
 {
     return "Layout";
@@ -41,9 +32,13 @@ std::string Layout::description() const
     return b.str();
 }
 
-void MeasureLayout::accept(Visitor &visitor)
+void Layout::accept(Visitor &visitor)
 {
-    visitor.visit(*this);
+}
+
+float Layout::minWidth() const
+{
+    return 0;
 }
 
 std::string MeasureLayout::name() const
@@ -51,7 +46,7 @@ std::string MeasureLayout::name() const
     return "MeasureLayout";
 }
 
-void StaffLayout::accept(Visitor &visitor)
+void MeasureLayout::accept(Visitor &visitor)
 {
     visitor.visit(*this);
 }
@@ -59,6 +54,16 @@ void StaffLayout::accept(Visitor &visitor)
 std::string StaffLayout::name() const
 {
     return "StaffLayout";
+}
+
+void StaffLayout::accept(Visitor &visitor)
+{
+    visitor.visit(*this);
+}
+
+std::string TimeSignatureLayout::name() const
+{
+    return "TimeSignatureLayout";
 }
 
 void TimeSignatureLayout::accept(Visitor &visitor)
@@ -75,11 +80,10 @@ float TimeSignatureLayout::minWidth() const
             glyphUnit.bBox.NE.x - glyphUnit.bBox.SW.x);
 }
 
-std::string TimeSignatureLayout::name() const
+std::string BarlineLayout::name() const
 {
-    return "TimeSignatureLayout";
+    return "BarlineLayout";
 }
-
 void BarlineLayout::accept(Visitor &visitor)
 {
     visitor.visit(*this);
@@ -95,9 +99,9 @@ float BarlineLayout::minWidth() const
     }
 }
 
-std::string BarlineLayout::name() const
+std::string ClefEventLayout::name() const
 {
-    return "BarlineLayout";
+    return "ClefEventLayout";
 }
 
 void ClefEventLayout::accept(Visitor &visitor)
@@ -111,9 +115,9 @@ float ClefEventLayout::minWidth() const
     return glyph.bBox.NE.x - glyph.bBox.SW.x;
 }
 
-std::string ClefEventLayout::name() const
+std::string NoteEventLayout::name() const
 {
-    return "ClefEventLayout";
+    return "NoteEventLayout";
 }
 
 void NoteEventLayout::accept(Visitor &visitor)
@@ -127,17 +131,12 @@ float NoteEventLayout::minWidth() const
     return glyph.bBox.NE.x - glyph.bBox.SW.x;
 }
 
-std::string NoteEventLayout::name() const
+std::string NoteLayout::name() const
 {
-    return "NoteEventLayout";
+    return "NoteLayout";
 }
 
 void NoteLayout::accept(Visitor &visitor)
 {
     visitor.visit(*this);
-}
-
-std::string NoteLayout::name() const
-{
-    return "NoteLayout";
 }

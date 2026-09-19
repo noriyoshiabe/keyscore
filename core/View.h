@@ -14,11 +14,11 @@ public:
 
     Rect rect;
 
-    virtual void draw(DrawContext &dc);
-    virtual void measure();
-    virtual void layout();
-
     virtual std::string name() const;
     virtual std::string attributes() const;
     std::string description() const;
+
+    virtual void measure();
+    virtual void layout();
+    virtual void draw(DrawContext &dc);
 };

@@ -62,12 +62,12 @@ public:
 
     Alignment *alignment = nullptr;
 
-    virtual void accept(Visitor &visitor);
-    virtual float minWidth() const;
-
     virtual std::string name() const;
     virtual std::string attributes() const;
     std::string description() const;
+
+    virtual void accept(Visitor &visitor);
+    virtual float minWidth() const;
 
     template<typename T>
     std::shared_ptr<T> shared() {
@@ -81,8 +81,9 @@ public:
     std::map<AlignmentKey, Alignment> alignments;
     float width;
 
-    void accept(Visitor &visitor) override;
     std::string name() const override;
+
+    void accept(Visitor &visitor) override;
 };
 
 class StaffLayout : public Layout {
@@ -90,35 +91,39 @@ public:
     int partIndex;
     int staffIndex;
 
-    void accept(Visitor &visitor) override;
     std::string name() const override;
+
+    void accept(Visitor &visitor) override;
 };
 
 class TimeSignatureLayout : public Layout {
 public:
     const TimeSignature *timeSignature;
 
+    std::string name() const override;
+
     void accept(Visitor &visitor) override;
     float minWidth() const override;
-    std::string name() const override;
 };
 
 class BarlineLayout : public Layout {
 public:
     const Barline *barline;
 
+    std::string name() const override;
+
     void accept(Visitor &visitor) override;
     float minWidth() const override;
-    std::string name() const override;
 };
 
 class ClefEventLayout : public Layout {
 public:
     const ClefEvent *clefEvent;
 
+    std::string name() const override;
+
     void accept(Visitor &visitor) override;
     float minWidth() const override;
-    std::string name() const override;
 };
 
 class NoteEventLayout : public Layout {
@@ -126,9 +131,10 @@ public:
     int voiceIndex;
     const NoteEvent *noteEvent;
 
+    std::string name() const override;
+
     void accept(Visitor &visitor) override;
     float minWidth() const override;
-    std::string name() const override;
 };
 
 class NoteLayout : public Layout {
@@ -136,5 +142,6 @@ public:
     const Note *note;
 
     void accept(Visitor &visitor) override;
+
     std::string name() const override;
 };
