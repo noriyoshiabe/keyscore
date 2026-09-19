@@ -9,8 +9,13 @@ std::string MeasureView::name() const
 void MeasureView::measure()
 {
     View::measure();
+    frame.size = layoutRef->boundingRect().size;
+}
 
-    frame.size = layout->boundingRect().size;
+void MeasureView::layout()
+{
+    frame.origin = layoutRef->boundingRect().origin;
+    View::layout();
 }
 
 std::string StaffView::name() const
@@ -21,8 +26,13 @@ std::string StaffView::name() const
 void StaffView::measure()
 {
     View::measure();
+    frame.size = layoutRef->boundingRect().size;
+}
 
-    frame.size = layout->boundingRect().size;
+void StaffView::layout()
+{
+    frame.origin = layoutRef->boundingRect().origin;
+    View::layout();
 }
 
 std::string TimeSignatureView::name() const
@@ -32,7 +42,12 @@ std::string TimeSignatureView::name() const
 
 void TimeSignatureView::measure()
 {
-    frame.size = layout->boundingRect().size;
+    frame.size = layoutRef->boundingRect().size;
+}
+
+void TimeSignatureView::layout()
+{
+    frame.origin = layoutRef->boundingRect().origin;
 }
 
 std::string BarlineView::name() const
@@ -42,7 +57,12 @@ std::string BarlineView::name() const
 
 void BarlineView::measure()
 {
-    frame.size = layout->boundingRect().size;
+    frame.size = layoutRef->boundingRect().size;
+}
+
+void BarlineView::layout()
+{
+    frame.origin = layoutRef->boundingRect().origin;
 }
 
 std::string ClefEventView::name() const
@@ -52,7 +72,12 @@ std::string ClefEventView::name() const
 
 void ClefEventView::measure()
 {
-    frame.size = layout->boundingRect().size;
+    frame.size = layoutRef->boundingRect().size;
+}
+
+void ClefEventView::layout()
+{
+    frame.origin = layoutRef->boundingRect().origin;
 }
 
 std::string NoteEventView::name() const
@@ -63,8 +88,13 @@ std::string NoteEventView::name() const
 void NoteEventView::measure()
 {
     View::measure();
+    frame.size = layoutRef->boundingRect().size;
+}
 
-    frame.size = layout->boundingRect().size;
+void NoteEventView::layout()
+{
+    frame.origin = layoutRef->boundingRect().origin;
+    View::layout();
 }
 
 std::string NoteView::name() const
@@ -74,5 +104,10 @@ std::string NoteView::name() const
 
 void NoteView::measure()
 {
-    frame.size = layout->boundingRect().size;
+    frame.size = layoutRef->boundingRect().size;
+}
+
+void NoteView::layout()
+{
+    frame.origin = layoutRef->boundingRect().origin;
 }
