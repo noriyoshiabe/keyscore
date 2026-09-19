@@ -40,15 +40,20 @@ struct CubicTo { Point control1; Point control2; Point to; };
 using PathCommand = std::variant<MoveTo, LineTo, ConicTo, CubicTo>;
 using Path = std::vector<PathCommand>;
 
+struct BBox {
+    Point NE;
+    Point SW;
+
+    constexpr float width() const { return NE.x - SW.x; }
+    constexpr float height() const { return NE.y - SW.y; }
+};
+
 struct Glyph {
     GlyphID id;
     std::string_view name;
     Path path;
     double advanceWidth;
-    struct {
-        Point NE;
-        Point SW;
-    } bBox;
+    BBox bBox;
 };
 
 struct EngravingDefaults {

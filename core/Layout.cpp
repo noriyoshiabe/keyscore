@@ -76,8 +76,7 @@ float TimeSignatureLayout::minWidth() const
     auto glyphCount = ctx->glyphForTimeSigN(timeSignature->count);
     auto glyphUnit = ctx->glyphForTimeSigN(timeSignature->unit);
 
-    return std::max(glyphCount.bBox.NE.x - glyphCount.bBox.SW.x,
-            glyphUnit.bBox.NE.x - glyphUnit.bBox.SW.x);
+    return std::max(glyphCount.bBox.width(), glyphUnit.bBox.width());
 }
 
 std::string BarlineLayout::name() const
@@ -112,7 +111,7 @@ void ClefEventLayout::accept(Visitor &visitor)
 float ClefEventLayout::minWidth() const
 {
     auto glyph = ctx->glyphFor(clefEvent->sign);
-    return glyph.bBox.NE.x - glyph.bBox.SW.x;
+    return glyph.bBox.width();
 }
 
 std::string NoteEventLayout::name() const
@@ -128,7 +127,7 @@ void NoteEventLayout::accept(Visitor &visitor)
 float NoteEventLayout::minWidth() const
 {
     auto glyph = ctx->glyphFor(noteEvent->duration.base);
-    return glyph.bBox.NE.x - glyph.bBox.SW.x;
+    return glyph.bBox.width();
 }
 
 std::string NoteLayout::name() const
