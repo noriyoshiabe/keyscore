@@ -46,6 +46,8 @@ struct BBox {
 
     constexpr float width() const { return NE.x - SW.x; }
     constexpr float height() const { return NE.y - SW.y; }
+    constexpr Size size() const { return { width(), height() }; }
+    constexpr Rect rect() const { return { { SW.x, SW.y }, size(), }; }
 };
 
 struct Glyph {

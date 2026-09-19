@@ -15,4 +15,6 @@ public:
     const Glyph &glyphFor(ClefSign clefSign);
     const Glyph &glyphFor(NoteValueBase noteValueBase);
     const Glyph &glyphForTimeSigN(int16_t number);
+
+    float yForPitch(const Pitch &pitch);
 };

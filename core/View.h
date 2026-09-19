@@ -12,7 +12,7 @@ public:
     std::weak_ptr<View> parent;
     std::vector<std::shared_ptr<View>> children;
 
-    Rect rect;
+    Rect frame;
 
     virtual std::string name() const;
     virtual std::string attributes() const;

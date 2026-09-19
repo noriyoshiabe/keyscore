@@ -68,6 +68,7 @@ public:
 
     virtual void accept(Visitor &visitor);
     virtual float minWidth() const;
+    virtual Rect boundingRect() const;
 
     template<typename T>
     std::shared_ptr<T> shared() {
@@ -84,6 +85,7 @@ public:
     std::string name() const override;
 
     void accept(Visitor &visitor) override;
+    Rect boundingRect() const override;
 };
 
 class StaffLayout : public Layout {
@@ -94,6 +96,7 @@ public:
     std::string name() const override;
 
     void accept(Visitor &visitor) override;
+    Rect boundingRect() const override;
 };
 
 class TimeSignatureLayout : public Layout {
@@ -104,6 +107,7 @@ public:
 
     void accept(Visitor &visitor) override;
     float minWidth() const override;
+    Rect boundingRect() const override;
 };
 
 class BarlineLayout : public Layout {
@@ -114,6 +118,7 @@ public:
 
     void accept(Visitor &visitor) override;
     float minWidth() const override;
+    Rect boundingRect() const override;
 };
 
 class ClefEventLayout : public Layout {
@@ -124,6 +129,7 @@ public:
 
     void accept(Visitor &visitor) override;
     float minWidth() const override;
+    Rect boundingRect() const override;
 };
 
 class NoteEventLayout : public Layout {
@@ -135,6 +141,7 @@ public:
 
     void accept(Visitor &visitor) override;
     float minWidth() const override;
+    Rect boundingRect() const override;
 };
 
 class NoteLayout : public Layout {
@@ -144,4 +151,6 @@ public:
     void accept(Visitor &visitor) override;
 
     std::string name() const override;
+    float minWidth() const override;
+    Rect boundingRect() const override;
 };

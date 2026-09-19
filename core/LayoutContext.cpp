@@ -46,3 +46,17 @@ const Glyph &LayoutContext::glyphForTimeSigN(int16_t number)
 {
     return font->glyphs.at(glyphIDForTimeSigN(number));
 }
+
+float LayoutContext::yForPitch(const Pitch &pitch)
+{
+    auto yOffsetForNoteStep = [](NoteStep noteStep) {
+        switch (noteStep) {
+        case NoteStep::C:
+            return -2;
+        default:
+            throw std::runtime_error(std::format("Unimplemented yOffset for noteStep={}", noteStep));
+        }
+    };
+
+    return yOffsetForNoteStep(pitch.step) + pitch.alter * 0.5 + (pitch.octave - 4) * 3.5;
+}

@@ -14,7 +14,7 @@ std::shared_ptr<View> ViewInflater::inflate(Layout &layout)
 
     popCurrentView();
 
-    return view;
+    return view->children.front(); // TODO
 }
 
 void ViewInflater::visit(MeasureLayout &layout)

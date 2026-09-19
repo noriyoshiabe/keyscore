@@ -29,7 +29,7 @@ std::string View::name() const
 
 std::string View::attributes() const
 {
-    return std::format("rect=\"{},{},{},{}\"", rect.origin.x, rect.origin.y, rect.size.width, rect.size.height);
+    return std::format("frame=\"{},{},{},{}\"", frame.origin.x, frame.origin.y, frame.size.width, frame.size.height);
 }
 
 std::string View::description() const

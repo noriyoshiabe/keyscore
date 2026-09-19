@@ -10,6 +10,21 @@
 struct Point {
     float x = 0.0;
     float y = 0.0;
+
+    constexpr Point operator+(const Point &other) const {
+        return { this->x + other.x, this->y + other.y };
+    }
+    constexpr Point operator-(const Point &other) const {
+        return { this->x - other.x, this->y - other.y };
+    }
+    constexpr Point &operator+=(const Point &other) {
+        *this = *this + other;
+        return *this;
+    }
+    constexpr Point &operator-=(const Point &other) {
+        *this = *this - other;
+        return *this;
+    }
 };
 
 struct Size {
@@ -20,6 +35,49 @@ struct Size {
 struct Rect {
     Point origin;
     Size size;
+
+    constexpr float minX() const { return origin.x; }
+    constexpr float minY() const { return origin.y; }
+    constexpr float maxX() const { return origin.x + size.width; }
+    constexpr float maxY() const { return origin.y + size.height; }
+
+    constexpr bool isEmpty() const { return size.width <= 0 || size.height <= 0; }
+
+    constexpr Rect operator|(const Rect &other) const {
+        if (this->isEmpty()) return other;
+        if (other.isEmpty()) return *this;
+
+        float minX = std::min(this->minX(), other.minX());
+        float minY = std::min(this->minY(), other.minY());
+        float maxX = std::max(this->maxX(), other.maxX());
+        float maxY = std::max(this->maxY(), other.maxY());
+
+        return {
+            .origin = {minX, minY},
+            .size = {maxX - minX, maxY - minY},
+        };
+    }
+
+    constexpr Rect &operator|=(const Rect &other) {
+        *this = *this | other;
+        return *this;
+    }
+
+    constexpr Rect operator+(const Point &p) const {
+        return { this->origin.x + p.x, this->origin.y + p.y, this->size.width, this->size.height };
+    }
+    constexpr Rect operator-(const Point &p) const {
+        return { this->origin.x - p.x, this->origin.y - p.y, this->size.width, this->size.height };
+    }
+
+    constexpr Rect &operator+=(const Point &p) {
+        *this = *this + p;
+        return *this;
+    }
+    constexpr Rect &operator-=(const Point &p) {
+        *this = *this - p;
+        return *this;
+    }
 };
 
 struct Fraction {

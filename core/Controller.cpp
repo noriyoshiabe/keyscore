@@ -18,6 +18,7 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     viewInflater = std::make_unique<ViewInflater>();
 
     rootView->children.push_back(viewInflater->inflate(*layout));
+    rootView->measure();
 
     std::println(stderr, "{}", rootView->description());
 }
