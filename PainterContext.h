@@ -20,6 +20,8 @@ public:
         QBrush brush;
     };
 
+    PainterContext(QPainter *painter) : painter(painter) {}
+
     QPainter *painter;
 
     void save() override;

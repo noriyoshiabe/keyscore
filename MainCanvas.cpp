@@ -46,7 +46,6 @@ MainCanvas::MainCanvas(QQuickItem *parent) : QQuickPaintedItem(parent)
 
 void MainCanvas::paint(QPainter *painter)
 {
-    PainterContext ctx;
-    ctx.painter = painter;
+    auto ctx = PainterContext(painter);
     controller->window->draw(ctx);
 }
