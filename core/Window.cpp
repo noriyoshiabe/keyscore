@@ -1,5 +1,11 @@
 #include "Window.h"
+
+#include "DrawContext.h"
+#include "Type.h"
 #include "Util.h"
+#include "View.h"
+
+#include <string>
 
 void Window::setWindowSize(Size sizeInPixel, float pixelPerEM)
 {

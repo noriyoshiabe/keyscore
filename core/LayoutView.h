@@ -1,7 +1,11 @@
 #pragma once
 
-#include "View.h"
+#include "DrawContext.h"
 #include "Layout.h"
+#include "View.h"
+
+#include <memory>
+#include <string>
 
 class MeasureView : public View {
 public:

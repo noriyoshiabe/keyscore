@@ -1,14 +1,23 @@
 #include "DocumentParser.h"
+
 #include "Document.h"
+#include "MNX.h"
 #include "Type.h"
 #include "Util.h"
 
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
+#include <expected>
+#include <format>
 #include <memory>
 #include <print>
+#include <string>
+#include <string_view>
 #include <unordered_map>
-#include <algorithm>
 #include <unordered_set>
 #include <utility>
+#include <variant>
 
 static auto between = [](auto val, auto low, auto high) {
     return low <= val && val <= high;

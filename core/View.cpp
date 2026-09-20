@@ -1,5 +1,9 @@
 #include "View.h"
+
 #include "Util.h"
+
+#include <format>
+#include <string>
 
 std::string View::name() const
 {

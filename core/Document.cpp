@@ -1,7 +1,16 @@
 #include "Document.h"
+
 #include "DocumentParser.h"
 #include "Type.h"
+
+#include <algorithm>
+#include <expected>
+#include <iterator>
+#include <memory>
+#include <stdexcept>
+#include <string>
 #include <utility>
+#include <variant>
 
 Fraction TimeTable::timeForMeasure(int measure) const
 {

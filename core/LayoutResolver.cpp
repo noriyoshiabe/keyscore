@@ -1,6 +1,13 @@
 #include "LayoutResolver.h"
-#include "LayoutInflater.h"
+
+#include "Layout.h"
 #include "LayoutAligner.h"
+#include "LayoutInflater.h"
+#include "LayoutPlan.h"
+
+#include <cstdio>
+#include <memory>
+#include <print>
 
 std::shared_ptr<Layout> LayoutResolver::layout()
 {

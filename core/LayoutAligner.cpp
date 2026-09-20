@@ -1,5 +1,12 @@
 #include "LayoutAligner.h"
 
+#include "Layout.h"
+#include "LayoutContext.h"
+
+#include <algorithm>
+#include <memory>
+#include <ranges>
+
 LayoutAligner::LayoutAligner(std::shared_ptr<LayoutContext> ctx) : ctx(ctx)
 {
 }

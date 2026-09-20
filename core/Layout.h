@@ -2,6 +2,13 @@
 
 #include "Document.h"
 #include "LayoutContext.h"
+#include "Type.h"
+
+#include <map>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
 class Layout;
 class MeasureLayout;

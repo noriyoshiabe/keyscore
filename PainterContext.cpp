@@ -1,5 +1,12 @@
 #include "PainterContext.h"
+
+#include "core/MusicFont.h"
+#include "core/Type.h"
 #include "core/Util.h"
+
+#include <functional>
+#include <unordered_map>
+#include <variant>
 
 std::unordered_map<GlyphID, QPainterPath> PainterContext::qPathCaches;
 

@@ -1,6 +1,10 @@
 #include "ViewInflater.h"
+
 #include "Layout.h"
 #include "LayoutView.h"
+#include "View.h"
+
+#include <memory>
 
 std::shared_ptr<View> ViewInflater::inflate(Layout &layout)
 {

@@ -1,2 +1,14 @@
 CompileFlags:
   CompilationDatabase: build
+Diagnostics:
+  MissingIncludes: Strict
+  Includes:
+    IgnoreHeader:
+      - ".*QtCore.*"
+      - ".*QtWidgets.*"
+      - ".*QtGui.*"
+      - ".*QtNetwork.*"
+      - ".*qt.*\\.h"
+      - ".*Qt.*"
+      - ".*nlohmann.*"
+      - ".*freetype.*"

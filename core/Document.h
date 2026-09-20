@@ -1,13 +1,16 @@
 #pragma once
 
-#include <memory>
-#include <variant>
-#include <map>
-#include <vector>
-#include <expected>
-
 #include "Type.h"
 #include "Util.h"
+
+#include <cstdint>
+#include <expected>
+#include <format>
+#include <map>
+#include <memory>
+#include <string>
+#include <variant>
+#include <vector>
 
 enum class BarlineType {
     dashed,

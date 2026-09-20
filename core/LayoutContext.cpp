@@ -1,6 +1,11 @@
 #include "LayoutContext.h"
+
 #include "Document.h"
 #include "MusicFont.h"
+
+#include <cstdint>
+#include <format>
+#include <stdexcept>
 
 GlyphID LayoutContext::glyphIDFor(ClefSign clefSign)
 {

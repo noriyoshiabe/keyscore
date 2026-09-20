@@ -1,12 +1,16 @@
 #include "MusicFont.h"
-#include "Util.h"
 
-#include <format>
-#include <fstream>
+#include "Util.h"
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include FT_OUTLINE_H
+
+#include <expected>
+#include <format>
+#include <fstream>
+#include <string>
+#include <utility>
 
 struct OutlineContext {
     float upm;

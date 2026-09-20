@@ -1,5 +1,12 @@
 #include "Util.h"
 
+#include <format>
+#include <functional>
+#include <ranges>
+#include <string>
+#include <string_view>
+#include <utility>
+
 namespace util {
 
 void indent_string_builder::_appendln(const std::string &str)

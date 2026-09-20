@@ -1,5 +1,12 @@
 #include "LayoutPlan.h"
 
+#include "Document.h"
+#include "Util.h"
+
+#include <map>
+#include <ranges>
+#include <variant>
+
 LayoutPlan LayoutPlan::build(const Document &document)
 {
     LayoutPlan plan;

@@ -1,6 +1,15 @@
 #include "Controller.h"
+
 #include "Document.h"
+#include "Editor.h"
+#include "LayoutContext.h"
+#include "LayoutResolver.h"
+#include "MusicFont.h"
+#include "State.h"
 #include "ViewInflater.h"
+#include "Window.h"
+
+#include <memory>
 
 Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font) :
     document(document), font(font)

@@ -1,10 +1,17 @@
 #include "MNX.h"
 
-#include <format>
-#include <fstream>
-
 #include <nlohmann/json.hpp>
 #include <nlohmann/json-schema.hpp>
+
+#include <array>
+#include <cstdint>
+#include <expected>
+#include <format>
+#include <fstream>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <vector>
 
 template <typename T>
 struct nlohmann::adl_serializer<std::optional<T>> {

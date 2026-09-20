@@ -1,11 +1,12 @@
 #pragma once
 
-#include <numeric>
+#include <algorithm>
 #include <cmath>
 #include <compare>
-#include <stdexcept>
 #include <cstdint>
 #include <format>
+#include <numeric>
+#include <stdexcept>
 
 struct Point {
     float x = 0.0;

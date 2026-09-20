@@ -1,7 +1,13 @@
+#include "core/DrawContext.h"
+#include "core/MusicFont.h"
+#include "core/Type.h"
+
 #include <QPainter>
 #include <QPainterPath>
 
-#include "core/DrawContext.h"
+#include <functional>
+#include <unordered_map>
+#include <vector>
 
 class PainterContext : public DrawContext {
 public:

@@ -1,10 +1,11 @@
 #pragma once
 
-#include <utility>
-#include <ranges>
-#include <string>
 #include <format>
 #include <functional>
+#include <ranges>
+#include <string>
+#include <type_traits>
+#include <utility>
 
 namespace util {
 

@@ -1,6 +1,15 @@
 #include "Layout.h"
+
 #include "Document.h"
 #include "Type.h"
+#include "Util.h"
+
+#include <algorithm>
+#include <format>
+#include <functional>
+#include <memory>
+#include <ranges>
+#include <string>
 
 std::string Layout::name() const
 {

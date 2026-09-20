@@ -3,6 +3,9 @@
 #include "Layout.h"
 #include "View.h"
 
+#include <memory>
+#include <vector>
+
 class ViewInflater : public Layout::Visitor {
 public:
     std::shared_ptr<View> inflate(Layout &layout);

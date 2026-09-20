@@ -1,5 +1,9 @@
 #include "LayoutView.h"
+
+#include "DrawContext.h"
+
 #include <memory>
+#include <string>
 
 std::string MeasureView::name() const
 {

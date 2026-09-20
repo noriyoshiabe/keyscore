@@ -1,5 +1,11 @@
 #include "LayoutInflater.h"
 
+#include "Document.h"
+#include "Layout.h"
+#include "LayoutPlan.h"
+
+#include <memory>
+
 std::shared_ptr<Layout> LayoutInflater::inflate(LayoutPlan &plan)
 {
     auto layout = std::make_shared<Layout>();

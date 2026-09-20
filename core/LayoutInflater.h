@@ -1,8 +1,11 @@
 #pragma once
 
+#include "Document.h"
 #include "Layout.h"
 #include "LayoutContext.h"
 #include "LayoutPlan.h"
+
+#include <memory>
 
 class LayoutInflater {
 public:

@@ -4,6 +4,9 @@
 #include "MNX.h"
 #include "Type.h"
 
+#include <expected>
+#include <string>
+
 class DocumentParser {
 public:
     static std::expected<Document, std::string> parseFromFile(const std::string &filepath);

@@ -1,8 +1,12 @@
 #pragma once
 
-#include "Responder.h"
-#include "View.h"
 #include "DrawContext.h"
+#include "Responder.h"
+#include "Type.h"
+#include "View.h"
+
+#include <memory>
+#include <string>
 
 class Controller;
 

@@ -1,8 +1,11 @@
 #pragma once
 
-#include "Responder.h"
 #include "DrawContext.h"
+#include "Responder.h"
+#include "Type.h"
 
+#include <memory>
+#include <string>
 #include <vector>
 
 class View : public Responder {

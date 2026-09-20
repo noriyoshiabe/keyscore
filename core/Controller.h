@@ -1,13 +1,16 @@
 #pragma once
 
-#include "Responder.h"
 #include "Document.h"
 #include "Editor.h"
-#include "State.h"
-#include "MusicFont.h"
-#include "Window.h"
 #include "LayoutResolver.h"
+#include "MusicFont.h"
+#include "Responder.h"
+#include "State.h"
 #include "ViewInflater.h"
+#include "Window.h"
+
+#include <memory>
+#include <vector>
 
 class Controller : public Document::Observer, public Responder {
 public:

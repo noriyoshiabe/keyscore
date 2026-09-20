@@ -1,15 +1,17 @@
 #pragma once
 
-#include <variant>
-#include <vector>
-#include <string>
-#include <expected>
-#include <unordered_map>
+#include "Type.h"
 
 #include <nlohmann/json.hpp>
-using json = nlohmann::json;
 
-#include "Type.h"
+#include <expected>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <variant>
+#include <vector>
+
+using json = nlohmann::json;
 
 enum class GlyphID : char32_t {
     gClef = 0xE050,

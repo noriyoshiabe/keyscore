@@ -3,6 +3,8 @@
 #include "Layout.h"
 #include "LayoutContext.h"
 
+#include <memory>
+
 class LayoutResolver {
 public:
     std::shared_ptr<LayoutContext> ctx;

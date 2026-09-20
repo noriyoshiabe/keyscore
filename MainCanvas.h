@@ -1,11 +1,13 @@
 #pragma once
 
-#include <QQuickPaintedItem>
+#include "QObjectAdapter.h"
+#include "core/Controller.h"
+
 #include <QPainter>
 #include <QPointer>
+#include <QQuickPaintedItem>
 
-#include "core/Controller.h"
-#include "QObjectAdapter.h"
+#include <memory>
 
 class MainCanvas : public QQuickPaintedItem {
     Q_OBJECT

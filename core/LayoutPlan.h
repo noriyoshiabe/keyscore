@@ -1,6 +1,11 @@
 #pragma once
 
 #include "Document.h"
+#include "Util.h"
+
+#include <format>
+#include <map>
+#include <vector>
 
 struct VoicePlan {
     std::vector<const NoteEvent *> noteEvents;

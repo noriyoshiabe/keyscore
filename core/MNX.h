@@ -1,10 +1,12 @@
 #pragma once
 
+#include <array>
+#include <cstdint>
+#include <expected>
 #include <optional>
 #include <string>
-#include <vector>
 #include <variant>
-#include <expected>
+#include <vector>
 
 struct MNX {
     struct MNXMetadata {

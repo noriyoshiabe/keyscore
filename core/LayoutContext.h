@@ -3,6 +3,9 @@
 #include "Document.h"
 #include "MusicFont.h"
 
+#include <cstdint>
+#include <memory>
+
 class LayoutContext {
 public:
     std::shared_ptr<Document> document;

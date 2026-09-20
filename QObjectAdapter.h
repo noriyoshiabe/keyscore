@@ -1,7 +1,8 @@
 #pragma once
 
-#include <QObject>
 #include "core/Controller.h"
+#include <QObject>
+#include <memory>
 
 class QObjectAdapter : public QObject, public Controller::Observer {
     Q_OBJECT

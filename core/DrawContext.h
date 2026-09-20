@@ -1,6 +1,8 @@
 #pragma once
 
 #include "MusicFont.h"
+#include "Type.h"
+
 #include <functional>
 
 class DrawContext {

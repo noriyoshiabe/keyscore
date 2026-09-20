@@ -1,9 +1,16 @@
 #include "MainCanvas.h"
+
 #include "PainterContext.h"
 #include "QObjectAdapter.h"
+#include "core/Controller.h"
 #include "core/Document.h"
 #include "core/MusicFont.h"
-#include "core/Controller.h"
+
+#include <cstdio>
+#include <format>
+#include <memory>
+#include <print>
+#include <utility>
 
 // For now
 static auto __objectAdapter = std::make_shared<QObjectAdapter>();

@@ -1,6 +1,9 @@
 #pragma once
 
 #include "Layout.h"
+#include "LayoutContext.h"
+
+#include <memory>
 
 class LayoutAligner : public Layout::Visitor {
 public:
