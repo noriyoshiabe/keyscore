@@ -2,6 +2,7 @@
 
 #include "Layout.h"
 #include "LayoutAligner.h"
+#include "LayoutDimensioner.h"
 #include "LayoutInflater.h"
 #include "LayoutPlan.h"
 
@@ -17,6 +18,7 @@ std::shared_ptr<Layout> LayoutResolver::layout()
     auto layout = LayoutInflater(ctx).inflate(plan);
 
     LayoutAligner(ctx).process(*layout);
+    LayoutDimensioner(ctx).process(*layout);
 
     std::println(stderr, "{}", layout->description());
 

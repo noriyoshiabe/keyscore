@@ -46,7 +46,7 @@ struct Rect {
     constexpr float maxX() const noexcept { return origin.x + size.width; }
     constexpr float maxY() const noexcept { return origin.y + size.height; }
 
-    constexpr bool isEmpty() const noexcept { return size.width <= 0 || size.height <= 0; }
+    constexpr bool isEmpty() const noexcept { return 0 >= size.width || 0 >= size.height; }
 
     constexpr Rect operator|(const Rect &other) const noexcept {
         if (this->isEmpty()) return other;
@@ -69,10 +69,10 @@ struct Rect {
     }
 
     constexpr Rect operator+(const Point &p) const noexcept {
-        return { this->origin.x + p.x, this->origin.y + p.y, this->size.width, this->size.height };
+        return {this->origin + p, this->size};
     }
     constexpr Rect operator-(const Point &p) const noexcept {
-        return { this->origin.x - p.x, this->origin.y - p.y, this->size.width, this->size.height };
+        return {this->origin - p, this->size};
     }
 
     constexpr Rect &operator+=(const Point &p) noexcept {
@@ -80,6 +80,51 @@ struct Rect {
         return *this;
     }
     constexpr Rect &operator-=(const Point &p) noexcept {
+        *this = *this - p;
+        return *this;
+    }
+};
+
+struct BBox {
+    Point SW;
+    Point NE;
+
+    constexpr float width() const noexcept { return NE.x - SW.x; }
+    constexpr float height() const noexcept { return NE.y - SW.y; }
+    constexpr Size size() const noexcept { return { width(), height() }; }
+    constexpr Rect rect() const noexcept { return { { SW.x, SW.y }, size(), }; }
+
+    constexpr bool isEmpty() const noexcept { return SW.x == NE.x || SW.y == NE.y; }
+
+    constexpr BBox operator|(const BBox &other) const noexcept {
+        if (this->isEmpty()) return other;
+        if (other.isEmpty()) return *this;
+
+        float minX = std::min(this->SW.x, other.SW.x);
+        float minY = std::min(this->SW.y, other.SW.y);
+        float maxX = std::max(this->NE.x, other.NE.x);
+        float maxY = std::max(this->NE.y, other.NE.y);
+
+        return {{minX, minY}, {maxX, maxY}};
+    }
+
+    constexpr BBox &operator|=(const BBox &other) noexcept {
+        *this = *this | other;
+        return *this;
+    }
+
+    constexpr BBox operator+(const Point &p) const noexcept {
+        return {this->SW + p, this->NE + p};
+    }
+    constexpr BBox operator-(const Point &p) const noexcept {
+        return {this->SW - p, this->NE - p};
+    }
+
+    constexpr BBox &operator+=(const Point &p) noexcept {
+        *this = *this + p;
+        return *this;
+    }
+    constexpr BBox &operator-=(const Point &p) noexcept {
         *this = *this - p;
         return *this;
     }

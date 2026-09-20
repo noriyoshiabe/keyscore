@@ -42,16 +42,6 @@ struct CubicTo { Point control1; Point control2; Point to; };
 using PathCommand = std::variant<MoveTo, LineTo, ConicTo, CubicTo>;
 using Path = std::vector<PathCommand>;
 
-struct BBox {
-    Point NE;
-    Point SW;
-
-    constexpr float width() const noexcept { return NE.x - SW.x; }
-    constexpr float height() const noexcept { return NE.y - SW.y; }
-    constexpr Size size() const noexcept { return { width(), height() }; }
-    constexpr Rect rect() const noexcept { return { { SW.x, SW.y }, size(), }; }
-};
-
 struct Glyph {
     GlyphID id;
     std::string_view name;

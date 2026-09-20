@@ -1,15 +1,10 @@
 #include "LayoutAligner.h"
 
 #include "Layout.h"
-#include "LayoutContext.h"
 
 #include <algorithm>
 #include <memory>
 #include <ranges>
-
-LayoutAligner::LayoutAligner(std::shared_ptr<LayoutContext> ctx) : ctx(ctx)
-{
-}
 
 void LayoutAligner::process(Layout &layout)
 {
@@ -36,8 +31,6 @@ void LayoutAligner::visit(MeasureLayout &layout)
         alignment.x = x + alignment.spring.left;
         x += alignment.width + alignment.spring.right;
     }
-
-    currentMeasure->width = x;
 }
 
 void LayoutAligner::visit(StaffLayout &layout)

@@ -2,6 +2,7 @@
 
 #include "Document.h"
 #include "LayoutContext.h"
+#include "MusicFont.h"
 #include "Type.h"
 
 #include <map>
@@ -68,14 +69,14 @@ public:
     std::vector<std::shared_ptr<Layout>> children;
 
     Alignment *alignment = nullptr;
+    BBox bBox;
 
     virtual std::string name() const;
     virtual std::string attributes() const;
     std::string description() const;
 
-    virtual void accept(Visitor &visitor);
-    virtual float minWidth() const;
-    virtual Rect boundingRect() const;
+    virtual void accept(Visitor &visitor) {}
+    virtual float minWidth() const { return 0; }
 
     template<typename T>
     std::shared_ptr<T> shared() {
@@ -87,12 +88,11 @@ class MeasureLayout : public Layout {
 public:
     int measureNumber;
     std::map<AlignmentKey, Alignment> alignments;
-    float width;
 
     std::string name() const override;
 
     void accept(Visitor &visitor) override;
-    Rect boundingRect() const override;
+    float minWidth() const override;
 };
 
 class StaffLayout : public Layout {
@@ -103,18 +103,18 @@ public:
     std::string name() const override;
 
     void accept(Visitor &visitor) override;
-    Rect boundingRect() const override;
 };
 
 class TimeSignatureLayout : public Layout {
 public:
     const TimeSignature *timeSignature;
+    const Glyph *glyphCount = nullptr;
+    const Glyph *glyphUnit = nullptr;
 
     std::string name() const override;
 
     void accept(Visitor &visitor) override;
     float minWidth() const override;
-    Rect boundingRect() const override;
 };
 
 class BarlineLayout : public Layout {
@@ -125,18 +125,17 @@ public:
 
     void accept(Visitor &visitor) override;
     float minWidth() const override;
-    Rect boundingRect() const override;
 };
 
 class ClefEventLayout : public Layout {
 public:
     const ClefEvent *clefEvent;
+    const Glyph *glyph = nullptr;
 
     std::string name() const override;
 
     void accept(Visitor &visitor) override;
     float minWidth() const override;
-    Rect boundingRect() const override;
 };
 
 class NoteEventLayout : public Layout {
@@ -148,16 +147,15 @@ public:
 
     void accept(Visitor &visitor) override;
     float minWidth() const override;
-    Rect boundingRect() const override;
 };
 
 class NoteLayout : public Layout {
 public:
     const Note *note;
+    const Glyph *glyph = nullptr;
 
     void accept(Visitor &visitor) override;
 
     std::string name() const override;
     float minWidth() const override;
-    Rect boundingRect() const override;
 };

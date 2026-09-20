@@ -38,6 +38,7 @@ set(SOURCES
   LayoutPlan.cpp
   LayoutInflater.cpp
   LayoutAligner.cpp
+  LayoutDimensioner.cpp
   ViewInflater.cpp
 )
 

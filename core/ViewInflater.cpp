@@ -25,7 +25,6 @@ void ViewInflater::visit(MeasureLayout &layout)
     auto view = std::make_shared<MeasureView>();
     view->parent = currentView;
     view->layoutRef = layout.shared<MeasureLayout>();
-    currentView->children.push_back(view);
 
     pushCurrentView(view);
 
@@ -34,6 +33,8 @@ void ViewInflater::visit(MeasureLayout &layout)
     }
 
     popCurrentView();
+
+    currentView->children.push_back(view);
 }
 
 void ViewInflater::visit(StaffLayout &layout)

@@ -1,7 +1,6 @@
 #include "Layout.h"
 
 #include "Document.h"
-#include "Type.h"
 #include "Util.h"
 
 #include <algorithm>
@@ -42,20 +41,6 @@ std::string Layout::description() const
     return b.str();
 }
 
-void Layout::accept(Visitor &visitor)
-{
-}
-
-float Layout::minWidth() const
-{
-    return 0;
-}
-
-Rect Layout::boundingRect() const
-{
-    return Rect{};
-}
-
 std::string MeasureLayout::name() const
 {
     return "MeasureLayout";
@@ -66,10 +51,14 @@ void MeasureLayout::accept(Visitor &visitor)
     visitor.visit(*this);
 }
 
-Rect MeasureLayout::boundingRect() const
+float MeasureLayout::minWidth() const
 {
-    auto rects = children | std::views::transform([](const auto &child) { return child->boundingRect(); });
-    return std::ranges::fold_left(rects, Rect{}, std::bit_or<Rect>{});
+    if (alignments.empty()) {
+        return 0;
+    }
+
+    auto lastAlignment = alignments.rbegin()->second;
+    return lastAlignment.x + lastAlignment.width + lastAlignment.spring.right;
 }
 
 std::string StaffLayout::name() const
@@ -80,12 +69,6 @@ std::string StaffLayout::name() const
 void StaffLayout::accept(Visitor &visitor)
 {
     visitor.visit(*this);
-}
-
-Rect StaffLayout::boundingRect() const
-{
-    auto rects = children | std::views::transform([](const auto &child) { return child->boundingRect(); });
-    return std::ranges::fold_left(rects, Rect{}, std::bit_or<Rect>{});
 }
 
 std::string TimeSignatureLayout::name() const
@@ -100,17 +83,7 @@ void TimeSignatureLayout::accept(Visitor &visitor)
 
 float TimeSignatureLayout::minWidth() const
 {
-    auto glyphCount = ctx->glyphForTimeSigN(timeSignature->count);
-    auto glyphUnit = ctx->glyphForTimeSigN(timeSignature->unit);
-
-    return std::max(glyphCount.bBox.width(), glyphUnit.bBox.width());
-}
-
-Rect TimeSignatureLayout::boundingRect() const
-{
-    auto glyphCount = ctx->glyphForTimeSigN(timeSignature->count);
-    auto glyphUnit = ctx->glyphForTimeSigN(timeSignature->unit);
-    return (glyphCount.bBox.rect() + Point(0, 2) | glyphUnit.bBox.rect()) + Point(alignment->x, 0);
+    return std::max(glyphCount->bBox.width(), glyphUnit->bBox.width());
 }
 
 std::string BarlineLayout::name() const
@@ -127,11 +100,6 @@ float BarlineLayout::minWidth() const
     return ctx->thicknessForBarlineType(barline->barline);
 }
 
-Rect BarlineLayout::boundingRect() const
-{
-    return {{alignment->x, -1}, {minWidth(), 4}};
-}
-
 std::string ClefEventLayout::name() const
 {
     return "ClefEventLayout";
@@ -144,14 +112,7 @@ void ClefEventLayout::accept(Visitor &visitor)
 
 float ClefEventLayout::minWidth() const
 {
-    auto glyph = ctx->glyphFor(clefEvent->sign);
-    return glyph.bBox.width();
-}
-
-Rect ClefEventLayout::boundingRect() const
-{
-    auto glyph = ctx->glyphFor(clefEvent->sign);
-    return glyph.bBox.rect() + Point(alignment->x, clefEvent->staffPosition * 0.5 + 1);
+    return glyph->bBox.width();
 }
 
 std::string NoteEventLayout::name() const
@@ -170,12 +131,6 @@ float NoteEventLayout::minWidth() const
     return std::ranges::max(widths);
 }
 
-Rect NoteEventLayout::boundingRect() const
-{
-    auto rects = children | std::views::transform([](const auto &child) { return child->boundingRect(); });
-    return std::ranges::fold_left(rects, Rect{}, std::bit_or<Rect>{}) + Point(alignment->x, 0);
-}
-
 std::string NoteLayout::name() const
 {
     return "NoteLayout";
@@ -188,23 +143,5 @@ void NoteLayout::accept(Visitor &visitor)
 
 float NoteLayout::minWidth() const
 {
-    auto _parent = parent.lock();
-    if (!_parent) {
-        return 0;
-    }
-    auto parentLayout = std::static_pointer_cast<NoteEventLayout>(_parent);
-    auto glyph = ctx->glyphFor(parentLayout->noteEvent->duration.base);
-    return glyph.bBox.width();
-}
-
-Rect NoteLayout::boundingRect() const
-{
-    auto _parent = parent.lock();
-    if (!_parent) {
-        return Rect{};
-    }
-
-    auto parentLayout = std::static_pointer_cast<NoteEventLayout>(_parent);
-    auto glyph = ctx->glyphFor(parentLayout->noteEvent->duration.base);
-    return glyph.bBox.rect() + Point(0, ctx->yForPitch(note->pitch));
+    return glyph->bBox.width();
 }
