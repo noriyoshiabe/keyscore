@@ -49,4 +49,8 @@ void RootView::draw(DrawContext &dc)
 
     dc.setStrokeWidth(font->engravingDefaults.thinBarlineThickness);
     dc.strokeLine(currentX, -1, currentX, 3);
+
+    dc.translate(0, -7);
+
+    View::draw(dc);
 }

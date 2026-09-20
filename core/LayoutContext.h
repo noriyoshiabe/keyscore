@@ -17,4 +17,5 @@ public:
     const Glyph &glyphForTimeSigN(int16_t number);
 
     float yForPitch(const Pitch &pitch);
+    float thicknessForBarlineType(BarlineType barlineType);
 };

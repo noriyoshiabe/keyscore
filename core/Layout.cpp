@@ -115,17 +115,12 @@ void BarlineLayout::accept(Visitor &visitor)
 
 float BarlineLayout::minWidth() const
 {
-    switch (barline->barline) {
-    case BarlineType::regular:
-        return ctx->font->engravingDefaults.thinBarlineThickness;
-    default:
-        return 0;
-    }
+    return ctx->thicknessForBarlineType(barline->barline);
 }
 
 Rect BarlineLayout::boundingRect() const
 {
-    return {{alignment->x, -2}, {minWidth(), 4}};
+    return {{alignment->x, -1}, {minWidth(), 4}};
 }
 
 std::string ClefEventLayout::name() const

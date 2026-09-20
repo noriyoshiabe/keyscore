@@ -60,3 +60,13 @@ float LayoutContext::yForPitch(const Pitch &pitch)
 
     return yOffsetForNoteStep(pitch.step) + pitch.alter * 0.5 + (pitch.octave - 4) * 3.5;
 }
+
+float LayoutContext::thicknessForBarlineType(BarlineType barlineType)
+{
+    switch (barlineType) {
+    case BarlineType::regular:
+        return font->engravingDefaults.thinBarlineThickness;
+    default:
+        return 0;
+    }
+}

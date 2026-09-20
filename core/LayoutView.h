@@ -11,6 +11,7 @@ public:
 
     void measure() override;
     void layout() override;
+    void draw(DrawContext &dc) override;
 };
 
 class StaffView : public View {
@@ -21,6 +22,7 @@ public:
 
     void measure() override;
     void layout() override;
+    void draw(DrawContext &dc) override;
 };
 
 class TimeSignatureView : public View {
@@ -31,6 +33,7 @@ public:
 
     void measure() override;
     void layout() override;
+    void draw(DrawContext &dc) override;
 };
 
 class BarlineView : public View {
@@ -41,6 +44,7 @@ public:
 
     void measure() override;
     void layout() override;
+    void draw(DrawContext &dc) override;
 };
 
 class ClefEventView : public View {
@@ -51,6 +55,7 @@ public:
 
     void measure() override;
     void layout() override;
+    void draw(DrawContext &dc) override;
 };
 
 class NoteEventView : public View {
@@ -61,6 +66,7 @@ public:
 
     void measure() override;
     void layout() override;
+    void draw(DrawContext &dc) override;
 };
 
 class NoteView : public View {
@@ -71,4 +77,5 @@ public:
 
     void measure() override;
     void layout() override;
+    void draw(DrawContext &dc) override;
 };

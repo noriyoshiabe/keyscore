@@ -4,7 +4,12 @@
 void View::draw(DrawContext &dc)
 {
     for (auto child : children) {
+        dc.save();
+        dc.translate(child->frame.origin.x, child->frame.origin.y);
+
         child->draw(dc);
+
+        dc.restore();
     }
 }
 
