@@ -154,7 +154,7 @@ std::expected<MusicFont, std::string> MusicFont::load(const std::string &fontPat
             return std::unexpected(result.error());
         }
 
-        font.glyphs[glyph.id] = glyph;
+        font.glyphs.emplace(glyph.id, glyph);
     }
 
     return std::move(font);

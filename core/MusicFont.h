@@ -69,7 +69,7 @@ struct EngravingDefaults {
 
 struct MusicFont {
     EngravingDefaults engravingDefaults;
-    std::unordered_map<GlyphID, Glyph> glyphs;
+    std::unordered_map<GlyphID, const Glyph> glyphs;
 
     static std::expected<MusicFont, std::string> load(const std::string &fontPath, const std::string &metadataPath);
 };

@@ -8,7 +8,7 @@
 
 class LayoutContext {
 public:
-    std::shared_ptr<Document> document;
+    std::shared_ptr<const Document> document;
     std::shared_ptr<const MusicFont> font;
 
     GlyphID glyphIDFor(ClefSign clefSign);

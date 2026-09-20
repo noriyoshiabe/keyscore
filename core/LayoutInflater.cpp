@@ -6,7 +6,7 @@
 
 #include <memory>
 
-std::shared_ptr<Layout> LayoutInflater::inflate(LayoutPlan &plan)
+std::shared_ptr<Layout> LayoutInflater::inflate(const LayoutPlan &plan)
 {
     auto layout = std::make_shared<Layout>();
 
@@ -20,7 +20,7 @@ std::shared_ptr<Layout> LayoutInflater::inflate(LayoutPlan &plan)
     return layout;
 }
 
-std::shared_ptr<MeasureLayout> LayoutInflater::inflateMeasureLayout(MeasurePlan &measurePlan)
+std::shared_ptr<MeasureLayout> LayoutInflater::inflateMeasureLayout(const MeasurePlan &measurePlan)
 {
     auto layout = std::make_shared<MeasureLayout>();
     layout->ctx = ctx;
@@ -54,7 +54,7 @@ std::shared_ptr<BarlineLayout> LayoutInflater::inflateBarlineLayout(const Barlin
     return layout;
 }
 
-std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(StaffPlan &staffPlan)
+std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(const StaffPlan &staffPlan)
 {
     auto layout = std::make_shared<StaffLayout>();
     layout->ctx = ctx;
