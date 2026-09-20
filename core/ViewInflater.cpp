@@ -1,7 +1,6 @@
 #include "ViewInflater.h"
 
 #include "Layout.h"
-#include "LayoutView.h"
 #include "View.h"
 
 #include <memory>
