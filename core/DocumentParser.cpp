@@ -23,8 +23,8 @@ static auto between = [](auto val, auto low, auto high) {
     return low <= val && val <= high;
 };
 
-static auto includes = [](const auto& container, const auto& value) {
-    return std::ranges::any_of(container, [value](const auto& x) { return x == value; });
+static auto includes = [](const auto &container, const auto &value) {
+    return std::ranges::any_of(container, [value](const auto &x) { return x == value; });
 };
 
 std::expected<Document, std::string> DocumentParser::parseFromFile(const std::string &filepath)

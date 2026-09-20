@@ -171,7 +171,7 @@ static std::expected<json, std::string> loadMetadata(const std::string &metadata
 
     try {
         metadata = json::parse(metadataFile);
-    } catch (const json::parse_error& e) {
+    } catch (const json::parse_error &e) {
         return std::unexpected(std::format("Failed to parse metadata file.: {}", metadataPath));
     }
 

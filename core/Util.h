@@ -22,7 +22,7 @@ inline constexpr auto enumerate = [](auto &&range) {
 class indent_string_builder {
 public:
     template <typename... Args>
-    void appendln(std::format_string<Args...> fmt, Args && ...args) {
+    void appendln(std::format_string<Args...> fmt, Args &&...args) {
         _appendln(std::format(fmt, std::forward<Args>(args)...));
     }
     std::string str(bool remove_trailing_newline = true);
@@ -35,7 +35,7 @@ private:
     std::string buffer;
     bool ignore_once = false;
 
-    void _appendln(const std::string& str);
+    void _appendln(const std::string &str);
 };
 
 }

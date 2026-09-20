@@ -15,11 +15,11 @@
 
 template <typename T>
 struct nlohmann::adl_serializer<std::optional<T>> {
-    static void to_json(nlohmann::json& j, const std::optional<T>& opt) {
+    static void to_json(nlohmann::json &j, const std::optional<T> &opt) {
         j = opt.has_value() ? *opt : nullptr;
     }
 
-    static void from_json(const nlohmann::json& j, std::optional<T>& opt) {
+    static void from_json(const nlohmann::json &j, std::optional<T> &opt) {
         opt = j.is_null() ? std::optional<T>(std::nullopt) : j.get<T>();
     }
 };
@@ -114,7 +114,7 @@ struct nlohmann::adl_serializer<MNX::SequenceContent> {
     }
 
     static void to_json(nlohmann::json &j, const auto &v) {
-        std::visit([&j](auto&& arg) {
+        std::visit([&j](auto &&arg) {
             j = arg;
         }, v);
     }

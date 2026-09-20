@@ -127,7 +127,7 @@ QPainterPath PainterContext::qPathFromGlyph(const Glyph &glyph)
         [&](const CubicTo &c) { qPath.cubicTo(c.control1.x, c.control1.y, c.control2.x, c.control2.y, c.to.x, c.to.y); },
     };
 
-    for (const auto& cmd : glyph.path) {
+    for (const auto &cmd : glyph.path) {
         std::visit(pathCommandVisitor, cmd);
     }
 
