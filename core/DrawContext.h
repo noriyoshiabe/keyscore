@@ -12,8 +12,11 @@ public:
     virtual void translate(float x, float y) = 0;
 
     virtual void setStrokeWidth(float width) = 0;
+    virtual void setStrokeColor(Color color) = 0;
+    virtual void setFillColor(Color color) = 0;
 
     virtual void strokeLine(float x1, float y1, float x2, float y2) = 0;
+    virtual void strokeRect(Rect rect) = 0;
 
     virtual void fillPath(const std::function<void()> &func) = 0;
     virtual void fillGlyph(const Glyph &glyph) = 0;

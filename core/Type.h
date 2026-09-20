@@ -80,6 +80,20 @@ struct Rect {
     }
 };
 
+struct Color {
+    float r;
+    float g;
+    float b;
+    float a;
+
+    constexpr bool operator==(const Color &other) const noexcept {
+        return r == other.r && g == other.g && b == other.b && a == other.a;
+    }
+
+    constexpr static Color black() { return {0, 0, 0, 1}; }
+    constexpr static Color red() { return {1, 0, 0, 1}; }
+};
+
 struct Fraction {
     int64_t numerator = 0;
     int64_t denominator = 1;

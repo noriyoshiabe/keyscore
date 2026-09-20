@@ -5,6 +5,15 @@
 
 class PainterContext : public DrawContext {
 public:
+    struct State {
+        float strokeWidth;
+        Color strokeColor;
+        Color fillColor;
+
+        QPen pen;
+        QBrush brush;
+    };
+
     QPainter *painter;
 
     void save() override;
@@ -12,8 +21,11 @@ public:
     void translate(float x, float y) override;
 
     void setStrokeWidth(float width) override;
+    void setStrokeColor(Color color) override;
+    void setFillColor(Color color) override;
 
     void strokeLine(float x1, float y1, float x2, float y2) override;
+    void strokeRect(Rect rect) override;
 
     void fillPath(const std::function<void()> &func) override;
     void fillGlyph(const Glyph &glyph) override;
@@ -26,7 +38,16 @@ public:
 
 private:
     QPainterPath qPath;
-    QBrush brush = Qt::black;
+
+    State state = {
+        .strokeWidth = 1,
+        .strokeColor = Color::black(),
+        .fillColor = Color::black(),
+        .pen = QPen(Qt::black, 0.1),
+        .brush = Qt::black,
+    };
+
+    std::vector<State> stateStack;
 
     static std::unordered_map<GlyphID, QPainterPath> qPathCaches;
     QPainterPath qPathFromGlyph(const Glyph &glyph);
