@@ -12,17 +12,17 @@ struct Point {
     float x = 0.0;
     float y = 0.0;
 
-    constexpr Point operator+(const Point &other) const {
+    constexpr Point operator+(const Point &other) const noexcept {
         return { this->x + other.x, this->y + other.y };
     }
-    constexpr Point operator-(const Point &other) const {
+    constexpr Point operator-(const Point &other) const noexcept{
         return { this->x - other.x, this->y - other.y };
     }
-    constexpr Point &operator+=(const Point &other) {
+    constexpr Point &operator+=(const Point &other) noexcept {
         *this = *this + other;
         return *this;
     }
-    constexpr Point &operator-=(const Point &other) {
+    constexpr Point &operator-=(const Point &other) noexcept {
         *this = *this - other;
         return *this;
     }
@@ -32,7 +32,7 @@ struct Size {
     float width = 0.0;
     float height = 0.0;
 
-    constexpr Size operator/(float division) const {
+    constexpr Size operator/(float division) const noexcept {
         return { this->width / division, this->height / division };
     }
 };
@@ -41,14 +41,14 @@ struct Rect {
     Point origin;
     Size size;
 
-    constexpr float minX() const { return origin.x; }
-    constexpr float minY() const { return origin.y; }
-    constexpr float maxX() const { return origin.x + size.width; }
-    constexpr float maxY() const { return origin.y + size.height; }
+    constexpr float minX() const noexcept { return origin.x; }
+    constexpr float minY() const noexcept { return origin.y; }
+    constexpr float maxX() const noexcept { return origin.x + size.width; }
+    constexpr float maxY() const noexcept { return origin.y + size.height; }
 
-    constexpr bool isEmpty() const { return size.width <= 0 || size.height <= 0; }
+    constexpr bool isEmpty() const noexcept { return size.width <= 0 || size.height <= 0; }
 
-    constexpr Rect operator|(const Rect &other) const {
+    constexpr Rect operator|(const Rect &other) const noexcept {
         if (this->isEmpty()) return other;
         if (other.isEmpty()) return *this;
 
@@ -63,23 +63,23 @@ struct Rect {
         };
     }
 
-    constexpr Rect &operator|=(const Rect &other) {
+    constexpr Rect &operator|=(const Rect &other) noexcept {
         *this = *this | other;
         return *this;
     }
 
-    constexpr Rect operator+(const Point &p) const {
+    constexpr Rect operator+(const Point &p) const noexcept {
         return { this->origin.x + p.x, this->origin.y + p.y, this->size.width, this->size.height };
     }
-    constexpr Rect operator-(const Point &p) const {
+    constexpr Rect operator-(const Point &p) const noexcept {
         return { this->origin.x - p.x, this->origin.y - p.y, this->size.width, this->size.height };
     }
 
-    constexpr Rect &operator+=(const Point &p) {
+    constexpr Rect &operator+=(const Point &p) noexcept {
         *this = *this + p;
         return *this;
     }
-    constexpr Rect &operator-=(const Point &p) {
+    constexpr Rect &operator-=(const Point &p) noexcept {
         *this = *this - p;
         return *this;
     }
@@ -95,15 +95,15 @@ struct Color {
         return r == other.r && g == other.g && b == other.b && a == other.a;
     }
 
-    constexpr static Color black() { return {0, 0, 0, 1}; }
-    constexpr static Color red() { return {1, 0, 0, 1}; }
+    constexpr static Color black() noexcept { return {0, 0, 0, 1}; }
+    constexpr static Color red() noexcept { return {1, 0, 0, 1}; }
 };
 
 struct Fraction {
     int64_t numerator = 0;
     int64_t denominator = 1;
 
-    constexpr static Fraction zero() { return Fraction{}; }
+    constexpr static Fraction zero() noexcept { return Fraction{}; }
 
     constexpr Fraction() = default;
     constexpr Fraction(int64_t numerator, int64_t denominator) : numerator(numerator), denominator(denominator) {
