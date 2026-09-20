@@ -30,8 +30,8 @@ set(SOURCES
   MusicFont.cpp
   Util.cpp
   Controller.cpp
+  Window.cpp
   View.cpp
-  RootView.cpp
   Layout.cpp
   LayoutContext.cpp
   LayoutResolver.cpp

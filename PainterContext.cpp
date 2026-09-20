@@ -18,6 +18,11 @@ void PainterContext::restore()
     stateStack.pop_back();
 }
 
+void PainterContext::scale(float x, float y) 
+{
+    painter->scale(x, y);
+}
+
 void PainterContext::translate(float x, float y) 
 {
     painter->translate(x, y);

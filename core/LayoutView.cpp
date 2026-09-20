@@ -8,19 +8,16 @@ std::string MeasureView::name() const
 
 void MeasureView::measure()
 {
-    View::measure();
     frame.size = layoutRef->boundingRect().size;
 }
 
 void MeasureView::layout()
 {
     frame.origin = layoutRef->boundingRect().origin;
-    View::layout();
 }
 
 void MeasureView::draw(DrawContext &dc)
 {
-    View::draw(dc);
 }
 
 std::string StaffView::name() const
@@ -30,7 +27,6 @@ std::string StaffView::name() const
 
 void StaffView::measure()
 {
-    View::measure();
     frame.size = layoutRef->boundingRect().size;
 }
 
@@ -48,14 +44,11 @@ void StaffView::draw(DrawContext &dc)
     dc.strokeLine(0, 3, frame.size.width, 3);
 
     dc.restore(); // XXX
-
-    View::draw(dc);
 }
 
 void StaffView::layout()
 {
     frame.origin = layoutRef->boundingRect().origin;
-    View::layout();
 }
 
 std::string TimeSignatureView::name() const
@@ -148,19 +141,16 @@ std::string NoteEventView::name() const
 
 void NoteEventView::measure()
 {
-    View::measure();
     frame.size = layoutRef->boundingRect().size;
 }
 
 void NoteEventView::layout()
 {
     frame.origin = layoutRef->boundingRect().origin;
-    View::layout();
 }
 
 void NoteEventView::draw(DrawContext &dc)
 {
-    View::draw(dc);
 }
 
 std::string NoteView::name() const

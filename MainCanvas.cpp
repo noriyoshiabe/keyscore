@@ -30,12 +30,16 @@ MainCanvas::MainCanvas(QQuickItem *parent) : QQuickPaintedItem(parent)
     objectAdapter = __objectAdapter.get();
 
     setAntialiasing(true); 
+
+    controller->window->setWindowSize({800, 600}, 10);
+    controller->window->layout();
+
+    std::println(stderr, "{}", controller->window->description());
 }
 
 void MainCanvas::paint(QPainter *painter)
 {
-    painter->scale(10, -10);
     PainterContext ctx;
     ctx.painter = painter;
-    controller->rootView->draw(ctx);
+    controller->window->draw(ctx);
 }

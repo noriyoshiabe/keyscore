@@ -30,6 +30,10 @@ struct Point {
 struct Size {
     float width = 0.0;
     float height = 0.0;
+
+    constexpr Size operator/(float division) const {
+        return { this->width / division, this->height / division };
+    }
 };
 
 struct Rect {

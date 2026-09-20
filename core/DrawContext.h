@@ -9,6 +9,7 @@ public:
 
     virtual void save() = 0;
     virtual void restore() = 0;
+    virtual void scale(float x, float y) = 0;
     virtual void translate(float x, float y) = 0;
 
     virtual void setStrokeWidth(float width) = 0;

@@ -18,6 +18,7 @@ public:
 
     void save() override;
     void restore() override;
+    void scale(float x, float y) override;
     void translate(float x, float y) override;
 
     void setStrokeWidth(float width) override;

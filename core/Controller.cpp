@@ -8,20 +8,14 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     editor = std::make_unique<Editor>();
     editor->document = this->document;
     state = std::make_unique<State>();
-    rootView = std::make_shared<RootView>();
-    rootView->font = font;
+    window = std::make_shared<Window>();
 
     layoutResolver = std::make_unique<LayoutResolver>();
     layoutResolver->ctx = std::make_shared<LayoutContext>(document, font);
     auto layout = layoutResolver->layout();
 
     viewInflater = std::make_unique<ViewInflater>();
-
-    rootView->children.push_back(viewInflater->inflate(*layout));
-    rootView->measure();
-    rootView->layout();
-
-    std::println(stderr, "{}", rootView->description());
+    window->rootView = viewInflater->inflate(*layout);
 }
 
 void Controller::addObserver(std::shared_ptr<Controller::Observer> observer)
