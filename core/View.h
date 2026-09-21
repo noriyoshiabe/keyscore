@@ -19,7 +19,7 @@ public:
     std::shared_ptr<const Layout> layout;
 
     Rect frame;
-    float baseline;
+    Point offset;
 
     virtual std::string name() const;
     virtual std::string attributes() const;

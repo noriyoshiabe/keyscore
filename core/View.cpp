@@ -16,7 +16,7 @@ std::string View::name() const
 
 std::string View::attributes() const
 {
-    return std::format("frame=\"{},{},{},{}\" baseline=\"{}\"", frame.origin.x, frame.origin.y, frame.size.width, frame.size.height, baseline);
+    return std::format("frame=\"{},{},{},{}\" offset=\"{},{}\"", frame.origin.x, frame.origin.y, frame.size.width, frame.size.height, offset.x, offset.y);
 }
 
 std::string View::description() const
@@ -45,7 +45,7 @@ std::string MeasureView::name() const
 void MeasureView::measure()
 {
     frame.size = layout->bBox.size();
-    baseline = layout->baseline();
+    offset = { 0, layout->baseline() };
 }
 
 void MeasureView::layoutSubviews()
@@ -72,7 +72,7 @@ std::string StaffView::name() const
 void StaffView::measure()
 {
     frame.size = layout->bBox.size();
-    baseline = layout->baseline();
+    offset = { 0, layout->baseline() };
 }
 
 void StaffView::layoutSubviews()
@@ -105,7 +105,7 @@ std::string TimeSignatureView::name() const
 void TimeSignatureView::measure()
 {
     frame.size = layout->bBox.size();
-    baseline = layout->baseline();
+    offset = { 0, layout->baseline() };
 }
 
 void TimeSignatureView::layoutSubviews()
@@ -127,7 +127,7 @@ std::string BarlineView::name() const
 void BarlineView::measure()
 {
     frame.size = layout->bBox.size();
-    baseline = layout->baseline();
+    offset = { 0, layout->baseline() };
 }
 
 void BarlineView::layoutSubviews()
@@ -156,7 +156,7 @@ void ClefEventView::measure()
     auto clefEventLayout = layout->as<const ClefEventLayout>();
 
     frame.size = layout->bBox.size();
-    baseline = layout->baseline();
+    offset = { 0, layout->baseline() };
 }
 
 void ClefEventView::layoutSubviews()
@@ -177,7 +177,7 @@ std::string NoteEventView::name() const
 void NoteEventView::measure()
 {
     frame.size = layout->bBox.size();
-    baseline = layout->baseline();
+    offset = { 0, layout->baseline() };
 }
 
 void NoteEventView::layoutSubviews()
@@ -201,7 +201,7 @@ void NoteView::measure()
     auto noteLayout = layout->as<const NoteLayout>();
 
     frame.size = layout->bBox.size();
-    baseline = layout->baseline();
+    offset = { 0, layout->baseline() };
 }
 
 void NoteView::layoutSubviews()
