@@ -15,19 +15,17 @@ void LayoutAligner::process(Layout &layout)
 
 void LayoutAligner::visit(MeasureLayout &layout)
 {
-    currentMeasure = &layout;
-
     for (auto &child : layout.children) {
         child->accept(*this);
     }
 
-    for (auto &[_, alignment] : currentMeasure->alignments) {
+    for (auto &[_, alignment] : layout.alignments) {
         auto widths = alignment.elements | std::views::transform(&Layout::minWidth);
         alignment.width = std::ranges::max(widths);
     }
 
     float x = 0;
-    for (auto &[_, alignment] : currentMeasure->alignments) {
+    for (auto &[_, alignment] : layout.alignments) {
         alignment.x = x + alignment.spring.left;
         x += alignment.width + alignment.spring.right;
     }
@@ -48,7 +46,7 @@ void LayoutAligner::visit(TimeSignatureLayout &layout)
 {
     auto key = AlignmentKey(layout.timeSignature->time, AlignmentType::TimeSignature);
 
-    auto &alignment = currentMeasure->alignments[key];
+    auto &alignment = layout.findAncestor<MeasureLayout>()->alignments[key];
     alignment.time = key.first;
     alignment.type = key.second;
     alignment.elements.push_back(&layout);
@@ -63,7 +61,7 @@ void LayoutAligner::visit(BarlineLayout &layout)
 
     auto key = AlignmentKey(time, AlignmentType::Barline);
 
-    auto &alignment = currentMeasure->alignments[key];
+    auto &alignment = layout.findAncestor<MeasureLayout>()->alignments[key];
     alignment.time = key.first;
     alignment.type = key.second;
     alignment.elements.push_back(&layout);
@@ -75,7 +73,7 @@ void LayoutAligner::visit(ClefEventLayout &layout)
 {
     auto key = AlignmentKey(layout.clefEvent->time, AlignmentType::ClefEvent);
 
-    auto &alignment = currentMeasure->alignments[key];
+    auto &alignment = layout.findAncestor<MeasureLayout>()->alignments[key];
     alignment.time = key.first;
     alignment.type = key.second;
     alignment.elements.push_back(&layout);
@@ -87,7 +85,7 @@ void LayoutAligner::visit(NoteEventLayout &layout)
 {
     auto key = AlignmentKey(layout.noteEvent->time, AlignmentType::NoteEvent);
 
-    auto &alignment = currentMeasure->alignments[key];
+    auto &alignment = layout.findAncestor<MeasureLayout>()->alignments[key];
     alignment.time = key.first;
     alignment.type = key.second;
     alignment.elements.push_back(&layout);

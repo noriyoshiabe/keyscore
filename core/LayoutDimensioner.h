@@ -10,7 +10,6 @@ public:
     LayoutDimensioner(std::shared_ptr<LayoutContext> ctx) : ctx(ctx) {}
 
     std::shared_ptr<LayoutContext> ctx;
-    MeasureLayout *currentMeasure;
 
     void process(Layout &layout);
 

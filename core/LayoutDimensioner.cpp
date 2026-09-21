@@ -18,8 +18,6 @@ void LayoutDimensioner::visit(MeasureLayout &layout)
     layout.bBox.SW.x = 0;
     layout.bBox.NE.x = layout.minWidth();
 
-    currentMeasure = &layout; // XXX
-
     for (auto &child : layout.children) {
         child->accept(*this);
     }
@@ -42,7 +40,7 @@ void LayoutDimensioner::visit(StaffLayout &layout)
 
     layout.bBox.SW.x = 0;
     layout.bBox.SW.y = std::ranges::min(minYs);
-    layout.bBox.NE.x = currentMeasure->bBox.NE.x;
+    layout.bBox.NE.x = layout.findAncestor<MeasureLayout>()->bBox.NE.x;
     layout.bBox.NE.y = std::ranges::max(maxYs);
 }
 

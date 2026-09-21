@@ -82,6 +82,20 @@ public:
     std::shared_ptr<T> shared() {
         return std::static_pointer_cast<T>(shared_from_this());
     }
+
+    template<typename T>
+    bool is() { return typeid(*this) == typeid(T); }
+
+    template<typename T>
+    std::shared_ptr<T> findAncestor() {
+        auto p = parent.lock();
+        while (p) {
+            if (p->is<T>())
+                return std::static_pointer_cast<T>(p);
+            p = p->parent.lock();
+        }
+        return nullptr;
+    }
 };
 
 class MeasureLayout : public Layout {
