@@ -10,7 +10,6 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
-#include <variant>
 
 Fraction TimeTable::timeForMeasure(int measure) const
 {
@@ -157,11 +156,8 @@ int Document::measureCount() const
 
         for (auto &voice : part->voices) {
             if (!voice->events.empty()) {
-                auto [time, timeValue] = std::visit([](auto &e) {
-                    return std::pair<Fraction, Fraction>(e.time, e.duration.time);
-                }, *voice->events.rbegin()->second);
-
-                timeAtEnd = std::max(timeAtEnd, time + timeValue);
+                auto event = voice->events.rbegin()->second;
+                timeAtEnd = std::max(timeAtEnd, event->time + event->duration.time);
             }
         }
     }

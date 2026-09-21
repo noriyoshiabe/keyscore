@@ -5,6 +5,7 @@
 #include "Type.h"
 
 #include <expected>
+#include <memory>
 #include <string>
 
 class DocumentParser {
@@ -18,9 +19,9 @@ private:
     Document document;
 
     int currentMeasure;
-    Part *currentPart;
-    Voice *currentVoice;
-    NoteEvent *currentNoteEvent;
+    std::shared_ptr<Part> currentPart;
+    std::shared_ptr<Voice> currentVoice;
+    std::shared_ptr<NoteEvent> currentNoteEvent;
     Fraction currentTime;
     Fraction currentTimeOnMeasure;
 

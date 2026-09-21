@@ -8,8 +8,8 @@
 #include <format>
 #include <map>
 #include <memory>
+#include <stdexcept>
 #include <string>
-#include <variant>
 #include <vector>
 
 enum class BarlineType {
@@ -65,7 +65,7 @@ struct Barline {
 };
 
 struct TimeTable {
-    std::map<Fraction, std::unique_ptr<TimeSignature>> timeSignatures;
+    std::map<Fraction, std::shared_ptr<TimeSignature>> timeSignatures;
     Fraction timeForMeasure(int measure) const;
     int measureForTime(Fraction time) const;
     Fraction timeInMeasure(Fraction time) const;
@@ -75,7 +75,7 @@ struct ClefEvent {
     Fraction time;
     ClefSign sign;
     int staffPosition;
-    Part *parent = nullptr;
+    std::weak_ptr<Part> parent;
 };
 
 struct NoteValue {
@@ -92,25 +92,31 @@ struct Pitch {
 
 struct Note {
     Pitch pitch;
-    NoteEvent *parent = nullptr;
+    std::weak_ptr<NoteEvent> parent;
 };
 
-struct NoteEvent {
+struct VoiceEvent {
     Fraction time;
     NoteValue duration;
-    std::vector<std::unique_ptr<Note>> notes;
-    Voice *parent = nullptr;
+    std::weak_ptr<Voice> parent;
+
+    virtual ~VoiceEvent() = default;
+
+    template<typename T>
+    constexpr bool is() const noexcept { return typeid(*this) == typeid(T); }
 };
 
-using VoiceEvent = std::variant<NoteEvent>;
+struct NoteEvent : public VoiceEvent {
+    std::vector<std::shared_ptr<Note>> notes;
+};
 
 struct Voice {
-    std::multimap<Fraction, std::unique_ptr<VoiceEvent>> events;
+    std::multimap<Fraction, std::shared_ptr<VoiceEvent>> events;
 };
 
 struct Part {
-    std::map<Fraction, std::unique_ptr<ClefEvent>> clefEvents;
-    std::vector<std::unique_ptr<Voice>> voices;
+    std::map<Fraction, std::shared_ptr<ClefEvent>> clefEvents;
+    std::vector<std::shared_ptr<Voice>> voices;
 };
 
 class Document {
@@ -122,8 +128,8 @@ public:
     };
 
     TimeTable timeTable;
-    std::map<Fraction, std::unique_ptr<Barline>> barlines;
-    std::vector<std::unique_ptr<Part>> parts;
+    std::map<Fraction, std::shared_ptr<Barline>> barlines;
+    std::vector<std::shared_ptr<Part>> parts;
 
     static std::expected<Document, std::string> fromFile(const std::string &filepath);
 
@@ -358,11 +364,8 @@ struct std::formatter<VoiceEvent> {
     }
     auto format(const auto &voiceEvent, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
-        std::visit(util::overloaded {
-            [&](const NoteEvent &e) {
-                b.appendln("{}", e);
-            },
-        }, voiceEvent);
+        if (voiceEvent.template is<NoteEvent>()) b.appendln("{}", static_cast<const NoteEvent &>(voiceEvent));
+        else throw std::runtime_error("Unknown VoiceEvent");
         return std::format_to(ctx.out(), "{}", b.str());
     }
 };

@@ -4,8 +4,9 @@
 #include "Util.h"
 
 #include <map>
+#include <memory>
 #include <ranges>
-#include <variant>
+#include <stdexcept>
 
 LayoutPlan LayoutPlan::build(const Document &document)
 {
@@ -36,17 +37,17 @@ void LayoutPlan::allocateSlots(const Document &document)
 
 void LayoutPlan::assignMeasureEvents(const Document &document)
 {
-    std::map<int, const TimeSignature *> timeSignatures;
-    std::map<int, const Barline *> barlines;
+    std::map<int, std::shared_ptr<const TimeSignature>> timeSignatures;
+    std::map<int, std::shared_ptr<const Barline>> barlines;
 
     for (auto &[time, timeSignature] : document.timeTable.timeSignatures) {
         auto measureNumber = document.timeTable.measureForTime(time);
-        timeSignatures[measureNumber] = timeSignature.get();
+        timeSignatures[measureNumber] = timeSignature;
     }
 
     for (auto &[time, barline] : document.barlines) {
         auto measureNumber = document.timeTable.measureForTime(time);
-        barlines[measureNumber] = barline.get();
+        barlines[measureNumber] = barline;
     }
 
     for (auto &[measureNumber, measure] : measures) {
@@ -76,19 +77,20 @@ void LayoutPlan::assignTimeEvents(const Document &document)
         for (auto &[time, clefEvent] : part->clefEvents) {
             auto measureNumber = document.timeTable.measureForTime(time);
             auto &staff = measures[measureNumber].parts[partIndex].staffs[staffIndex];
-            staff.clefEvents.push_back(clefEvent.get());
+            staff.clefEvents.push_back(clefEvent);
         }
 
         for (auto [voiceIndex, voice] : util::enumerate(part->voices)) {
             for (auto &[time, voiceEvent] : voice->events) {
                 auto measureNumber = document.timeTable.measureForTime(time);
 
-                std::visit(util::overloaded {
-                    [&](const NoteEvent &noteEvent) {
-                        auto &voice = measures[measureNumber].parts[partIndex].staffs[staffIndex].voices[voiceIndex];
-                        voice.noteEvents.push_back(&noteEvent);
-                    },
-                }, *voiceEvent);
+                if (voiceEvent->is<NoteEvent>()) {
+                    auto &voice = measures[measureNumber].parts[partIndex].staffs[staffIndex].voices[voiceIndex];
+                    voice.noteEvents.push_back(std::static_pointer_cast<NoteEvent>(voiceEvent));
+                }
+                else {
+                    throw std::runtime_error("Unknown VoiceEvent");
+                }
             }
         }
     }

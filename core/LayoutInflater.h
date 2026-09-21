@@ -15,10 +15,10 @@ public:
 
 private:
     std::shared_ptr<MeasureLayout> inflateMeasureLayout(const MeasurePlan &measurePlan);
-    std::shared_ptr<TimeSignatureLayout> inflateTimeSignatureLayout(const TimeSignature *timeSignature);
-    std::shared_ptr<BarlineLayout> inflateBarlineLayout(const Barline *barline);
+    std::shared_ptr<TimeSignatureLayout> inflateTimeSignatureLayout(std::shared_ptr<const TimeSignature> timeSignature);
+    std::shared_ptr<BarlineLayout> inflateBarlineLayout(std::shared_ptr<const Barline> barline);
     std::shared_ptr<StaffLayout> inflateStaffLayout(const StaffPlan &staffPlan);
-    std::shared_ptr<ClefEventLayout> inflateClefEventLayout(const ClefEvent *clefEvent);
-    std::shared_ptr<NoteEventLayout> inflateNoteEventLayout(const NoteEvent *noteEvent);
-    std::shared_ptr<NoteLayout> inflateNoteLayout(const Note *note, const NoteEvent *noteEvent);
+    std::shared_ptr<ClefEventLayout> inflateClefEventLayout(std::shared_ptr<const ClefEvent> clefEvent);
+    std::shared_ptr<NoteEventLayout> inflateNoteEventLayout(std::shared_ptr<const NoteEvent> noteEvent);
+    std::shared_ptr<NoteLayout> inflateNoteLayout(std::shared_ptr<const Note> note, std::shared_ptr<const NoteEvent> noteEvent);
 };

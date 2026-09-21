@@ -38,7 +38,7 @@ std::shared_ptr<MeasureLayout> LayoutInflater::inflateMeasureLayout(const Measur
     return layout;
 }
 
-std::shared_ptr<TimeSignatureLayout> LayoutInflater::inflateTimeSignatureLayout(const TimeSignature *timeSignature)
+std::shared_ptr<TimeSignatureLayout> LayoutInflater::inflateTimeSignatureLayout(std::shared_ptr<const TimeSignature> timeSignature)
 {
     auto layout = std::make_shared<TimeSignatureLayout>();
     layout->ctx = ctx;
@@ -48,7 +48,7 @@ std::shared_ptr<TimeSignatureLayout> LayoutInflater::inflateTimeSignatureLayout(
     return layout;
 }
 
-std::shared_ptr<BarlineLayout> LayoutInflater::inflateBarlineLayout(const Barline *barline)
+std::shared_ptr<BarlineLayout> LayoutInflater::inflateBarlineLayout(std::shared_ptr<const Barline> barline)
 {
     auto layout = std::make_shared<BarlineLayout>();
     layout->ctx = ctx;
@@ -91,7 +91,7 @@ std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(const StaffPlan 
     return layout;
 }
 
-std::shared_ptr<ClefEventLayout> LayoutInflater::inflateClefEventLayout(const ClefEvent *clefEvent)
+std::shared_ptr<ClefEventLayout> LayoutInflater::inflateClefEventLayout(std::shared_ptr<const ClefEvent> clefEvent)
 {
     auto layout = std::make_shared<ClefEventLayout>();
     layout->ctx = ctx;
@@ -100,14 +100,14 @@ std::shared_ptr<ClefEventLayout> LayoutInflater::inflateClefEventLayout(const Cl
     return layout;
 }
 
-std::shared_ptr<NoteEventLayout> LayoutInflater::inflateNoteEventLayout(const NoteEvent *noteEvent)
+std::shared_ptr<NoteEventLayout> LayoutInflater::inflateNoteEventLayout(std::shared_ptr<const NoteEvent> noteEvent)
 {
     auto layout = std::make_shared<NoteEventLayout>();
     layout->ctx = ctx;
     layout->noteEvent = noteEvent;
 
     for (auto &note : noteEvent->notes) {
-        auto noteLayout = inflateNoteLayout(note.get(), noteEvent);
+        auto noteLayout = inflateNoteLayout(note, noteEvent);
         noteLayout->parent = layout;
         layout->children.push_back(noteLayout);
     }
@@ -115,7 +115,7 @@ std::shared_ptr<NoteEventLayout> LayoutInflater::inflateNoteEventLayout(const No
     return layout;
 }
 
-std::shared_ptr<NoteLayout> LayoutInflater::inflateNoteLayout(const Note *note, const NoteEvent *noteEvent)
+std::shared_ptr<NoteLayout> LayoutInflater::inflateNoteLayout(std::shared_ptr<const Note> note, std::shared_ptr<const NoteEvent> noteEvent)
 {
     auto layout = std::make_shared<NoteLayout>();
     layout->ctx = ctx;

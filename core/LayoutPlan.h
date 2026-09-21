@@ -5,16 +5,17 @@
 
 #include <format>
 #include <map>
+#include <memory>
 #include <vector>
 
 struct VoicePlan {
-    std::vector<const NoteEvent *> noteEvents;
+    std::vector<std::shared_ptr<const NoteEvent>> noteEvents;
 };
 
 struct StaffPlan {
-    const TimeSignature *timeSignature = nullptr;
-    const Barline *barline = nullptr;
-    std::vector<const ClefEvent *> clefEvents;
+    std::shared_ptr<const TimeSignature> timeSignature;
+    std::shared_ptr<const Barline> barline;
+    std::vector<std::shared_ptr<const ClefEvent>> clefEvents;
     std::map<int, VoicePlan> voices;
 };
 

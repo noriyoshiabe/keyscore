@@ -1,6 +1,5 @@
 #include "Layout.h"
 
-#include "Document.h"
 #include "Util.h"
 
 #include <algorithm>

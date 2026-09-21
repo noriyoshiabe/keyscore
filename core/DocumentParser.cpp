@@ -104,7 +104,7 @@ std::expected<void, std::string> DocumentParser::parseMeasureGlobal(const MNX::M
         if (!barlineType) {
             return std::unexpected(barlineType.error());
         }
-        document.barlines[time] = std::make_unique<Barline>(time, barlineType.value());
+        document.barlines[time] = std::make_shared<Barline>(time, barlineType.value());
     }
 
     if (mnxMeasureGlobal.time) {
@@ -120,7 +120,7 @@ std::expected<void, std::string> DocumentParser::parseMeasureGlobal(const MNX::M
             return std::unexpected(std::format("unit of time signature is invalid.: {}", count));
         }
 
-        document.timeTable.timeSignatures[time] = std::make_unique<TimeSignature>(time, count, unit);
+        document.timeTable.timeSignatures[time] = std::make_shared<TimeSignature>(time, count, unit);
     }
 
     return {};
@@ -140,9 +140,9 @@ std::expected<void, std::string> DocumentParser::parseParts()
 
 std::expected<void, std::string> DocumentParser::parsePart(const MNX::Part &mnxPart)
 {
-    auto part = std::make_unique<Part>();
+    auto part = std::make_shared<Part>();
 
-    currentPart = part.get();
+    currentPart = part;
     currentMeasure = 1;
 
     for (auto mnxPartMeasure : mnxPart.measures) {
@@ -154,7 +154,7 @@ std::expected<void, std::string> DocumentParser::parsePart(const MNX::Part &mnxP
         ++currentMeasure;
     }
 
-    document.parts.push_back(std::move(part));
+    document.parts.push_back(part);
 
     return {};
 }
@@ -222,16 +222,16 @@ std::expected<void, std::string> DocumentParser::parsePositionedClef(const MNX::
     clef.time = time;
     clef.parent = currentPart;
 
-    currentPart->clefEvents[time] = std::make_unique<ClefEvent>(clef);
+    currentPart->clefEvents[time] = std::make_shared<ClefEvent>(clef);
 
     return {};
 }
 
 std::expected<void, std::string> DocumentParser::parseSequence(const MNX::Sequence &mnxSequence)
 {
-    auto voice = std::make_unique<Voice>();
+    auto voice = std::make_shared<Voice>();
 
-    currentVoice = voice.get();
+    currentVoice = voice;
 
     for (auto mnxSequenceContent : mnxSequence.content) {
         std::string error;
@@ -250,7 +250,7 @@ std::expected<void, std::string> DocumentParser::parseSequence(const MNX::Sequen
         }
     }
 
-    currentPart->voices.push_back(std::move(voice));
+    currentPart->voices.push_back(voice);
 
     return {};
 }
@@ -350,14 +350,14 @@ std::expected<void, std::string> DocumentParser::parseEvent(const MNX::Event &mn
 
     auto duration = applyDots(durationBase.value(), dots);
 
-    auto noteEvent = NoteEvent{};
-    currentNoteEvent = &noteEvent;
+    auto noteEvent = std::make_shared<NoteEvent>();
+    currentNoteEvent = noteEvent;
 
-    noteEvent.time = currentTime;
-    noteEvent.duration.time = duration;
-    noteEvent.duration.base = noteValueBase.value();
-    noteEvent.duration.dots = dots;
-    noteEvent.parent = currentVoice;
+    noteEvent->time = currentTime;
+    noteEvent->duration.time = duration;
+    noteEvent->duration.base = noteValueBase.value();
+    noteEvent->duration.dots = dots;
+    noteEvent->parent = currentVoice;
 
     if (mnxEvent.notes) {
         for (auto mnxNote : mnxEvent.notes.value()) {
@@ -370,7 +370,7 @@ std::expected<void, std::string> DocumentParser::parseEvent(const MNX::Event &mn
 
     currentTimeOnMeasure += duration;
 
-    currentVoice->events.insert({currentTime, std::make_unique<VoiceEvent>(std::move(noteEvent))});
+    currentVoice->events.insert({currentTime, noteEvent});
 
     return {};
 }
@@ -396,7 +396,7 @@ std::expected<void, std::string> DocumentParser::parseNote(const MNX::Note &mnxN
         return it->second;
     };
 
-    auto note = std::make_unique<Note>();
+    auto note = std::make_shared<Note>();
 
     if (mnxNote.pitch.alter) {
         auto alter = mnxNote.pitch.alter.value();

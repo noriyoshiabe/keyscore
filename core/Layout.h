@@ -125,7 +125,7 @@ public:
 
 class TimeSignatureLayout : public Layout {
 public:
-    const TimeSignature *timeSignature;
+    std::shared_ptr<const TimeSignature> timeSignature;
     const Glyph *glyphCount = nullptr;
     const Glyph *glyphUnit = nullptr;
 
@@ -137,7 +137,7 @@ public:
 
 class BarlineLayout : public Layout {
 public:
-    const Barline *barline;
+    std::shared_ptr<const Barline> barline;
 
     std::string name() const override;
 
@@ -147,7 +147,7 @@ public:
 
 class ClefEventLayout : public Layout {
 public:
-    const ClefEvent *clefEvent;
+    std::shared_ptr<const ClefEvent> clefEvent;
     const Glyph *glyph = nullptr;
 
     std::string name() const override;
@@ -159,7 +159,7 @@ public:
 class NoteEventLayout : public Layout {
 public:
     int voiceIndex;
-    const NoteEvent *noteEvent;
+    std::shared_ptr<const NoteEvent> noteEvent;
 
     std::string name() const override;
 
@@ -169,7 +169,7 @@ public:
 
 class NoteLayout : public Layout {
 public:
-    const Note *note;
+    std::shared_ptr<const Note> note;
     const Glyph *glyph = nullptr;
 
     void accept(Visitor &visitor) override;
