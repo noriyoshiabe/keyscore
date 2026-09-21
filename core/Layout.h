@@ -39,7 +39,7 @@ struct Alignment {
     AlignmentType type;
     float x;
     float width;
-    std::vector<const Layout *> elements;
+    std::vector<const Layout *> layouts;
     Spring spring;
 
     inline AlignmentKey key() {

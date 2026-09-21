@@ -20,7 +20,7 @@ void LayoutAligner::visit(MeasureLayout &layout)
     }
 
     for (auto &[_, alignment] : layout.alignments) {
-        auto widths = alignment.elements | std::views::transform(&Layout::minWidth);
+        auto widths = alignment.layouts | std::views::transform(&Layout::minWidth);
         alignment.width = std::ranges::max(widths);
     }
 
@@ -49,7 +49,7 @@ void LayoutAligner::visit(TimeSignatureLayout &layout)
     auto &alignment = layout.findAncestor<MeasureLayout>()->alignments[key];
     alignment.time = key.first;
     alignment.type = key.second;
-    alignment.elements.push_back(&layout);
+    alignment.layouts.push_back(&layout);
 
     layout.alignment = &alignment;
 }
@@ -64,7 +64,7 @@ void LayoutAligner::visit(BarlineLayout &layout)
     auto &alignment = layout.findAncestor<MeasureLayout>()->alignments[key];
     alignment.time = key.first;
     alignment.type = key.second;
-    alignment.elements.push_back(&layout);
+    alignment.layouts.push_back(&layout);
 
     layout.alignment = &alignment;
 }
@@ -76,7 +76,7 @@ void LayoutAligner::visit(ClefEventLayout &layout)
     auto &alignment = layout.findAncestor<MeasureLayout>()->alignments[key];
     alignment.time = key.first;
     alignment.type = key.second;
-    alignment.elements.push_back(&layout);
+    alignment.layouts.push_back(&layout);
 
     layout.alignment = &alignment;
 }
@@ -88,7 +88,7 @@ void LayoutAligner::visit(NoteEventLayout &layout)
     auto &alignment = layout.findAncestor<MeasureLayout>()->alignments[key];
     alignment.time = key.first;
     alignment.type = key.second;
-    alignment.elements.push_back(&layout);
+    alignment.layouts.push_back(&layout);
 
     layout.alignment = &alignment;
 }
