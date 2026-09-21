@@ -1,6 +1,8 @@
 #include "View.h"
 
 #include "DrawContext.h"
+#include "Layout.h"
+#include "Type.h"
 #include "Util.h"
 
 #include <format>
@@ -14,7 +16,7 @@ std::string View::name() const
 
 std::string View::attributes() const
 {
-    return std::format("frame=\"{},{},{},{}\"", frame.origin.x, frame.origin.y, frame.size.width, frame.size.height);
+    return std::format("frame=\"{},{},{},{}\" baseline=\"{}\"", frame.origin.x, frame.origin.y, frame.size.width, frame.size.height, baseline);
 }
 
 std::string View::description() const
@@ -42,12 +44,20 @@ std::string MeasureView::name() const
 
 void MeasureView::measure()
 {
-    frame.size = layoutRef->bBox.size();
+    frame.size = layout->bBox.size();
+    baseline = layout->baseline();
 }
 
-void MeasureView::layout()
+void MeasureView::layoutSubviews()
 {
+    // TODO set from parent
     frame.origin = { 0, -frame.size.height };
+
+    float y = 0;
+    for (auto child : children) {
+        child->frame.origin = { 0, child->layout->bBox.SW.y };
+        y += child->frame.size.height;
+    }
 }
 
 void MeasureView::draw(DrawContext &dc)
@@ -61,20 +71,22 @@ std::string StaffView::name() const
 
 void StaffView::measure()
 {
-    frame.size = layoutRef->bBox.size();
+    frame.size = layout->bBox.size();
+    baseline = layout->baseline();
 }
 
-void StaffView::layout()
+void StaffView::layoutSubviews()
 {
-    frame.origin = { 0, 0 };
-    baseline = -layoutRef->bBox.SW.y;
+    for (auto child : children) {
+        child->frame.origin = child->layout->bBox.SW;
+    }
 }
 
 void StaffView::draw(DrawContext &dc)
 {
     dc.save();
 
-    dc.setStrokeWidth(layoutRef->ctx->font->engravingDefaults.staffLineThickness);
+    dc.setStrokeWidth(layout->ctx->staffLineThickness());
 
     dc.strokeLine(0, -1, frame.size.width, -1);
     dc.strokeLine(0, 0, frame.size.width, 0);
@@ -92,19 +104,19 @@ std::string TimeSignatureView::name() const
 
 void TimeSignatureView::measure()
 {
-    frame.size = layoutRef->bBox.size();
+    frame.size = layout->bBox.size();
+    baseline = layout->baseline();
 }
 
-void TimeSignatureView::layout()
+void TimeSignatureView::layoutSubviews()
 {
-    frame.origin = layoutRef->bBox.SW;
-    baseline = -layoutRef->bBox.SW.y;
 }
 
 void TimeSignatureView::draw(DrawContext &dc)
 {
-    dc.fillGlyphAt(*layoutRef->glyphCount, 0, 2);
-    dc.fillGlyphAt(*layoutRef->glyphUnit, 0, 0);
+    auto timeSignatureLayout = layout->as<const TimeSignatureLayout>();
+    dc.fillGlyphAt(*timeSignatureLayout.glyphCount, 0, 2);
+    dc.fillGlyphAt(*timeSignatureLayout.glyphUnit, 0, 0);
 }
 
 std::string BarlineView::name() const
@@ -114,20 +126,21 @@ std::string BarlineView::name() const
 
 void BarlineView::measure()
 {
-    frame.size = layoutRef->bBox.size();
+    frame.size = layout->bBox.size();
+    baseline = layout->baseline();
 }
 
-void BarlineView::layout()
+void BarlineView::layoutSubviews()
 {
-    frame.origin = layoutRef->bBox.SW;
-    baseline = 1;
 }
 
 void BarlineView::draw(DrawContext &dc)
 {
+    auto barlineLayout = layout->as<const BarlineLayout>();
+
     dc.save();
 
-    dc.setStrokeWidth(layoutRef->ctx->thicknessForBarlineType(layoutRef->barline->barline));
+    dc.setStrokeWidth(layout->ctx->thicknessForBarlineType(barlineLayout.barline->barline));
     dc.strokeLine(0, -1, 0, 3);
 
     dc.restore();
@@ -140,18 +153,20 @@ std::string ClefEventView::name() const
 
 void ClefEventView::measure()
 {
-    frame.size = layoutRef->bBox.size();
+    auto clefEventLayout = layout->as<const ClefEventLayout>();
+
+    frame.size = layout->bBox.size();
+    baseline = layout->baseline();
 }
 
-void ClefEventView::layout()
+void ClefEventView::layoutSubviews()
 {
-    frame.origin = layoutRef->bBox.SW;
-    baseline = -layoutRef->glyph->bBox.SW.y;
 }
 
 void ClefEventView::draw(DrawContext &dc)
 {
-    dc.fillGlyphAt(*layoutRef->glyph, 0, 0);
+    auto clefEventLayout = layout->as<const ClefEventLayout>();
+    dc.fillGlyphAt(*clefEventLayout.glyph, 0, 0);
 }
 
 std::string NoteEventView::name() const
@@ -161,12 +176,15 @@ std::string NoteEventView::name() const
 
 void NoteEventView::measure()
 {
-    frame.size = layoutRef->bBox.size();
+    frame.size = layout->bBox.size();
+    baseline = layout->baseline();
 }
 
-void NoteEventView::layout()
+void NoteEventView::layoutSubviews()
 {
-    frame.origin = layoutRef->bBox.SW;
+    for (auto child : children) {
+        child->frame.origin = child->layout->bBox.SW;
+    }
 }
 
 void NoteEventView::draw(DrawContext &dc)
@@ -180,25 +198,28 @@ std::string NoteView::name() const
 
 void NoteView::measure()
 {
-    frame.size = layoutRef->bBox.size();
+    auto noteLayout = layout->as<const NoteLayout>();
+
+    frame.size = layout->bBox.size();
+    baseline = layout->baseline();
 }
 
-void NoteView::layout()
+void NoteView::layoutSubviews()
 {
-    frame.origin = {0, 0};
-    baseline = -layoutRef->glyph->bBox.SW.y;
 }
 
 void NoteView::draw(DrawContext &dc)
 {
+    auto noteLayout = layout->as<const NoteLayout>();
+
     dc.save();
 
-    dc.fillGlyphAt(*layoutRef->glyph, 0, 0);
+    dc.fillGlyphAt(*noteLayout.glyph, 0, 0);
 
-    float ledgerLineLeft = layoutRef->glyph->bBox.SW.x - layoutRef->ctx->font->engravingDefaults.legerLineExtension;
-    float ledgerLineRight = layoutRef->glyph->bBox.NE.x + layoutRef->ctx->font->engravingDefaults.legerLineExtension;
+    float ledgerLineLeft = noteLayout.glyph->bBox.SW.x - layout->ctx->font->engravingDefaults.legerLineExtension;
+    float ledgerLineRight = noteLayout.glyph->bBox.NE.x + layout->ctx->font->engravingDefaults.legerLineExtension;
 
-    dc.setStrokeWidth(layoutRef->ctx->font->engravingDefaults.legerLineThickness);
+    dc.setStrokeWidth(layout->ctx->font->engravingDefaults.legerLineThickness);
     dc.strokeLine(ledgerLineLeft, 0, ledgerLineRight, 0);
 
     dc.restore();

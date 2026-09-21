@@ -145,3 +145,8 @@ float NoteLayout::minWidth() const
 {
     return glyph->bBox.width();
 }
+
+float NoteLayout::baseline() const
+{
+    return -glyph->bBox.SW.y;
+}

@@ -24,7 +24,7 @@ void ViewInflater::visit(MeasureLayout &layout)
 {
     auto view = std::make_shared<MeasureView>();
     view->parent = currentView;
-    view->layoutRef = layout.shared<MeasureLayout>();
+    view->layout = layout.shared<MeasureLayout>();
 
     pushCurrentView(view);
 
@@ -41,7 +41,7 @@ void ViewInflater::visit(StaffLayout &layout)
 {
     auto view = std::make_shared<StaffView>();
     view->parent = currentView;
-    view->layoutRef = layout.shared<StaffLayout>();
+    view->layout = layout.shared<StaffLayout>();
     currentView->children.push_back(view);
 
     pushCurrentView(view);
@@ -57,7 +57,7 @@ void ViewInflater::visit(TimeSignatureLayout &layout)
 {
     auto view = std::make_shared<TimeSignatureView>();
     view->parent = currentView;
-    view->layoutRef = layout.shared<TimeSignatureLayout>();
+    view->layout = layout.shared<TimeSignatureLayout>();
     currentView->children.push_back(view);
 }
 
@@ -65,7 +65,7 @@ void ViewInflater::visit(BarlineLayout &layout)
 {
     auto view = std::make_shared<BarlineView>();
     view->parent = currentView;
-    view->layoutRef = layout.shared<BarlineLayout>();
+    view->layout = layout.shared<BarlineLayout>();
     currentView->children.push_back(view);
 }
 
@@ -73,7 +73,7 @@ void ViewInflater::visit(ClefEventLayout &layout)
 {
     auto view = std::make_shared<ClefEventView>();
     view->parent = currentView;
-    view->layoutRef = layout.shared<ClefEventLayout>();
+    view->layout = layout.shared<ClefEventLayout>();
     currentView->children.push_back(view);
 }
 
@@ -81,7 +81,7 @@ void ViewInflater::visit(NoteEventLayout &layout)
 {
     auto view = std::make_shared<NoteEventView>();
     view->parent = currentView;
-    view->layoutRef = layout.shared<NoteEventLayout>();
+    view->layout = layout.shared<NoteEventLayout>();
     currentView->children.push_back(view);
 
     pushCurrentView(view);
@@ -97,7 +97,7 @@ void ViewInflater::visit(NoteLayout &layout)
 {
     auto view = std::make_shared<NoteView>();
     view->parent = currentView;
-    view->layoutRef = layout.shared<NoteLayout>();
+    view->layout = layout.shared<NoteLayout>();
     currentView->children.push_back(view);
 }
 

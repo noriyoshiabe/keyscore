@@ -75,3 +75,8 @@ float LayoutContext::thicknessForBarlineType(BarlineType barlineType)
         return 0;
     }
 }
+
+float LayoutContext::staffLineThickness()
+{
+    return font->engravingDefaults.staffLineThickness;
+}

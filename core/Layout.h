@@ -77,17 +77,21 @@ public:
 
     virtual void accept(Visitor &visitor) {}
     virtual float minWidth() const { return 0; }
+    virtual float baseline() const { return -bBox.SW.y; }
 
     template<typename T>
-    std::shared_ptr<T> shared() {
+    constexpr std::shared_ptr<T> shared() noexcept {
         return std::static_pointer_cast<T>(shared_from_this());
     }
 
     template<typename T>
-    bool is() { return typeid(*this) == typeid(T); }
+    constexpr bool is() const noexcept { return typeid(*this) == typeid(T); }
 
     template<typename T>
-    std::shared_ptr<T> findAncestor() {
+    constexpr T &as() const noexcept { return *static_cast<T *>(this); }
+
+    template<typename T>
+    constexpr std::shared_ptr<T> findAncestor() noexcept {
         auto p = parent.lock();
         while (p) {
             if (p->is<T>())
@@ -172,4 +176,5 @@ public:
 
     std::string name() const override;
     float minWidth() const override;
+    float baseline() const override;
 };

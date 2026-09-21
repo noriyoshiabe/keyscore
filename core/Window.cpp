@@ -38,7 +38,7 @@ void Window::visitMeasure(View &view)
 
 void Window::visitLayout(View &view)
 {
-    view.layout();
+    view.layoutSubviews();
 
     for (auto child : view.children) {
         visitLayout(*child);

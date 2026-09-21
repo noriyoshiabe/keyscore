@@ -21,4 +21,5 @@ public:
 
     float yForPitch(const Pitch &pitch);
     float thicknessForBarlineType(BarlineType barlineType);
+    float staffLineThickness();
 };
