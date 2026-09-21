@@ -58,8 +58,8 @@ struct Rect {
         float maxY = std::max(this->maxY(), other.maxY());
 
         return {
-            .origin = {minX, minY},
-            .size = {maxX - minX, maxY - minY},
+            .origin = { minX, minY },
+            .size = { maxX - minX, maxY - minY },
         };
     }
 
@@ -69,10 +69,10 @@ struct Rect {
     }
 
     constexpr Rect operator+(const Point &p) const noexcept {
-        return {this->origin + p, this->size};
+        return { this->origin + p, this->size };
     }
     constexpr Rect operator-(const Point &p) const noexcept {
-        return {this->origin - p, this->size};
+        return { this->origin - p, this->size };
     }
 
     constexpr Rect &operator+=(const Point &p) noexcept {
@@ -105,7 +105,7 @@ struct BBox {
         float maxX = std::max(this->NE.x, other.NE.x);
         float maxY = std::max(this->NE.y, other.NE.y);
 
-        return {{minX, minY}, {maxX, maxY}};
+        return { { minX, minY }, { maxX, maxY } };
     }
 
     constexpr BBox &operator|=(const BBox &other) noexcept {
@@ -114,10 +114,10 @@ struct BBox {
     }
 
     constexpr BBox operator+(const Point &p) const noexcept {
-        return {this->SW + p, this->NE + p};
+        return { this->SW + p, this->NE + p };
     }
     constexpr BBox operator-(const Point &p) const noexcept {
-        return {this->SW - p, this->NE - p};
+        return { this->SW - p, this->NE - p };
     }
 
     constexpr BBox &operator+=(const Point &p) noexcept {
@@ -140,8 +140,8 @@ struct Color {
         return r == other.r && g == other.g && b == other.b && a == other.a;
     }
 
-    constexpr static Color black() noexcept { return {0, 0, 0, 1}; }
-    constexpr static Color red() noexcept { return {1, 0, 0, 1}; }
+    constexpr static Color black() noexcept { return { 0, 0, 0, 1 }; }
+    constexpr static Color red() noexcept { return { 1, 0, 0, 1 }; }
 };
 
 struct Fraction {
