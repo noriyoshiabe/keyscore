@@ -58,7 +58,7 @@ float MeasureLayout::minWidth() const
     }
 
     auto lastAlignment = alignments.rbegin()->second;
-    return lastAlignment.x + lastAlignment.width + lastAlignment.spring.right;
+    return lastAlignment.x;
 }
 
 std::string StaffLayout::name() const

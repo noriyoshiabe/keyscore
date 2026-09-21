@@ -47,7 +47,7 @@ void MeasureView::measure()
 
 void MeasureView::layout()
 {
-    frame.origin = layoutRef->bBox.SW;
+    frame.origin = { 0, -frame.size.height };
 }
 
 void MeasureView::draw(DrawContext &dc)
@@ -64,25 +64,25 @@ void StaffView::measure()
     frame.size = layoutRef->bBox.size();
 }
 
+void StaffView::layout()
+{
+    frame.origin = { 0, 0 };
+    baseline = -layoutRef->bBox.SW.y;
+}
+
 void StaffView::draw(DrawContext &dc)
 {
     dc.save();
-    dc.translate(frame.origin.x, 0); // XXX
 
     dc.setStrokeWidth(layoutRef->ctx->font->engravingDefaults.staffLineThickness);
 
-    dc.strokeLine(0, -1, frame.size.width - 0.16, -1); // XXX
+    dc.strokeLine(0, -1, frame.size.width, -1);
     dc.strokeLine(0, 0, frame.size.width, 0);
     dc.strokeLine(0, 1, frame.size.width, 1);
     dc.strokeLine(0, 2, frame.size.width, 2);
     dc.strokeLine(0, 3, frame.size.width, 3);
 
-    dc.restore(); // XXX
-}
-
-void StaffView::layout()
-{
-    frame.origin = layoutRef->bBox.SW;
+    dc.restore();
 }
 
 std::string TimeSignatureView::name() const
@@ -98,17 +98,13 @@ void TimeSignatureView::measure()
 void TimeSignatureView::layout()
 {
     frame.origin = layoutRef->bBox.SW;
+    baseline = -layoutRef->bBox.SW.y;
 }
 
 void TimeSignatureView::draw(DrawContext &dc)
 {
-    dc.save();
-    dc.translate(0, 1);
-
     dc.fillGlyphAt(*layoutRef->glyphCount, 0, 2);
     dc.fillGlyphAt(*layoutRef->glyphUnit, 0, 0);
-
-    dc.restore();
 }
 
 std::string BarlineView::name() const
@@ -124,12 +120,12 @@ void BarlineView::measure()
 void BarlineView::layout()
 {
     frame.origin = layoutRef->bBox.SW;
+    baseline = 1;
 }
 
 void BarlineView::draw(DrawContext &dc)
 {
     dc.save();
-    dc.translate(0, 1);
 
     dc.setStrokeWidth(layoutRef->ctx->thicknessForBarlineType(layoutRef->barline->barline));
     dc.strokeLine(0, -1, 0, 3);
@@ -150,16 +146,12 @@ void ClefEventView::measure()
 void ClefEventView::layout()
 {
     frame.origin = layoutRef->bBox.SW;
+    baseline = -layoutRef->glyph->bBox.SW.y;
 }
 
 void ClefEventView::draw(DrawContext &dc)
 {
-    dc.save();
-    dc.translate(0, -layoutRef->glyph->bBox.SW.y);
-
     dc.fillGlyphAt(*layoutRef->glyph, 0, 0);
-
-    dc.restore();
 }
 
 std::string NoteEventView::name() const
@@ -193,14 +185,13 @@ void NoteView::measure()
 
 void NoteView::layout()
 {
-    frame.origin = layoutRef->bBox.SW;
+    frame.origin = {0, 0};
+    baseline = -layoutRef->glyph->bBox.SW.y;
 }
 
 void NoteView::draw(DrawContext &dc)
 {
     dc.save();
-
-    dc.translate(0, -layoutRef->ctx->yForPitch(layoutRef->note->pitch) + 1); // XXX
 
     dc.fillGlyphAt(*layoutRef->glyph, 0, 0);
 

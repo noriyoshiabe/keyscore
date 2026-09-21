@@ -17,6 +17,7 @@ public:
     std::vector<std::shared_ptr<View>> children;
 
     Rect frame;
+    float baseline;
 
     virtual std::string name() const;
     virtual std::string attributes() const;

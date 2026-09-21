@@ -55,7 +55,7 @@ void Window::visitDraw(View &view, DrawContext &dc) {
 #endif
 
     dc.save();
-    dc.translate(view.frame.origin.x, view.frame.origin.y);
+    dc.translate(view.frame.origin.x, view.frame.origin.y + view.baseline);
 
     view.draw(dc);
 

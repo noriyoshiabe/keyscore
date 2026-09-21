@@ -53,7 +53,7 @@ void LayoutDimensioner::visit(TimeSignatureLayout &layout)
 
 void LayoutDimensioner::visit(BarlineLayout &layout)
 {
-    layout.bBox = {{layout.alignment->x, -1}, {layout.minWidth(), 4}};
+    layout.bBox = {{layout.alignment->x, -1}, {layout.alignment->x + layout.minWidth(), 3}};
 }
 
 void LayoutDimensioner::visit(ClefEventLayout &layout)
