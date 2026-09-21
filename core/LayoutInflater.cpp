@@ -40,11 +40,10 @@ std::shared_ptr<MeasureLayout> LayoutInflater::inflateMeasureLayout(const Measur
 
 std::shared_ptr<TimeSignatureLayout> LayoutInflater::inflateTimeSignatureLayout(std::shared_ptr<const TimeSignature> timeSignature)
 {
-    auto layout = std::make_shared<TimeSignatureLayout>();
+    auto layout = std::make_shared<TimeSignatureLayout>(
+            ctx->glyphForTimeSigN(timeSignature->count), ctx->glyphForTimeSigN(timeSignature->unit));
     layout->ctx = ctx;
     layout->timeSignature = timeSignature;
-    layout->glyphCount = &ctx->glyphForTimeSigN(timeSignature->count);
-    layout->glyphUnit = &ctx->glyphForTimeSigN(timeSignature->unit);
     return layout;
 }
 
@@ -93,10 +92,9 @@ std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(const StaffPlan 
 
 std::shared_ptr<ClefEventLayout> LayoutInflater::inflateClefEventLayout(std::shared_ptr<const ClefEvent> clefEvent)
 {
-    auto layout = std::make_shared<ClefEventLayout>();
+    auto layout = std::make_shared<ClefEventLayout>(ctx->glyphFor(clefEvent->sign));
     layout->ctx = ctx;
     layout->clefEvent = clefEvent;
-    layout->glyph = &ctx->glyphFor(clefEvent->sign);
     return layout;
 }
 
@@ -117,9 +115,8 @@ std::shared_ptr<NoteEventLayout> LayoutInflater::inflateNoteEventLayout(std::sha
 
 std::shared_ptr<NoteLayout> LayoutInflater::inflateNoteLayout(std::shared_ptr<const Note> note, std::shared_ptr<const NoteEvent> noteEvent)
 {
-    auto layout = std::make_shared<NoteLayout>();
+    auto layout = std::make_shared<NoteLayout>(ctx->glyphFor(noteEvent->duration.base));
     layout->ctx = ctx;
     layout->note = note;
-    layout->glyph = &ctx->glyphFor(noteEvent->duration.base);
     return layout;
 }

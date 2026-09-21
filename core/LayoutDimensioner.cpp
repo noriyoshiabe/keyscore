@@ -46,7 +46,7 @@ void LayoutDimensioner::visit(StaffLayout &layout)
 
 void LayoutDimensioner::visit(TimeSignatureLayout &layout)
 {
-    layout.bBox = (layout.glyphCount->bBox + Point(0, 2) | layout.glyphUnit->bBox) + Point(layout.alignment->x, 0);
+    layout.bBox = (layout.glyphCount.bBox + Point(0, 2) | layout.glyphUnit.bBox) + Point(layout.alignment->x, 0);
 }
 
 void LayoutDimensioner::visit(BarlineLayout &layout)
@@ -56,7 +56,7 @@ void LayoutDimensioner::visit(BarlineLayout &layout)
 
 void LayoutDimensioner::visit(ClefEventLayout &layout)
 {
-    layout.bBox = layout.glyph->bBox + Point(layout.alignment->x, layout.clefEvent->staffPosition * 0.5 + 1);
+    layout.bBox = layout.glyph.bBox + Point(layout.alignment->x, layout.clefEvent->staffPosition * 0.5 + 1);
 }
 
 void LayoutDimensioner::visit(NoteEventLayout &layout)
@@ -71,5 +71,5 @@ void LayoutDimensioner::visit(NoteEventLayout &layout)
 
 void LayoutDimensioner::visit(NoteLayout &layout)
 {
-    layout.bBox = layout.glyph->bBox + Point(0, ctx->yForPitch(layout.note->pitch));
+    layout.bBox = layout.glyph.bBox + Point(0, ctx->yForPitch(layout.note->pitch));
 }

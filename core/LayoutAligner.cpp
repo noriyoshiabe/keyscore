@@ -20,14 +20,16 @@ void LayoutAligner::visit(MeasureLayout &layout)
     }
 
     for (auto &[_, alignment] : layout.alignments) {
-        auto widths = alignment.layouts | std::views::transform(&Layout::minWidth);
-        alignment.width = std::ranges::max(widths);
+        auto widths = alignment->layouts
+            | std::views::filter([](const std::weak_ptr<const Layout> &l) { return !l.expired(); })
+            | std::views::transform([](const std::weak_ptr<const Layout> &l) { return l.lock()->minWidth(); });
+        alignment->width = std::ranges::max(widths);
     }
 
     float x = 0;
     for (auto &[_, alignment] : layout.alignments) {
-        alignment.x = x + alignment.spring.left;
-        x += alignment.width + alignment.spring.right;
+        alignment->x = x + alignment->spring.left;
+        x += alignment->width + alignment->spring.right;
     }
 }
 
@@ -45,13 +47,9 @@ void LayoutAligner::visit(StaffLayout &layout)
 void LayoutAligner::visit(TimeSignatureLayout &layout)
 {
     auto key = AlignmentKey(layout.timeSignature->time, AlignmentType::TimeSignature);
-
-    auto &alignment = layout.findAncestor<MeasureLayout>()->alignments[key];
-    alignment.time = key.first;
-    alignment.type = key.second;
-    alignment.layouts.push_back(&layout);
-
-    layout.alignment = &alignment;
+    auto alignment = findOrCreateAlignment(layout, key);
+    alignment->layouts.push_back(layout.shared_from_this());
+    layout.alignment = alignment;
 }
 
 void LayoutAligner::visit(BarlineLayout &layout)
@@ -60,39 +58,38 @@ void LayoutAligner::visit(BarlineLayout &layout)
     auto time = ctx->document->timeTable.timeForMeasure(measureNumber + 1);
 
     auto key = AlignmentKey(time, AlignmentType::Barline);
-
-    auto &alignment = layout.findAncestor<MeasureLayout>()->alignments[key];
-    alignment.time = key.first;
-    alignment.type = key.second;
-    alignment.layouts.push_back(&layout);
-
-    layout.alignment = &alignment;
+    auto alignment = findOrCreateAlignment(layout, key);
+    alignment->layouts.push_back(layout.shared_from_this());
+    layout.alignment = alignment;
 }
 
 void LayoutAligner::visit(ClefEventLayout &layout)
 {
     auto key = AlignmentKey(layout.clefEvent->time, AlignmentType::ClefEvent);
-
-    auto &alignment = layout.findAncestor<MeasureLayout>()->alignments[key];
-    alignment.time = key.first;
-    alignment.type = key.second;
-    alignment.layouts.push_back(&layout);
-
-    layout.alignment = &alignment;
+    auto alignment = findOrCreateAlignment(layout, key);
+    alignment->layouts.push_back(layout.shared_from_this());
+    layout.alignment = alignment;
 }
 
 void LayoutAligner::visit(NoteEventLayout &layout)
 {
     auto key = AlignmentKey(layout.noteEvent->time, AlignmentType::NoteEvent);
-
-    auto &alignment = layout.findAncestor<MeasureLayout>()->alignments[key];
-    alignment.time = key.first;
-    alignment.type = key.second;
-    alignment.layouts.push_back(&layout);
-
-    layout.alignment = &alignment;
+    auto alignment = findOrCreateAlignment(layout, key);
+    alignment->layouts.push_back(layout.shared_from_this());
+    layout.alignment = alignment;
 }
 
 void LayoutAligner::visit(NoteLayout &layout)
 {
+}
+
+std::shared_ptr<Alignment> LayoutAligner::findOrCreateAlignment(Layout &layout, AlignmentKey &key)
+{
+    auto [it, inserted] = layout.findAncestor<MeasureLayout>()->alignments.try_emplace(key);
+    if (inserted) {
+        it->second = std::make_shared<Alignment>();
+        it->second->time = key.first;
+        it->second->type = key.second;
+    }
+    return it->second;
 }

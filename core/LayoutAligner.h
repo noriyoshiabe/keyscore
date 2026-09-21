@@ -20,4 +20,7 @@ public:
     void visit(ClefEventLayout &layout) override;
     void visit(NoteEventLayout &layout) override;
     void visit(NoteLayout &layout) override;
+
+private:
+    std::shared_ptr<Alignment> findOrCreateAlignment(Layout &layout, AlignmentKey &key);
 };

@@ -39,7 +39,7 @@ struct Alignment {
     AlignmentType type;
     float x;
     float width;
-    std::vector<const Layout *> layouts;
+    std::vector<std::weak_ptr<const Layout>> layouts;
     Spring spring;
 
     inline AlignmentKey key() {
@@ -68,7 +68,7 @@ public:
     std::weak_ptr<Layout> parent;
     std::vector<std::shared_ptr<Layout>> children;
 
-    Alignment *alignment = nullptr;
+    std::shared_ptr<Alignment> alignment;
     BBox bBox;
 
     virtual std::string name() const;
@@ -105,7 +105,7 @@ public:
 class MeasureLayout : public Layout {
 public:
     int measureNumber;
-    std::map<AlignmentKey, Alignment> alignments;
+    std::map<AlignmentKey, std::shared_ptr<Alignment>> alignments;
 
     std::string name() const override;
 
@@ -125,9 +125,13 @@ public:
 
 class TimeSignatureLayout : public Layout {
 public:
+    TimeSignatureLayout(const Glyph &glyphCount, const Glyph &glyphUnit)
+        : glyphCount(glyphCount), glyphUnit(glyphUnit) {}
+
+    const Glyph &glyphCount;
+    const Glyph &glyphUnit;
+
     std::shared_ptr<const TimeSignature> timeSignature;
-    const Glyph *glyphCount = nullptr;
-    const Glyph *glyphUnit = nullptr;
 
     std::string name() const override;
 
@@ -147,8 +151,10 @@ public:
 
 class ClefEventLayout : public Layout {
 public:
+    ClefEventLayout(const Glyph &glyph) : glyph(glyph) {}
+    const Glyph &glyph;
+
     std::shared_ptr<const ClefEvent> clefEvent;
-    const Glyph *glyph = nullptr;
 
     std::string name() const override;
 
@@ -169,8 +175,10 @@ public:
 
 class NoteLayout : public Layout {
 public:
+    NoteLayout(const Glyph &glyph) : glyph(glyph) {}
+    const Glyph &glyph;
+
     std::shared_ptr<const Note> note;
-    const Glyph *glyph = nullptr;
 
     void accept(Visitor &visitor) override;
 

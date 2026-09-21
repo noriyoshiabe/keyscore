@@ -57,7 +57,7 @@ float MeasureLayout::minWidth() const
     }
 
     auto lastAlignment = alignments.rbegin()->second;
-    return lastAlignment.x;
+    return lastAlignment->x;
 }
 
 std::string StaffLayout::name() const
@@ -82,7 +82,7 @@ void TimeSignatureLayout::accept(Visitor &visitor)
 
 float TimeSignatureLayout::minWidth() const
 {
-    return std::max(glyphCount->bBox.width(), glyphUnit->bBox.width());
+    return std::max(glyphCount.bBox.width(), glyphUnit.bBox.width());
 }
 
 std::string BarlineLayout::name() const
@@ -111,7 +111,7 @@ void ClefEventLayout::accept(Visitor &visitor)
 
 float ClefEventLayout::minWidth() const
 {
-    return glyph->bBox.width();
+    return glyph.bBox.width();
 }
 
 std::string NoteEventLayout::name() const
@@ -142,10 +142,10 @@ void NoteLayout::accept(Visitor &visitor)
 
 float NoteLayout::minWidth() const
 {
-    return glyph->bBox.width();
+    return glyph.bBox.width();
 }
 
 float NoteLayout::baseline() const
 {
-    return -glyph->bBox.SW.y;
+    return -glyph.bBox.SW.y;
 }
