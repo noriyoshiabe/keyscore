@@ -26,24 +26,24 @@ public:
 
     void save() override;
     void restore() override;
-    void scale(float x, float y) override;
-    void translate(float x, float y) override;
+    void scale(Point p) override;
+    void translate(Point p) override;
 
     void setStrokeWidth(float width) override;
     void setStrokeColor(Color color) override;
     void setFillColor(Color color) override;
 
-    void strokeLine(float x1, float y1, float x2, float y2) override;
+    void strokeLine(Point p1, Point p2) override;
     void strokeRect(Rect rect) override;
 
     void fillPath(const std::function<void()> &func) override;
     void fillGlyph(const Glyph &glyph) override;
-    void fillGlyphAt(const Glyph &glyph, float x, float y) override;
+    void fillGlyphAt(const Glyph &glyph, Point p) override;
 
-    void moveTo(float x, float y) override;
-    void lineTo(float x, float y) override;
-    void curveTo(float cx, float cy, float x, float y) override;
-    void cubicTo(float cx1, float cy1, float cx2, float cy2, float x, float y) override;
+    void moveTo(Point to) override;
+    void lineTo(Point to) override;
+    void curveTo(Point cp, Point to) override;
+    void cubicTo(Point cp1, Point cp2, Point to) override;
 
 private:
     QPainterPath qPath;

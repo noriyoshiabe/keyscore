@@ -88,11 +88,11 @@ void StaffView::draw(DrawContext &dc)
 
     dc.setStrokeWidth(layout->ctx->staffLineThickness());
 
-    dc.strokeLine(0, -1, frame.size.width, -1);
-    dc.strokeLine(0, 0, frame.size.width, 0);
-    dc.strokeLine(0, 1, frame.size.width, 1);
-    dc.strokeLine(0, 2, frame.size.width, 2);
-    dc.strokeLine(0, 3, frame.size.width, 3);
+    dc.strokeLine({ 0, -1 }, { frame.size.width, -1 });
+    dc.strokeLine({ 0,  0 }, { frame.size.width,  0 });
+    dc.strokeLine({ 0,  1 }, { frame.size.width,  1 });
+    dc.strokeLine({ 0,  2 }, { frame.size.width,  2 });
+    dc.strokeLine({ 0,  3 }, { frame.size.width,  3 });
 
     dc.restore();
 }
@@ -115,8 +115,8 @@ void TimeSignatureView::layoutSubviews()
 void TimeSignatureView::draw(DrawContext &dc)
 {
     auto timeSignatureLayout = layout->as<const TimeSignatureLayout>();
-    dc.fillGlyphAt(*timeSignatureLayout.glyphCount, 0, 2);
-    dc.fillGlyphAt(*timeSignatureLayout.glyphUnit, 0, 0);
+    dc.fillGlyphAt(*timeSignatureLayout.glyphCount, { 0, 2 });
+    dc.fillGlyphAt(*timeSignatureLayout.glyphUnit, { 0, 0 });
 }
 
 std::string BarlineView::name() const
@@ -141,7 +141,7 @@ void BarlineView::draw(DrawContext &dc)
     dc.save();
 
     dc.setStrokeWidth(layout->ctx->thicknessForBarlineType(barlineLayout.barline->barline));
-    dc.strokeLine(0, -1, 0, 3);
+    dc.strokeLine({ 0, -1 }, { 0, 3 });
 
     dc.restore();
 }
@@ -166,7 +166,7 @@ void ClefEventView::layoutSubviews()
 void ClefEventView::draw(DrawContext &dc)
 {
     auto clefEventLayout = layout->as<const ClefEventLayout>();
-    dc.fillGlyphAt(*clefEventLayout.glyph, 0, 0);
+    dc.fillGlyphAt(*clefEventLayout.glyph, { 0, 0 });
 }
 
 std::string NoteEventView::name() const
@@ -214,13 +214,13 @@ void NoteView::draw(DrawContext &dc)
 
     dc.save();
 
-    dc.fillGlyphAt(*noteLayout.glyph, 0, 0);
+    dc.fillGlyphAt(*noteLayout.glyph, { 0, 0 });
 
     float ledgerLineLeft = noteLayout.glyph->bBox.SW.x - layout->ctx->font->engravingDefaults.legerLineExtension;
     float ledgerLineRight = noteLayout.glyph->bBox.NE.x + layout->ctx->font->engravingDefaults.legerLineExtension;
 
     dc.setStrokeWidth(layout->ctx->font->engravingDefaults.legerLineThickness);
-    dc.strokeLine(ledgerLineLeft, 0, ledgerLineRight, 0);
+    dc.strokeLine({ ledgerLineLeft, 0 }, { ledgerLineRight, 0 });
 
     dc.restore();
 }
