@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Action.h"
 #include "Document.h"
 #include "Editor.h"
 #include "LayoutResolver.h"
@@ -9,6 +10,7 @@
 #include "ViewInflater.h"
 #include "Window.h"
 
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -34,7 +36,12 @@ public:
 
     void update(Document &document) override;
 
+    std::function<void(Responder &, Action &)> requestAction(Action &action) override;
+
 private:
-    void notify();
     std::vector<std::weak_ptr<Observer>> observers;
+
+    void notify();
+
+    void actionClick(Responder &from, Action &action);
 };

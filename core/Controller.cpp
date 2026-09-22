@@ -1,15 +1,20 @@
 #include "Controller.h"
 
+#include "Action.h"
 #include "Document.h"
 #include "Editor.h"
 #include "LayoutContext.h"
 #include "LayoutResolver.h"
 #include "MusicFont.h"
+#include "Responder.h"
 #include "State.h"
+#include "View.h"
 #include "ViewInflater.h"
 #include "Window.h"
 
+#include <functional>
 #include <memory>
+#include <print>
 
 Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font) :
     document(document), font(font)
@@ -25,6 +30,7 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
 
     viewInflater = std::make_unique<ViewInflater>();
     window->rootView = viewInflater->inflate(*layout);
+    window->rootView->setWindow(window);
 }
 
 void Controller::addObserver(std::shared_ptr<Controller::Observer> observer)
@@ -43,6 +49,27 @@ void Controller::notify()
     });
 }
 
-void Controller::update(Document &document) {
+void Controller::update(Document &document)
+{
     notify();
+}
+
+std::function<void(Responder &, Action &)> Controller::requestAction(Action &action)
+{
+    if (action.is<ActionClick>()) {
+        return Action::makeHandler(this, &Controller::actionClick);
+    }
+
+    return nullptr;
+}
+
+void Controller::actionClick(Responder &from, Action &action)
+{
+    std::print("Controller::actionClick()");
+
+    if (auto view = dynamic_cast<View *>(&from)) {
+        std::print(" from={}", view->name());
+    }
+
+    std::println(" action={}", action.description());
 }

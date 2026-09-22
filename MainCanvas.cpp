@@ -4,7 +4,9 @@
 #include "QObjectAdapter.h"
 #include "core/Controller.h"
 #include "core/Document.h"
+#include "core/Event.h"
 #include "core/MusicFont.h"
+#include "core/Type.h"
 
 #include <cstdio>
 #include <format>
@@ -36,16 +38,47 @@ MainCanvas::MainCanvas(QQuickItem *parent) : QQuickPaintedItem(parent)
 
     objectAdapter = __objectAdapter.get();
 
-    setAntialiasing(true); 
-
+    controller->window->controller = controller;
     controller->window->setWindowSize({800, 600}, 10);
     controller->window->layout();
 
     std::println(stderr, "{}", controller->window->description());
+
+    setAntialiasing(true); 
+    setAcceptedMouseButtons(Qt::AllButtons);
 }
 
 void MainCanvas::paint(QPainter *painter)
 {
     auto ctx = PainterContext(painter);
     controller->window->draw(ctx);
+}
+
+void MainCanvas::mousePressEvent(QMouseEvent *event) {
+    event->accept();
+    controller->window->dispatchMouseDown(makeMouseButtonKind(event), makePoint(event));
+}
+
+void MainCanvas::mouseReleaseEvent(QMouseEvent *event) {
+    controller->window->dispatchMouseUp(makeMouseButtonKind(event), makePoint(event));
+}
+
+MouseButtonKind MainCanvas::makeMouseButtonKind(QMouseEvent *event)
+{
+    switch (event->button()) {
+    case Qt::LeftButton:
+        return MouseButtonKind::Left;
+    case Qt::MiddleButton:
+        return MouseButtonKind::Middle;
+    case Qt::RightButton:
+        return MouseButtonKind::Right;
+    default:
+        return MouseButtonKind::Unknown;
+    }
+}
+
+Point MainCanvas::makePoint(QMouseEvent *event)
+{
+    auto position = event->position();
+    return { static_cast<float>(position.x()), static_cast<float>(position.y()) };
 }

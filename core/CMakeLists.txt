@@ -40,6 +40,9 @@ set(SOURCES
   LayoutAligner.cpp
   LayoutDimensioner.cpp
   ViewInflater.cpp
+  Event.cpp
+  Action.cpp
+  Responder.cpp
 )
 
 add_library(keyscore-core ${SOURCES})

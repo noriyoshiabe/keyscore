@@ -1,6 +1,7 @@
 #pragma once
 
 #include "DrawContext.h"
+#include "Event.h"
 #include "Layout.h"
 #include "Responder.h"
 #include "Type.h"
@@ -9,10 +10,13 @@
 #include <string>
 #include <vector>
 
-class View : public Responder {
+class Window;
+
+class View : public Responder, public std::enable_shared_from_this<View> {
 public:
     virtual ~View() = default;
 
+    std::weak_ptr<Window> window;
     std::weak_ptr<View> parent;
     std::vector<std::shared_ptr<View>> children;
 
@@ -28,6 +32,14 @@ public:
     virtual void measure() {}
     virtual void layoutSubviews() {}
     virtual void draw(DrawContext &dc) {}
+
+    void setWindow(std::shared_ptr<Window> window);
+    std::shared_ptr<Responder> nextResponder() override;
+
+    std::shared_ptr<View> hitTest(Point point, const Event &event);
+    Point convertPointFrom(Point point, View &view);
+
+    virtual bool handleEvent(const Event &event) { return false; };
 };
 
 class MeasureView : public View {

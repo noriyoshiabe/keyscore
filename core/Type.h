@@ -15,8 +15,14 @@ struct Point {
     constexpr Point operator+(const Point &other) const noexcept {
         return { this->x + other.x, this->y + other.y };
     }
-    constexpr Point operator-(const Point &other) const noexcept{
+    constexpr Point operator-(const Point &other) const noexcept {
         return { this->x - other.x, this->y - other.y };
+    }
+    constexpr Point operator*(const Point &other) const noexcept {
+        return { this->x * other.x, this->y * other.y };
+    }
+    constexpr Point operator/(const Point &other) const noexcept {
+        return { this->x / other.x, this->y / other.y };
     }
     constexpr Point &operator+=(const Point &other) noexcept {
         *this = *this + other;
@@ -24,6 +30,14 @@ struct Point {
     }
     constexpr Point &operator-=(const Point &other) noexcept {
         *this = *this - other;
+        return *this;
+    }
+    constexpr Point &operator*=(const Point &other) noexcept {
+        *this = *this * other;
+        return *this;
+    }
+    constexpr Point &operator/=(const Point &other) noexcept {
+        *this = *this / other;
         return *this;
     }
 };
@@ -82,6 +96,13 @@ struct Rect {
     constexpr Rect &operator-=(const Point &p) noexcept {
         *this = *this - p;
         return *this;
+    }
+
+    constexpr Rect bounds() {
+        return { {0, 0}, size };
+    }
+    constexpr bool contains(Point &p) {
+        return origin.x <= p.x && p.x <= origin.x + size.width && origin.y <= p.y && p.y <= origin.y + size.height;
     }
 };
 

@@ -1,9 +1,12 @@
 #include "View.h"
 
 #include "DrawContext.h"
+#include "Event.h"
 #include "Layout.h"
+#include "Responder.h"
 #include "Type.h"
 #include "Util.h"
+#include "Window.h"
 
 #include <format>
 #include <memory>
@@ -37,6 +40,46 @@ std::string View::description() const
     return b.str();
 }
 
+void View::setWindow(std::shared_ptr<Window> window)
+{
+    this->window = window;
+    
+    for (auto child : children) {
+        child->setWindow(window);
+    }
+}
+
+std::shared_ptr<Responder> View::nextResponder()
+{
+    if (auto next = parent.lock()) {
+        return next;
+    }
+    return window.lock();
+}
+
+std::shared_ptr<View> View::hitTest(Point point, const Event &event)
+{
+    if (!frame.contains(point)) {
+        return nullptr;
+    }
+
+    for (auto it = children.rbegin(); it != children.rend(); ++it) {
+        auto child = *it;
+        auto converted = convertPointFrom(point, *this);
+
+        if (auto hit = child->hitTest(converted, event)) {
+            return hit;
+        }
+    }
+
+    return this->shared_from_this();
+}
+
+Point View::convertPointFrom(Point point, View &view)
+{
+    return point - view.frame.origin - view.offset;
+}
+
 std::string MeasureView::name() const
 {
     return "MeasureView";
@@ -50,8 +93,13 @@ void MeasureView::measure()
 
 void MeasureView::layoutSubviews()
 {
+    auto _window = window.lock();
+    if (!_window) {
+        return;
+    }
+
     // TODO set from parent
-    frame.origin = { 0, -frame.size.height };
+    frame.origin = { 0, _window->sizeInEM.height - frame.size.height };
 
     float y = 0;
     for (auto child : children) {
