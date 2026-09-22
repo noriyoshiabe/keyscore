@@ -25,9 +25,8 @@ public:
     Controller(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font);
 
     std::shared_ptr<Document> document;
-    std::unique_ptr<Editor> editor;
+    std::shared_ptr<Editor> editor;
     std::unique_ptr<State> state;
-    std::shared_ptr<const MusicFont> font;
     std::shared_ptr<Window> window;
     std::unique_ptr<LayoutResolver> layoutResolver;
     std::unique_ptr<ViewInflater> viewInflater;
@@ -42,6 +41,6 @@ private:
     std::vector<std::weak_ptr<Observer>> observers;
 
     void notify();
-
+    void changeState(std::unique_ptr<State> nextState);
     void actionClick(Responder &from, Action &action);
 };

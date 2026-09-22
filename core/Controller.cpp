@@ -1,6 +1,7 @@
 #include "Controller.h"
 
 #include "Action.h"
+#include "Command.h"
 #include "Document.h"
 #include "Editor.h"
 #include "LayoutContext.h"
@@ -14,14 +15,15 @@
 
 #include <functional>
 #include <memory>
-#include <print>
+#include <utility>
 
 Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font) :
-    document(document), font(font)
+    document(document)
 {
-    editor = std::make_unique<Editor>();
+    editor = std::make_shared<Editor>();
     editor->document = this->document;
-    state = std::make_unique<State>();
+    state = std::make_unique<NormalState>();
+    state->editor = editor;
     window = std::make_shared<Window>();
 
     layoutResolver = std::make_unique<LayoutResolver>();
@@ -54,6 +56,17 @@ void Controller::update(Document &document)
     notify();
 }
 
+void Controller::changeState(std::unique_ptr<State> nextState)
+{
+    if (!nextState) {
+        return;
+    }
+
+    state->exit();
+    state = std::move(nextState);
+    state->entry();
+}
+
 std::function<void(Responder &, Action &)> Controller::requestAction(Action &action)
 {
     if (action.is<ActionClick>()) {
@@ -65,11 +78,13 @@ std::function<void(Responder &, Action &)> Controller::requestAction(Action &act
 
 void Controller::actionClick(Responder &from, Action &action)
 {
-    std::print("Controller::actionClick()");
-
-    if (auto view = dynamic_cast<View *>(&from)) {
-        std::print(" from={}", view->name());
+    auto view = dynamic_cast<View *>(&from);
+    if (!view) {
+        return;
     }
 
-    std::println(" action={}", action.description());
+    if (auto targetID = view->targetID()) {
+        auto nextState = state->process(std::make_shared<SelectCommand>(view->targetID()));
+        changeState(std::move(nextState));
+    }
 }

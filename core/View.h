@@ -40,6 +40,8 @@ public:
     Point convertPointFrom(Point point, View &view);
 
     virtual bool handleEvent(const Event &event) { return false; };
+
+    virtual ID targetID() { return 0; }
 };
 
 class RootView : public View {
@@ -112,4 +114,6 @@ public:
     void measure() override;
     void layoutSubviews() override;
     void draw(DrawContext &dc) override;
+
+    ID targetID() override;
 };

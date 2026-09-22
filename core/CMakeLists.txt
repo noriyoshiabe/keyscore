@@ -43,6 +43,7 @@ set(SOURCES
   Event.cpp
   Action.cpp
   Responder.cpp
+  State.cpp
 )
 
 add_library(keyscore-core ${SOURCES})

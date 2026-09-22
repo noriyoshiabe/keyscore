@@ -165,6 +165,8 @@ struct Color {
     constexpr static Color red() noexcept { return { 1, 0, 0, 1 }; }
 };
 
+typedef uint64_t ID;
+
 struct Fraction {
     int64_t numerator = 0;
     int64_t denominator = 1;

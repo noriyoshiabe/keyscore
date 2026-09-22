@@ -291,3 +291,9 @@ void NoteView::draw(DrawContext &dc)
 
     dc.restore();
 }
+
+ID NoteView::targetID()
+{
+    // TODO
+    return 1;
+}
