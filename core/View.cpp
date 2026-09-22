@@ -88,7 +88,6 @@ std::string MeasureView::name() const
 void MeasureView::measure()
 {
     frame.size = layout->bBox.size();
-    offset = { 0, layout->baseline() };
 }
 
 void MeasureView::layoutSubviews()
@@ -101,10 +100,10 @@ void MeasureView::layoutSubviews()
     // TODO set from parent
     frame.origin = { 0, _window->sizeInEM.height - frame.size.height };
 
-    float y = 0;
+    float y = frame.size.height;
     for (auto child : children) {
-        child->frame.origin = { 0, child->layout->bBox.SW.y };
-        y += child->frame.size.height;
+        y -= child->frame.size.height;
+        child->frame.origin = { 0, y };
     }
 }
 
