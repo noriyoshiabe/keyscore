@@ -80,6 +80,34 @@ Point View::convertPointFrom(Point point, View &view)
     return point - view.frame.origin - view.offset;
 }
 
+std::string RootView::name() const
+{
+    return "RootView";
+}
+
+void RootView::measure()
+{
+    auto window = this->window.lock();
+    if (!window) {
+        return;
+    }
+
+    frame.size = window->sizeInEM;
+}
+
+void RootView::layoutSubviews()
+{
+    float y = frame.size.height;
+    for (auto child : children) {
+        y -= child->frame.size.height;
+        child->frame.origin = { 0, y };
+    }
+}
+
+void RootView::draw(DrawContext &dc)
+{
+}
+
 std::string MeasureView::name() const
 {
     return "MeasureView";
@@ -92,14 +120,6 @@ void MeasureView::measure()
 
 void MeasureView::layoutSubviews()
 {
-    auto _window = window.lock();
-    if (!_window) {
-        return;
-    }
-
-    // TODO set from parent
-    frame.origin = { 0, _window->sizeInEM.height - frame.size.height };
-
     float y = frame.size.height;
     for (auto child : children) {
         y -= child->frame.size.height;

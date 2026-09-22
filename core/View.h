@@ -42,6 +42,15 @@ public:
     virtual bool handleEvent(const Event &event) { return false; };
 };
 
+class RootView : public View {
+public:
+    std::string name() const override;
+
+    void measure() override;
+    void layoutSubviews() override;
+    void draw(DrawContext &dc) override;
+};
+
 class MeasureView : public View {
 public:
     std::string name() const override;

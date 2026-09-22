@@ -7,7 +7,7 @@
 
 std::shared_ptr<View> ViewInflater::inflate(Layout &layout)
 {
-    auto view = std::make_shared<View>();
+    auto view = std::make_shared<RootView>();
 
     pushCurrentView(view);
 
@@ -17,7 +17,7 @@ std::shared_ptr<View> ViewInflater::inflate(Layout &layout)
 
     popCurrentView();
 
-    return view->children.front(); // TODO
+    return view;
 }
 
 void ViewInflater::visit(MeasureLayout &layout)
