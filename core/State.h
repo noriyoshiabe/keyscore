@@ -15,6 +15,7 @@ public:
     virtual void exit() = 0;
 
     virtual std::unique_ptr<State> process(std::shared_ptr<SelectCommand> command) = 0;
+    virtual std::unique_ptr<State> process(std::shared_ptr<DeselectCommand> command) = 0;
 
     template<typename T>
     std::unique_ptr<State> makeNext() {
@@ -30,12 +31,5 @@ public:
     void exit() override;
 
     std::unique_ptr<State> process(std::shared_ptr<SelectCommand> command) override;
-};
-
-class DummyState : public State {
-public:
-    void entry() override;
-    void exit() override;
-
-    std::unique_ptr<State> process(std::shared_ptr<SelectCommand> command) override;
+    std::unique_ptr<State> process(std::shared_ptr<DeselectCommand> command) override;
 };

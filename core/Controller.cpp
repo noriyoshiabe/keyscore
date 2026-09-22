@@ -94,4 +94,8 @@ void Controller::actionClick(Responder &from, Action &action)
         auto nextState = state->process(std::make_shared<SelectCommand>(editor, view->targetID()));
         changeState(std::move(nextState));
     }
+    else {
+        auto nextState = state->process(std::make_shared<DeselectCommand>(editor));
+        changeState(std::move(nextState));
+    }
 }

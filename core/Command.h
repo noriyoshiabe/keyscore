@@ -15,9 +15,16 @@ public:
 
 class SelectCommand : public Command {
 public:
-    SelectCommand(std::shared_ptr<Editor> editor, ID targetID)
-        : editor(editor), targetID(targetID) {}
+    SelectCommand(std::shared_ptr<Editor> editor, ID targetID) : editor(editor), targetID(targetID) {}
     ID targetID;
+
+    std::shared_ptr<Editor> editor;
+    void execute() override;
+};
+
+class DeselectCommand : public Command {
+public:
+    DeselectCommand(std::shared_ptr<Editor> editor) : editor(editor) {}
 
     std::shared_ptr<Editor> editor;
     void execute() override;
@@ -30,5 +37,15 @@ struct std::formatter<SelectCommand> {
     }
     auto format(const auto &cmd, std::format_context &ctx) const {
         return std::format_to(ctx.out(), "SelectCommand(targetID={})", cmd.targetID);
+    }
+};
+
+template <>
+struct std::formatter<DeselectCommand> {
+    constexpr auto parse(std::format_parse_context &ctx) {
+        return ctx.begin();
+    }
+    auto format(const auto &cmd, std::format_context &ctx) const {
+        return std::format_to(ctx.out(), "DeselectCommand()");
     }
 };
