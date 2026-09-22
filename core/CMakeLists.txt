@@ -24,28 +24,28 @@ FetchContent_Declare(json_schema_validator
 FetchContent_MakeAvailable(json_schema_validator)
 
 set(SOURCES
+  Action.cpp
+  Command.cpp
+  Controller.cpp
   Document.cpp
   DocumentParser.cpp
+  Editor.cpp
+  Event.cpp
+  Layout.cpp
+  LayoutAligner.cpp
+  LayoutContext.cpp
+  LayoutDimensioner.cpp
+  LayoutInflater.cpp
+  LayoutPlan.cpp
+  LayoutResolver.cpp
   MNX.cpp
   MusicFont.cpp
-  Util.cpp
-  Controller.cpp
-  Window.cpp
-  View.cpp
-  Layout.cpp
-  LayoutContext.cpp
-  LayoutResolver.cpp
-  LayoutPlan.cpp
-  LayoutInflater.cpp
-  LayoutAligner.cpp
-  LayoutDimensioner.cpp
-  ViewInflater.cpp
-  Event.cpp
-  Action.cpp
   Responder.cpp
   State.cpp
-  Command.cpp
-  Editor.cpp
+  Util.cpp
+  View.cpp
+  ViewInflater.cpp
+  Window.cpp
 )
 
 add_library(keyscore-core ${SOURCES})
