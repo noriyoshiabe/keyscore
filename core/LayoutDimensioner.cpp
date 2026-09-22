@@ -40,7 +40,7 @@ void LayoutDimensioner::visit(StaffLayout &layout)
 
     layout.bBox.SW.x = 0;
     layout.bBox.SW.y = std::ranges::min(minYs);
-    layout.bBox.NE.x = layout.findAncestor<MeasureLayout>()->bBox.NE.x;
+    layout.bBox.NE.x = layout.findAncestor<MeasureLayout>()->minWidth();
     layout.bBox.NE.y = std::ranges::max(maxYs);
 }
 

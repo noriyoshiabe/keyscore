@@ -91,7 +91,7 @@ public:
     constexpr T &as() const noexcept { return *static_cast<T *>(this); }
 
     template<typename T>
-    constexpr std::shared_ptr<T> findAncestor() noexcept {
+    constexpr std::shared_ptr<T> findAncestor() const noexcept {
         auto p = parent.lock();
         while (p) {
             if (p->is<T>())

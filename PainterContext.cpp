@@ -39,7 +39,8 @@ void PainterContext::setStrokeWidth(float width)
 {
     if (state.strokeWidth != width) {
         state.strokeWidth = width;
-        state.pen = QPen(QColor::fromRgbF(state.strokeColor.r, state.strokeColor.g, state.strokeColor.b, state.strokeColor.a), state.strokeWidth);
+        state.pen = QPen(state.qStrokeColor(), state.strokeWidth, Qt::SolidLine, Qt::FlatCap);
+        state.pen.setCapStyle(Qt::FlatCap);
     }
 }
 
@@ -47,7 +48,8 @@ void PainterContext::setStrokeColor(Color color)
 {
     if (state.strokeColor != color) {
         state.strokeColor = color;
-        state.pen = QPen(QColor::fromRgbF(state.strokeColor.r, state.strokeColor.g, state.strokeColor.b, state.strokeColor.a), state.strokeWidth);
+        state.pen = QPen(state.qStrokeColor(), state.strokeWidth, Qt::SolidLine, Qt::FlatCap);
+        state.pen.setCapStyle(Qt::FlatCap);
     }
 }
 
@@ -55,7 +57,7 @@ void PainterContext::setFillColor(Color color)
 {
     if (state.fillColor != color) {
         state.fillColor = color;
-        state.brush = QBrush(QColor::fromRgbF(state.fillColor.r, state.fillColor.g, state.fillColor.b, state.fillColor.a));
+        state.brush = QBrush(state.qFillColor());
     }
 }
 

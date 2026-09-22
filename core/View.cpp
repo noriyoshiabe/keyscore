@@ -241,8 +241,12 @@ void BarlineView::draw(DrawContext &dc)
 
     dc.save();
 
-    dc.setStrokeWidth(layout->ctx->thicknessForBarlineType(barlineLayout.barline->barline));
-    dc.strokeLine({ 0, -1 }, { 0, 3 });
+    auto thickness = layout->ctx->thicknessForBarlineType(barlineLayout.barline->barline);
+    auto x = thickness / 2;
+    auto capExtra = layout->ctx->staffLineThickness() / 2;
+
+    dc.setStrokeWidth(thickness);
+    dc.strokeLine({ x, -1 - capExtra }, { x, 3 + capExtra });
 
     dc.restore();
 
