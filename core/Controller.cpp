@@ -10,6 +10,7 @@
 #include "Responder.h"
 #include "State.h"
 #include "View.h"
+#include "ViewContext.h"
 #include "ViewInflater.h"
 #include "Window.h"
 
@@ -31,6 +32,7 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     auto layout = layoutResolver->layout();
 
     viewInflater = std::make_unique<ViewInflater>();
+    viewInflater->ctx = std::make_shared<ViewContext>(editor);
     window->rootView = viewInflater->inflate(*layout);
     window->rootView->setWindow(window);
 }
@@ -52,6 +54,11 @@ void Controller::notify()
 }
 
 void Controller::update(Document &document)
+{
+    notify();
+}
+
+void Controller::update(Editor &editor)
 {
     notify();
 }
@@ -84,7 +91,7 @@ void Controller::actionClick(Responder &from, Action &action)
     }
 
     if (auto targetID = view->targetID()) {
-        auto nextState = state->process(std::make_shared<SelectCommand>(view->targetID()));
+        auto nextState = state->process(std::make_shared<SelectCommand>(editor, view->targetID()));
         changeState(std::move(nextState));
     }
 }

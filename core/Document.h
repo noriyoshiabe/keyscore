@@ -54,12 +54,14 @@ struct Part;
 struct NoteEvent;
 
 struct TimeSignature {
+    ID id;
     Fraction time;
     int16_t count;
     int16_t unit;
 };
 
 struct Barline {
+    ID id;
     Fraction time;
     BarlineType barline;
 };
@@ -72,6 +74,7 @@ struct TimeTable {
 };
 
 struct ClefEvent {
+    ID id;
     Fraction time;
     ClefSign sign;
     int staffPosition;
@@ -91,11 +94,13 @@ struct Pitch {
 };
 
 struct Note {
+    ID id;
     Pitch pitch;
     std::weak_ptr<NoteEvent> parent;
 };
 
 struct VoiceEvent {
+    ID id;
     Fraction time;
     NoteValue duration;
     std::weak_ptr<Voice> parent;
@@ -111,10 +116,12 @@ struct NoteEvent : public VoiceEvent {
 };
 
 struct Voice {
+    ID id;
     std::multimap<Fraction, std::shared_ptr<VoiceEvent>> events;
 };
 
 struct Part {
+    ID id;
     std::map<Fraction, std::shared_ptr<ClefEvent>> clefEvents;
     std::vector<std::shared_ptr<Voice>> voices;
 };
@@ -234,6 +241,7 @@ struct std::formatter<TimeSignature> {
     }
     auto format(const auto &timeSignature, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
+        b.appendln("id: {}", timeSignature.id);
         b.appendln("time: {}", timeSignature.time);
         b.appendln("count: {}", timeSignature.count);
         b.appendln("unit: {}", timeSignature.unit);
@@ -248,6 +256,7 @@ struct std::formatter<Barline> {
     }
     auto format(const auto &barline, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
+        b.appendln("id: {}", barline.id);
         b.appendln("time: {}", barline.time);
         b.appendln("barline: {}", barline.barline);
         return std::format_to(ctx.out(), "{}", b.str());
@@ -281,6 +290,7 @@ struct std::formatter<ClefEvent> {
     }
     auto format(const auto &clefEvent, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
+        b.appendln("id: {}", clefEvent.id);
         b.appendln("type: ClefEvent");
         b.appendln("time: {}", clefEvent.time);
         b.appendln("sign: {}", clefEvent.sign);
@@ -324,6 +334,7 @@ struct std::formatter<Note> {
     }
     auto format(const auto &note, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
+        b.appendln("id: {}", note.id);
         b.appendln("pitch:");
         b.indent([&]() {
             b.appendln("{}", note.pitch);
@@ -339,6 +350,7 @@ struct std::formatter<NoteEvent> {
     }
     auto format(const auto &noteEvent, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
+        b.appendln("id: {}", noteEvent.id);
         b.appendln("type: NoteEvent");
         b.appendln("time: {}", noteEvent.time);
         b.appendln("duration:");
@@ -377,6 +389,7 @@ struct std::formatter<Voice> {
     }
     auto format(const auto &voice, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
+        b.appendln("id: {}", voice.id);
         b.appendln("events:");
         b.indent([&]() {
             for (auto &[time, voiceEvent] : voice.events) {
@@ -397,6 +410,7 @@ struct std::formatter<Part> {
     }
     auto format(const auto &part, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
+        b.appendln("id: {}", part.id);
         b.appendln("clefs:");
         b.indent([&]() {
             for (auto &[time, clefEvent] : part.clefEvents) {

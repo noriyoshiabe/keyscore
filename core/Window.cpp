@@ -96,14 +96,6 @@ void Window::visitLayout(View &view)
 }
 
 void Window::visitDraw(View &view, DrawContext &dc) {
-# if 1
-    dc.save();
-    dc.setStrokeWidth(0.1);
-    dc.setStrokeColor(Color::red());
-    dc.strokeRect(view.frame);
-    dc.restore();
-#endif
-
     dc.save();
     dc.translate(view.frame.origin + view.offset);
 

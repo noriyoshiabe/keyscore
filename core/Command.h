@@ -3,16 +3,24 @@
 #include "Type.h"
 
 #include <format>
+#include <memory>
+
+class Editor;
 
 class Command {
 public:
     virtual ~Command() = default;
+    virtual void execute() = 0;
 };
 
 class SelectCommand : public Command {
 public:
-    SelectCommand(ID targetID) : targetID(targetID) {}
+    SelectCommand(std::shared_ptr<Editor> editor, ID targetID)
+        : editor(editor), targetID(targetID) {}
     ID targetID;
+
+    std::shared_ptr<Editor> editor;
+    void execute() override;
 };
 
 template <>

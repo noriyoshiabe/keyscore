@@ -129,7 +129,7 @@ std::expected<Document, std::string> Document::fromFile(const std::string &filep
     return DocumentParser::parseFromFile(filepath);
 }
 
-void Document::addObserver(std::shared_ptr<Document::Observer> observer)
+void Document::addObserver(std::shared_ptr<Observer> observer)
 {
     observers.push_back(observer); 
 }

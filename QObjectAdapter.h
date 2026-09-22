@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/Controller.h"
+
 #include <QObject>
 #include <memory>
 

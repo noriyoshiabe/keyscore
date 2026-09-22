@@ -3,9 +3,12 @@
 #include <algorithm>
 #include <cmath>
 #include <compare>
+#include <cstddef>
 #include <cstdint>
 #include <format>
+#include <functional>
 #include <numeric>
+#include <random>
 #include <stdexcept>
 
 struct Point {
@@ -165,7 +168,47 @@ struct Color {
     constexpr static Color red() noexcept { return { 1, 0, 0, 1 }; }
 };
 
-typedef uint64_t ID;
+struct ID {
+    uint64_t value;
+
+    explicit operator bool() const noexcept {
+        return value != 0;
+    }
+
+    auto operator<=>(const ID &) const = default;
+
+    constexpr static ID generate() noexcept {
+        static std::random_device rd;
+        static std::mt19937_64 engine(rd()); 
+        static std::uniform_int_distribution<uint64_t> dist; 
+        return { dist(engine) };
+    }
+
+    constexpr static ID zero() noexcept {
+        return {0};
+    }
+};
+
+template <>
+struct std::formatter<ID> {
+    constexpr auto parse(std::format_parse_context &ctx) {
+        return ctx.begin();
+    }
+    auto format(const auto &id, std::format_context &ctx) const {
+        uint16_t p1 = static_cast<uint16_t>((id.value >> 48) & 0xFFFF);
+        uint16_t p2 = static_cast<uint16_t>((id.value >> 32) & 0xFFFF);
+        uint16_t p3 = static_cast<uint16_t>((id.value >> 16) & 0xFFFF);
+        uint16_t p4 = static_cast<uint16_t>(id.value & 0xFFFF);
+        return std::format_to(ctx.out(), "{:04X}-{:04X}-{:04X}-{:04X}", p1, p2, p3, p4);
+    }
+};
+
+template <>
+struct std::hash<ID> {
+    std::size_t operator()(const ID &id) const noexcept {
+        return std::hash<int64_t>{}(id.value);
+    }
+};
 
 struct Fraction {
     int64_t numerator = 0;

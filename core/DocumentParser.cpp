@@ -104,7 +104,7 @@ std::expected<void, std::string> DocumentParser::parseMeasureGlobal(const MNX::M
         if (!barlineType) {
             return std::unexpected(barlineType.error());
         }
-        document.barlines[time] = std::make_shared<Barline>(time, barlineType.value());
+        document.barlines[time] = std::make_shared<Barline>(ID::generate(), time, barlineType.value());
     }
 
     if (mnxMeasureGlobal.time) {
@@ -120,7 +120,7 @@ std::expected<void, std::string> DocumentParser::parseMeasureGlobal(const MNX::M
             return std::unexpected(std::format("unit of time signature is invalid.: {}", count));
         }
 
-        document.timeTable.timeSignatures[time] = std::make_shared<TimeSignature>(time, count, unit);
+        document.timeTable.timeSignatures[time] = std::make_shared<TimeSignature>(ID::generate(), time, count, unit);
     }
 
     return {};
@@ -141,6 +141,8 @@ std::expected<void, std::string> DocumentParser::parseParts()
 std::expected<void, std::string> DocumentParser::parsePart(const MNX::Part &mnxPart)
 {
     auto part = std::make_shared<Part>();
+
+    part->id = ID::generate();
 
     currentPart = part;
     currentMeasure = 1;
@@ -200,6 +202,7 @@ std::expected<void, std::string> DocumentParser::parsePositionedClef(const MNX::
     };
 
     auto clef = ClefEvent{};
+    clef.id = ID::generate();
 
     auto clefSign = convertClefSign(mnxPositionedClef.clef.sign);
     if (!clefSign) {
@@ -230,6 +233,8 @@ std::expected<void, std::string> DocumentParser::parsePositionedClef(const MNX::
 std::expected<void, std::string> DocumentParser::parseSequence(const MNX::Sequence &mnxSequence)
 {
     auto voice = std::make_shared<Voice>();
+
+    voice->id = ID::generate();
 
     currentVoice = voice;
 
@@ -351,13 +356,15 @@ std::expected<void, std::string> DocumentParser::parseEvent(const MNX::Event &mn
     auto duration = applyDots(durationBase.value(), dots);
 
     auto noteEvent = std::make_shared<NoteEvent>();
-    currentNoteEvent = noteEvent;
 
+    noteEvent->id = ID::generate();
     noteEvent->time = currentTime;
     noteEvent->duration.time = duration;
     noteEvent->duration.base = noteValueBase.value();
     noteEvent->duration.dots = dots;
     noteEvent->parent = currentVoice;
+
+    currentNoteEvent = noteEvent;
 
     if (mnxEvent.notes) {
         for (auto mnxNote : mnxEvent.notes.value()) {
@@ -397,6 +404,8 @@ std::expected<void, std::string> DocumentParser::parseNote(const MNX::Note &mnxN
     };
 
     auto note = std::make_shared<Note>();
+
+    note->id = ID::generate();
 
     if (mnxNote.pitch.alter) {
         auto alter = mnxNote.pitch.alter.value();

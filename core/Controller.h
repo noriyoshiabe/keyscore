@@ -14,7 +14,7 @@
 #include <memory>
 #include <vector>
 
-class Controller : public Document::Observer, public Responder {
+class Controller : public Responder, public Document::Observer, public Editor::Observer {
 public:
     class Observer {
     public:
@@ -34,6 +34,7 @@ public:
     void addObserver(std::shared_ptr<Observer> observer);
 
     void update(Document &document) override;
+    void update(Editor &editor) override;
 
     std::function<void(Responder &, Action &)> requestAction(Action &action) override;
 

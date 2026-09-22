@@ -33,6 +33,9 @@ MainCanvas::MainCanvas(QQuickItem *parent) : QQuickPaintedItem(parent)
             std::make_shared<Document>(std::move(document.value())),
             std::make_shared<MusicFont>(std::move(font.value())));
 
+    controller->document->addObserver(controller);
+    controller->editor->addObserver(controller);
+
     __objectAdapter->controller = controller;
     controller->addObserver(__objectAdapter);
 
@@ -46,6 +49,10 @@ MainCanvas::MainCanvas(QQuickItem *parent) : QQuickPaintedItem(parent)
 
     setAntialiasing(true); 
     setAcceptedMouseButtons(Qt::AllButtons);
+
+    connect(objectAdapter.get(), &QObjectAdapter::modelUpdated, this, [this]() {
+        this->update(); 
+    });
 }
 
 void MainCanvas::paint(QPainter *painter)

@@ -40,6 +40,22 @@ std::string View::description() const
     return b.str();
 }
 
+void View::draw(DrawContext &dc)
+{
+    if (!isSelected()) {
+        return;
+    }
+
+    dc.save();
+
+    auto bounds = frame.bounds() - offset;
+    dc.setStrokeWidth(0.1);
+    dc.setStrokeColor(Color::red());
+    dc.strokeRect(bounds);
+
+    dc.restore();
+}
+
 void View::setWindow(std::shared_ptr<Window> window)
 {
     this->window = window;
@@ -80,6 +96,12 @@ Point View::convertPointFrom(Point point, View &view)
     return point - view.frame.origin - view.offset;
 }
 
+bool View::isSelected()
+{
+    auto targetID = this->targetID();
+    return targetID && ctx->editor->selectedIDs.contains(targetID);
+}
+
 std::string RootView::name() const
 {
     return "RootView";
@@ -106,6 +128,7 @@ void RootView::layoutSubviews()
 
 void RootView::draw(DrawContext &dc)
 {
+    View::draw(dc);
 }
 
 std::string MeasureView::name() const
@@ -129,6 +152,7 @@ void MeasureView::layoutSubviews()
 
 void MeasureView::draw(DrawContext &dc)
 {
+    View::draw(dc);
 }
 
 std::string StaffView::name() const
@@ -162,6 +186,8 @@ void StaffView::draw(DrawContext &dc)
     dc.strokeLine({ 0,  3 }, { frame.size.width,  3 });
 
     dc.restore();
+
+    View::draw(dc);
 }
 
 std::string TimeSignatureView::name() const
@@ -184,6 +210,14 @@ void TimeSignatureView::draw(DrawContext &dc)
     auto timeSignatureLayout = layout->as<const TimeSignatureLayout>();
     dc.fillGlyphAt(timeSignatureLayout.glyphCount, { 0, 2 });
     dc.fillGlyphAt(timeSignatureLayout.glyphUnit, { 0, 0 });
+
+    View::draw(dc);
+}
+
+ID TimeSignatureView::targetID()
+{
+    auto layout = this->layout->as<const TimeSignatureLayout>();
+    return layout.timeSignature->id;
 }
 
 std::string BarlineView::name() const
@@ -211,6 +245,14 @@ void BarlineView::draw(DrawContext &dc)
     dc.strokeLine({ 0, -1 }, { 0, 3 });
 
     dc.restore();
+
+    View::draw(dc);
+}
+
+ID BarlineView::targetID()
+{
+    auto layout = this->layout->as<const BarlineLayout>();
+    return layout.barline->id;
 }
 
 std::string ClefEventView::name() const
@@ -234,6 +276,14 @@ void ClefEventView::draw(DrawContext &dc)
 {
     auto clefEventLayout = layout->as<const ClefEventLayout>();
     dc.fillGlyphAt(clefEventLayout.glyph, { 0, 0 });
+
+    View::draw(dc);
+}
+
+ID ClefEventView::targetID()
+{
+    auto layout = this->layout->as<const ClefEventLayout>();
+    return layout.clefEvent->id;
 }
 
 std::string NoteEventView::name() const
@@ -256,6 +306,13 @@ void NoteEventView::layoutSubviews()
 
 void NoteEventView::draw(DrawContext &dc)
 {
+    View::draw(dc);
+}
+
+ID NoteEventView::targetID()
+{
+    auto layout = this->layout->as<const NoteEventLayout>();
+    return layout.noteEvent->id;
 }
 
 std::string NoteView::name() const
@@ -290,10 +347,12 @@ void NoteView::draw(DrawContext &dc)
     dc.strokeLine({ ledgerLineLeft, 0 }, { ledgerLineRight, 0 });
 
     dc.restore();
+
+    View::draw(dc);
 }
 
 ID NoteView::targetID()
 {
-    // TODO
-    return 1;
+    auto layout = this->layout->as<const NoteLayout>();
+    return layout.note->id;
 }

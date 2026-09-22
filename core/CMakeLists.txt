@@ -44,6 +44,8 @@ set(SOURCES
   Action.cpp
   Responder.cpp
   State.cpp
+  Command.cpp
+  Editor.cpp
 )
 
 add_library(keyscore-core ${SOURCES})

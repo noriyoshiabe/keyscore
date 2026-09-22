@@ -5,6 +5,7 @@
 #include "Layout.h"
 #include "Responder.h"
 #include "Type.h"
+#include "ViewContext.h"
 
 #include <memory>
 #include <string>
@@ -20,6 +21,7 @@ public:
     std::weak_ptr<View> parent;
     std::vector<std::shared_ptr<View>> children;
 
+    std::shared_ptr<ViewContext> ctx;
     std::shared_ptr<const Layout> layout;
 
     Rect frame;
@@ -31,7 +33,7 @@ public:
 
     virtual void measure() {}
     virtual void layoutSubviews() {}
-    virtual void draw(DrawContext &dc) {}
+    virtual void draw(DrawContext &dc);
 
     void setWindow(std::shared_ptr<Window> window);
     std::shared_ptr<Responder> nextResponder() override;
@@ -41,7 +43,8 @@ public:
 
     virtual bool handleEvent(const Event &event) { return false; };
 
-    virtual ID targetID() { return 0; }
+    virtual ID targetID() { return ID::zero(); }
+    bool isSelected();
 };
 
 class RootView : public View {
@@ -78,6 +81,8 @@ public:
     void measure() override;
     void layoutSubviews() override;
     void draw(DrawContext &dc) override;
+
+    ID targetID() override;
 };
 
 class BarlineView : public View {
@@ -87,6 +92,8 @@ public:
     void measure() override;
     void layoutSubviews() override;
     void draw(DrawContext &dc) override;
+
+    ID targetID() override;
 };
 
 class ClefEventView : public View {
@@ -96,6 +103,8 @@ public:
     void measure() override;
     void layoutSubviews() override;
     void draw(DrawContext &dc) override;
+
+    ID targetID() override;
 };
 
 class NoteEventView : public View {
@@ -105,6 +114,8 @@ public:
     void measure() override;
     void layoutSubviews() override;
     void draw(DrawContext &dc) override;
+
+    ID targetID() override;
 };
 
 class NoteView : public View {
