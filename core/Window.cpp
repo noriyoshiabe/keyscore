@@ -38,11 +38,11 @@ void Window::dispatchMouseDown(MouseButtonKind kind, Point point)
     point -= Point(0, sizeInPixel.height);
     point /= Point(pixelPerEM, -pixelPerEM);
 
-    auto event = Event(EventCode::MouseDown, { kind, point });
+    auto event = MouseDownEvent(kind, point);
 
-    if (auto view = rootView->hitTest(event.mouseButton.point, event)) {
+    if (auto view = rootView->hitTest(event.point)) {
         if (!view->handleEvent(event)) {
-            pointingViews[event.mouseButton.kind] = view;
+            pointingViews[event.kind] = view;
         }
     }
 }
@@ -52,18 +52,18 @@ void Window::dispatchMouseUp(MouseButtonKind kind, Point point)
     point -= Point(0, sizeInPixel.height);
     point /= Point(pixelPerEM, -pixelPerEM);
 
-    auto event = Event(EventCode::MouseUp, { kind, point });
+    auto event = MouseUpEvent(kind, point);
 
-    auto it = pointingViews.find(event.mouseButton.kind);
+    auto it = pointingViews.find(event.kind);
     if (it != pointingViews.end()) {
         auto view = it->second;
 
         if (!view->handleEvent(event)) {
             auto parent = view->parent.lock();
-            auto point = parent ? event.pointInView(*parent) : event.mouseButton.point;
+            auto point = parent ? event.pointInView(*parent) : event.point;
 
             if (view->frame.contains(point)) {
-                auto click = ActionClick(event.mouseButton.kind, point);
+                auto click = ActionClick(event.kind, point);
                 Action::send(*view, click);
             }
         }

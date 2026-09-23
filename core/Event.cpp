@@ -6,20 +6,9 @@
 #include <format>
 #include <string>
 
-Point Event::pointInView(View &view) const
+Point MouseEvent::pointInView(View &view) const
 {
-    Point point = {0, 0};
-
-    switch (code) {
-    case EventCode::MouseDown:
-    case EventCode::MouseUp:
-        point = mouseButton.point;
-        break;
-    default:
-        return point;
-    }
-
-    point -= view.frame.origin + view.offset;
+    auto point = this->point - (view.frame.origin + view.offset);
 
     auto v = view.parent.lock();
     while (v) {
@@ -30,16 +19,12 @@ Point Event::pointInView(View &view) const
     return point;
 }
 
-std::string Event::description() const
+std::string MouseDownEvent::description() const
 {
-    std::string result = std::format("Event(code={}", code);
+    return std::format("MouseDownEvent(kind={} point={},{}", kind, point.x, point.y);
+}
 
-    switch (code) {
-    case EventCode::MouseDown:
-    case EventCode::MouseUp:
-        result += std::format(" kind={} point={},{}", mouseButton.kind, mouseButton.point.x, mouseButton.point.y);
-        break;
-    }
-
-    return result + ")";
+std::string MouseUpEvent::description() const
+{
+    return std::format("MouseUpEvent(kind={} point={},{}", kind, point.x, point.y);
 }

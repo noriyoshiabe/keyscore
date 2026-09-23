@@ -38,7 +38,7 @@ public:
     void setWindow(std::shared_ptr<Window> window);
     std::shared_ptr<Responder> nextResponder() override;
 
-    std::shared_ptr<View> hitTest(Point point, const Event &event);
+    std::shared_ptr<View> hitTest(Point point);
     Point convertPointFrom(Point point, View &view);
 
     virtual bool handleEvent(const Event &event) { return false; };

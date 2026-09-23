@@ -73,7 +73,7 @@ std::shared_ptr<Responder> View::nextResponder()
     return window.lock();
 }
 
-std::shared_ptr<View> View::hitTest(Point point, const Event &event)
+std::shared_ptr<View> View::hitTest(Point point)
 {
     if (!frame.contains(point)) {
         return nullptr;
@@ -83,7 +83,7 @@ std::shared_ptr<View> View::hitTest(Point point, const Event &event)
         auto child = *it;
         auto converted = convertPointFrom(point, *this);
 
-        if (auto hit = child->hitTest(converted, event)) {
+        if (auto hit = child->hitTest(converted)) {
             return hit;
         }
     }

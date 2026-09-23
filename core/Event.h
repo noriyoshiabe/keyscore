@@ -5,11 +5,6 @@
 #include <format>
 #include <string>
 
-enum class EventCode {
-    MouseDown,
-    MouseUp,
-};
-
 enum class MouseButtonKind {
     Left,
     Middle,
@@ -17,41 +12,30 @@ enum class MouseButtonKind {
     Unknown,
 };
 
-struct MouseButtonEvent {
-    MouseButtonKind kind;
-    Point point;
-};
-
 class View;
 
 struct Event {
-    Event(EventCode code, MouseButtonEvent mouseButton)
-        : code(code), mouseButton(mouseButton) {}
-
-    EventCode code;
-
-    union {
-        MouseButtonEvent mouseButton;
-    };
-
-    Point pointInView(View &view) const;
-
-    std::string description() const;
+    virtual ~Event() = default;
+    virtual std::string description() const = 0;
 };
 
-template <>
-struct std::formatter<EventCode> {
-    constexpr auto parse(std::format_parse_context &ctx) {
-        return ctx.begin();
-    }
-    auto format(const EventCode eventCode, std::format_context &ctx) const {
-#define CASE(v) case EventCode::v: return std::format_to(ctx.out(), "{}", #v)
-        switch (eventCode) {
-            CASE(MouseDown);
-            CASE(MouseUp);
-        }
-#undef CASE
-    }
+struct MouseEvent : public Event {
+    virtual ~MouseEvent() = default;
+    MouseEvent(MouseButtonKind kind, Point point) : kind(kind), point(point) {}
+
+    MouseButtonKind kind;
+    Point point;
+
+    Point pointInView(View &view) const;
+};
+
+struct MouseDownEvent : public MouseEvent {
+    MouseDownEvent(MouseButtonKind kind, Point point) : MouseEvent(kind, point) {}
+    std::string description() const override;
+};
+struct MouseUpEvent : public MouseEvent {
+    MouseUpEvent(MouseButtonKind kind, Point point) : MouseEvent(kind, point) {}
+    std::string description() const override;
 };
 
 template <>
@@ -59,9 +43,9 @@ struct std::formatter<MouseButtonKind> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const MouseButtonKind mouseButtonKind, std::format_context &ctx) const {
+    auto format(const MouseButtonKind kind, std::format_context &ctx) const {
 #define CASE(v) case MouseButtonKind::v: return std::format_to(ctx.out(), "{}", #v)
-        switch (mouseButtonKind) {
+        switch (kind) {
             CASE(Left);
             CASE(Middle);
             CASE(Right);
