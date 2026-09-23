@@ -194,7 +194,7 @@ struct std::formatter<ID> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto &id, std::format_context &ctx) const {
+    auto format(const ID &id, std::format_context &ctx) const {
         uint16_t p1 = static_cast<uint16_t>((id.value >> 48) & 0xFFFF);
         uint16_t p2 = static_cast<uint16_t>((id.value >> 32) & 0xFFFF);
         uint16_t p3 = static_cast<uint16_t>((id.value >> 16) & 0xFFFF);
@@ -294,7 +294,7 @@ struct std::formatter<Fraction> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto &f, std::format_context &ctx) const {
+    auto format(const Fraction &f, std::format_context &ctx) const {
         return f.denominator == 1 ? std::format_to(ctx.out(), "{}", f.numerator) : std::format_to(ctx.out(), "{}/{}", f.numerator, f.denominator);
     }
 };

@@ -43,7 +43,7 @@ struct std::formatter<VoicePlan> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto &voice, std::format_context &ctx) const {
+    auto format(const VoicePlan &voice, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
         b.appendln("noteEvents:");
         b.indent([&]() {
@@ -62,7 +62,7 @@ struct std::formatter<StaffPlan> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto &staff, std::format_context &ctx) const {
+    auto format(const StaffPlan &staff, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
         if (staff.timeSignature) {
             b.appendln("timeSignature:");
@@ -102,7 +102,7 @@ struct std::formatter<PartPlan> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto &part, std::format_context &ctx) const {
+    auto format(const PartPlan &part, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
         b.appendln("staffs:");
         b.indent([&]() {
@@ -122,7 +122,7 @@ struct std::formatter<MeasurePlan> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto &measure, std::format_context &ctx) const {
+    auto format(const MeasurePlan &measure, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
         b.appendln("parts:");
         b.indent([&]() {
@@ -142,7 +142,7 @@ struct std::formatter<LayoutPlan> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto &plan, std::format_context &ctx) const {
+    auto format(const LayoutPlan &plan, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
         b.appendln("plan:");
         b.indent([&]() {

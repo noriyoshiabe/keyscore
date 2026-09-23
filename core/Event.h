@@ -44,9 +44,9 @@ struct std::formatter<EventCode> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto e, std::format_context &ctx) const {
+    auto format(const EventCode eventCode, std::format_context &ctx) const {
 #define CASE(v) case EventCode::v: return std::format_to(ctx.out(), "{}", #v)
-        switch (e) {
+        switch (eventCode) {
             CASE(MouseDown);
             CASE(MouseUp);
         }
@@ -59,9 +59,9 @@ struct std::formatter<MouseButtonKind> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto e, std::format_context &ctx) const {
+    auto format(const MouseButtonKind mouseButtonKind, std::format_context &ctx) const {
 #define CASE(v) case MouseButtonKind::v: return std::format_to(ctx.out(), "{}", #v)
-        switch (e) {
+        switch (mouseButtonKind) {
             CASE(Left);
             CASE(Middle);
             CASE(Right);

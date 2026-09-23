@@ -154,9 +154,9 @@ struct std::formatter<BarlineType> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto e, std::format_context &ctx) const {
+    auto format(const BarlineType barlineType, std::format_context &ctx) const {
 #define CASE(v) case BarlineType::v: return std::format_to(ctx.out(), "{}", #v)
-        switch (e) {
+        switch (barlineType) {
             CASE(dashed);
             CASE(dotted);
             CASE(_double);
@@ -178,9 +178,9 @@ struct std::formatter<ClefSign> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto e, std::format_context &ctx) const {
+    auto format(const ClefSign clefSign, std::format_context &ctx) const {
 #define CASE(v) case ClefSign::v: return std::format_to(ctx.out(), "{}", #v)
-        switch (e) {
+        switch (clefSign) {
             CASE(C);
             CASE(F);
             CASE(G);
@@ -194,9 +194,9 @@ struct std::formatter<NoteValueBase> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto e, std::format_context &ctx) const {
+    auto format(const NoteValueBase noteValueBase, std::format_context &ctx) const {
 #define CASE(v) case NoteValueBase::v: return std::format_to(ctx.out(), "{}", #v)
-        switch (e) {
+        switch (noteValueBase) {
             CASE(_128th);
             CASE(_64th);
             CASE(_32nd);
@@ -219,9 +219,9 @@ struct std::formatter<NoteStep> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto e, std::format_context &ctx) const {
+    auto format(const NoteStep noteStep, std::format_context &ctx) const {
 #define CASE(v) case NoteStep::v: return std::format_to(ctx.out(), "{}", #v)
-        switch (e) {
+        switch (noteStep) {
             CASE(A);
             CASE(B);
             CASE(C);
@@ -239,7 +239,7 @@ struct std::formatter<TimeSignature> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto &timeSignature, std::format_context &ctx) const {
+    auto format(const TimeSignature &timeSignature, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
         b.appendln("id: {}", timeSignature.id);
         b.appendln("time: {}", timeSignature.time);
@@ -254,7 +254,7 @@ struct std::formatter<Barline> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto &barline, std::format_context &ctx) const {
+    auto format(const Barline &barline, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
         b.appendln("id: {}", barline.id);
         b.appendln("time: {}", barline.time);
@@ -268,11 +268,11 @@ struct std::formatter<TimeTable> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto &globalData, std::format_context &ctx) const {
+    auto format(const TimeTable &timeTable, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
         b.appendln("timeSignatures:");
         b.indent([&]() {
-            for (auto &[time, timeSignature] : globalData.timeSignatures) {
+            for (auto &[time, timeSignature] : timeTable.timeSignatures) {
                 b.appendln("{}:", time);
                 b.indent([&]() {
                     b.appendln("{}", *timeSignature);
@@ -288,7 +288,7 @@ struct std::formatter<ClefEvent> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto &clefEvent, std::format_context &ctx) const {
+    auto format(const ClefEvent &clefEvent, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
         b.appendln("id: {}", clefEvent.id);
         b.appendln("type: ClefEvent");
@@ -304,7 +304,7 @@ struct std::formatter<NoteValue> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto &noteValue, std::format_context &ctx) const {
+    auto format(const NoteValue &noteValue, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
         b.appendln("time: {}", noteValue.time);
         b.appendln("base: {}", noteValue.base);
@@ -318,7 +318,7 @@ struct std::formatter<Pitch> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto &pitch, std::format_context &ctx) const {
+    auto format(const Pitch &pitch, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
         b.appendln("alter: {}", pitch.alter);
         b.appendln("octave: {}", pitch.octave);
@@ -332,7 +332,7 @@ struct std::formatter<Note> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto &note, std::format_context &ctx) const {
+    auto format(const Note &note, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
         b.appendln("id: {}", note.id);
         b.appendln("pitch:");
@@ -348,7 +348,7 @@ struct std::formatter<NoteEvent> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto &noteEvent, std::format_context &ctx) const {
+    auto format(const NoteEvent &noteEvent, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
         b.appendln("id: {}", noteEvent.id);
         b.appendln("type: NoteEvent");
@@ -374,7 +374,7 @@ struct std::formatter<VoiceEvent> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto &voiceEvent, std::format_context &ctx) const {
+    auto format(const VoiceEvent &voiceEvent, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
         if (voiceEvent.template is<NoteEvent>()) b.appendln("{}", static_cast<const NoteEvent &>(voiceEvent));
         else throw std::runtime_error("Unknown VoiceEvent");
@@ -387,7 +387,7 @@ struct std::formatter<Voice> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto &voice, std::format_context &ctx) const {
+    auto format(const Voice &voice, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
         b.appendln("id: {}", voice.id);
         b.appendln("events:");
@@ -408,7 +408,7 @@ struct std::formatter<Part> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto &part, std::format_context &ctx) const {
+    auto format(const Part &part, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
         b.appendln("id: {}", part.id);
         b.appendln("clefs:");
@@ -437,7 +437,7 @@ struct std::formatter<Document> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto &document, std::format_context &ctx) const {
+    auto format(const Document &document, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
         b.appendln("document:");
         b.indent([&]() {

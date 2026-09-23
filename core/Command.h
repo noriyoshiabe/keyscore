@@ -35,7 +35,7 @@ struct std::formatter<SelectCommand> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto &cmd, std::format_context &ctx) const {
+    auto format(const SelectCommand &cmd, std::format_context &ctx) const {
         return std::format_to(ctx.out(), "SelectCommand(targetID={})", cmd.targetID);
     }
 };
@@ -45,7 +45,7 @@ struct std::formatter<DeselectCommand> {
     constexpr auto parse(std::format_parse_context &ctx) {
         return ctx.begin();
     }
-    auto format(const auto &cmd, std::format_context &ctx) const {
+    auto format(const DeselectCommand &cmd, std::format_context &ctx) const {
         return std::format_to(ctx.out(), "DeselectCommand()");
     }
 };
