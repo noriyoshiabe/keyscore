@@ -1,7 +1,9 @@
 #pragma once
 
+#include <cstdio>
 #include <format>
 #include <functional>
+#include <print>
 #include <ranges>
 #include <string>
 #include <type_traits>
@@ -37,5 +39,15 @@ private:
 
     void _appendln(const std::string &str);
 };
+
+#ifndef NDEBUG
+template <typename... Args>
+inline void debugln(std::format_string<Args...> fmt, Args &&...args) {
+    std::println(stderr, "{}", std::format(fmt, std::forward<Args>(args)...));
+}
+#else
+constexpr int nop(...) { return 0; }
+#define debugln(...) nop(sizeof(::util::nop(__VA_ARGS__)))
+#endif
 
 }

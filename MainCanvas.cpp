@@ -7,11 +7,10 @@
 #include "core/Event.h"
 #include "core/MusicFont.h"
 #include "core/Type.h"
+#include "core/Util.h"
 
-#include <cstdio>
 #include <format>
 #include <memory>
-#include <print>
 #include <utility>
 
 // For now
@@ -45,7 +44,7 @@ MainCanvas::MainCanvas(QQuickItem *parent) : QQuickPaintedItem(parent)
     controller->window->setWindowSize({800, 600}, 10);
     controller->window->layout();
 
-    std::println(stderr, "{}", controller->window->description());
+    util::debugln("{}", controller->window->description());
 
     setAntialiasing(true); 
     setAcceptedMouseButtons(Qt::AllButtons);

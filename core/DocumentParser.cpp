@@ -7,11 +7,9 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <cstdio>
 #include <expected>
 #include <format>
 #include <memory>
-#include <print>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -33,13 +31,13 @@ std::expected<Document, std::string> DocumentParser::parseFromFile(const std::st
     if (!mnx) {
         return std::unexpected(mnx.error());
     }
-    std::println(stderr, "{}", mnx->dump());
+    util::debugln("{}", mnx->dump());
 
     auto document = DocumentParser(mnx.value()).parse();
     if (!document) {
         return std::unexpected(document.error());
     }
-    std::println(stderr, "{}", document.value());
+    util::debugln("{}", document.value());
 
     return document;
 }
