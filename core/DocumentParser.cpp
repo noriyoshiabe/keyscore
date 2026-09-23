@@ -31,13 +31,13 @@ std::expected<Document, std::string> DocumentParser::parseFromFile(const std::st
 {
     auto mnx = MNX::load("./HelloWorld.mnx");
     if (!mnx) {
-        return std::unexpected<std::string>(std::format("MNX::load() failed.: {}", mnx.error()));
+        return std::unexpected(mnx.error());
     }
     std::println(stderr, "{}", mnx->dump());
 
     auto document = DocumentParser(mnx.value()).parse();
     if (!document) {
-        return std::unexpected<std::string>(document.error());
+        return std::unexpected(document.error());
     }
     std::println(stderr, "{}", document.value());
 
@@ -47,10 +47,10 @@ std::expected<Document, std::string> DocumentParser::parseFromFile(const std::st
 std::expected<Document, std::string> DocumentParser::parse()
 {
     if (auto result = parseGlobal(); !result) {
-        return std::unexpected<std::string>(result.error());
+        return std::unexpected(result.error());
     }
     if (auto result = parseParts(); !result) {
-        return std::unexpected<std::string>(result.error());
+        return std::unexpected(result.error());
     }
 
     return std::move(document);
@@ -63,7 +63,7 @@ std::expected<void, std::string> DocumentParser::parseGlobal()
     for (auto mnxMeasureGlobal: mnx.global.measures) {
         auto result = parseMeasureGlobal(mnxMeasureGlobal);
         if (!result) {
-            return std::unexpected<std::string>(result.error());
+            return std::unexpected(result.error());
         }
 
         ++currentMeasure;
@@ -131,7 +131,7 @@ std::expected<void, std::string> DocumentParser::parseParts()
     for (auto mnxPart: mnx.parts) {
         auto result = parsePart(mnxPart);
         if (!result) {
-            return std::unexpected<std::string>(result.error());
+            return std::unexpected(result.error());
         }
     }
 
@@ -150,7 +150,7 @@ std::expected<void, std::string> DocumentParser::parsePart(const MNX::Part &mnxP
     for (auto mnxPartMeasure : mnxPart.measures) {
         auto result = parsePartMeasure(mnxPartMeasure);
         if (!result) {
-            return std::unexpected<std::string>(result.error());
+            return std::unexpected(result.error());
         }
 
         ++currentMeasure;
@@ -167,7 +167,7 @@ std::expected<void, std::string> DocumentParser::parsePartMeasure(const MNX::Par
         for (auto mnxPositionedClef : mnxPartMeasure.clefs.value()) {
             auto result = parsePositionedClef(mnxPositionedClef);
             if (!result) {
-                return std::unexpected<std::string>(result.error());
+                return std::unexpected(result.error());
             }
         }
     }
@@ -177,7 +177,7 @@ std::expected<void, std::string> DocumentParser::parsePartMeasure(const MNX::Par
     for (auto mnxSequence : mnxPartMeasure.sequences) {
         auto result = parseSequence(mnxSequence);
         if (!result) {
-            return std::unexpected<std::string>(result.error());
+            return std::unexpected(result.error());
         }
     }
 
