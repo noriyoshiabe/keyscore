@@ -29,9 +29,9 @@ public:
 
 class ActionClick : public Action {
 public:
-    ActionClick(MouseButtonKind button, Point point) : button(button), point(point) {}
+    ActionClick(MouseButton button, Point point) : button(button), point(point) {}
 
-    MouseButtonKind button;
+    MouseButton button;
     Point point;
 
     std::string description() const override;

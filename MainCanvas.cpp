@@ -2,11 +2,11 @@
 
 #include "PainterContext.h"
 #include "QObjectAdapter.h"
+#include "QtConverter.h"
 #include "core/Controller.h"
 #include "core/Document.h"
 #include "core/Event.h"
 #include "core/MusicFont.h"
-#include "core/Type.h"
 #include "core/Util.h"
 
 #include <format>
@@ -48,6 +48,8 @@ MainCanvas::MainCanvas(QQuickItem *parent) : QQuickPaintedItem(parent)
 
     setAntialiasing(true); 
     setAcceptedMouseButtons(Qt::AllButtons);
+    setFocusPolicy(Qt::StrongFocus);
+    setFocus(true);
 
     connect(objectAdapter.get(), &QObjectAdapter::modelUpdated, this, [this]() {
         this->update(); 
@@ -60,31 +62,17 @@ void MainCanvas::paint(QPainter *painter)
     controller->window->draw(ctx);
 }
 
-void MainCanvas::mousePressEvent(QMouseEvent *event) {
-    event->accept();
-    controller->window->dispatchMouseDown(makeMouseButtonKind(event), makePoint(event));
-}
-
-void MainCanvas::mouseReleaseEvent(QMouseEvent *event) {
-    controller->window->dispatchMouseUp(makeMouseButtonKind(event), makePoint(event));
-}
-
-MouseButtonKind MainCanvas::makeMouseButtonKind(QMouseEvent *event)
+void MainCanvas::mousePressEvent(QMouseEvent *event)
 {
-    switch (event->button()) {
-    case Qt::LeftButton:
-        return MouseButtonKind::Left;
-    case Qt::MiddleButton:
-        return MouseButtonKind::Middle;
-    case Qt::RightButton:
-        return MouseButtonKind::Right;
-    default:
-        return MouseButtonKind::Unknown;
-    }
+    controller->window->dispatchMouseDown(qtconv::mouseEvent(event, MouseEventType::Down));
 }
 
-Point MainCanvas::makePoint(QMouseEvent *event)
+void MainCanvas::mouseReleaseEvent(QMouseEvent *event)
 {
-    auto position = event->position();
-    return { static_cast<float>(position.x()), static_cast<float>(position.y()) };
+    controller->window->dispatchMouseUp(qtconv::mouseEvent(event, MouseEventType::Up));
+}
+
+void MainCanvas::keyPressEvent(QKeyEvent *event)
+{
+    controller->window->dispatchKeyDown(qtconv::keyEvent(event));
 }

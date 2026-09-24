@@ -1,13 +1,28 @@
 #include "Util.h"
 
+#include <cstddef>
 #include <format>
 #include <functional>
 #include <ranges>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace util {
+
+std::string join(const std::vector<std::string> &strings, const std::string &delimiter)
+{
+    std::ostringstream oss;
+    for (size_t i = 0; i < strings.size(); ++i) {
+        if (i != 0) {
+            oss << delimiter;
+        }
+        oss << strings[i];
+    }
+    return oss.str();
+}
 
 void indent_string_builder::_appendln(const std::string &str)
 {

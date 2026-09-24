@@ -8,6 +8,7 @@
 #include <string>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 namespace util {
 
@@ -20,6 +21,8 @@ template <typename F> auto scope_exit(F &&func) { return scope_guard<std::decay_
 inline constexpr auto enumerate = [](auto &&range) {
     return std::views::zip(std::views::iota(0), std::forward<decltype(range)>(range));
 };
+
+std::string join(const std::vector<std::string> &strings, const std::string &delimiter);
 
 class indent_string_builder {
 public:

@@ -15,10 +15,11 @@ qt_standard_project_setup()
 qt_policy(SET QTP0001 NEW) 
 
 qt_add_executable(keyscore
-    main.cpp
     MainCanvas.cpp
     PainterContext.cpp
     QObjectAdapter.cpp
+    QtConverter.cpp
+    main.cpp
 )
 
 qt_add_qml_module(keyscore

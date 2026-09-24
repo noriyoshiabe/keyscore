@@ -33,28 +33,22 @@ void Window::draw(DrawContext &dc)
     visitDraw(*rootView, dc);
 }
 
-void Window::dispatchMouseDown(MouseButtonKind kind, Point point)
+void Window::dispatchMouseDown(const MouseEvent &_event)
 {
-    point -= Point(0, sizeInPixel.height);
-    point /= Point(pixelPerEM, -pixelPerEM);
-
-    auto event = MouseDownEvent(kind, point);
+    auto event = transformMouseEvent(_event);
 
     if (auto view = rootView->hitTest(event.point)) {
         if (!view->handleEvent(event)) {
-            pointingViews[event.kind] = view;
+            pointingViews[event.button] = view;
         }
     }
 }
 
-void Window::dispatchMouseUp(MouseButtonKind kind, Point point)
+void Window::dispatchMouseUp(const MouseEvent &_event)
 {
-    point -= Point(0, sizeInPixel.height);
-    point /= Point(pixelPerEM, -pixelPerEM);
+    auto event = transformMouseEvent(_event);
 
-    auto event = MouseUpEvent(kind, point);
-
-    auto it = pointingViews.find(event.kind);
+    auto it = pointingViews.find(event.button);
     if (it != pointingViews.end()) {
         auto view = it->second;
 
@@ -63,13 +57,18 @@ void Window::dispatchMouseUp(MouseButtonKind kind, Point point)
             auto point = parent ? event.pointInView(*parent) : event.point;
 
             if (view->frame.contains(point)) {
-                auto click = ActionClick(event.kind, point);
+                auto click = ActionClick(event.button, point);
                 Action::send(*view, click);
             }
         }
 
         pointingViews.erase(it);
     }
+}
+
+void Window::dispatchKeyDown(const KeyEvent &event)
+{
+    util::debugln("Window::dispatchKeyDown event={}", event.description());
 }
 
 std::shared_ptr<Responder> Window::nextResponder()
@@ -106,6 +105,14 @@ void Window::visitDraw(View &view, DrawContext &dc) {
     }
 
     dc.restore();
+}
+
+const MouseEvent Window::transformMouseEvent(const MouseEvent &event)
+{
+    auto point = event.point;
+    point -= Point(0, sizeInPixel.height);
+    point /= Point(pixelPerEM, -pixelPerEM);
+    return MouseEvent(event.type, event.button, point);
 }
 
 std::string Window::description() const

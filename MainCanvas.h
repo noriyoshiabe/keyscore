@@ -2,8 +2,6 @@
 
 #include "QObjectAdapter.h"
 #include "core/Controller.h"
-#include "core/Event.h"
-#include "core/Type.h"
 
 #include <QPainter>
 #include <QPointer>
@@ -22,11 +20,9 @@ protected:
     void paint(QPainter *painter) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
+    void keyPressEvent(QKeyEvent *event) override;
 
 private:
     std::shared_ptr<Controller> controller;
     QPointer<QObjectAdapter> objectAdapter;
-
-    MouseButtonKind makeMouseButtonKind(QMouseEvent *event);
-    Point makePoint(QMouseEvent *event);
 };

@@ -26,17 +26,20 @@ public:
     void layout();
     void draw(DrawContext &dc);
 
-    void dispatchMouseDown(MouseButtonKind kind, Point point);
-    void dispatchMouseUp(MouseButtonKind kind, Point point);
+    void dispatchMouseDown(const MouseEvent &event);
+    void dispatchMouseUp(const MouseEvent &event);
+    void dispatchKeyDown(const KeyEvent &event);
 
     std::shared_ptr<Responder> nextResponder() override;
 
     std::string description() const;
 
 private:
-    std::unordered_map<MouseButtonKind, std::shared_ptr<View>> pointingViews;
+    std::unordered_map<MouseButton, std::shared_ptr<View>> pointingViews;
 
     void visitMeasure(View &view);
     void visitLayout(View &view);
     void visitDraw(View &view, DrawContext &dc);
+
+    const MouseEvent transformMouseEvent(const MouseEvent &event);
 };

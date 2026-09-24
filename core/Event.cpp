@@ -19,12 +19,12 @@ Point MouseEvent::pointInView(View &view) const
     return point;
 }
 
-std::string MouseDownEvent::description() const
+std::string MouseEvent::description() const
 {
-    return std::format("MouseDownEvent(kind={} point={},{}", kind, point.x, point.y);
+    return std::format("MouseEvent(type={} button={} point={},{})", type, button, point.x, point.y);
 }
 
-std::string MouseUpEvent::description() const
+std::string KeyEvent::description() const
 {
-    return std::format("MouseUpEvent(kind={} point={},{}", kind, point.x, point.y);
+    return std::format("KeyEvent(key={} modifier={} repeat={})", key, modifier, repeat);
 }
