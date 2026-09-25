@@ -13,7 +13,7 @@
 
 class Window;
 
-class View : public Responder, public std::enable_shared_from_this<View> {
+class View : public Responder {
 public:
     virtual ~View() = default;
 
@@ -40,8 +40,7 @@ public:
 
     std::shared_ptr<View> hitTest(Point point);
     Point convertPointFrom(Point point, View &view);
-
-    virtual bool handleEvent(const Event &event) { return false; };
+    bool handleEvent(const Event &event) override;
 
     virtual ID targetID() { return ID::zero(); }
     bool isSelected();

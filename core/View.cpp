@@ -88,12 +88,17 @@ std::shared_ptr<View> View::hitTest(Point point)
         }
     }
 
-    return this->shared_from_this();
+    return std::static_pointer_cast<View>(this->shared_from_this());
 }
 
 Point View::convertPointFrom(Point point, View &view)
 {
     return point - view.frame.origin - view.offset;
+}
+
+bool View::handleEvent(const Event &event)
+{
+    return event.is<MouseEvent>();
 }
 
 bool View::isSelected()

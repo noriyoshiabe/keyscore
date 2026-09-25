@@ -4,15 +4,13 @@
 #include <memory>
 
 class Action;
+class Event;
 
-class Responder {
+class Responder : public std::enable_shared_from_this<Responder> {
 public:
     virtual std::shared_ptr<Responder> nextResponder();
-    virtual std::function<void(Responder &, Action &)> requestAction(Action &action);
+    virtual std::function<void(Responder &, const Action &)> requestAction(const Action &action);
 
-    template<typename T>
-    constexpr bool is() const noexcept { return typeid(*this) == typeid(T); }
-
-    template<typename T>
-    constexpr T &as() noexcept { return *static_cast<T *>(this); }
+    virtual std::shared_ptr<Responder> dispatchEvent(const Event &event);
+    virtual bool handleEvent(const Event &event) { return false; }
 };

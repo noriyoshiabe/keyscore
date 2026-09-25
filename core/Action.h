@@ -1,38 +1,49 @@
 #pragma once
 
-#include "Event.h"
-#include "Type.h"
+#include "Responder.h"
+#include "Util.h"
 
 #include <cstddef>
+#include <cstdint>
+#include <format>
 #include <functional>
-#include <string>
 
 class Responder;
 
 class Action {
 public:
-    virtual ~Action() = default;
-    virtual std::string description() const = 0;
+    constexpr Action(const char *name) : name(name), hash(util::fnv1a(name)) {}
 
-    static bool send(Responder &from, Action &action);
+    constexpr const char *c_str() const { return name; }
+    constexpr operator uint32_t() const { return hash; }
+    constexpr bool operator==(const Action &other) const = default;
+
+    static bool send(Responder &from, const Action &action);
 
     template <typename T>
-    static std::function<void(Responder &, Action &)> makeHandler(T *receiver, void (T::*fn)(Responder &, Action &)) {
-        return [receiver, fn](Responder &from, Action &action) {
+    static std::function<void(Responder &, const Action &)> makeHandler(T *receiver, void (T::*fn)(Responder &, const Action &)) {
+        return [receiver, fn](Responder &from, const Action &action) {
             (receiver->*fn)(from, action);
         };
     }
 
-    template<typename T>
-    constexpr bool is() const noexcept { return typeid(*this) == typeid(T); }
+private:
+    const char *name;
+    uint32_t hash;
 };
 
-class ActionClick : public Action {
-public:
-    ActionClick(MouseButton button, Point point) : button(button), point(point) {}
+constexpr Action operator ""_Action(const char *name, size_t) {
+    return Action(name);
+}
 
-    MouseButton button;
-    Point point;
-
-    std::string description() const override;
+template <>
+struct std::formatter<Action> {
+    constexpr auto parse(std::format_parse_context &ctx) {
+        return ctx.begin();
+    }
+    auto format(const Action &action, std::format_context &ctx) const {
+        return std::format_to(ctx.out(), "{}", action.c_str());
+    }
 };
+
+constexpr Action ActionClick = "Click"_Action;

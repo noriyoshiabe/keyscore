@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <cstdio>
 #include <format>
 #include <functional>
@@ -21,6 +22,10 @@ template <typename F> auto scope_exit(F &&func) { return scope_guard<std::decay_
 inline constexpr auto enumerate = [](auto &&range) {
     return std::views::zip(std::views::iota(0), std::forward<decltype(range)>(range));
 };
+
+constexpr uint32_t fnv1a(const char *str, uint32_t h = 2166136261u) {
+    return !*str ? h :fnv1a(str + 1, (h ^ uint32_t(*str)) * 16777619u);
+}
 
 std::string join(const std::vector<std::string> &strings, const std::string &delimiter);
 

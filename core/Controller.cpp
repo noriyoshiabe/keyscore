@@ -74,16 +74,16 @@ void Controller::changeState(std::unique_ptr<State> nextState)
     state->entry();
 }
 
-std::function<void(Responder &, Action &)> Controller::requestAction(Action &action)
+std::function<void(Responder &, const Action &)> Controller::requestAction(const Action &action)
 {
-    if (action.is<ActionClick>()) {
+    if (action == ActionClick) {
         return Action::makeHandler(this, &Controller::actionClick);
     }
 
     return nullptr;
 }
 
-void Controller::actionClick(Responder &from, Action &action)
+void Controller::actionClick(Responder &from, const Action &action)
 {
     auto view = dynamic_cast<View *>(&from);
     if (!view) {

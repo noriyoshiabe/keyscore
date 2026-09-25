@@ -38,8 +38,10 @@ void Window::dispatchMouseDown(const MouseEvent &_event)
     auto event = transformMouseEvent(_event);
 
     if (auto view = rootView->hitTest(event.point)) {
-        if (!view->handleEvent(event)) {
-            pointingViews[event.button] = view;
+        auto cunsumer = view->dispatchEvent(event);
+
+        if (auto handled = std::dynamic_pointer_cast<View>(cunsumer)) {
+            pointingViews[event.button] = handled;
         }
     }
 }
@@ -51,14 +53,14 @@ void Window::dispatchMouseUp(const MouseEvent &_event)
     auto it = pointingViews.find(event.button);
     if (it != pointingViews.end()) {
         auto view = it->second;
+        auto cunsumer = view->dispatchEvent(event);
 
-        if (!view->handleEvent(event)) {
-            auto parent = view->parent.lock();
+        if (auto handled = std::dynamic_pointer_cast<View>(cunsumer)) {
+            auto parent = handled->parent.lock();
             auto point = parent ? event.pointInView(*parent) : event.point;
 
             if (view->frame.contains(point)) {
-                auto click = ActionClick(event.button, point);
-                Action::send(*view, click);
+                Action::send(*view, ActionClick);
             }
         }
 

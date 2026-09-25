@@ -36,12 +36,12 @@ public:
     void update(Document &document) override;
     void update(Editor &editor) override;
 
-    std::function<void(Responder &, Action &)> requestAction(Action &action) override;
+    std::function<void(Responder &, const Action &)> requestAction(const Action &action) override;
 
 private:
     std::vector<std::weak_ptr<Observer>> observers;
 
     void notify();
     void changeState(std::unique_ptr<State> nextState);
-    void actionClick(Responder &from, Action &action);
+    void actionClick(Responder &from, const Action &action);
 };

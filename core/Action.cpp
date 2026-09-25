@@ -2,10 +2,7 @@
 
 #include "Responder.h"
 
-#include <format>
-#include <string>
-
-bool Action::send(Responder &from, Action &action)
+bool Action::send(Responder &from, const Action &action)
 {
     if (auto handler = from.requestAction(action)) {
         handler(from, action);
@@ -13,9 +10,4 @@ bool Action::send(Responder &from, Action &action)
     }
 
     return false;
-}
-
-std::string ActionClick::description() const
-{
-    return std::format("ActionClick(button={} point={},{})", button, point.x, point.y);
 }
