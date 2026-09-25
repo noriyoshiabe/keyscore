@@ -31,7 +31,7 @@ struct Event {
     constexpr bool is() const noexcept { return typeid(*this) == typeid(T); }
 
     template<typename T>
-    constexpr T &as() noexcept { return *static_cast<T *>(this); }
+    constexpr T &as() const noexcept { return *static_cast<T *>(this); }
 };
 
 struct MouseEvent : public Event {

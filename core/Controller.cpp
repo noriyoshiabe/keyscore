@@ -4,11 +4,13 @@
 #include "Command.h"
 #include "Document.h"
 #include "Editor.h"
+#include "Event.h"
 #include "LayoutContext.h"
 #include "LayoutResolver.h"
 #include "MusicFont.h"
 #include "Responder.h"
 #include "State.h"
+#include "Util.h"
 #include "View.h"
 #include "ViewContext.h"
 #include "ViewInflater.h"
@@ -35,6 +37,8 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     viewInflater->ctx = std::make_shared<ViewContext>(editor);
     window->rootView = viewInflater->inflate(*layout);
     window->rootView->setWindow(window);
+
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::C), ActionNoteC});
 }
 
 void Controller::addObserver(std::shared_ptr<Controller::Observer> observer)
@@ -72,6 +76,21 @@ void Controller::changeState(std::unique_ptr<State> nextState)
     state->exit();
     state = std::move(nextState);
     state->entry();
+}
+
+bool Controller::handleEvent(const Event &event)
+{
+    if (!event.is<KeyEvent>()) {
+        return false;
+    }
+
+    auto keyEvent = event.as<const KeyEvent>();
+    if (auto it = keyMap.find(KeyEquivalent(keyEvent.modifier, keyEvent.key)); it != keyMap.end()) {
+        auto action = it->second;
+        util::debugln("Controller::handleEvent() action={}", action);
+    }
+    
+    return true;
 }
 
 std::function<void(Responder &, const Action &)> Controller::requestAction(const Action &action)

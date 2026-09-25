@@ -70,7 +70,9 @@ void Window::dispatchMouseUp(const MouseEvent &_event)
 
 void Window::dispatchKeyDown(const KeyEvent &event)
 {
-    util::debugln("Window::dispatchKeyDown event={}", event.description());
+    // TODO first responder
+    
+    this->dispatchEvent(event);
 }
 
 std::shared_ptr<Responder> Window::nextResponder()
