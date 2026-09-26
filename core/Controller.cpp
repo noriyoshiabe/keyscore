@@ -84,7 +84,7 @@ bool Controller::handleEvent(const Event &event)
         return false;
     }
 
-    auto keyEvent = event.as<const KeyEvent>();
+    auto keyEvent = event.as<KeyEvent>();
     if (auto it = keyMap.find(KeyEquivalent(keyEvent.modifier, keyEvent.key)); it != keyMap.end()) {
         auto action = it->second;
         util::debugln("Controller::handleEvent() action={}", action);
@@ -106,16 +106,15 @@ void Controller::actionClick(Responder &from, const Action &action)
 {
     std::unique_ptr<State> nextState;
 
-    if (auto v = from.cast<const ClefEventView>()) {
-        nextState = state->select(v->target);
-    }
-    else if (auto v = from.cast<const TimeSignatureView>()) {
-        nextState = state->select(v->target);
-    }
-    else if (auto v = from.cast<const NoteView>()) {
-        nextState =  state->select(v->target);
-    }
-    else {
+    auto visited = util::visit_for<
+        ClefEventView,
+        TimeSignatureView,
+        NoteView
+    >(from, [&](auto &v) {
+        nextState = state->select(v.target);
+    });
+
+    if (!visited) {
         nextState =  state->deselect();
     }
 

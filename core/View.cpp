@@ -211,7 +211,7 @@ void TimeSignatureView::layoutSubviews()
 
 void TimeSignatureView::draw(DrawContext &dc)
 {
-    auto layout = this->layout->as<const TimeSignatureLayout>();
+    auto layout = this->layout->as<TimeSignatureLayout>();
 
     dc.fillGlyphAt(layout.glyphCount, { 0, 2 });
     dc.fillGlyphAt(layout.glyphUnit, { 0, 0 });
@@ -241,7 +241,7 @@ void BarlineView::layoutSubviews()
 
 void BarlineView::draw(DrawContext &dc)
 {
-    auto layout = this->layout->as<const BarlineLayout>();
+    auto layout = this->layout->as<BarlineLayout>();
 
     dc.save();
 
@@ -279,7 +279,7 @@ void ClefEventView::layoutSubviews()
 
 void ClefEventView::draw(DrawContext &dc)
 {
-    auto layout = this->layout->as<const ClefEventLayout>();
+    auto layout = this->layout->as<ClefEventLayout>();
 
     dc.fillGlyphAt(layout.glyph, { 0, 0 });
 
@@ -336,7 +336,7 @@ void NoteView::layoutSubviews()
 
 void NoteView::draw(DrawContext &dc)
 {
-    auto layout = this->layout->as<const NoteLayout>();
+    auto layout = this->layout->as<NoteLayout>();
 
     dc.save();
 

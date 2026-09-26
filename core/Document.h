@@ -373,7 +373,7 @@ struct std::formatter<VoiceEvent> {
     }
     auto format(const VoiceEvent &voiceEvent, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
-        if (voiceEvent.is<NoteEvent>()) b.appendln("{}", voiceEvent.as<const NoteEvent>());
+        if (voiceEvent.is<NoteEvent>()) b.appendln("{}", voiceEvent.as<NoteEvent>());
         else throw std::runtime_error("Unknown VoiceEvent");
         return std::format_to(ctx.out(), "{}", b.str());
     }

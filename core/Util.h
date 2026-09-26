@@ -37,11 +37,41 @@ public:
     constexpr bool is() const noexcept { return typeid(*this) == typeid(T); }
 
     template<typename T>
-    T &as() const noexcept { return *static_cast<T *>(this); }
+    T &as() noexcept { return *static_cast<T *>(this); }
 
     template<typename T>
-    T *cast() const noexcept { return is<T>() ? &as<T>() : nullptr; }
+    T *cast() noexcept { return is<T>() ? &as<T>() : nullptr; }
+
+    template<typename T>
+    const T &as() const noexcept { return *static_cast<const T *>(this); }
+
+    template<typename T>
+    const T *cast() const noexcept { return is<T>() ? &as<T>() : nullptr; }
 };
+
+template <typename... Ts, typename Target, typename F>
+bool visit_for(Target &&target, F &&func) {
+    bool visited = false;
+
+    ([&]() {
+        if (visited) {
+            return;
+        }
+
+        using CleanT = std::decay_t<Ts>;
+
+        if (typeid(target) == typeid(CleanT)) {
+            if constexpr (std::is_const_v<std::remove_reference_t<Target>>) {
+                func(static_cast<const CleanT &>(target));
+            } else {
+                func(static_cast<CleanT &>(target));
+            }
+            visited = true;
+        }
+    }(), ...);
+
+    return visited;
+}
 
 class indent_string_builder {
 public:
