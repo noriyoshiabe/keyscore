@@ -4,6 +4,7 @@
 #include "LayoutContext.h"
 #include "MusicFont.h"
 #include "Type.h"
+#include "Util.h"
 
 #include <map>
 #include <memory>
@@ -47,7 +48,7 @@ struct Alignment {
     }
 };
 
-class Layout : public std::enable_shared_from_this<Layout> {
+class Layout : public util::typecast, public std::enable_shared_from_this<Layout> {
 public:
     class Visitor {
     public:
@@ -83,12 +84,6 @@ public:
     constexpr std::shared_ptr<T> shared() noexcept {
         return std::static_pointer_cast<T>(shared_from_this());
     }
-
-    template<typename T>
-    constexpr bool is() const noexcept { return typeid(*this) == typeid(T); }
-
-    template<typename T>
-    constexpr T &as() const noexcept { return *static_cast<T *>(this); }
 
     template<typename T>
     constexpr std::shared_ptr<T> findAncestor() const noexcept {

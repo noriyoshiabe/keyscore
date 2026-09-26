@@ -1,6 +1,8 @@
 #include "Editor.h"
 
 #include "Command.h"
+#include "Type.h"
+
 #include <memory>
 
 void Editor::addObserver(std::shared_ptr<Observer> observer)
@@ -22,4 +24,20 @@ void Editor::notify()
 void Editor::execute(std::shared_ptr<Command> command)
 {
     command->execute();
+    notify();
+}
+
+void Editor::select(ID targetID)
+{
+    auto command = std::make_shared<SelectCommand>();
+    command->editor = shared_from_this();
+    command->targetID = targetID;
+    execute(command);
+}
+
+void Editor::deselect()
+{
+    auto command = std::make_shared<DeselectCommand>();
+    command->editor = shared_from_this();
+    execute(command);
 }

@@ -29,6 +29,20 @@ constexpr uint32_t fnv1a(const char *str, uint32_t h = 2166136261u) {
 
 std::string join(const std::vector<std::string> &strings, const std::string &delimiter);
 
+class typecast {
+public:
+    virtual ~typecast() = default;
+
+    template<typename T>
+    constexpr bool is() const noexcept { return typeid(*this) == typeid(T); }
+
+    template<typename T>
+    T &as() const noexcept { return *static_cast<T *>(this); }
+
+    template<typename T>
+    T *cast() const noexcept { return is<T>() ? &as<T>() : nullptr; }
+};
+
 class indent_string_builder {
 public:
     template <typename... Args>

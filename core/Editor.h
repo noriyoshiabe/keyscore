@@ -8,7 +8,7 @@
 #include <unordered_set>
 #include <vector>
 
-class Editor {
+class Editor : public std::enable_shared_from_this<Editor> {
 public:
     class Observer {
     public:
@@ -20,10 +20,13 @@ public:
     std::unordered_set<ID> selectedIDs;
 
     void addObserver(std::shared_ptr<Observer> observer);
-    void notify();
 
-    void execute(std::shared_ptr<Command> command);
+    void select(ID targetID);
+    void deselect();
 
 private:
     std::vector<std::weak_ptr<Observer>> observers;
+
+    void execute(std::shared_ptr<Command> command);
+    void notify();
 };

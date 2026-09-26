@@ -1,7 +1,6 @@
 #include "State.h"
 
-#include "Command.h"
-#include "Util.h"
+#include "Document.h"
 
 #include <memory>
 
@@ -13,16 +12,26 @@ void NormalState::exit()
 {
 }
 
-std::unique_ptr<State> NormalState::process(std::shared_ptr<SelectCommand> command)
+std::unique_ptr<State> NormalState::select(std::shared_ptr<const ClefEvent> clefEvent)
 {
-    util::debugln("NormalState::process() command={}", *command);
-    editor->execute(command);
+    editor->select(clefEvent->id);
     return nullptr;
 }
 
-std::unique_ptr<State> NormalState::process(std::shared_ptr<DeselectCommand> command)
+std::unique_ptr<State> NormalState::select(std::shared_ptr<const TimeSignature> timeSignature)
 {
-    util::debugln("NormalState::process() command={}", *command);
-    editor->execute(command);
+    editor->select(timeSignature->id);
+    return nullptr;
+}
+
+std::unique_ptr<State> NormalState::select(std::shared_ptr<const Note> note)
+{
+    editor->select(note->id);
+    return nullptr;
+}
+
+std::unique_ptr<State> NormalState::deselect()
+{
+    editor->deselect();
     return nullptr;
 }

@@ -99,16 +99,13 @@ struct Note {
     std::weak_ptr<NoteEvent> parent;
 };
 
-struct VoiceEvent {
+struct VoiceEvent : public util::typecast {
     ID id;
     Fraction time;
     NoteValue duration;
     std::weak_ptr<Voice> parent;
 
     virtual ~VoiceEvent() = default;
-
-    template<typename T>
-    constexpr bool is() const noexcept { return typeid(*this) == typeid(T); }
 };
 
 struct NoteEvent : public VoiceEvent {
@@ -376,7 +373,7 @@ struct std::formatter<VoiceEvent> {
     }
     auto format(const VoiceEvent &voiceEvent, std::format_context &ctx) const {
         auto b = util::indent_string_builder();
-        if (voiceEvent.template is<NoteEvent>()) b.appendln("{}", static_cast<const NoteEvent &>(voiceEvent));
+        if (voiceEvent.is<NoteEvent>()) b.appendln("{}", voiceEvent.as<const NoteEvent>());
         else throw std::runtime_error("Unknown VoiceEvent");
         return std::format_to(ctx.out(), "{}", b.str());
     }

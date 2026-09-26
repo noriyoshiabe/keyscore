@@ -5,6 +5,7 @@
 #include "Document.h"
 #include "Editor.h"
 #include "Event.h"
+#include "Layout.h"
 #include "LayoutContext.h"
 #include "LayoutResolver.h"
 #include "MusicFont.h"
@@ -104,17 +105,22 @@ std::function<void(Responder &, const Action &)> Controller::requestAction(const
 
 void Controller::actionClick(Responder &from, const Action &action)
 {
-    auto view = dynamic_cast<View *>(&from);
-    if (!view) {
-        return;
-    }
+    std::unique_ptr<State> nextState;
 
-    if (auto targetID = view->targetID()) {
-        auto nextState = state->process(std::make_shared<SelectCommand>(editor, view->targetID()));
-        changeState(std::move(nextState));
+    if (auto v = from.cast<const ClefEventView>()) {
+        nextState = state->select(v->layout->as<const ClefEventLayout>().clefEvent);
+    }
+    else if (auto v = from.cast<const TimeSignatureView>()) {
+        nextState = state->select(v->layout->as<const TimeSignatureLayout>().timeSignature);
+    }
+    else if (auto v = from.cast<const NoteView>()) {
+        nextState =  state->select(v->layout->as<const NoteLayout>().note);
     }
     else {
-        auto nextState = state->process(std::make_shared<DeselectCommand>(editor));
+        nextState =  state->deselect();
+    }
+
+    if (nextState) {
         changeState(std::move(nextState));
     }
 }

@@ -10,23 +10,20 @@ class Editor;
 class Command {
 public:
     virtual ~Command() = default;
+
+    std::shared_ptr<Editor> editor;
+
     virtual void execute() = 0;
 };
 
 class SelectCommand : public Command {
 public:
-    SelectCommand(std::shared_ptr<Editor> editor, ID targetID) : editor(editor), targetID(targetID) {}
     ID targetID;
-
-    std::shared_ptr<Editor> editor;
     void execute() override;
 };
 
 class DeselectCommand : public Command {
 public:
-    DeselectCommand(std::shared_ptr<Editor> editor) : editor(editor) {}
-
-    std::shared_ptr<Editor> editor;
     void execute() override;
 };
 

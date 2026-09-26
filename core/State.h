@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Command.h"
+#include "Document.h"
 #include "Editor.h"
 
 #include <memory>
@@ -14,8 +14,10 @@ public:
     virtual void entry() = 0;
     virtual void exit() = 0;
 
-    virtual std::unique_ptr<State> process(std::shared_ptr<SelectCommand> command) = 0;
-    virtual std::unique_ptr<State> process(std::shared_ptr<DeselectCommand> command) = 0;
+    virtual std::unique_ptr<State> select(std::shared_ptr<const ClefEvent> clefEvent) = 0;
+    virtual std::unique_ptr<State> select(std::shared_ptr<const TimeSignature> timeSignature) = 0;
+    virtual std::unique_ptr<State> select(std::shared_ptr<const Note> note) = 0;
+    virtual std::unique_ptr<State> deselect() = 0;
 
     template<typename T>
     std::unique_ptr<State> makeNext() {
@@ -30,6 +32,8 @@ public:
     void entry() override;
     void exit() override;
 
-    std::unique_ptr<State> process(std::shared_ptr<SelectCommand> command) override;
-    std::unique_ptr<State> process(std::shared_ptr<DeselectCommand> command) override;
+    std::unique_ptr<State> select(std::shared_ptr<const ClefEvent> clefEvent) override;
+    std::unique_ptr<State> select(std::shared_ptr<const TimeSignature> timeSignature) override;
+    std::unique_ptr<State> select(std::shared_ptr<const Note> note) override;
+    std::unique_ptr<State> deselect() override;
 };

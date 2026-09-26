@@ -10,11 +10,9 @@ void SelectCommand::execute()
 
     editor->selectedIDs.clear();
     editor->selectedIDs.insert(targetID);
-    editor->notify();
 }
 
 void DeselectCommand::execute()
 {
     editor->selectedIDs.clear();
-    editor->notify();
 }

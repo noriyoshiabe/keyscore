@@ -23,15 +23,9 @@ enum class MouseButton {
 
 class View;
 
-struct Event {
+struct Event : public util::typecast {
     virtual ~Event() = default;
     virtual std::string description() const = 0;
-
-    template<typename T>
-    constexpr bool is() const noexcept { return typeid(*this) == typeid(T); }
-
-    template<typename T>
-    constexpr T &as() const noexcept { return *static_cast<T *>(this); }
 };
 
 struct MouseEvent : public Event {
