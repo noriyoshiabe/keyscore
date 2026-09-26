@@ -8,10 +8,10 @@ std::shared_ptr<Responder> Responder::nextResponder()
     return nullptr;
 }
 
-std::function<void(Responder &, const Action &)> Responder::requestAction(const Action &action)
+std::function<void(Responder &, const Action &)> Responder::respondsTo(const Action &action)
 {
     if (auto next = nextResponder()) {
-        return next->requestAction(action);
+        return next->respondsTo(action);
     }
 
     return nullptr;

@@ -93,10 +93,10 @@ bool Controller::handleEvent(const Event &event)
     return true;
 }
 
-std::function<void(Responder &, const Action &)> Controller::requestAction(const Action &action)
+std::function<void(Responder &, const Action &)> Controller::respondsTo(const Action &action)
 {
     if (action == ActionClick) {
-        return Action::makeHandler(this, &Controller::actionClick);
+        return Action::respondWith(this, &Controller::actionClick);
     }
 
     return nullptr;
@@ -115,7 +115,7 @@ void Controller::actionClick(Responder &from, const Action &action)
     });
 
     if (!visited) {
-        nextState =  state->deselect();
+        nextState = state->deselect();
     }
 
     if (nextState) {

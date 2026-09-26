@@ -54,7 +54,7 @@ public:
     void update(Editor &editor) override;
 
     bool handleEvent(const Event &event) override;
-    std::function<void(Responder &, const Action &)> requestAction(const Action &action) override;
+    std::function<void(Responder &, const Action &)> respondsTo(const Action &action) override;
 
 private:
     std::vector<std::weak_ptr<Observer>> observers;

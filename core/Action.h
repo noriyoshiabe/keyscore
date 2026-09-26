@@ -21,7 +21,7 @@ public:
     static bool send(Responder &from, const Action &action);
 
     template <typename T>
-    static std::function<void(Responder &, const Action &)> makeHandler(T *receiver, void (T::*fn)(Responder &, const Action &)) {
+    static std::function<void(Responder &, const Action &)> respondWith(T *receiver, void (T::*fn)(Responder &, const Action &)) {
         return [receiver, fn](Responder &from, const Action &action) {
             (receiver->*fn)(from, action);
         };
