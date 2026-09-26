@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Document.h"
 #include "DrawContext.h"
 #include "Event.h"
 #include "Layout.h"
@@ -42,8 +43,7 @@ public:
     Point convertPointFrom(Point point, View &view);
     bool handleEvent(const Event &event) override;
 
-    virtual ID targetID() { return ID::zero(); }
-    bool isSelected();
+    virtual bool isSelected();
 };
 
 class RootView : public View {
@@ -75,55 +75,65 @@ public:
 
 class TimeSignatureView : public View {
 public:
+    std::shared_ptr<const TimeSignature> target;
+
     std::string name() const override;
 
     void measure() override;
     void layoutSubviews() override;
     void draw(DrawContext &dc) override;
 
-    ID targetID() override;
+    bool isSelected() override;
 };
 
 class BarlineView : public View {
 public:
+    std::shared_ptr<const Barline> target;
+
     std::string name() const override;
 
     void measure() override;
     void layoutSubviews() override;
     void draw(DrawContext &dc) override;
 
-    ID targetID() override;
+    bool isSelected() override;
 };
 
 class ClefEventView : public View {
 public:
+    std::shared_ptr<const ClefEvent> target;
+
     std::string name() const override;
 
     void measure() override;
     void layoutSubviews() override;
     void draw(DrawContext &dc) override;
 
-    ID targetID() override;
+    bool isSelected() override;
 };
 
 class NoteEventView : public View {
 public:
+    std::shared_ptr<const NoteEvent> target;
+
     std::string name() const override;
 
     void measure() override;
     void layoutSubviews() override;
     void draw(DrawContext &dc) override;
 
-    ID targetID() override;
+    bool isSelected() override;
 };
 
 class NoteView : public View {
 public:
+    std::shared_ptr<const Note> target;
+
     std::string name() const override;
 
     void measure() override;
     void layoutSubviews() override;
     void draw(DrawContext &dc) override;
 
-    ID targetID() override;
+    bool isSelected() override;
 };

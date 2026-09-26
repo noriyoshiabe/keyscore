@@ -5,7 +5,6 @@
 #include "Document.h"
 #include "Editor.h"
 #include "Event.h"
-#include "Layout.h"
 #include "LayoutContext.h"
 #include "LayoutResolver.h"
 #include "MusicFont.h"
@@ -108,13 +107,13 @@ void Controller::actionClick(Responder &from, const Action &action)
     std::unique_ptr<State> nextState;
 
     if (auto v = from.cast<const ClefEventView>()) {
-        nextState = state->select(v->layout->as<const ClefEventLayout>().clefEvent);
+        nextState = state->select(v->target);
     }
     else if (auto v = from.cast<const TimeSignatureView>()) {
-        nextState = state->select(v->layout->as<const TimeSignatureLayout>().timeSignature);
+        nextState = state->select(v->target);
     }
     else if (auto v = from.cast<const NoteView>()) {
-        nextState =  state->select(v->layout->as<const NoteLayout>().note);
+        nextState =  state->select(v->target);
     }
     else {
         nextState =  state->deselect();

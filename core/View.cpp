@@ -103,8 +103,7 @@ bool View::handleEvent(const Event &event)
 
 bool View::isSelected()
 {
-    auto targetID = this->targetID();
-    return targetID && ctx->editor->selectedIDs.contains(targetID);
+    return false;
 }
 
 std::string RootView::name() const
@@ -212,17 +211,17 @@ void TimeSignatureView::layoutSubviews()
 
 void TimeSignatureView::draw(DrawContext &dc)
 {
-    auto timeSignatureLayout = layout->as<const TimeSignatureLayout>();
-    dc.fillGlyphAt(timeSignatureLayout.glyphCount, { 0, 2 });
-    dc.fillGlyphAt(timeSignatureLayout.glyphUnit, { 0, 0 });
+    auto layout = this->layout->as<const TimeSignatureLayout>();
+
+    dc.fillGlyphAt(layout.glyphCount, { 0, 2 });
+    dc.fillGlyphAt(layout.glyphUnit, { 0, 0 });
 
     View::draw(dc);
 }
 
-ID TimeSignatureView::targetID()
+bool TimeSignatureView::isSelected()
 {
-    auto layout = this->layout->as<const TimeSignatureLayout>();
-    return layout.timeSignature->id;
+    return ctx->editor->selectedIDs.contains(target->id);
 }
 
 std::string BarlineView::name() const
@@ -242,13 +241,13 @@ void BarlineView::layoutSubviews()
 
 void BarlineView::draw(DrawContext &dc)
 {
-    auto barlineLayout = layout->as<const BarlineLayout>();
+    auto layout = this->layout->as<const BarlineLayout>();
 
     dc.save();
 
-    auto thickness = layout->ctx->thicknessForBarlineType(barlineLayout.barline->barline);
+    auto thickness = layout.ctx->thicknessForBarlineType(layout.barline->barline);
     auto x = thickness / 2;
-    auto capExtra = layout->ctx->staffLineThickness() / 2;
+    auto capExtra = layout.ctx->staffLineThickness() / 2;
 
     dc.setStrokeWidth(thickness);
     dc.strokeLine({ x, -1 - capExtra }, { x, 3 + capExtra });
@@ -258,10 +257,9 @@ void BarlineView::draw(DrawContext &dc)
     View::draw(dc);
 }
 
-ID BarlineView::targetID()
+bool BarlineView::isSelected()
 {
-    auto layout = this->layout->as<const BarlineLayout>();
-    return layout.barline->id;
+    return ctx->editor->selectedIDs.contains(target->id);
 }
 
 std::string ClefEventView::name() const
@@ -271,8 +269,6 @@ std::string ClefEventView::name() const
 
 void ClefEventView::measure()
 {
-    auto clefEventLayout = layout->as<const ClefEventLayout>();
-
     frame.size = layout->bBox.size();
     offset = { 0, layout->baseline() };
 }
@@ -283,16 +279,16 @@ void ClefEventView::layoutSubviews()
 
 void ClefEventView::draw(DrawContext &dc)
 {
-    auto clefEventLayout = layout->as<const ClefEventLayout>();
-    dc.fillGlyphAt(clefEventLayout.glyph, { 0, 0 });
+    auto layout = this->layout->as<const ClefEventLayout>();
+
+    dc.fillGlyphAt(layout.glyph, { 0, 0 });
 
     View::draw(dc);
 }
 
-ID ClefEventView::targetID()
+bool ClefEventView::isSelected()
 {
-    auto layout = this->layout->as<const ClefEventLayout>();
-    return layout.clefEvent->id;
+    return ctx->editor->selectedIDs.contains(target->id);
 }
 
 std::string NoteEventView::name() const
@@ -318,10 +314,9 @@ void NoteEventView::draw(DrawContext &dc)
     View::draw(dc);
 }
 
-ID NoteEventView::targetID()
+bool NoteEventView::isSelected()
 {
-    auto layout = this->layout->as<const NoteEventLayout>();
-    return layout.noteEvent->id;
+    return ctx->editor->selectedIDs.contains(target->id);
 }
 
 std::string NoteView::name() const
@@ -331,8 +326,6 @@ std::string NoteView::name() const
 
 void NoteView::measure()
 {
-    auto noteLayout = layout->as<const NoteLayout>();
-
     frame.size = layout->bBox.size();
     offset = { 0, layout->baseline() };
 }
@@ -343,16 +336,16 @@ void NoteView::layoutSubviews()
 
 void NoteView::draw(DrawContext &dc)
 {
-    auto noteLayout = layout->as<const NoteLayout>();
+    auto layout = this->layout->as<const NoteLayout>();
 
     dc.save();
 
-    dc.fillGlyphAt(noteLayout.glyph, { 0, 0 });
+    dc.fillGlyphAt(layout.glyph, { 0, 0 });
 
-    float ledgerLineLeft = noteLayout.glyph.bBox.SW.x - layout->ctx->font->engravingDefaults.legerLineExtension;
-    float ledgerLineRight = noteLayout.glyph.bBox.NE.x + layout->ctx->font->engravingDefaults.legerLineExtension;
+    float ledgerLineLeft = layout.glyph.bBox.SW.x - layout.ctx->font->engravingDefaults.legerLineExtension;
+    float ledgerLineRight = layout.glyph.bBox.NE.x + layout.ctx->font->engravingDefaults.legerLineExtension;
 
-    dc.setStrokeWidth(layout->ctx->font->engravingDefaults.legerLineThickness);
+    dc.setStrokeWidth(layout.ctx->font->engravingDefaults.legerLineThickness);
     dc.strokeLine({ ledgerLineLeft, 0 }, { ledgerLineRight, 0 });
 
     dc.restore();
@@ -360,8 +353,7 @@ void NoteView::draw(DrawContext &dc)
     View::draw(dc);
 }
 
-ID NoteView::targetID()
+bool NoteView::isSelected()
 {
-    auto layout = this->layout->as<const NoteLayout>();
-    return layout.note->id;
+    return ctx->editor->selectedIDs.contains(target->id);
 }

@@ -81,11 +81,6 @@ public:
     virtual float baseline() const { return -bBox.SW.y; }
 
     template<typename T>
-    constexpr std::shared_ptr<T> shared() noexcept {
-        return std::static_pointer_cast<T>(shared_from_this());
-    }
-
-    template<typename T>
     constexpr std::shared_ptr<T> findAncestor() const noexcept {
         auto p = parent.lock();
         while (p) {
