@@ -12,6 +12,18 @@ void NormalState::exit()
 {
 }
 
+std::unique_ptr<State> NormalState::undo()
+{
+    editor->undo();
+    return nullptr;
+}
+
+std::unique_ptr<State> NormalState::redo()
+{
+    editor->redo();
+    return nullptr;
+}
+
 std::unique_ptr<State> NormalState::select(std::shared_ptr<const ClefEvent> clefEvent)
 {
     editor->select(clefEvent->id);
@@ -33,5 +45,11 @@ std::unique_ptr<State> NormalState::select(std::shared_ptr<const Note> note)
 std::unique_ptr<State> NormalState::deselect()
 {
     editor->deselect();
+    return nullptr;
+}
+
+std::unique_ptr<State> NormalState::note(NoteStep step)
+{
+    editor->note(step);
     return nullptr;
 }

@@ -31,14 +31,17 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
 
     layoutResolver = std::make_unique<LayoutResolver>();
     layoutResolver->ctx = std::make_shared<LayoutContext>(document, font);
-    auto layout = layoutResolver->layout();
 
     viewInflater = std::make_unique<ViewInflater>();
     viewInflater->ctx = std::make_shared<ViewContext>(editor);
+
+    auto layout = layoutResolver->layout();
     window->rootView = viewInflater->inflate(*layout);
     window->rootView->setWindow(window);
 
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::C), ActionNoteC});
+    keyMap.insert({KeyEquivalent(KeyModifier::Super, Key::Z), ActionUndo});
+    keyMap.insert({KeyEquivalent(KeyModifier::Super | KeyModifier::Shift, Key::Z), ActionRedo});
 }
 
 void Controller::addObserver(std::shared_ptr<Controller::Observer> observer)
@@ -59,6 +62,10 @@ void Controller::notify()
 
 void Controller::update(Document &document)
 {
+    auto layout = layoutResolver->layout();
+    window->rootView = viewInflater->inflate(*layout);
+    window->rootView->setWindow(window);
+
     notify();
 }
 
@@ -85,11 +92,29 @@ bool Controller::handleEvent(const Event &event)
     }
 
     auto keyEvent = event.as<KeyEvent>();
-    if (auto it = keyMap.find(KeyEquivalent(keyEvent.modifier, keyEvent.key)); it != keyMap.end()) {
-        auto action = it->second;
-        util::debugln("Controller::handleEvent() action={}", action);
+    auto it = keyMap.find(KeyEquivalent(keyEvent.modifier, keyEvent.key));
+    if (it == keyMap.end()) {
+        return false;
     }
-    
+
+    std::unique_ptr<State> nextState;
+
+    switch (it->second) {
+    case ActionNoteC:
+        nextState = state->note(NoteStep::C);
+        break;
+    case ActionUndo:
+        nextState = state->undo();
+        break;
+    case ActionRedo:
+        nextState = state->redo();
+        break;
+    }
+
+    if (nextState) {
+        changeState(std::move(nextState));
+    }
+
     return true;
 }
 

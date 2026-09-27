@@ -16,6 +16,7 @@ Key key(int key)
     CASE(Qt::Key_E, Key::E);
     CASE(Qt::Key_F, Key::F);
     CASE(Qt::Key_G, Key::G);
+    CASE(Qt::Key_Z, Key::Z);
     default: return Key::Unknown;
     }
 #undef CASE

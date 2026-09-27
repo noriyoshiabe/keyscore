@@ -5,6 +5,7 @@
 #include "Command.h"
 
 #include <memory>
+#include <stack>
 #include <unordered_set>
 #include <vector>
 
@@ -21,12 +22,22 @@ public:
 
     void addObserver(std::shared_ptr<Observer> observer);
 
+    bool canUndo();
+    bool canRedo();
+    void undo();
+    void redo();
+
     void select(ID targetID);
     void deselect();
+
+    void note(NoteStep step);
 
 private:
     std::vector<std::weak_ptr<Observer>> observers;
 
-    void execute(std::shared_ptr<Command> command);
+    std::stack<std::shared_ptr<Command>> undoStack;
+    std::stack<std::shared_ptr<Command>> redoStack;
+
     void notify();
+    void execute(std::shared_ptr<Command> command);
 };

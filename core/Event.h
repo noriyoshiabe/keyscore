@@ -48,6 +48,7 @@ enum class Key : uint16_t {
     E,
     F,
     G,
+    Z,
     Unknown,
 };
 
@@ -132,6 +133,7 @@ struct std::formatter<Key> {
             CASE(E);
             CASE(F);
             CASE(G);
+            CASE(Z);
             CASE(Unknown);
         }
 #undef CASE

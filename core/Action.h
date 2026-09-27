@@ -48,3 +48,5 @@ struct std::formatter<Action> {
 
 constexpr Action ActionClick = "Click"_Action;
 constexpr Action ActionNoteC = "NoteC"_Action;
+constexpr Action ActionUndo = "Undo"_Action;
+constexpr Action ActionRedo = "Redo"_Action;

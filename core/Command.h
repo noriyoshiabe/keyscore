@@ -1,9 +1,10 @@
 #pragma once
 
+#include "Document.h"
 #include "Type.h"
 
-#include <format>
 #include <memory>
+#include <string>
 
 class Editor;
 
@@ -11,38 +12,39 @@ class Command {
 public:
     virtual ~Command() = default;
 
-    std::shared_ptr<Editor> editor;
+    virtual void execute(Editor &editor) = 0;
+    virtual void undo(Editor &editor) {}
+    virtual void redo(Editor &editor) { execute(editor); }
 
-    virtual void execute() = 0;
+    virtual std::string description() = 0;
 };
 
 class SelectCommand : public Command {
 public:
+    SelectCommand(ID targetID);
+
+    void execute(Editor &editor) override;
+    std::string description() override;
+
+private:
     ID targetID;
-    void execute() override;
 };
 
 class DeselectCommand : public Command {
 public:
-    void execute() override;
+    void execute(Editor &editor) override;
+    std::string description() override;
 };
 
-template <>
-struct std::formatter<SelectCommand> {
-    constexpr auto parse(std::format_parse_context &ctx) {
-        return ctx.begin();
-    }
-    auto format(const SelectCommand &cmd, std::format_context &ctx) const {
-        return std::format_to(ctx.out(), "SelectCommand(targetID={})", cmd.targetID);
-    }
-};
+class NoteCommand : public Command {
+public:
+    NoteCommand(Editor &editor, NoteStep step);
 
-template <>
-struct std::formatter<DeselectCommand> {
-    constexpr auto parse(std::format_parse_context &ctx) {
-        return ctx.begin();
-    }
-    auto format(const DeselectCommand &cmd, std::format_context &ctx) const {
-        return std::format_to(ctx.out(), "DeselectCommand()");
-    }
+    void execute(Editor &editor) override;
+    void undo(Editor &editor) override;
+
+    std::string description() override;
+
+private:
+    std::shared_ptr<NoteEvent> noteEvent;
 };
