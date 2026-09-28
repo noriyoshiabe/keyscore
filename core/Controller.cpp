@@ -60,6 +60,14 @@ void Controller::notify()
     });
 }
 
+void Controller::notifyIfNeeded()
+{
+    if (needsNotify) {
+        notify();
+        needsNotify = false;
+    }
+}
+
 void Controller::update(Document &document)
 {
     auto layout = layoutResolver->layout();
@@ -67,12 +75,12 @@ void Controller::update(Document &document)
     window->rootView->setWindow(window);
     window->layout();
 
-    notify();
+    needsNotify = true;
 }
 
 void Controller::update(Editor &editor)
 {
-    notify();
+    needsNotify = true;
 }
 
 void Controller::changeState(std::unique_ptr<State> nextState)
@@ -84,6 +92,8 @@ void Controller::changeState(std::unique_ptr<State> nextState)
     state->exit();
     state = std::move(nextState);
     state->entry();
+
+    needsNotify = true;
 }
 
 bool Controller::handleEvent(const Event &event)
@@ -116,6 +126,8 @@ bool Controller::handleEvent(const Event &event)
         changeState(std::move(nextState));
     }
 
+    notifyIfNeeded();
+
     return true;
 }
 
@@ -147,4 +159,6 @@ void Controller::actionClick(Responder &from, const Action &action)
     if (nextState) {
         changeState(std::move(nextState));
     }
+
+    notifyIfNeeded();
 }

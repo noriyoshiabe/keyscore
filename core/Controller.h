@@ -58,8 +58,10 @@ public:
 
 private:
     std::vector<std::weak_ptr<Observer>> observers;
+    bool needsNotify;
 
     void notify();
+    void notifyIfNeeded();
     void changeState(std::unique_ptr<State> nextState);
     void actionClick(Responder &from, const Action &action);
 };
