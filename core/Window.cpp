@@ -24,6 +24,8 @@ void Window::layout()
 {
     visitMeasure(*rootView);
     visitLayout(*rootView);
+
+    util::debugln("{}", description());
 }
 
 void Window::draw(DrawContext &dc)

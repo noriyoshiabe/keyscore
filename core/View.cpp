@@ -8,8 +8,10 @@
 #include "Util.h"
 #include "Window.h"
 
+#include <algorithm>
 #include <format>
 #include <memory>
+#include <ranges>
 #include <string>
 
 std::string View::name() const
@@ -123,9 +125,11 @@ void RootView::measure()
 
 void RootView::layoutSubviews()
 {
-    float y = frame.size.height;
+    auto maxHeight = std::ranges::max(children | std::views::transform([](auto &c) { return c->frame.size.height; }));
+    auto maxBaseline = std::ranges::max(children | std::views::transform([](auto &c) { return c->layout->baseline(); }));
+
     for (auto child : children) {
-        y -= child->frame.size.height;
+        auto y = frame.size.height - maxHeight + (maxBaseline - child->layout->baseline());
         child->frame.origin = { 0, y };
     }
 }
@@ -147,9 +151,8 @@ void MeasureView::measure()
 
 void MeasureView::layoutSubviews()
 {
-    float y = frame.size.height;
     for (auto child : children) {
-        y -= child->frame.size.height;
+        float y = frame.size.height - child->frame.size.height;
         child->frame.origin = { 0, y };
     }
 }

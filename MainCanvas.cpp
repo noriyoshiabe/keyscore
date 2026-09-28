@@ -44,8 +44,6 @@ MainCanvas::MainCanvas(QQuickItem *parent) : QQuickPaintedItem(parent)
     controller->window->setWindowSize({800, 600}, 10);
     controller->window->layout();
 
-    util::debugln("{}", controller->window->description());
-
     setAntialiasing(true); 
     setAcceptedMouseButtons(Qt::AllButtons);
     setFocusPolicy(Qt::StrongFocus);

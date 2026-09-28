@@ -8,6 +8,7 @@
 #include <memory>
 #include <ranges>
 #include <string>
+#include <vector>
 
 std::string Layout::name() const
 {
@@ -16,7 +17,12 @@ std::string Layout::name() const
 
 std::string Layout::attributes() const
 {
-    return alignment ? std::format("x=\"{}\" width=\"{}\"", alignment->x, alignment->width) : "";
+    std::vector<std::string> attrs;
+    attrs.push_back(std::format("SW=\"{},{}\" NE=\"{},{}\"", bBox.SW.x, bBox.SW.y, bBox.NE.x, bBox.NE.y));
+    if (alignment) {
+        attrs.push_back(std::format("x=\"{}\" width=\"{}\"", alignment->x, alignment->width));
+    }
+    return util::join(attrs, " ");
 }
 
 std::string Layout::description() const
