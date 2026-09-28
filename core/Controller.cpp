@@ -65,6 +65,7 @@ void Controller::update(Document &document)
     auto layout = layoutResolver->layout();
     window->rootView = viewInflater->inflate(*layout);
     window->rootView->setWindow(window);
+    window->layout();
 
     notify();
 }
