@@ -1,0 +1,131 @@
+#include "DocumentManager.h"
+#include "MainCanvas.h"
+
+#include <QFileInfo>
+#include <QLocalSocket>
+#include <QQmlComponent>
+#include <QQmlEngine>
+#include <QQuickWindow>
+
+const QString serverName = "KeyscoreDocumentServer";
+const QString activateMessage = "ACTIVATE";
+
+DocumentManager::DocumentManager(QQmlEngine *engine, QObject *parent) : QObject(parent), engine(engine) 
+{
+    Q_ASSERT(engine != nullptr); 
+}
+
+DocumentManager::~DocumentManager()
+{
+    server.close();
+}
+
+bool DocumentManager::forwardArguments(const QStringList &arguments)
+{
+    QLocalSocket socket;
+    socket.connectToServer(serverName);
+    
+    if (socket.waitForConnected(500)) {
+        QStringList paths = arguments;
+        if (!paths.isEmpty()) {
+            paths.removeFirst(); 
+        }
+
+        if (paths.isEmpty()) {
+            paths.append(activateMessage);
+        }
+        
+        socket.write(paths.join("\n").toUtf8());
+        socket.waitForBytesWritten(1000);
+        socket.disconnectFromServer();
+        return true;
+    }
+
+    QLocalServer::removeServer(serverName);
+
+    if (server.listen(serverName)) {
+        connect(&server, &QLocalServer::newConnection, this, &DocumentManager::onNewConnection);
+    }
+    else {
+        qWarning() << "Faild to listen document server: " << server.errorString();
+    }
+
+    QStringList paths = arguments;
+    if (paths.size() > 1) {
+        openNewWindow(paths.at(1));
+    }
+    else {
+        openNewWindow("");
+    }
+
+    return false;
+}
+
+void DocumentManager::onNewConnection()
+{
+    QLocalSocket *clientSocket = server.nextPendingConnection();
+    if (!clientSocket) {
+        return;
+    }
+
+    connect(clientSocket, &QLocalSocket::readyRead, this, &DocumentManager::onReadyRead);
+    connect(clientSocket, &QLocalSocket::disconnected, clientSocket, &QLocalSocket::deleteLater);
+}
+
+void DocumentManager::onReadyRead()
+{
+    auto *clientSocket = qobject_cast<QLocalSocket *>(sender());
+    if (!clientSocket) {
+        return;
+    }
+
+    QByteArray data = clientSocket->readAll();
+    QStringList filePaths = QString::fromUtf8(data).split("\n", Qt::SkipEmptyParts);
+
+    if (filePaths.isEmpty() || filePaths.first() == activateMessage) {
+        activateWindows();
+    }
+    else {
+        for (const QString &path : filePaths) {
+            openNewWindow(path);
+        }
+    }
+}
+
+void DocumentManager::openNewWindow(const QString &filePath)
+{
+    QQmlComponent component(engine, QUrl(QStringLiteral("qrc:/qt/qml/Application/DocumentWindow.qml")));
+    if (component.isError()) {
+        qWarning() << "QML Error:" << component.errors();
+        return;
+    }
+
+    auto *window = qobject_cast<QQuickWindow*>(component.create());
+    if (!window) {
+        return;
+    }
+
+    auto *mainCanvas = window->findChild<MainCanvas *>("mainCanvas");
+    if (mainCanvas) {
+        if (!filePath.isEmpty()) {
+            // TODO initialize
+        }
+    }
+
+    connect(window, &QQuickWindow::closing, window, &QObject::deleteLater);
+    connect(window, &QObject::destroyed, this, [this, window]() {
+        std::erase_if(windows, [](const QPointer<QQuickWindow> &w) { return w.isNull(); });
+    });
+    windows.push_back(window);
+
+    window->show();
+}
+
+void DocumentManager::activateWindows()
+{
+    for (auto &window : windows) {
+        window->show();
+        window->raise();
+        window->requestActivate();
+    }
+}

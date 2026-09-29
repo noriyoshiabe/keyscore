@@ -7,7 +7,6 @@
 #include "core/Document.h"
 #include "core/Event.h"
 #include "core/MusicFont.h"
-#include "core/Util.h"
 
 #include <format>
 #include <memory>
