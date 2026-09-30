@@ -8,10 +8,14 @@ int main(int argc, char *argv[])
     QGuiApplication app(argc, argv);
     QQmlApplicationEngine engine;
 
-    DocumentManager documentManager(&engine);
-    if (documentManager.forwardArguments(QCoreApplication::arguments())) {
+    auto arguments = QCoreApplication::arguments();
+
+    if (DocumentManager::forwardArguments(arguments)) {
         return 0; 
     }
+
+    DocumentManager documentManager(&engine);
+    documentManager.initialize(arguments);
 
     return app.exec();
 }

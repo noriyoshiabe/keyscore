@@ -135,6 +135,7 @@ public:
     std::map<Fraction, std::shared_ptr<Barline>> barlines;
     std::vector<std::shared_ptr<Part>> parts;
 
+    static Document newDocument();
     static std::expected<Document, std::string> fromFile(const std::string &filepath);
 
     void addObserver(std::shared_ptr<Observer> observer);

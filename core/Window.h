@@ -19,9 +19,9 @@ public:
 
     Size sizeInPixel;
     Size sizeInEM;
-    float pixelPerEM;
+    float pixelPerEM = 10;
 
-    void setWindowSize(Size sizeInPixel, float pixelPerEM);
+    void setWindowSize(Size sizeInPixel);
 
     void layout();
     void draw(DrawContext &dc);

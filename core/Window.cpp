@@ -12,10 +12,9 @@
 #include <memory>
 #include <string>
 
-void Window::setWindowSize(Size sizeInPixel, float pixelPerEM)
+void Window::setWindowSize(Size sizeInPixel)
 {
     this->sizeInPixel = sizeInPixel;
-    this->pixelPerEM = pixelPerEM;
 
     sizeInEM = sizeInPixel / pixelPerEM;
 }

@@ -27,7 +27,7 @@ static auto includes = [](const auto &container, const auto &value) {
 
 std::expected<Document, std::string> DocumentParser::parseFromFile(const std::string &filepath)
 {
-    auto mnx = MNX::load("./HelloWorld.mnx");
+    auto mnx = MNX::load(filepath);
     if (!mnx) {
         return std::unexpected(mnx.error());
     }

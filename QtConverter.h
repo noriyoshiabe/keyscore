@@ -14,4 +14,6 @@ namespace qtconv {
 
     MouseEvent mouseEvent(QMouseEvent *qEvent, MouseEventType type);
     KeyEvent keyEvent(QKeyEvent *qEvent);
+
+    Size size(QSize size);
 }

@@ -20,6 +20,15 @@
 #include <memory>
 #include <utility>
 
+std::shared_ptr<Controller> Controller::create(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font)
+{
+    auto controller = std::make_shared<Controller>(Controller(document, font));
+    controller->document->addObserver(controller);
+    controller->editor->addObserver(controller);
+    controller->window->controller = controller;
+    return controller;
+}
+
 Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font) :
     document(document)
 {

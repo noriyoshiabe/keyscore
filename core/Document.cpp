@@ -124,6 +124,37 @@ Fraction TimeTable::timeInMeasure(Fraction time) const
     throw std::runtime_error("should never reach here.");
 }
 
+Document Document::newDocument()
+{
+    Document document;
+
+    auto timeSignature = std::make_shared<TimeSignature>();
+    timeSignature->id = ID::generate();
+    timeSignature->count = 4;
+    timeSignature->unit = 4;
+
+    document.timeTable.timeSignatures.insert({ timeSignature->time, timeSignature });
+
+    auto part = std::make_shared<Part>();
+    part->id = ID::generate();
+
+    auto clefEvent = std::make_shared<ClefEvent>();
+    clefEvent->id = ID::generate();
+    clefEvent->sign = ClefSign::G;
+    clefEvent->staffPosition = -2;
+
+    part->clefEvents.insert({ clefEvent->time, clefEvent });
+
+    auto voice = std::make_shared<Voice>();
+    voice->id = ID::generate();
+
+    part->voices.push_back(voice);
+
+    document.parts.push_back(part);
+
+    return document;
+}
+
 std::expected<Document, std::string> Document::fromFile(const std::string &filepath)
 {
     return DocumentParser::parseFromFile(filepath);

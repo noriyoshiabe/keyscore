@@ -38,7 +38,7 @@ public:
         virtual void update(Controller &controller) = 0;
     };
 
-    Controller(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font);
+    static std::shared_ptr<Controller> create(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font);
 
     std::shared_ptr<Document> document;
     std::shared_ptr<Editor> editor;
@@ -57,6 +57,8 @@ public:
     std::function<void(Responder &, const Action &)> respondsTo(const Action &action) override;
 
 private:
+    Controller(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font);
+
     std::vector<std::weak_ptr<Observer>> observers;
     bool needsNotify;
 

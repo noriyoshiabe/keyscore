@@ -1,14 +1,48 @@
 #include "DocumentManager.h"
+
 #include "MainCanvas.h"
+#include "QObjectAdapter.h"
+#include "QtConverter.h"
+#include "core/Controller.h"
+#include "core/Document.h"
+#include "core/MusicFont.h"
 
 #include <QFileInfo>
 #include <QLocalSocket>
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QQuickWindow>
+#include <format>
+#include <memory>
+#include <utility>
 
 const QString serverName = "KeyscoreDocumentServer";
 const QString activateMessage = "ACTIVATE";
+
+bool DocumentManager::forwardArguments(const QStringList &arguments)
+{
+    QLocalSocket socket;
+    socket.connectToServer(serverName);
+    
+    if (!socket.waitForConnected(500)) {
+        return false;
+    }
+
+    QStringList paths = arguments;
+    if (!paths.isEmpty()) {
+        paths.removeFirst(); 
+    }
+
+    if (paths.isEmpty()) {
+        paths.append(activateMessage);
+    }
+
+    socket.write(paths.join("\n").toUtf8());
+    socket.waitForBytesWritten(1000);
+    socket.disconnectFromServer();
+
+    return true;
+}
 
 DocumentManager::DocumentManager(QQmlEngine *engine, QObject *parent) : QObject(parent), engine(engine) 
 {
@@ -20,45 +54,27 @@ DocumentManager::~DocumentManager()
     server.close();
 }
 
-bool DocumentManager::forwardArguments(const QStringList &arguments)
+void DocumentManager::initialize(const QStringList &arguments)
 {
-    QLocalSocket socket;
-    socket.connectToServer(serverName);
-    
-    if (socket.waitForConnected(500)) {
-        QStringList paths = arguments;
-        if (!paths.isEmpty()) {
-            paths.removeFirst(); 
-        }
-
-        if (paths.isEmpty()) {
-            paths.append(activateMessage);
-        }
-        
-        socket.write(paths.join("\n").toUtf8());
-        socket.waitForBytesWritten(1000);
-        socket.disconnectFromServer();
-        return true;
+    auto font = MusicFont::load("./Bravura.otf", "./Bravura.json");
+    if (!font) {
+        throw std::format("MusicFont::load() failed.: {}", font.error());
     }
+    this->font = std::make_shared<MusicFont>(std::move(font.value()));
 
     QLocalServer::removeServer(serverName);
-
-    if (server.listen(serverName)) {
-        connect(&server, &QLocalServer::newConnection, this, &DocumentManager::onNewConnection);
+    if (!server.listen(serverName)) {
+        throw std::format("QLocalServer::server() failed.: {}", server.errorString().toStdString());
     }
-    else {
-        qWarning() << "Faild to listen document server: " << server.errorString();
-    }
+    connect(&server, &QLocalServer::newConnection, this, &DocumentManager::onNewConnection);
 
     QStringList paths = arguments;
     if (paths.size() > 1) {
         openNewWindow(paths.at(1));
     }
     else {
-        openNewWindow("");
+        openNewWindow(Document::newDocument());
     }
-
-    return false;
 }
 
 void DocumentManager::onNewConnection()
@@ -94,23 +110,40 @@ void DocumentManager::onReadyRead()
 
 void DocumentManager::openNewWindow(const QString &filePath)
 {
+    auto document = Document::fromFile(filePath.toStdString());
+    if (!document) {
+        throw std::format("Document::fromMNX() failed.: {}", document.error());
+    }
+    openNewWindow(std::move(document.value()));
+}
+
+void DocumentManager::openNewWindow(Document document)
+{
     QQmlComponent component(engine, QUrl(QStringLiteral("qrc:/qt/qml/Application/DocumentWindow.qml")));
     if (component.isError()) {
-        qWarning() << "QML Error:" << component.errors();
-        return;
+        throw std::format("QML Error.: {}", component.errorString().toStdString());
     }
 
-    auto *window = qobject_cast<QQuickWindow*>(component.create());
+    auto *window = qobject_cast<QQuickWindow *>(component.create());
     if (!window) {
-        return;
+        throw std::format("qobject_cast<QQuickWindow *> failed.");
     }
 
     auto *mainCanvas = window->findChild<MainCanvas *>("mainCanvas");
-    if (mainCanvas) {
-        if (!filePath.isEmpty()) {
-            // TODO initialize
-        }
+    if (!mainCanvas) {
+        throw std::format("mainCanvas not found in QQuickWindow.");
     }
+
+    auto controller = Controller::create(std::make_shared<Document>(std::move(document)), font); 
+    auto objectAdapter = std::make_shared<QObjectAdapter>();
+
+    controller->addObserver(objectAdapter);
+    controller->window->setWindowSize(qtconv::size(window->size()));
+    controller->window->layout();
+
+    mainCanvas->controller = controller;
+    mainCanvas->objectAdapter = objectAdapter;
+    mainCanvas->connectObjectAdapter();
 
     connect(window, &QQuickWindow::closing, window, &QObject::deleteLater);
     connect(window, &QObject::destroyed, this, [this, window]() {

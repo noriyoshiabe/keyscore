@@ -94,4 +94,9 @@ KeyEvent keyEvent(QKeyEvent *qEvent)
     return KeyEvent(key(qEvent->key()), modifier(qEvent->modifiers()), qEvent->isAutoRepeat());
 }
 
+Size size(QSize size)
+{
+    return { static_cast<float>(size.width()), static_cast<float>(size.height()) };
+}
+
 }
