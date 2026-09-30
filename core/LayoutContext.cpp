@@ -2,10 +2,10 @@
 
 #include "Document.h"
 #include "MusicFont.h"
+#include "Util.h"
 
 #include <cstdint>
 #include <format>
-#include <stdexcept>
 
 GlyphID LayoutContext::glyphIDFor(ClefSign clefSign)
 {
@@ -13,7 +13,7 @@ GlyphID LayoutContext::glyphIDFor(ClefSign clefSign)
     case ClefSign::G:
         return GlyphID::gClef;
     default:
-        throw std::runtime_error(std::format("Unimplemented GlyphID for clefSign={}", clefSign));
+        throw util::runtime_error("Unimplemented GlyphID for clefSign={}", clefSign);
     }
 }
 
@@ -23,7 +23,7 @@ GlyphID LayoutContext::glyphIDFor(NoteValueBase noteValueBase)
     case NoteValueBase::whole:
         return GlyphID::noteheadWhole;
     default:
-        throw std::runtime_error(std::format("Unimplemented GlyphID for noteValueBase={}", noteValueBase));
+        throw util::runtime_error("Unimplemented GlyphID for noteValueBase={}", noteValueBase);
     }
 }
 
@@ -33,7 +33,7 @@ GlyphID LayoutContext::glyphIDForTimeSigN(int16_t number)
     case 4:
         return GlyphID::timeSig4;
     default:
-        throw std::runtime_error(std::format("Unimplemented GlyphID for number={}", number));
+        throw util::runtime_error("Unimplemented GlyphID for number={}", number);
     }
 }
 
@@ -59,7 +59,7 @@ float LayoutContext::yForPitch(const Pitch &pitch)
         case NoteStep::C:
             return -2;
         default:
-            throw std::runtime_error(std::format("Unimplemented yOffset for noteStep={}", noteStep));
+            throw util::runtime_error("Unimplemented yOffset for noteStep={}", noteStep);
         }
     };
 

@@ -6,6 +6,7 @@
 #include <functional>
 #include <print>
 #include <ranges>
+#include <stdexcept>
 #include <string>
 #include <type_traits>
 #include <utility>
@@ -91,6 +92,11 @@ private:
 
     void _appendln(const std::string &str);
 };
+
+template <typename... Args>
+std::runtime_error runtime_error(std::format_string<Args...> fmt, Args &&...args) {
+    return std::runtime_error(std::format(fmt, std::forward<Args>(args)...));
+}
 
 #ifndef NDEBUG
 template <typename... Args>

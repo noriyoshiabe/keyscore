@@ -6,6 +6,7 @@
 #include "core/Controller.h"
 #include "core/Document.h"
 #include "core/MusicFont.h"
+#include "core/Util.h"
 
 #include <QFileInfo>
 #include <QLocalSocket>
@@ -58,13 +59,13 @@ void DocumentManager::initialize(const QStringList &arguments)
 {
     auto font = MusicFont::load("./Bravura.otf", "./Bravura.json");
     if (!font) {
-        throw std::format("MusicFont::load() failed.: {}", font.error());
+        throw util::runtime_error("MusicFont::load() failed.: {}", font.error());
     }
     this->font = std::make_shared<MusicFont>(std::move(font.value()));
 
     QLocalServer::removeServer(serverName);
     if (!server.listen(serverName)) {
-        throw std::format("QLocalServer::server() failed.: {}", server.errorString().toStdString());
+        throw util::runtime_error("QLocalServer::server() failed.: {}", server.errorString().toStdString());
     }
     connect(&server, &QLocalServer::newConnection, this, &DocumentManager::onNewConnection);
 
@@ -112,7 +113,7 @@ void DocumentManager::openNewWindow(const QString &filePath)
 {
     auto document = Document::fromFile(filePath.toStdString());
     if (!document) {
-        throw std::format("Document::fromMNX() failed.: {}", document.error());
+        throw util::runtime_error("Document::fromMNX() failed.: {}", document.error());
     }
     openNewWindow(std::move(document.value()));
 }
@@ -121,17 +122,17 @@ void DocumentManager::openNewWindow(Document document)
 {
     QQmlComponent component(engine, QUrl(QStringLiteral("qrc:/qt/qml/Application/DocumentWindow.qml")));
     if (component.isError()) {
-        throw std::format("QML Error.: {}", component.errorString().toStdString());
+        throw util::runtime_error("QML Error.: {}", component.errorString().toStdString());
     }
 
     auto *window = qobject_cast<QQuickWindow *>(component.create());
     if (!window) {
-        throw std::format("qobject_cast<QQuickWindow *> failed.");
+        throw util::runtime_error("qobject_cast<QQuickWindow *> failed.");
     }
 
     auto *mainCanvas = window->findChild<MainCanvas *>("mainCanvas");
     if (!mainCanvas) {
-        throw std::format("mainCanvas not found in QQuickWindow.");
+        throw util::runtime_error("mainCanvas not found in QQuickWindow.");
     }
 
     auto controller = Controller::create(std::make_shared<Document>(std::move(document)), font); 
