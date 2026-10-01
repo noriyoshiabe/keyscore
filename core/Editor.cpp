@@ -71,14 +71,17 @@ void Editor::redo()
 
 void Editor::select(ID targetID)
 {
-    auto command = std::make_shared<SelectCommand>(targetID);
-    execute(command);
+    if (selectedIDs.contains(targetID)) {
+        return;
+    }
+    selectedIDs = { targetID };
+    notify();
 }
 
 void Editor::deselect()
 {
-    auto command = std::make_shared<DeselectCommand>();
-    execute(command);
+    selectedIDs = {};
+    notify();
 }
 
 void Editor::note(NoteStep step)

@@ -4,10 +4,12 @@
 #include "Document.h"
 #include "Editor.h"
 #include "Event.h"
+#include "LayoutContext.h"
 #include "LayoutResolver.h"
 #include "MusicFont.h"
 #include "Responder.h"
 #include "State.h"
+#include "ViewContext.h"
 #include "ViewInflater.h"
 #include "Window.h"
 
@@ -42,9 +44,11 @@ public:
 
     std::shared_ptr<Document> document;
     std::shared_ptr<Editor> editor;
-    std::unique_ptr<State> state;
+    std::shared_ptr<State> state;
     std::shared_ptr<Window> window;
+    std::shared_ptr<LayoutContext> layoutCtx;
     std::unique_ptr<LayoutResolver> layoutResolver;
+    std::shared_ptr<ViewContext> viewCtx;
     std::unique_ptr<ViewInflater> viewInflater;
     std::unordered_map<KeyEquivalent, const Action> keyMap;
 
@@ -64,6 +68,6 @@ private:
 
     void notify();
     void notifyIfNeeded();
-    void changeState(std::unique_ptr<State> nextState);
+    void changeState(std::shared_ptr<State> nextState);
     void actionClick(Responder &from, const Action &action);
 };

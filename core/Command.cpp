@@ -9,35 +9,6 @@
 #include <memory>
 #include <string>
 
-SelectCommand::SelectCommand(ID targetID) : targetID(targetID)
-{
-}
-
-void SelectCommand::execute(Editor &editor)
-{
-    if (editor.selectedIDs.contains(targetID)) {
-        return;
-    }
-
-    editor.selectedIDs.clear();
-    editor.selectedIDs.insert(targetID);
-}
-
-std::string SelectCommand::description()
-{
-    return std::format("SelectCommand(targetID={})", targetID);
-}
-
-void DeselectCommand::execute(Editor &editor)
-{
-    editor.selectedIDs.clear();
-}
-
-std::string DeselectCommand::description()
-{
-    return std::format("DeselectCommand()");
-}
-
 NoteCommand::NoteCommand(Editor &editor, NoteStep step)
 {
     // XXX for now
@@ -58,6 +29,8 @@ NoteCommand::NoteCommand(Editor &editor, NoteStep step)
     note->parent = noteEvent;
 
     noteEvent->notes.push_back(note);
+
+    selectedIDs = editor.selectedIDs;
 }
 
 void NoteCommand::execute(Editor &editor)
@@ -70,8 +43,9 @@ void NoteCommand::execute(Editor &editor)
     }
 
     voice->events.insert({noteEvent->time, noteEvent});
-
     editor.document->notify();
+
+    editor.selectedIDs = { noteEvent->id };
 }
 
 void NoteCommand::undo(Editor &editor)
@@ -83,15 +57,18 @@ void NoteCommand::undo(Editor &editor)
         return;
     }
 
-    auto [low, high] = voice->events.equal_range(noteEvent->time);
-    auto it = std::find_if(low, high, [&](const auto &pair) {
+    auto [begin, end] = voice->events.equal_range(noteEvent->time);
+    auto it = std::find_if(begin, end, [&](const auto &pair) {
         return pair.second->id == noteEvent->id;
     });
-
-    if (it != high) {
-        voice->events.erase(it);
-        editor.document->notify();
+    if (it == end) {
+        return;
     }
+
+    voice->events.erase(it);
+    editor.document->notify();
+
+    editor.selectedIDs = selectedIDs;
 }
 
 std::string NoteCommand::description()

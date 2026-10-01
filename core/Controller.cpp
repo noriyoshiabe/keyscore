@@ -34,15 +34,17 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
 {
     editor = std::make_shared<Editor>();
     editor->document = this->document;
-    state = std::make_unique<NormalState>();
+    state = std::make_shared<NormalState>();
     state->editor = editor;
     window = std::make_shared<Window>();
 
+    layoutCtx = std::make_shared<LayoutContext>(document, font);
     layoutResolver = std::make_unique<LayoutResolver>();
-    layoutResolver->ctx = std::make_shared<LayoutContext>(document, font);
+    layoutResolver->ctx = layoutCtx;
 
+    viewCtx = std::make_shared<ViewContext>(document, editor, state);
     viewInflater = std::make_unique<ViewInflater>();
-    viewInflater->ctx = std::make_shared<ViewContext>(editor);
+    viewInflater->ctx = viewCtx;
 
     auto layout = layoutResolver->layout();
     window->rootView = viewInflater->inflate(*layout);
@@ -92,15 +94,17 @@ void Controller::update(Editor &editor)
     needsNotify = true;
 }
 
-void Controller::changeState(std::unique_ptr<State> nextState)
+void Controller::changeState(std::shared_ptr<State> nextState)
 {
     if (!nextState) {
         return;
     }
 
     state->exit();
-    state = std::move(nextState);
+    state = nextState;
     state->entry();
+
+    viewCtx->state = state;
 
     needsNotify = true;
 }
@@ -117,7 +121,7 @@ bool Controller::handleEvent(const Event &event)
         return false;
     }
 
-    std::unique_ptr<State> nextState;
+    std::shared_ptr<State> nextState;
 
     switch (it->second) {
     case ActionNoteC:
@@ -132,7 +136,7 @@ bool Controller::handleEvent(const Event &event)
     }
 
     if (nextState) {
-        changeState(std::move(nextState));
+        changeState(nextState);
     }
 
     notifyIfNeeded();
@@ -151,7 +155,7 @@ std::function<void(Responder &, const Action &)> Controller::respondsTo(const Ac
 
 void Controller::actionClick(Responder &from, const Action &action)
 {
-    std::unique_ptr<State> nextState;
+    std::shared_ptr<State> nextState;
 
     auto visited = util::visit_for<
         ClefEventView,
@@ -166,7 +170,7 @@ void Controller::actionClick(Responder &from, const Action &action)
     }
 
     if (nextState) {
-        changeState(std::move(nextState));
+        changeState(nextState);
     }
 
     notifyIfNeeded();

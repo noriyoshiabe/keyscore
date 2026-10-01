@@ -5,6 +5,7 @@
 
 #include <memory>
 #include <string>
+#include <unordered_set>
 
 class Editor;
 
@@ -19,23 +20,6 @@ public:
     virtual std::string description() = 0;
 };
 
-class SelectCommand : public Command {
-public:
-    SelectCommand(ID targetID);
-
-    void execute(Editor &editor) override;
-    std::string description() override;
-
-private:
-    ID targetID;
-};
-
-class DeselectCommand : public Command {
-public:
-    void execute(Editor &editor) override;
-    std::string description() override;
-};
-
 class NoteCommand : public Command {
 public:
     NoteCommand(Editor &editor, NoteStep step);
@@ -47,4 +31,5 @@ public:
 
 private:
     std::shared_ptr<NoteEvent> noteEvent;
+    std::unordered_set<ID> selectedIDs;
 };
