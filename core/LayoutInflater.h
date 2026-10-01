@@ -11,9 +11,10 @@ class LayoutInflater {
 public:
     std::shared_ptr<LayoutContext> ctx;
 
-    std::shared_ptr<Layout> inflate(const LayoutPlan &plan);
+    std::shared_ptr<Layout> inflate();
 
 private:
+    std::shared_ptr<Layout> inflate(const LayoutPlan &plan);
     std::shared_ptr<MeasureLayout> inflateMeasureLayout(const MeasurePlan &measurePlan);
     std::shared_ptr<TimeSignatureLayout> inflateTimeSignatureLayout(std::shared_ptr<const TimeSignature> timeSignature);
     std::shared_ptr<BarlineLayout> inflateBarlineLayout(std::shared_ptr<const Barline> barline);

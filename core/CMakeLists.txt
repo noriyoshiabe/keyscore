@@ -37,7 +37,6 @@ set(SOURCES
   LayoutDimensioner.cpp
   LayoutInflater.cpp
   LayoutPlan.cpp
-  LayoutResolver.cpp
   MNX.cpp
   MusicFont.cpp
   Responder.cpp

@@ -2,9 +2,28 @@
 
 #include "Document.h"
 #include "Layout.h"
+#include "LayoutAligner.h"
+#include "LayoutDimensioner.h"
 #include "LayoutPlan.h"
+#include "Util.h"
 
 #include <memory>
+
+std::shared_ptr<Layout> LayoutInflater::inflate()
+{
+    auto plan = LayoutPlan::build(*ctx->document);
+
+    util::debugln("{}", plan);
+
+    auto layout = inflate(plan);
+
+    LayoutAligner(ctx).process(*layout);
+    LayoutDimensioner(ctx).process(*layout);
+
+    util::debugln("{}", layout->description());
+
+    return layout;
+}
 
 std::shared_ptr<Layout> LayoutInflater::inflate(const LayoutPlan &plan)
 {

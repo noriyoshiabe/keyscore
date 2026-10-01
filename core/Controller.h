@@ -5,7 +5,7 @@
 #include "Editor.h"
 #include "Event.h"
 #include "LayoutContext.h"
-#include "LayoutResolver.h"
+#include "LayoutInflater.h"
 #include "MusicFont.h"
 #include "Responder.h"
 #include "State.h"
@@ -47,7 +47,7 @@ public:
     std::shared_ptr<State> state;
     std::shared_ptr<Window> window;
     std::shared_ptr<LayoutContext> layoutCtx;
-    std::unique_ptr<LayoutResolver> layoutResolver;
+    std::unique_ptr<LayoutInflater> layoutInflater;
     std::shared_ptr<ViewContext> viewCtx;
     std::unique_ptr<ViewInflater> viewInflater;
     std::unordered_map<KeyEquivalent, const Action> keyMap;

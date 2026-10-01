@@ -6,7 +6,7 @@
 #include "Editor.h"
 #include "Event.h"
 #include "LayoutContext.h"
-#include "LayoutResolver.h"
+#include "LayoutInflater.h"
 #include "MusicFont.h"
 #include "Responder.h"
 #include "State.h"
@@ -39,14 +39,14 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     window = std::make_shared<Window>();
 
     layoutCtx = std::make_shared<LayoutContext>(document, font);
-    layoutResolver = std::make_unique<LayoutResolver>();
-    layoutResolver->ctx = layoutCtx;
+    layoutInflater = std::make_unique<LayoutInflater>();
+    layoutInflater->ctx = layoutCtx;
 
     viewCtx = std::make_shared<ViewContext>(document, editor, state);
     viewInflater = std::make_unique<ViewInflater>();
     viewInflater->ctx = viewCtx;
 
-    auto layout = layoutResolver->layout();
+    auto layout = layoutInflater->inflate();
     window->rootView = viewInflater->inflate(*layout);
     window->rootView->setWindow(window);
 
@@ -81,7 +81,7 @@ void Controller::notifyIfNeeded()
 
 void Controller::update(Document &document)
 {
-    auto layout = layoutResolver->layout();
+    auto layout = layoutInflater->inflate();
     window->rootView = viewInflater->inflate(*layout);
     window->rootView->setWindow(window);
     window->layout();
