@@ -21,6 +21,10 @@ void Window::setWindowSize(Size sizeInPixel)
 
 void Window::layout()
 {
+    auto layout = layoutInflater->inflate();
+    rootView = viewInflater->inflate(*layout);
+    rootView->setWindow(std::static_pointer_cast<Window>(shared_from_this()));
+
     visitMeasure(*rootView);
     visitLayout(*rootView);
 

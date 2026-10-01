@@ -2,9 +2,11 @@
 
 #include "DrawContext.h"
 #include "Event.h"
+#include "LayoutInflater.h"
 #include "Responder.h"
 #include "Type.h"
 #include "View.h"
+#include "ViewInflater.h"
 
 #include <memory>
 #include <string>
@@ -16,6 +18,9 @@ class Window : public Responder {
 public:
     std::weak_ptr<Controller> controller;
     std::shared_ptr<View> rootView;
+
+    std::unique_ptr<LayoutInflater> layoutInflater;
+    std::unique_ptr<ViewInflater> viewInflater;
 
     Size sizeInPixel;
     Size sizeInEM;

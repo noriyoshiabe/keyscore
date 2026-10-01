@@ -1,17 +1,28 @@
 #pragma once
 
 #include "core/Controller.h"
+#include "core/Document.h"
+#include "core/Editor.h"
 
 #include <QObject>
 
-class QObjectAdapter : public QObject, public Controller::Observer {
+class QObjectAdapter : public QObject, public Controller::Observer, public Document::Observer, public Editor::Observer {
     Q_OBJECT
-
 public:
     void update(Controller &controller) override {
-        emit modelUpdated();
+        emit controllerUpdated();
+    }
+
+    void update(Document &document) override {
+        emit documentUpdated();
+    }
+
+    void update(Editor &editor) override {
+        emit editorUpdated();
     }
 
 signals:
-    void modelUpdated();
+    void controllerUpdated();
+    void documentUpdated();
+    void editorUpdated();
 };

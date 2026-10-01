@@ -17,7 +17,18 @@ MainCanvas::MainCanvas(QQuickItem *parent) : QQuickPaintedItem(parent)
 
 void MainCanvas::connectObjectAdapter()
 {
-    connect(objectAdapter.get(), &QObjectAdapter::modelUpdated, this, [this]() {
+    controller->addObserver(objectAdapter);
+    controller->document->addObserver(objectAdapter);
+    controller->editor->addObserver(objectAdapter);
+
+    connect(objectAdapter.get(), &QObjectAdapter::controllerUpdated, this, [this]() {
+        this->update(); 
+    });
+    connect(objectAdapter.get(), &QObjectAdapter::documentUpdated, this, [this]() {
+        this->controller->window->layout();
+        this->update(); 
+    });
+    connect(objectAdapter.get(), &QObjectAdapter::editorUpdated, this, [this]() {
         this->update(); 
     });
 }

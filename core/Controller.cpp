@@ -23,8 +23,6 @@
 std::shared_ptr<Controller> Controller::create(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font)
 {
     auto controller = std::make_shared<Controller>(Controller(document, font));
-    controller->document->addObserver(controller);
-    controller->editor->addObserver(controller);
     controller->window->controller = controller;
     return controller;
 }
@@ -33,22 +31,18 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     document(document)
 {
     editor = std::make_shared<Editor>();
-    editor->document = this->document;
+    editor->document = document;
     state = std::make_shared<NormalState>();
     state->editor = editor;
-    window = std::make_shared<Window>();
 
     layoutCtx = std::make_shared<LayoutContext>(document, font);
-    layoutInflater = std::make_unique<LayoutInflater>();
-    layoutInflater->ctx = layoutCtx;
-
     viewCtx = std::make_shared<ViewContext>(document, editor, state);
-    viewInflater = std::make_unique<ViewInflater>();
-    viewInflater->ctx = viewCtx;
 
-    auto layout = layoutInflater->inflate();
-    window->rootView = viewInflater->inflate(*layout);
-    window->rootView->setWindow(window);
+    window = std::make_shared<Window>();
+    window->layoutInflater = std::make_unique<LayoutInflater>();
+    window->layoutInflater->ctx = layoutCtx;
+    window->viewInflater = std::make_unique<ViewInflater>();
+    window->viewInflater->ctx = viewCtx;
 
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::C), ActionNoteC});
     keyMap.insert({KeyEquivalent(KeyModifier::Super, Key::Z), ActionUndo});
@@ -71,29 +65,6 @@ void Controller::notify()
     });
 }
 
-void Controller::notifyIfNeeded()
-{
-    if (needsNotify) {
-        notify();
-        needsNotify = false;
-    }
-}
-
-void Controller::update(Document &document)
-{
-    auto layout = layoutInflater->inflate();
-    window->rootView = viewInflater->inflate(*layout);
-    window->rootView->setWindow(window);
-    window->layout();
-
-    needsNotify = true;
-}
-
-void Controller::update(Editor &editor)
-{
-    needsNotify = true;
-}
-
 void Controller::changeState(std::shared_ptr<State> nextState)
 {
     if (!nextState) {
@@ -106,7 +77,7 @@ void Controller::changeState(std::shared_ptr<State> nextState)
 
     viewCtx->state = state;
 
-    needsNotify = true;
+    notify();
 }
 
 bool Controller::handleEvent(const Event &event)
@@ -139,8 +110,6 @@ bool Controller::handleEvent(const Event &event)
         changeState(nextState);
     }
 
-    notifyIfNeeded();
-
     return true;
 }
 
@@ -172,6 +141,4 @@ void Controller::actionClick(Responder &from, const Action &action)
     if (nextState) {
         changeState(nextState);
     }
-
-    notifyIfNeeded();
 }

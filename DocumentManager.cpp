@@ -136,14 +136,11 @@ void DocumentManager::openNewWindow(Document document)
     }
 
     auto controller = Controller::create(std::make_shared<Document>(std::move(document)), font); 
-    auto objectAdapter = std::make_shared<QObjectAdapter>();
-
-    controller->addObserver(objectAdapter);
     controller->window->setWindowSize(qtconv::size(window->size()));
     controller->window->layout();
 
     mainCanvas->controller = controller;
-    mainCanvas->objectAdapter = objectAdapter;
+    mainCanvas->objectAdapter = std::make_shared<QObjectAdapter>();
     mainCanvas->connectObjectAdapter();
 
     connect(window, &QQuickWindow::closing, window, &QObject::deleteLater);

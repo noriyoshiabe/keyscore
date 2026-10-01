@@ -5,12 +5,10 @@
 #include "Editor.h"
 #include "Event.h"
 #include "LayoutContext.h"
-#include "LayoutInflater.h"
 #include "MusicFont.h"
 #include "Responder.h"
 #include "State.h"
 #include "ViewContext.h"
-#include "ViewInflater.h"
 #include "Window.h"
 
 #include <cstddef>
@@ -32,7 +30,7 @@ struct std::hash<KeyEquivalent> {
     }
 };
 
-class Controller : public Responder, public Document::Observer, public Editor::Observer {
+class Controller : public Responder {
 public:
     class Observer {
     public:
@@ -47,15 +45,10 @@ public:
     std::shared_ptr<State> state;
     std::shared_ptr<Window> window;
     std::shared_ptr<LayoutContext> layoutCtx;
-    std::unique_ptr<LayoutInflater> layoutInflater;
     std::shared_ptr<ViewContext> viewCtx;
-    std::unique_ptr<ViewInflater> viewInflater;
     std::unordered_map<KeyEquivalent, const Action> keyMap;
 
     void addObserver(std::shared_ptr<Observer> observer);
-
-    void update(Document &document) override;
-    void update(Editor &editor) override;
 
     bool handleEvent(const Event &event) override;
     std::function<void(Responder &, const Action &)> respondsTo(const Action &action) override;
@@ -64,10 +57,8 @@ private:
     Controller(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font);
 
     std::vector<std::weak_ptr<Observer>> observers;
-    bool needsNotify;
 
     void notify();
-    void notifyIfNeeded();
     void changeState(std::shared_ptr<State> nextState);
     void actionClick(Responder &from, const Action &action);
 };
