@@ -345,10 +345,10 @@ void NoteView::draw(DrawContext &dc)
 
     dc.fillGlyphAt(layout.glyph, { 0, 0 });
 
-    float ledgerLineLeft = layout.glyph.bBox.SW.x - layout.ctx->font->engravingDefaults.legerLineExtension;
-    float ledgerLineRight = layout.glyph.bBox.NE.x + layout.ctx->font->engravingDefaults.legerLineExtension;
+    float ledgerLineLeft = layout.glyph.bBox.SW.x - layout.ctx->legerLineExtension();
+    float ledgerLineRight = layout.glyph.bBox.NE.x + layout.ctx->legerLineExtension();
 
-    dc.setStrokeWidth(layout.ctx->font->engravingDefaults.legerLineThickness);
+    dc.setStrokeWidth(layout.ctx->legerLineThickness());
     dc.strokeLine({ ledgerLineLeft, 0 }, { ledgerLineRight, 0 });
 
     dc.restore();

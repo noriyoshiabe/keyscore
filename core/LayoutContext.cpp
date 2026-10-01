@@ -80,3 +80,13 @@ float LayoutContext::staffLineThickness()
 {
     return font->engravingDefaults.staffLineThickness;
 }
+
+float LayoutContext::legerLineExtension()
+{
+    return font->engravingDefaults.legerLineExtension;
+}
+
+float LayoutContext::legerLineThickness()
+{
+    return font->engravingDefaults.legerLineThickness;
+}
