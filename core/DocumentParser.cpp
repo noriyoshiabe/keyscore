@@ -37,7 +37,6 @@ std::expected<Document, std::string> DocumentParser::parseFromFile(const std::st
     if (!document) {
         return std::unexpected(document.error());
     }
-    util::debugln("{}", document.value());
 
     return document;
 }

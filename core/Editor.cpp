@@ -7,6 +7,11 @@
 #include <memory>
 #include <stack>
 
+Editor::Editor()
+{
+    selectedNoteValue = { {1, 1}, NoteValueBase::whole, 0 };
+}
+
 void Editor::addObserver(std::shared_ptr<Observer> observer)
 {
     observers.push_back(observer); 
@@ -88,4 +93,10 @@ void Editor::note(NoteStep step)
 {
     auto command = std::make_shared<NoteCommand>(*this, step);
     execute(command);
+}
+
+void Editor::noteValue(NoteValue noteValue)
+{
+    selectedNoteValue = noteValue;
+    notify();
 }

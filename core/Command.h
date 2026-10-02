@@ -32,4 +32,5 @@ public:
 private:
     std::shared_ptr<NoteEvent> noteEvent;
     std::unordered_set<ID> selectedIDs;
+    Fraction caretTime;
 };

@@ -128,9 +128,12 @@ void RootView::layoutSubviews()
     auto maxHeight = std::ranges::max(children | std::views::transform([](auto &c) { return c->frame.size.height; }));
     auto maxBaseline = std::ranges::max(children | std::views::transform([](auto &c) { return c->layout->baseline(); }));
 
+    float x = 0;
+
     for (auto child : children) {
         auto y = frame.size.height - maxHeight + (maxBaseline - child->layout->baseline());
-        child->frame.origin = { 0, y };
+        child->frame.origin = { x, y };
+        x += child->frame.size.width;
     }
 }
 

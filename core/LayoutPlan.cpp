@@ -66,6 +66,17 @@ void LayoutPlan::assignMeasureEvents(const Document &document)
                 }
             }
         }
+        else {
+            auto barline = std::make_shared<Barline>();
+            barline->time = document.timeTable.timeForMeasure(measureNumber + 1);
+            barline->barline = BarlineType::regular;
+
+            for (auto &[_, part] : measure.parts) {
+                for (auto &[_, staff] : part.staffs) {
+                    staff.barline = barline;
+                }
+            }
+        }
     }
 }
 

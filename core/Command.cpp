@@ -15,10 +15,8 @@ NoteCommand::NoteCommand(Editor &editor, NoteStep step)
 
     noteEvent = std::make_shared<NoteEvent>();
     noteEvent->id = ID::generate();
-    noteEvent->time = Fraction(1, 1);
-    noteEvent->duration.time = Fraction(1, 1);
-    noteEvent->duration.base = NoteValueBase::whole;
-    noteEvent->duration.dots = 0;
+    noteEvent->time = editor.caretTime;
+    noteEvent->duration = editor.selectedNoteValue;
     noteEvent->parent = editor.document->parts[0]->voices[0];
 
     auto note = std::make_shared<Note>();
@@ -31,6 +29,7 @@ NoteCommand::NoteCommand(Editor &editor, NoteStep step)
     noteEvent->notes.push_back(note);
 
     selectedIDs = editor.selectedIDs;
+    caretTime = editor.caretTime;
 }
 
 void NoteCommand::execute(Editor &editor)
@@ -46,6 +45,7 @@ void NoteCommand::execute(Editor &editor)
     editor.document->notify();
 
     editor.selectedIDs = { noteEvent->id };
+    editor.caretTime = caretTime + noteEvent->duration.time;
 }
 
 void NoteCommand::undo(Editor &editor)
@@ -69,6 +69,7 @@ void NoteCommand::undo(Editor &editor)
     editor.document->notify();
 
     editor.selectedIDs = selectedIDs;
+    editor.caretTime = caretTime;
 }
 
 std::string NoteCommand::description()

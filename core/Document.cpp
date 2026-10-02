@@ -196,5 +196,7 @@ int Document::measureCount() const
     auto measureNumber = timeTable.measureForTime(timeAtEnd);
     auto timeInMeasure = timeTable.timeInMeasure(timeAtEnd);
 
-    return Fraction::zero() < timeInMeasure ? measureNumber : measureNumber - 1;
+    auto count = Fraction::zero() < timeInMeasure ? measureNumber : measureNumber - 1;
+
+    return std::max(1, count);
 }

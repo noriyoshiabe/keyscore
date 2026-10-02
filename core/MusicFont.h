@@ -17,6 +17,8 @@ enum class GlyphID : char32_t {
     gClef = 0xE050,
     timeSig4 = 0xE084,
     noteheadWhole = 0xE0A2,
+    noteheadHalf = 0xE0A3,
+    noteheadBlack = 0xE0A4,
 };
 
 struct GlyphName {
@@ -30,6 +32,8 @@ inline const GlyphName GlyphNames[] = {
     Entry(gClef),
     Entry(timeSig4),
     Entry(noteheadWhole),
+    Entry(noteheadHalf),
+    Entry(noteheadBlack),
 };
 
 #undef Entry

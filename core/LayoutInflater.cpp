@@ -11,6 +11,8 @@
 
 std::shared_ptr<Layout> LayoutInflater::inflate()
 {
+    util::debugln("{}", *ctx->document);
+
     auto plan = LayoutPlan::build(*ctx->document);
 
     util::debugln("{}", plan);

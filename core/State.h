@@ -24,6 +24,7 @@ public:
     virtual std::shared_ptr<State> deselect() = 0;
 
     virtual std::shared_ptr<State> note(NoteStep step) = 0;
+    virtual std::shared_ptr<State> number(int number) = 0;
 
     template<typename T>
     std::shared_ptr<State> makeNext() {
@@ -47,4 +48,5 @@ public:
     std::shared_ptr<State> deselect() override;
 
     std::shared_ptr<State> note(NoteStep step) override;
+    std::shared_ptr<State> number(int number) override;
 };

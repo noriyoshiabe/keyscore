@@ -45,6 +45,18 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     window->viewInflater->ctx = viewCtx;
 
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::C), ActionNoteC});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::D), ActionNoteD});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::E), ActionNoteE});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::F), ActionNoteF});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::G), ActionNoteG});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::A), ActionNoteA});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::B), ActionNoteB});
+
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Num1), ActionNum1});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Num2), ActionNum2});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Num4), ActionNum4});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Num8), ActionNum8});
+
     keyMap.insert({KeyEquivalent(KeyModifier::Super, Key::Z), ActionUndo});
     keyMap.insert({KeyEquivalent(KeyModifier::Super | KeyModifier::Shift, Key::Z), ActionRedo});
 }
@@ -97,6 +109,36 @@ bool Controller::handleEvent(const Event &event)
     switch (it->second) {
     case ActionNoteC:
         nextState = state->note(NoteStep::C);
+        break;
+    case ActionNoteD:
+        nextState = state->note(NoteStep::D);
+        break;
+    case ActionNoteE:
+        nextState = state->note(NoteStep::E);
+        break;
+    case ActionNoteF:
+        nextState = state->note(NoteStep::F);
+        break;
+    case ActionNoteG:
+        nextState = state->note(NoteStep::G);
+        break;
+    case ActionNoteA:
+        nextState = state->note(NoteStep::A);
+        break;
+    case ActionNoteB:
+        nextState = state->note(NoteStep::B);
+        break;
+    case ActionNum1:
+        nextState = state->number(1);
+        break;
+    case ActionNum2:
+        nextState = state->number(2);
+        break;
+    case ActionNum4:
+        nextState = state->number(4);
+        break;
+    case ActionNum8:
+        nextState = state->number(8);
         break;
     case ActionUndo:
         nextState = state->undo();

@@ -41,6 +41,10 @@ struct MouseEvent : public Event {
 };
 
 enum class Key : uint16_t {
+    Num1,
+    Num2,
+    Num4,
+    Num8,
     A,
     B,
     C,
@@ -126,6 +130,10 @@ struct std::formatter<Key> {
     auto format(const Key key, std::format_context &ctx) const {
 #define CASE(v) case Key::v: return std::format_to(ctx.out(), "{}", #v)
         switch (key) {
+            CASE(Num1);
+            CASE(Num2);
+            CASE(Num4);
+            CASE(Num8);
             CASE(A);
             CASE(B);
             CASE(C);

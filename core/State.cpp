@@ -53,3 +53,22 @@ std::shared_ptr<State> NormalState::note(NoteStep step)
     editor->note(step);
     return nullptr;
 }
+
+std::shared_ptr<State> NormalState::number(int number)
+{
+    switch (number) {
+    case 1:
+        editor->noteValue({ .time = { 1, 1 }, .base = NoteValueBase::whole, .dots = 0 });
+        break;
+    case 2:
+        editor->noteValue({ .time = { 1, 2 }, .base = NoteValueBase::half, .dots = 0 });
+        break;
+    case 4:
+        editor->noteValue({ .time = { 1, 4 }, .base = NoteValueBase::quarter, .dots = 0 });
+        break;
+    case 8:
+        editor->noteValue({ .time = { 1, 8 }, .base = NoteValueBase::eighth, .dots = 0 });
+        break;
+    }
+    return nullptr;
+}

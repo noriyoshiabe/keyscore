@@ -22,6 +22,12 @@ GlyphID LayoutContext::glyphIDFor(NoteValueBase noteValueBase)
     switch (noteValueBase) {
     case NoteValueBase::whole:
         return GlyphID::noteheadWhole;
+    case NoteValueBase::half:
+        return GlyphID::noteheadHalf;
+    case NoteValueBase::quarter:
+        return GlyphID::noteheadBlack;
+    case NoteValueBase::eighth:
+        return GlyphID::noteheadBlack;
     default:
         throw util::runtime_error("Unimplemented GlyphID for noteValueBase={}", noteValueBase);
     }
@@ -57,7 +63,19 @@ float LayoutContext::yForPitch(const Pitch &pitch)
     auto yOffsetForNoteStep = [](NoteStep noteStep) {
         switch (noteStep) {
         case NoteStep::C:
-            return -2;
+            return -2.0;
+        case NoteStep::D:
+            return -1.5;
+        case NoteStep::E:
+            return -1.0;
+        case NoteStep::F:
+            return -0.5;
+        case NoteStep::G:
+            return -0.0;
+        case NoteStep::A:
+            return 0.5;
+        case NoteStep::B:
+            return 1.0;
         default:
             throw util::runtime_error("Unimplemented yOffset for noteStep={}", noteStep);
         }
