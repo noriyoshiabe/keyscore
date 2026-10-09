@@ -4,6 +4,7 @@
 #include "DrawContext.h"
 #include "Event.h"
 #include "Layout.h"
+#include "MusicFont.h"
 #include "Responder.h"
 #include "Type.h"
 #include "Util.h"
@@ -360,12 +361,26 @@ void NoteView::draw(DrawContext &dc)
     if (noteEvent) {
         switch (noteEvent->duration.base) {
         case NoteValueBase::quarter:
+        case NoteValueBase::eighth:
             {
                 dc.setStrokeWidth(layout.ctx->stemThickness());
-                float x = layout.ctx->font->glyphsWithAnchors.noteheadBlack.stemUpSE.x - layout.ctx->stemThickness() / 2;
+                float stemX = layout.ctx->font->glyphsWithAnchors.noteheadBlack.stemUpSE.x - layout.ctx->stemThickness() / 2;
                 float bottom = layout.ctx->font->glyphsWithAnchors.noteheadBlack.stemUpSE.y;
                 float top = bottom + 3.5;
-                dc.strokeLine({ x, top }, { x, bottom });
+                dc.strokeLine({ stemX, top }, { stemX, bottom });
+
+                switch (noteEvent->duration.base) {
+                case NoteValueBase::eighth:
+                    {
+                        auto glyph = layout.ctx->font->glyphs.at(GlyphID::flag8thUp);
+                        float flagX = layout.ctx->font->glyphsWithAnchors.flag8thUp.stemUpNW.x + stemX - layout.ctx->stemThickness() / 2;
+                        float flagY = layout.ctx->font->glyphsWithAnchors.flag8thUp.stemUpNW.y + top;
+                        dc.fillGlyphAt(glyph, { flagX, flagY });
+                    }
+                    break;
+                default:
+                    break;
+                }
             }
             break;
         default:

@@ -19,6 +19,7 @@ enum class GlyphID : char32_t {
     noteheadWhole = 0xE0A2,
     noteheadHalf = 0xE0A3,
     noteheadBlack = 0xE0A4,
+    flag8thUp = 0xE240,
 };
 
 struct GlyphName {
@@ -34,6 +35,7 @@ inline const GlyphName GlyphNames[] = {
     Entry(noteheadWhole),
     Entry(noteheadHalf),
     Entry(noteheadBlack),
+    Entry(flag8thUp),
 };
 
 #undef Entry
@@ -66,6 +68,9 @@ struct GlyphsWithAnchors {
     struct {
         Point stemUpSE;
     } noteheadBlack;
+    struct {
+        Point stemUpNW;
+    } flag8thUp;
 };
 
 struct MusicFont {

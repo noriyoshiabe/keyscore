@@ -246,6 +246,7 @@ static std::expected<void, std::string> assignGlyphsWithAnchors(json &glyphsWith
     }
 
     Assign(noteheadBlack, stemUpSE);
+    Assign(flag8thUp, stemUpNW);
 
 #undef Assign
 
