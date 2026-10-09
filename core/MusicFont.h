@@ -69,6 +69,9 @@ struct GlyphsWithAnchors {
         Point stemUpSE;
     } noteheadBlack;
     struct {
+        Point stemUpSE;
+    } noteheadHalf;
+    struct {
         Point stemUpNW;
     } flag8thUp;
 };

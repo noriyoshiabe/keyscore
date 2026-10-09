@@ -363,6 +363,15 @@ void NoteView::draw(DrawContext &dc)
     auto noteEvent = target->parent.lock();
     if (noteEvent) {
         switch (noteEvent->duration.base) {
+        case NoteValueBase::half:
+            {
+                dc.setStrokeWidth(layout.ctx->stemThickness());
+                float stemX = layout.ctx->font->glyphsWithAnchors.noteheadHalf.stemUpSE.x - layout.ctx->stemThickness() / 2;
+                float bottom = layout.ctx->font->glyphsWithAnchors.noteheadHalf.stemUpSE.y;
+                float top = bottom + 3.5;
+                dc.strokeLine({ stemX, top }, { stemX, bottom });
+            }
+            break;
         case NoteValueBase::quarter:
         case NoteValueBase::eighth:
             {
