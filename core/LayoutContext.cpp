@@ -108,3 +108,8 @@ float LayoutContext::legerLineThickness()
 {
     return font->engravingDefaults.legerLineThickness;
 }
+
+float LayoutContext::stemThickness()
+{
+    return font->engravingDefaults.stemThickness;
+}

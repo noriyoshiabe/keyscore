@@ -1,5 +1,6 @@
 #include "View.h"
 
+#include "Document.h"
 #include "DrawContext.h"
 #include "Event.h"
 #include "Layout.h"
@@ -353,6 +354,24 @@ void NoteView::draw(DrawContext &dc)
 
     dc.setStrokeWidth(layout.ctx->legerLineThickness());
     dc.strokeLine({ ledgerLineLeft, 0 }, { ledgerLineRight, 0 });
+
+    // For now
+    auto noteEvent = target->parent.lock();
+    if (noteEvent) {
+        switch (noteEvent->duration.base) {
+        case NoteValueBase::quarter:
+            {
+                dc.setStrokeWidth(layout.ctx->stemThickness());
+                float x = layout.ctx->font->glyphsWithAnchors.noteheadBlack.stemUpSE.x - layout.ctx->stemThickness() / 2;
+                float bottom = layout.ctx->font->glyphsWithAnchors.noteheadBlack.stemUpSE.y;
+                float top = bottom + 3.5;
+                dc.strokeLine({ x, top }, { x, bottom });
+            }
+            break;
+        default:
+            break;
+        }
+    }
 
     dc.restore();
 

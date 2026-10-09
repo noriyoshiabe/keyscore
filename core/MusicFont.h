@@ -59,10 +59,18 @@ struct EngravingDefaults {
     float thinBarlineThickness;
     float legerLineThickness;
     float legerLineExtension;
+    float stemThickness;
+};
+
+struct GlyphsWithAnchors {
+    struct {
+        Point stemUpSE;
+    } noteheadBlack;
 };
 
 struct MusicFont {
     EngravingDefaults engravingDefaults;
+    GlyphsWithAnchors glyphsWithAnchors;
     std::unordered_map<GlyphID, const Glyph> glyphs;
 
     static std::expected<MusicFont, std::string> load(const std::string &fontPath, const std::string &metadataPath);

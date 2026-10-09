@@ -79,6 +79,7 @@ static FT_Outline_Funcs callbacks = {
 
 static std::expected<json, std::string> loadMetadata(const std::string &metadataPath);
 static std::expected<void, std::string> assignEngravingDefaults(json &engravingDefaults, MusicFont &font);
+static std::expected<void, std::string> assignGlyphsWithAnchors(json &glyphsWithAnchors, MusicFont &font);
 static std::expected<void, std::string> assignGlyphAdvanceWidth(json &glyphAdvanceWidths, Glyph &glyph);
 static std::expected<void, std::string> assignGlyphBBox(json &glyphBBoxes, Glyph &glyph);
 
@@ -94,10 +95,16 @@ std::expected<MusicFont, std::string> MusicFont::load(const std::string &fontPat
     json metadata = std::move(jsonResult.value());
 
     json engravingDefaults = metadata["engravingDefaults"];
+    json glyphsWithAnchors = metadata["glyphsWithAnchors"];
     json glyphAdvanceWidths = metadata["glyphAdvanceWidths"];
     json glyphBBoxes = metadata["glyphBBoxes"];
 
     auto result = assignEngravingDefaults(engravingDefaults, font);
+    if (!result) {
+        return std::unexpected(result.error());
+    }
+
+    result = assignGlyphsWithAnchors(glyphsWithAnchors, font);
     if (!result) {
         return std::unexpected(result.error());
     }
@@ -176,18 +183,19 @@ static std::expected<json, std::string> loadMetadata(const std::string &metadata
     }
 
     if (!metadata.is_object()) {
-        return std::unexpected(std::format("JSON root is not an object."));
+        return std::unexpected("JSON root is not an object.");
     }
 
 #define Validate(attr) \
     if (!metadata.contains(attr)) { \
-        return std::unexpected(std::format(attr " does not exist in the metadata.")); \
+        return std::unexpected(attr " does not exist in the metadata."); \
     } \
     if (!metadata[attr].is_object()) { \
-        return std::unexpected(std::format(attr " is not an object.")); \
+        return std::unexpected(attr " is not an object."); \
     }
 
     Validate("engravingDefaults");
+    Validate("glyphsWithAnchors");
     Validate("glyphAdvanceWidths");
     Validate("glyphBBoxes");
 
@@ -200,9 +208,9 @@ static std::expected<void, std::string> assignEngravingDefaults(json &engravingD
 {
 #define Assign(attr) \
     if (!engravingDefaults.contains(#attr)) \
-        return std::unexpected(std::format(#attr " does not exist in the engravingDefaults.")); \
+        return std::unexpected(#attr " does not exist in the engravingDefaults."); \
     if (!engravingDefaults[#attr].is_number()) \
-        return std::unexpected(std::format(#attr " is not a number.")); \
+        return std::unexpected(#attr " is not a number."); \
     \
     font.engravingDefaults.attr = engravingDefaults[#attr]
 
@@ -210,6 +218,34 @@ static std::expected<void, std::string> assignEngravingDefaults(json &engravingD
     Assign(thinBarlineThickness);
     Assign(legerLineThickness);
     Assign(legerLineExtension);
+    Assign(stemThickness);
+
+#undef Assign
+
+    return {};
+}
+
+static std::expected<void, std::string> assignGlyphsWithAnchors(json &glyphsWithAnchors, MusicFont &font)
+{
+#define Assign(attrJson, attrAnchor) \
+    { \
+        if (!glyphsWithAnchors.contains(#attrJson)) \
+            return std::unexpected(#attrJson " does not exist in the glyphsWithAnchors."); \
+        if (!glyphsWithAnchors[#attrJson].is_object()) \
+            return std::unexpected(#attrJson " is not a number."); \
+        auto attrJson = glyphsWithAnchors[#attrJson]; \
+        if (!attrJson.contains(#attrAnchor)) \
+            return std::unexpected(#attrAnchor " does not exist in the " #attrJson); \
+        auto attrAnchor = attrJson[#attrAnchor]; \
+        if (!attrAnchor.is_array()) \
+            return std::unexpected(#attrJson " of " #attrAnchor " is not an array."); \
+        if (2 != attrAnchor.get<json::array_t>().size()) \
+            return std::unexpected("size of " #attrAnchor " for " #attrJson " is not valid."); \
+        font.glyphsWithAnchors.attrJson.attrAnchor.x = attrAnchor[0]; \
+        font.glyphsWithAnchors.attrJson.attrAnchor.y = attrAnchor[1]; \
+    }
+
+    Assign(noteheadBlack, stemUpSE);
 
 #undef Assign
 

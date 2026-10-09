@@ -24,4 +24,5 @@ public:
     float staffLineThickness();
     float legerLineExtension();
     float legerLineThickness();
+    float stemThickness();
 };
