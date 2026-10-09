@@ -30,9 +30,14 @@ enum class AlignmentType : int {
 
 using AlignmentKey = std::pair<Fraction, AlignmentType>;
 
+struct Margin {
+    float left = 0.0;
+    float right = 0.0;
+};
+
 struct Spring {
-    float left = 1.0;
-    float right = 1.0;
+    float left = 0.0;
+    float right = 0.0;
 };
 
 struct Alignment {
@@ -41,6 +46,7 @@ struct Alignment {
     float x;
     float width;
     std::vector<std::weak_ptr<const Layout>> layouts;
+    Margin margin;
     Spring spring;
 
     inline AlignmentKey key() {

@@ -2,6 +2,7 @@
 
 #include "Layout.h"
 #include "LayoutContext.h"
+#include "Type.h"
 
 #include <memory>
 
@@ -23,4 +24,5 @@ public:
 
 private:
     std::shared_ptr<Alignment> findOrCreateAlignment(Layout &layout, AlignmentKey &key);
+    float calculateNoteWidth(Fraction time);
 };

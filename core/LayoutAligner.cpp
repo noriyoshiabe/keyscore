@@ -1,10 +1,16 @@
 #include "LayoutAligner.h"
 
 #include "Layout.h"
+#include "Type.h"
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 #include <ranges>
+
+constexpr float DefaultMargin = 0.5;
+constexpr float DefaultNoteSpacing = 4;
+constexpr float SpacingFactor = 0.6;
 
 void LayoutAligner::process(Layout &layout)
 {
@@ -28,8 +34,8 @@ void LayoutAligner::visit(MeasureLayout &layout)
 
     float x = 0;
     for (auto &[_, alignment] : layout.alignments) {
-        alignment->x = x + alignment->spring.left;
-        x += alignment->width + alignment->spring.right;
+        alignment->x = x + alignment->margin.left + alignment->spring.left;
+        x = alignment->x + alignment->width + alignment->margin.right + alignment->spring.right;
     }
 }
 
@@ -48,6 +54,8 @@ void LayoutAligner::visit(TimeSignatureLayout &layout)
 {
     auto key = AlignmentKey(layout.timeSignature->time, AlignmentType::TimeSignature);
     auto alignment = findOrCreateAlignment(layout, key);
+    alignment->margin.left = DefaultMargin;
+    alignment->margin.right = DefaultMargin;
     alignment->layouts.push_back(layout.shared_from_this());
     layout.alignment = alignment;
 }
@@ -59,6 +67,8 @@ void LayoutAligner::visit(BarlineLayout &layout)
 
     auto key = AlignmentKey(time, AlignmentType::Barline);
     auto alignment = findOrCreateAlignment(layout, key);
+    alignment->margin.left = DefaultMargin;
+    alignment->margin.right = DefaultMargin;
     alignment->layouts.push_back(layout.shared_from_this());
     layout.alignment = alignment;
 }
@@ -67,6 +77,8 @@ void LayoutAligner::visit(ClefEventLayout &layout)
 {
     auto key = AlignmentKey(layout.clefEvent->time, AlignmentType::ClefEvent);
     auto alignment = findOrCreateAlignment(layout, key);
+    alignment->margin.left = DefaultMargin;
+    alignment->margin.right = DefaultMargin;
     alignment->layouts.push_back(layout.shared_from_this());
     layout.alignment = alignment;
 }
@@ -75,6 +87,12 @@ void LayoutAligner::visit(NoteEventLayout &layout)
 {
     auto key = AlignmentKey(layout.noteEvent->time, AlignmentType::NoteEvent);
     auto alignment = findOrCreateAlignment(layout, key);
+
+    if (ctx->document->timeTable.timeInMeasure(layout.noteEvent->time) == Fraction::zero()) {
+        alignment->margin.left = DefaultMargin;
+    }
+    alignment->spring.right = std::max(alignment->spring.right, calculateNoteWidth(layout.noteEvent->duration.time));
+
     alignment->layouts.push_back(layout.shared_from_this());
     layout.alignment = alignment;
 }
@@ -92,4 +110,9 @@ std::shared_ptr<Alignment> LayoutAligner::findOrCreateAlignment(Layout &layout, 
         it->second->type = key.second;
     }
     return it->second;
+}
+
+float LayoutAligner::calculateNoteWidth(Fraction time)
+{
+    return DefaultNoteSpacing * std::pow(time.toFloat(), SpacingFactor);
 }
