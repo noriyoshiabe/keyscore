@@ -89,7 +89,7 @@ void LayoutAligner::visit(NoteEventLayout &layout)
     auto alignment = findOrCreateAlignment(layout, key);
 
     if (ctx->document->timeTable.timeInMeasure(layout.noteEvent->time) == Fraction::zero()) {
-        alignment->margin.left = DefaultMargin;
+        alignment->margin.left = DefaultMargin * 2;
     }
     alignment->spring.right = std::max(alignment->spring.right, calculateNoteWidth(layout.noteEvent->duration.time));
 

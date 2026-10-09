@@ -350,11 +350,14 @@ void NoteView::draw(DrawContext &dc)
 
     dc.fillGlyphAt(layout.glyph, { 0, 0 });
 
-    float ledgerLineLeft = layout.glyph.bBox.SW.x - layout.ctx->legerLineExtension();
-    float ledgerLineRight = layout.glyph.bBox.NE.x + layout.ctx->legerLineExtension();
+    // For now
+    if (target->pitch.step == NoteStep::C) {
+        float ledgerLineLeft = layout.glyph.bBox.SW.x - layout.ctx->legerLineExtension();
+        float ledgerLineRight = layout.glyph.bBox.NE.x + layout.ctx->legerLineExtension();
 
-    dc.setStrokeWidth(layout.ctx->legerLineThickness());
-    dc.strokeLine({ ledgerLineLeft, 0 }, { ledgerLineRight, 0 });
+        dc.setStrokeWidth(layout.ctx->legerLineThickness());
+        dc.strokeLine({ ledgerLineLeft, 0 }, { ledgerLineRight, 0 });
+    }
 
     // For now
     auto noteEvent = target->parent.lock();
