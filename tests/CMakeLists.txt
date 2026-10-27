@@ -1,0 +1,41 @@
+include(FetchContent)
+include(GoogleTest)
+
+FetchContent_Declare(googletest
+    GIT_REPOSITORY https://github.com/google/googletest.git
+    GIT_TAG v1.17.0
+    GIT_SHALLOW TRUE
+)
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(googletest)
+
+add_executable(keyscore-tests
+    TestMain.cpp
+    TestSupport.cpp
+    FractionTest.cpp
+    TimeTableTest.cpp
+    MNXExamplesTest.cpp
+    SnapshotTest.cpp
+)
+
+target_link_libraries(keyscore-tests
+    PRIVATE
+        GTest::gtest
+        keyscore-core
+        keyscore-painter
+)
+
+target_compile_definitions(keyscore-tests
+    PRIVATE
+        KEYSCORE_MNX_EXAMPLES_DIR="${KEYSCORE_MNX_EXAMPLES_DIR}"
+        KEYSCORE_SNAPSHOT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/snapshots"
+)
+
+keyscore_copy_resources(keyscore-tests)
+
+gtest_discover_tests(keyscore-tests
+    WORKING_DIRECTORY $<TARGET_FILE_DIR:keyscore-tests>
+    PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+    DISCOVERY_TIMEOUT 30
+)
