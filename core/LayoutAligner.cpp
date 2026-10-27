@@ -26,9 +26,7 @@ void LayoutAligner::visit(MeasureLayout &layout)
     }
 
     for (auto &[_, alignment] : layout.alignments) {
-        auto widths = alignment->layouts
-            | std::views::filter([](const std::weak_ptr<const Layout> &l) { return !l.expired(); })
-            | std::views::transform([](const std::weak_ptr<const Layout> &l) { return l.lock()->minWidth(); });
+        auto widths = alignment->layouts | std::views::filter([](const std::weak_ptr<const Layout> &l) { return !l.expired(); }) | std::views::transform([](const std::weak_ptr<const Layout> &l) { return l.lock()->minWidth(); });
         alignment->width = std::ranges::max(widths);
     }
 
@@ -46,7 +44,7 @@ void LayoutAligner::visit(StaffLayout &layout)
     }
 
     std::sort(layout.children.begin(), layout.children.end(), [](const std::shared_ptr<Layout> &a, const std::shared_ptr<Layout> &b) {
-        return a->alignment->key() < b->alignment->key(); 
+        return a->alignment->key() < b->alignment->key();
     });
 }
 

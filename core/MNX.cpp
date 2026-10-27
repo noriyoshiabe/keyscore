@@ -1,7 +1,7 @@
 #include "MNX.h"
 
-#include <nlohmann/json.hpp>
 #include <nlohmann/json-schema.hpp>
+#include <nlohmann/json.hpp>
 
 #include <array>
 #include <cstdint>
@@ -15,11 +15,13 @@
 
 template <typename T>
 struct nlohmann::adl_serializer<std::optional<T>> {
-    static void to_json(nlohmann::json &j, const std::optional<T> &opt) {
+    static void to_json(nlohmann::json &j, const std::optional<T> &opt)
+    {
         j = opt.has_value() ? *opt : nullptr;
     }
 
-    static void from_json(const nlohmann::json &j, std::optional<T> &opt) {
+    static void from_json(const nlohmann::json &j, std::optional<T> &opt)
+    {
         opt = j.is_null() ? std::optional<T>(std::nullopt) : j.get<T>();
     }
 };
@@ -30,14 +32,18 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MNX::TimeSignature, count, unit);
 
 template <>
 struct nlohmann::adl_serializer<MNX::MeasureGlobal> {
-    static void from_json(const nlohmann::json &j, auto &v) {
+    static void from_json(const nlohmann::json &j, auto &v)
+    {
         v.barline = j.value("barline", std::optional<MNX::Barline>(std::nullopt));
         v.time = j.value("time", std::optional<MNX::TimeSignature>(std::nullopt));
     }
 
-    static void to_json(nlohmann::json &j, const auto &v) {
-        if (v.barline) j["barline"] = v.barline.value();
-        if (v.time) j["time"] = v.time.value();
+    static void to_json(nlohmann::json &j, const auto &v)
+    {
+        if (v.barline)
+            j["barline"] = v.barline.value();
+        if (v.time)
+            j["time"] = v.time.value();
     }
 };
 
@@ -46,40 +52,49 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MNX::Clef, sign, staffPosition)
 
 template <>
 struct nlohmann::adl_serializer<MNX::PositionedClef> {
-    static void from_json(const nlohmann::json &j, auto &v) {
+    static void from_json(const nlohmann::json &j, auto &v)
+    {
         v.clef = j.at("clef");
         v.position = j.value("position", std::optional<std::array<int16_t, 2>>(std::nullopt));
     }
 
-    static void to_json(nlohmann::json &j, const auto &v) {
+    static void to_json(nlohmann::json &j, const auto &v)
+    {
         j["clef"] = v.clef;
-        if (v.position) j["position"] = v.position.value();
+        if (v.position)
+            j["position"] = v.position.value();
     }
 };
 
 template <>
 struct nlohmann::adl_serializer<MNX::NoteValue> {
-    static void from_json(const nlohmann::json &j, auto &v) {
+    static void from_json(const nlohmann::json &j, auto &v)
+    {
         v.base = j.at("base");
         v.dots = j.value("dots", std::optional<uint8_t>(std::nullopt));
     }
 
-    static void to_json(nlohmann::json &j, const auto &v) {
+    static void to_json(nlohmann::json &j, const auto &v)
+    {
         j["base"] = v.base;
-        if (v.dots) j["dots"] = v.dots.value();
+        if (v.dots)
+            j["dots"] = v.dots.value();
     }
 };
 
 template <>
 struct nlohmann::adl_serializer<MNX::Pitch> {
-    static void from_json(const nlohmann::json &j, auto &v) {
+    static void from_json(const nlohmann::json &j, auto &v)
+    {
         v.alter = j.value("alter", std::optional<int8_t>(std::nullopt));
         v.octave = j.at("octave");
         v.step = j.at("step");
     }
 
-    static void to_json(nlohmann::json &j, const auto &v) {
-        if (v.alter) j["alter"] = v.alter.value();
+    static void to_json(nlohmann::json &j, const auto &v)
+    {
+        if (v.alter)
+            j["alter"] = v.alter.value();
         j["octave"] = v.octave;
         j["step"] = v.step;
     }
@@ -89,20 +104,24 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MNX::Note, pitch)
 
 template <>
 struct nlohmann::adl_serializer<MNX::Event> {
-    static void from_json(const nlohmann::json &j, auto &v) {
+    static void from_json(const nlohmann::json &j, auto &v)
+    {
         v.duration = j.at("duration");
         v.notes = j.value("notes", std::optional<std::vector<MNX::Note>>(std::nullopt));
     }
 
-    static void to_json(nlohmann::json &j, const auto &v) {
+    static void to_json(nlohmann::json &j, const auto &v)
+    {
         j["duration"] = v.duration;
-        if (v.notes) j["notes"] = v.notes.value();
+        if (v.notes)
+            j["notes"] = v.notes.value();
     }
 };
 
 template <>
 struct nlohmann::adl_serializer<MNX::SequenceContent> {
-    static void from_json(const nlohmann::json &j, auto &v) {
+    static void from_json(const nlohmann::json &j, auto &v)
+    {
         std::string type = j.value("type", "event");
 
         if (type == "event") {
@@ -113,10 +132,12 @@ struct nlohmann::adl_serializer<MNX::SequenceContent> {
         }
     }
 
-    static void to_json(nlohmann::json &j, const auto &v) {
+    static void to_json(nlohmann::json &j, const auto &v)
+    {
         std::visit([&j](auto &&arg) {
             j = arg;
-        }, v);
+        },
+                   v);
     }
 };
 
@@ -124,13 +145,16 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MNX::Sequence, content)
 
 template <>
 struct nlohmann::adl_serializer<MNX::PartMeasure> {
-    static void from_json(const nlohmann::json &j, auto &v) {
+    static void from_json(const nlohmann::json &j, auto &v)
+    {
         v.clefs = j.value("clefs", std::optional<std::vector<MNX::PositionedClef>>(std::nullopt));
         v.sequences = j.at("sequences");
     }
 
-    static void to_json(nlohmann::json &j, const auto &v) {
-        if (v.clefs) j["clefs"] = v.clefs.value();
+    static void to_json(nlohmann::json &j, const auto &v)
+    {
+        if (v.clefs)
+            j["clefs"] = v.clefs.value();
         j["sequences"] = v.sequences;
     }
 };
@@ -142,7 +166,8 @@ class ErrorHandler : public nlohmann::json_schema::basic_error_handler {
 public:
     std::vector<std::string> errors;
 
-    void error(const nlohmann::json::json_pointer &ptr, const nlohmann::json &instance, const std::string &message) override {
+    void error(const nlohmann::json::json_pointer &ptr, const nlohmann::json &instance, const std::string &message) override
+    {
         std::string err_msg = "location: " + ptr.to_string() + ", error: " + message;
         errors.push_back(err_msg);
     }
@@ -174,7 +199,8 @@ std::expected<MNX, std::string> MNX::load(const std::string &filepath)
         }
 
         return jsonData.get<MNX>();
-    } catch (const nlohmann::json::parse_error &e) {
+    }
+    catch (const nlohmann::json::parse_error &e) {
         return std::unexpected(std::format("Failed to parse document. filepath={}: e={}", filepath, e.what()));
     }
 }

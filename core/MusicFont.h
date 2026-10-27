@@ -40,10 +40,21 @@ inline const GlyphName GlyphNames[] = {
 
 #undef Entry
 
-struct MoveTo  { Point to; };
-struct LineTo  { Point to; };
-struct ConicTo { Point control; Point to; };
-struct CubicTo { Point control1; Point control2; Point to; };
+struct MoveTo {
+    Point to;
+};
+struct LineTo {
+    Point to;
+};
+struct ConicTo {
+    Point control;
+    Point to;
+};
+struct CubicTo {
+    Point control1;
+    Point control2;
+    Point to;
+};
 
 using PathCommand = std::variant<MoveTo, LineTo, ConicTo, CubicTo>;
 using Path = std::vector<PathCommand>;

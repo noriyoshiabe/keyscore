@@ -1,5 +1,5 @@
-#include "Layout.h"
 #include "LayoutDimensioner.h"
+#include "Layout.h"
 #include "Type.h"
 
 #include <algorithm>

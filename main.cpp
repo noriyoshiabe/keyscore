@@ -11,7 +11,7 @@ int main(int argc, char *argv[])
     auto arguments = QCoreApplication::arguments();
 
     if (DocumentManager::forwardArguments(arguments)) {
-        return 0; 
+        return 0;
     }
 
     DocumentManager documentManager(&engine);

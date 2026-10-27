@@ -11,7 +11,7 @@
 
 class MainCanvas : public QQuickPaintedItem {
     Q_OBJECT
-    QML_ELEMENT 
+    QML_ELEMENT
 
 public:
     explicit MainCanvas(QQuickItem *parent = nullptr);

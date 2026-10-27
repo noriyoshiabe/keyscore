@@ -13,7 +13,8 @@ public:
     static std::expected<Document, std::string> parseFromFile(const std::string &filepath);
 
 private:
-    DocumentParser(const MNX &mnx) : mnx(mnx) {}
+    DocumentParser(const MNX &mnx)
+        : mnx(mnx) {}
 
     const MNX &mnx;
     Document document;
@@ -36,4 +37,3 @@ private:
     std::expected<void, std::string> parseEvent(const MNX::Event &mnxEvent);
     std::expected<void, std::string> parseNote(const MNX::Note &mnxNote);
 };
-

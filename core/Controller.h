@@ -23,7 +23,8 @@ using KeyEquivalent = std::pair<KeyModifier, Key>;
 
 template <>
 struct std::hash<KeyEquivalent> {
-    std::size_t operator()(const KeyEquivalent &keyEquivalent) const noexcept {
+    std::size_t operator()(const KeyEquivalent &keyEquivalent) const noexcept
+    {
         std::size_t h1 = std::hash<uint16_t>{}(static_cast<uint16_t>(keyEquivalent.first));
         std::size_t h2 = std::hash<uint16_t>{}(static_cast<uint16_t>(keyEquivalent.second));
         return h1 ^ (h2 + 0x9e3779b9 + (h1 << 6) + (h1 >> 2));

@@ -9,15 +9,18 @@
 class QObjectAdapter : public QObject, public Controller::Observer, public Document::Observer, public Editor::Observer {
     Q_OBJECT
 public:
-    void update(Controller &controller) override {
+    void update(Controller &controller) override
+    {
         emit controllerUpdated();
     }
 
-    void update(Document &document) override {
+    void update(Document &document) override
+    {
         emit documentUpdated();
     }
 
-    void update(Editor &editor) override {
+    void update(Editor &editor) override
+    {
         emit editorUpdated();
     }
 

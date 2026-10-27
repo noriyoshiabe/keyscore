@@ -12,7 +12,8 @@ class Responder;
 
 class Action {
 public:
-    constexpr Action(const char *name) : name(name), hash(util::fnv1a(name)) {}
+    constexpr Action(const char *name)
+        : name(name), hash(util::fnv1a(name)) {}
 
     constexpr const char *c_str() const { return name; }
     constexpr operator uint32_t() const { return hash; }
@@ -21,7 +22,8 @@ public:
     static bool send(Responder &from, const Action &action);
 
     template <typename T>
-    static std::function<void(Responder &, const Action &)> respondWith(T *receiver, void (T::*fn)(Responder &, const Action &)) {
+    static std::function<void(Responder &, const Action &)> respondWith(T *receiver, void (T::*fn)(Responder &, const Action &))
+    {
         return [receiver, fn](Responder &from, const Action &action) {
             (receiver->*fn)(from, action);
         };
@@ -32,16 +34,19 @@ private:
     uint32_t hash;
 };
 
-constexpr Action operator ""_Action(const char *name, size_t) {
+constexpr Action operator""_Action(const char *name, size_t)
+{
     return Action(name);
 }
 
 template <>
 struct std::formatter<Action> {
-    constexpr auto parse(std::format_parse_context &ctx) {
+    constexpr auto parse(std::format_parse_context &ctx)
+    {
         return ctx.begin();
     }
-    auto format(const Action &action, std::format_context &ctx) const {
+    auto format(const Action &action, std::format_context &ctx) const
+    {
         return std::format_to(ctx.out(), "{}", action.c_str());
     }
 };

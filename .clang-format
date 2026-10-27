@@ -1,0 +1,36 @@
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 0
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterCaseLabel: true
+  AfterClass: false
+  AfterControlStatement: Never
+  AfterEnum: false
+  AfterFunction: true
+  AfterNamespace: false
+  AfterStruct: false
+  BeforeCatch: true
+  BeforeElse: true
+  BeforeLambdaBody: false
+  IndentBraces: false
+  SplitEmptyFunction: false
+PointerAlignment: Right
+ReferenceAlignment: Right
+AccessModifierOffset: -4
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortBlocksOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortEnumsOnASingleLine: true
+AllowShortCaseLabelsOnASingleLine: true
+IndentCaseBlocks: true
+NamespaceIndentation: None
+IndentCaseLabels: false
+SkipMacroDefinitionBody: true
+Cpp11BracedListStyle: true
+SortIncludes: CaseSensitive
+IncludeBlocks: Preserve
+FixNamespaceComments: false
+AlignTrailingComments: false
+KeepEmptyLinesAtTheStartOfBlocks: true
+InsertNewlineAtEOF: true

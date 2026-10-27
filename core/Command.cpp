@@ -44,7 +44,7 @@ void NoteCommand::execute(Editor &editor)
     voice->events.insert({noteEvent->time, noteEvent});
     editor.document->notify();
 
-    editor.selectedIDs = { noteEvent->id };
+    editor.selectedIDs = {noteEvent->id};
     editor.caretTime = caretTime + noteEvent->duration.time;
 }
 

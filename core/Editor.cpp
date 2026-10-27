@@ -9,12 +9,12 @@
 
 Editor::Editor()
 {
-    selectedNoteValue = { {1, 1}, NoteValueBase::whole, 0 };
+    selectedNoteValue = {{1, 1}, NoteValueBase::whole, 0};
 }
 
 void Editor::addObserver(std::shared_ptr<Observer> observer)
 {
-    observers.push_back(observer); 
+    observers.push_back(observer);
 }
 
 void Editor::notify()
@@ -79,7 +79,7 @@ void Editor::select(ID targetID)
     if (selectedIDs.contains(targetID)) {
         return;
     }
-    selectedIDs = { targetID };
+    selectedIDs = {targetID};
     notify();
 }
 

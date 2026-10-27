@@ -7,9 +7,10 @@
 
 #include <memory>
 
-MainCanvas::MainCanvas(QQuickItem *parent) : QQuickPaintedItem(parent)
+MainCanvas::MainCanvas(QQuickItem *parent)
+    : QQuickPaintedItem(parent)
 {
-    setAntialiasing(true); 
+    setAntialiasing(true);
     setAcceptedMouseButtons(Qt::AllButtons);
     setFocusPolicy(Qt::StrongFocus);
     setFocus(true);
@@ -22,14 +23,14 @@ void MainCanvas::connectObjectAdapter()
     controller->editor->addObserver(objectAdapter);
 
     connect(objectAdapter.get(), &QObjectAdapter::controllerUpdated, this, [this]() {
-        this->update(); 
+        this->update();
     });
     connect(objectAdapter.get(), &QObjectAdapter::documentUpdated, this, [this]() {
         this->controller->window->layout();
-        this->update(); 
+        this->update();
     });
     connect(objectAdapter.get(), &QObjectAdapter::editorUpdated, this, [this]() {
-        this->update(); 
+        this->update();
     });
 }
 

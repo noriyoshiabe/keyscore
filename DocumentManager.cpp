@@ -24,14 +24,14 @@ bool DocumentManager::forwardArguments(const QStringList &arguments)
 {
     QLocalSocket socket;
     socket.connectToServer(serverName);
-    
+
     if (!socket.waitForConnected(500)) {
         return false;
     }
 
     QStringList paths = arguments;
     if (!paths.isEmpty()) {
-        paths.removeFirst(); 
+        paths.removeFirst();
     }
 
     if (paths.isEmpty()) {
@@ -45,9 +45,10 @@ bool DocumentManager::forwardArguments(const QStringList &arguments)
     return true;
 }
 
-DocumentManager::DocumentManager(QQmlEngine *engine, QObject *parent) : QObject(parent), engine(engine) 
+DocumentManager::DocumentManager(QQmlEngine *engine, QObject *parent)
+    : QObject(parent), engine(engine)
 {
-    Q_ASSERT(engine != nullptr); 
+    Q_ASSERT(engine != nullptr);
 }
 
 DocumentManager::~DocumentManager()
@@ -135,7 +136,7 @@ void DocumentManager::openNewWindow(Document document)
         throw util::runtime_error("mainCanvas not found in QQuickWindow.");
     }
 
-    auto controller = Controller::create(std::make_shared<Document>(std::move(document)), font); 
+    auto controller = Controller::create(std::make_shared<Document>(std::move(document)), font);
     controller->window->setWindowSize(qtconv::size(window->size()));
     controller->window->layout();
 

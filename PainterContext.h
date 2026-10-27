@@ -19,15 +19,18 @@ public:
         QPen pen;
         QBrush brush;
 
-        QColor qStrokeColor() {
+        QColor qStrokeColor()
+        {
             return QColor::fromRgbF(strokeColor.r, strokeColor.g, strokeColor.b, strokeColor.a);
         }
-        QColor qFillColor() {
+        QColor qFillColor()
+        {
             return QColor::fromRgbF(fillColor.r, fillColor.g, fillColor.b, fillColor.a);
         }
     };
 
-    PainterContext(QPainter *painter) : painter(painter) {}
+    PainterContext(QPainter *painter)
+        : painter(painter) {}
 
     QPainter *painter;
 

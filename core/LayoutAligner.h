@@ -8,7 +8,8 @@
 
 class LayoutAligner : public Layout::Visitor {
 public:
-    LayoutAligner(std::shared_ptr<LayoutContext> ctx) : ctx(ctx) {}
+    LayoutAligner(std::shared_ptr<LayoutContext> ctx)
+        : ctx(ctx) {}
 
     std::shared_ptr<LayoutContext> ctx;
 

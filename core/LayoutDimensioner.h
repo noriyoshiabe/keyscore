@@ -7,7 +7,8 @@
 
 class LayoutDimensioner : public Layout::Visitor {
 public:
-    LayoutDimensioner(std::shared_ptr<LayoutContext> ctx) : ctx(ctx) {}
+    LayoutDimensioner(std::shared_ptr<LayoutContext> ctx)
+        : ctx(ctx) {}
 
     std::shared_ptr<LayoutContext> ctx;
 

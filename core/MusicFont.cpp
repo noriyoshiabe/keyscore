@@ -17,7 +17,8 @@ struct OutlineContext {
     Path path;
 };
 
-inline float toEM(OutlineContext *ctx, long ftVal) {
+inline float toEM(OutlineContext *ctx, long ftVal)
+{
     return static_cast<float>(ftVal) / (ctx->upm / 4.0f);
 }
 
@@ -26,7 +27,7 @@ static int moveTo(const FT_Vector *to, void *user)
     auto *ctx = static_cast<OutlineContext *>(user);
 
     ctx->path.push_back(MoveTo{
-        .to = { .x = toEM(ctx, to->x), .y = toEM(ctx, to->y) },
+        .to = {.x = toEM(ctx, to->x), .y = toEM(ctx, to->y)},
     });
 
     return 0;
@@ -37,7 +38,7 @@ static int lineTo(const FT_Vector *to, void *user)
     auto *ctx = static_cast<OutlineContext *>(user);
 
     ctx->path.push_back(LineTo{
-        .to = { .x = toEM(ctx, to->x), .y = toEM(ctx, to->y) },
+        .to = {.x = toEM(ctx, to->x), .y = toEM(ctx, to->y)},
     });
 
     return 0;
@@ -48,8 +49,8 @@ static int conicTo(const FT_Vector *control, const FT_Vector *to, void *user)
     auto *ctx = static_cast<OutlineContext *>(user);
 
     ctx->path.push_back(ConicTo{
-        .control = { .x = toEM(ctx, control->x), .y = toEM(ctx, control->y) },
-        .to = { .x = toEM(ctx, to->x), .y = toEM(ctx, to->y) },
+        .control = {.x = toEM(ctx, control->x), .y = toEM(ctx, control->y)},
+        .to = {.x = toEM(ctx, to->x), .y = toEM(ctx, to->y)},
     });
 
     return 0;
@@ -60,9 +61,9 @@ static int cubicTo(const FT_Vector *control1, const FT_Vector *control2, const F
     auto *ctx = static_cast<OutlineContext *>(user);
 
     ctx->path.push_back(CubicTo{
-        .control1 = { .x = toEM(ctx, control1->x), .y = toEM(ctx, control1->y) },
-        .control2 = { .x = toEM(ctx, control2->x), .y = toEM(ctx, control2->y) },
-        .to = { .x = toEM(ctx, to->x), .y = toEM(ctx, to->y) },
+        .control1 = {.x = toEM(ctx, control1->x), .y = toEM(ctx, control1->y)},
+        .control2 = {.x = toEM(ctx, control2->x), .y = toEM(ctx, control2->y)},
+        .to = {.x = toEM(ctx, to->x), .y = toEM(ctx, to->y)},
     });
 
     return 0;
@@ -116,14 +117,14 @@ std::expected<MusicFont, std::string> MusicFont::load(const std::string &fontPat
     if (error) {
         return std::unexpected(std::format("Failed to initialize FreeType.: {}", error));
     }
-    auto libraryDisposer = util::scope_exit([&]{ FT_Done_FreeType(library); });
+    auto libraryDisposer = util::scope_exit([&] { FT_Done_FreeType(library); });
 
     FT_Face face;
     error = FT_New_Face(library, fontPath.c_str(), 0, &face);
     if (error) {
         return std::unexpected(std::format("Failed to load font. fontPath={}: {}", fontPath, error));
     }
-    auto faceDisposer = util::scope_exit([&]{ FT_Done_Face(face); });
+    auto faceDisposer = util::scope_exit([&] { FT_Done_Face(face); });
 
     for (auto glyphName : GlyphNames) {
         auto codepoint = static_cast<FT_ULong>(glyphName.id);
@@ -139,7 +140,7 @@ std::expected<MusicFont, std::string> MusicFont::load(const std::string &fontPat
             return std::unexpected(std::format("FT_Outline_Check() failed. codepoint={:#X}: {}", codepoint, error));
         }
 
-        OutlineContext ctx = { .upm = static_cast<float>(face->units_per_EM) };
+        OutlineContext ctx = {.upm = static_cast<float>(face->units_per_EM)};
         error = FT_Outline_Decompose(&face->glyph->outline, &callbacks, &ctx);
         if (error) {
             return std::unexpected(std::format("FT_Outline_Decompose() failed. codepoint={:#X}: {}", codepoint, error));
@@ -178,7 +179,8 @@ static std::expected<json, std::string> loadMetadata(const std::string &metadata
 
     try {
         metadata = json::parse(metadataFile);
-    } catch (const json::parse_error &e) {
+    }
+    catch (const json::parse_error &e) {
         return std::unexpected(std::format("Failed to parse metadata file.: {}", metadataPath));
     }
 
@@ -256,10 +258,10 @@ static std::expected<void, std::string> assignGlyphsWithAnchors(json &glyphsWith
 
 static std::expected<void, std::string> assignGlyphAdvanceWidth(json &glyphAdvanceWidths, Glyph &glyph)
 {
-    if (!glyphAdvanceWidths.contains(glyph.name)) \
-        return std::unexpected(std::format("{} does not exist in the glyphAdvanceWidths.", glyph.name)); \
-    if (!glyphAdvanceWidths[glyph.name].is_number()) \
-        return std::unexpected(std::format("glyphAdvanceWidth of {} is not a number.", glyph.name)); \
+    if (!glyphAdvanceWidths.contains(glyph.name))
+        return std::unexpected(std::format("{} does not exist in the glyphAdvanceWidths.", glyph.name));
+    if (!glyphAdvanceWidths[glyph.name].is_number())
+        return std::unexpected(std::format("glyphAdvanceWidth of {} is not a number.", glyph.name));
 
     glyph.advanceWidth = glyphAdvanceWidths[glyph.name];
 
@@ -268,10 +270,10 @@ static std::expected<void, std::string> assignGlyphAdvanceWidth(json &glyphAdvan
 
 static std::expected<void, std::string> assignGlyphBBox(json &glyphBBoxes, Glyph &glyph)
 {
-    if (!glyphBBoxes.contains(glyph.name)) \
-        return std::unexpected(std::format("{} does not exist in the glyphBBoxes.", glyph.name)); \
-    if (!glyphBBoxes[glyph.name].is_object()) \
-        return std::unexpected(std::format("glyphBBoxes of {} is not a object.", glyph.name)); \
+    if (!glyphBBoxes.contains(glyph.name))
+        return std::unexpected(std::format("{} does not exist in the glyphBBoxes.", glyph.name));
+    if (!glyphBBoxes[glyph.name].is_object())
+        return std::unexpected(std::format("glyphBBoxes of {} is not a object.", glyph.name));
 
     auto bBoxData = glyphBBoxes[glyph.name];
 

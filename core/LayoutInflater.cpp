@@ -62,7 +62,7 @@ std::shared_ptr<MeasureLayout> LayoutInflater::inflateMeasureLayout(const Measur
 std::shared_ptr<TimeSignatureLayout> LayoutInflater::inflateTimeSignatureLayout(std::shared_ptr<const TimeSignature> timeSignature)
 {
     auto layout = std::make_shared<TimeSignatureLayout>(
-            ctx->glyphForTimeSigN(timeSignature->count), ctx->glyphForTimeSigN(timeSignature->unit));
+        ctx->glyphForTimeSigN(timeSignature->count), ctx->glyphForTimeSigN(timeSignature->unit));
     layout->ctx = ctx;
     layout->timeSignature = timeSignature;
     return layout;

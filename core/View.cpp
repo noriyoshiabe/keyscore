@@ -63,7 +63,7 @@ void View::draw(DrawContext &dc)
 void View::setWindow(std::shared_ptr<Window> window)
 {
     this->window = window;
-    
+
     for (auto child : children) {
         child->setWindow(window);
     }
@@ -134,7 +134,7 @@ void RootView::layoutSubviews()
 
     for (auto child : children) {
         auto y = frame.size.height - maxHeight + (maxBaseline - child->layout->baseline());
-        child->frame.origin = { x, y };
+        child->frame.origin = {x, y};
         x += child->frame.size.width;
     }
 }
@@ -158,7 +158,7 @@ void MeasureView::layoutSubviews()
 {
     for (auto child : children) {
         float y = frame.size.height - child->frame.size.height;
-        child->frame.origin = { 0, y };
+        child->frame.origin = {0, y};
     }
 }
 
@@ -175,7 +175,7 @@ std::string StaffView::name() const
 void StaffView::measure()
 {
     frame.size = layout->bBox.size();
-    offset = { 0, layout->baseline() };
+    offset = {0, layout->baseline()};
 }
 
 void StaffView::layoutSubviews()
@@ -191,11 +191,11 @@ void StaffView::draw(DrawContext &dc)
 
     dc.setStrokeWidth(layout->ctx->staffLineThickness());
 
-    dc.strokeLine({ 0, -1 }, { frame.size.width, -1 });
-    dc.strokeLine({ 0,  0 }, { frame.size.width,  0 });
-    dc.strokeLine({ 0,  1 }, { frame.size.width,  1 });
-    dc.strokeLine({ 0,  2 }, { frame.size.width,  2 });
-    dc.strokeLine({ 0,  3 }, { frame.size.width,  3 });
+    dc.strokeLine({0, -1}, {frame.size.width, -1});
+    dc.strokeLine({0, 0}, {frame.size.width, 0});
+    dc.strokeLine({0, 1}, {frame.size.width, 1});
+    dc.strokeLine({0, 2}, {frame.size.width, 2});
+    dc.strokeLine({0, 3}, {frame.size.width, 3});
 
     dc.restore();
 
@@ -210,7 +210,7 @@ std::string TimeSignatureView::name() const
 void TimeSignatureView::measure()
 {
     frame.size = layout->bBox.size();
-    offset = { 0, layout->baseline() };
+    offset = {0, layout->baseline()};
 }
 
 void TimeSignatureView::layoutSubviews()
@@ -221,8 +221,8 @@ void TimeSignatureView::draw(DrawContext &dc)
 {
     auto layout = this->layout->as<TimeSignatureLayout>();
 
-    dc.fillGlyphAt(layout.glyphCount, { 0, 2 });
-    dc.fillGlyphAt(layout.glyphUnit, { 0, 0 });
+    dc.fillGlyphAt(layout.glyphCount, {0, 2});
+    dc.fillGlyphAt(layout.glyphUnit, {0, 0});
 
     View::draw(dc);
 }
@@ -240,7 +240,7 @@ std::string BarlineView::name() const
 void BarlineView::measure()
 {
     frame.size = layout->bBox.size();
-    offset = { 0, layout->baseline() };
+    offset = {0, layout->baseline()};
 }
 
 void BarlineView::layoutSubviews()
@@ -258,7 +258,7 @@ void BarlineView::draw(DrawContext &dc)
     auto capExtra = layout.ctx->staffLineThickness() / 2;
 
     dc.setStrokeWidth(thickness);
-    dc.strokeLine({ x, -1 - capExtra }, { x, 3 + capExtra });
+    dc.strokeLine({x, -1 - capExtra}, {x, 3 + capExtra});
 
     dc.restore();
 
@@ -278,7 +278,7 @@ std::string ClefEventView::name() const
 void ClefEventView::measure()
 {
     frame.size = layout->bBox.size();
-    offset = { 0, layout->baseline() };
+    offset = {0, layout->baseline()};
 }
 
 void ClefEventView::layoutSubviews()
@@ -289,7 +289,7 @@ void ClefEventView::draw(DrawContext &dc)
 {
     auto layout = this->layout->as<ClefEventLayout>();
 
-    dc.fillGlyphAt(layout.glyph, { 0, 0 });
+    dc.fillGlyphAt(layout.glyph, {0, 0});
 
     View::draw(dc);
 }
@@ -307,7 +307,7 @@ std::string NoteEventView::name() const
 void NoteEventView::measure()
 {
     frame.size = layout->bBox.size();
-    offset = { 0, layout->baseline() };
+    offset = {0, layout->baseline()};
 }
 
 void NoteEventView::layoutSubviews()
@@ -335,7 +335,7 @@ std::string NoteView::name() const
 void NoteView::measure()
 {
     frame.size = layout->bBox.size();
-    offset = { 0, layout->baseline() };
+    offset = {0, layout->baseline()};
 }
 
 void NoteView::layoutSubviews()
@@ -348,7 +348,7 @@ void NoteView::draw(DrawContext &dc)
 
     dc.save();
 
-    dc.fillGlyphAt(layout.glyph, { 0, 0 });
+    dc.fillGlyphAt(layout.glyph, {0, 0});
 
     // For now
     if (target->pitch.step == NoteStep::C) {
@@ -356,7 +356,7 @@ void NoteView::draw(DrawContext &dc)
         float ledgerLineRight = layout.glyph.bBox.NE.x + layout.ctx->legerLineExtension();
 
         dc.setStrokeWidth(layout.ctx->legerLineThickness());
-        dc.strokeLine({ ledgerLineLeft, 0 }, { ledgerLineRight, 0 });
+        dc.strokeLine({ledgerLineLeft, 0}, {ledgerLineRight, 0});
     }
 
     // For now
@@ -369,7 +369,7 @@ void NoteView::draw(DrawContext &dc)
                 float stemX = layout.ctx->font->glyphsWithAnchors.noteheadHalf.stemUpSE.x - layout.ctx->stemThickness() / 2;
                 float bottom = layout.ctx->font->glyphsWithAnchors.noteheadHalf.stemUpSE.y;
                 float top = bottom + 3.5;
-                dc.strokeLine({ stemX, top }, { stemX, bottom });
+                dc.strokeLine({stemX, top}, {stemX, bottom});
             }
             break;
         case NoteValueBase::quarter:
@@ -379,7 +379,7 @@ void NoteView::draw(DrawContext &dc)
                 float stemX = layout.ctx->font->glyphsWithAnchors.noteheadBlack.stemUpSE.x - layout.ctx->stemThickness() / 2;
                 float bottom = layout.ctx->font->glyphsWithAnchors.noteheadBlack.stemUpSE.y;
                 float top = bottom + 3.5;
-                dc.strokeLine({ stemX, top }, { stemX, bottom });
+                dc.strokeLine({stemX, top}, {stemX, bottom});
 
                 switch (noteEvent->duration.base) {
                 case NoteValueBase::eighth:
@@ -387,7 +387,7 @@ void NoteView::draw(DrawContext &dc)
                         auto glyph = layout.ctx->font->glyphs.at(GlyphID::flag8thUp);
                         float flagX = layout.ctx->font->glyphsWithAnchors.flag8thUp.stemUpNW.x + stemX - layout.ctx->stemThickness() / 2;
                         float flagY = layout.ctx->font->glyphsWithAnchors.flag8thUp.stemUpNW.y + top;
-                        dc.fillGlyphAt(glyph, { flagX, flagY });
+                        dc.fillGlyphAt(glyph, {flagX, flagY});
                     }
                     break;
                 default:

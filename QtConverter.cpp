@@ -9,18 +9,18 @@ Key key(int key)
 {
 #define CASE(qt, core) case qt: return core
     switch (key) {
-    CASE(Qt::Key_1, Key::Num1);
-    CASE(Qt::Key_2, Key::Num2);
-    CASE(Qt::Key_4, Key::Num4);
-    CASE(Qt::Key_8, Key::Num8);
-    CASE(Qt::Key_A, Key::A);
-    CASE(Qt::Key_B, Key::B);
-    CASE(Qt::Key_C, Key::C);
-    CASE(Qt::Key_D, Key::D);
-    CASE(Qt::Key_E, Key::E);
-    CASE(Qt::Key_F, Key::F);
-    CASE(Qt::Key_G, Key::G);
-    CASE(Qt::Key_Z, Key::Z);
+        CASE(Qt::Key_1, Key::Num1);
+        CASE(Qt::Key_2, Key::Num2);
+        CASE(Qt::Key_4, Key::Num4);
+        CASE(Qt::Key_8, Key::Num8);
+        CASE(Qt::Key_A, Key::A);
+        CASE(Qt::Key_B, Key::B);
+        CASE(Qt::Key_C, Key::C);
+        CASE(Qt::Key_D, Key::D);
+        CASE(Qt::Key_E, Key::E);
+        CASE(Qt::Key_F, Key::F);
+        CASE(Qt::Key_G, Key::G);
+        CASE(Qt::Key_Z, Key::Z);
     default: return Key::Unknown;
     }
 #undef CASE
@@ -67,7 +67,7 @@ MouseButton mouseButton(QMouseEvent *qEvent)
             CASE(Qt::LeftButton, MouseButton::Left);
             CASE(Qt::MiddleButton, MouseButton::Middle);
             CASE(Qt::RightButton, MouseButton::Right);
-            default: return MouseButton::None;
+        default: return MouseButton::None;
         }
 #undef CASE
     }
@@ -85,7 +85,7 @@ MouseButton mouseButton(QMouseEvent *qEvent)
 
 Point point(QPointF point)
 {
-    return { static_cast<float>(point.x()), static_cast<float>(point.y()) };
+    return {static_cast<float>(point.x()), static_cast<float>(point.y())};
 }
 
 MouseEvent mouseEvent(QMouseEvent *qEvent, MouseEventType type)
@@ -100,7 +100,7 @@ KeyEvent keyEvent(QKeyEvent *qEvent)
 
 Size size(QSize size)
 {
-    return { static_cast<float>(size.width()), static_cast<float>(size.height()) };
+    return {static_cast<float>(size.width()), static_cast<float>(size.height())};
 }
 
 }

@@ -1,7 +1,6 @@
 #include "Window.h"
 
 #include "Action.h"
-#include "Event.h"
 #include "Controller.h"
 #include "DrawContext.h"
 #include "Event.h"
@@ -33,8 +32,8 @@ void Window::layout()
 
 void Window::draw(DrawContext &dc)
 {
-    dc.translate({ 0, sizeInPixel.height });
-    dc.scale({ pixelPerEM, -pixelPerEM });
+    dc.translate({0, sizeInPixel.height});
+    dc.scale({pixelPerEM, -pixelPerEM});
     visitDraw(*rootView, dc);
 }
 
@@ -76,7 +75,7 @@ void Window::dispatchMouseUp(const MouseEvent &_event)
 void Window::dispatchKeyDown(const KeyEvent &event)
 {
     // TODO first responder
-    
+
     this->dispatchEvent(event);
 }
 
@@ -103,7 +102,8 @@ void Window::visitLayout(View &view)
     }
 }
 
-void Window::visitDraw(View &view, DrawContext &dc) {
+void Window::visitDraw(View &view, DrawContext &dc)
+{
     dc.save();
     dc.translate(view.frame.origin + view.offset);
 

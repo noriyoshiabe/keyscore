@@ -26,8 +26,9 @@ public:
     virtual std::shared_ptr<State> note(NoteStep step) = 0;
     virtual std::shared_ptr<State> number(int number) = 0;
 
-    template<typename T>
-    std::shared_ptr<State> makeNext() {
+    template <typename T>
+    std::shared_ptr<State> makeNext()
+    {
         auto state = std::make_unique<T>();
         state->editor = editor;
         return state;

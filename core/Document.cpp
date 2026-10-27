@@ -43,7 +43,7 @@ Fraction TimeTable::timeForMeasure(int measure) const
 
         currentTime += measureLength * Fraction(measuresInCurrentTS, 1);
         currentMeasure += measuresInCurrentTS;
-        
+
         it = itNext;
     }
 
@@ -85,7 +85,7 @@ int TimeTable::measureForTime(Fraction time) const
 
         currentTime += measureLength * Fraction(measuresInCurrentTS, 1);
         currentMeasure += measuresInCurrentTS;
-        
+
         it = itNext;
     }
 
@@ -117,7 +117,7 @@ Fraction TimeTable::timeInMeasure(Fraction time) const
         auto measuresInCurrentTS = (timeWindow / measureLength).toInteger();
 
         currentTime += measureLength * Fraction(measuresInCurrentTS, 1);
-        
+
         it = itNext;
     }
 
@@ -133,7 +133,7 @@ Document Document::newDocument()
     timeSignature->count = 4;
     timeSignature->unit = 4;
 
-    document.timeTable.timeSignatures.insert({ timeSignature->time, timeSignature });
+    document.timeTable.timeSignatures.insert({timeSignature->time, timeSignature});
 
     auto part = std::make_shared<Part>();
     part->id = ID::generate();
@@ -143,7 +143,7 @@ Document Document::newDocument()
     clefEvent->sign = ClefSign::G;
     clefEvent->staffPosition = -2;
 
-    part->clefEvents.insert({ clefEvent->time, clefEvent });
+    part->clefEvents.insert({clefEvent->time, clefEvent});
 
     auto voice = std::make_shared<Voice>();
     voice->id = ID::generate();
@@ -162,7 +162,7 @@ std::expected<Document, std::string> Document::fromFile(const std::string &filep
 
 void Document::addObserver(std::shared_ptr<Observer> observer)
 {
-    observers.push_back(observer); 
+    observers.push_back(observer);
 }
 
 void Document::notify()

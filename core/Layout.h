@@ -49,7 +49,8 @@ struct Alignment {
     Margin margin;
     Spring spring;
 
-    inline AlignmentKey key() {
+    inline AlignmentKey key()
+    {
         return AlignmentKey(time, type);
     }
 };
@@ -86,8 +87,9 @@ public:
     virtual float minWidth() const { return 0; }
     virtual float baseline() const { return -bBox.SW.y; }
 
-    template<typename T>
-    constexpr std::shared_ptr<T> findAncestor() const noexcept {
+    template <typename T>
+    constexpr std::shared_ptr<T> findAncestor() const noexcept
+    {
         auto p = parent.lock();
         while (p) {
             if (p->is<T>())
@@ -147,7 +149,8 @@ public:
 
 class ClefEventLayout : public Layout {
 public:
-    ClefEventLayout(const Glyph &glyph) : glyph(glyph) {}
+    ClefEventLayout(const Glyph &glyph)
+        : glyph(glyph) {}
     const Glyph &glyph;
 
     std::shared_ptr<const ClefEvent> clefEvent;
@@ -171,7 +174,8 @@ public:
 
 class NoteLayout : public Layout {
 public:
-    NoteLayout(const Glyph &glyph) : glyph(glyph) {}
+    NoteLayout(const Glyph &glyph)
+        : glyph(glyph) {}
     const Glyph &glyph;
 
     std::shared_ptr<const Note> note;

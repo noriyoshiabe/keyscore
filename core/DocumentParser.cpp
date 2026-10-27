@@ -57,7 +57,7 @@ std::expected<void, std::string> DocumentParser::parseGlobal()
 {
     currentMeasure = 1;
 
-    for (auto mnxMeasureGlobal: mnx.global.measures) {
+    for (auto mnxMeasureGlobal : mnx.global.measures) {
         auto result = parseMeasureGlobal(mnxMeasureGlobal);
         if (!result) {
             return std::unexpected(result.error());
@@ -125,7 +125,7 @@ std::expected<void, std::string> DocumentParser::parseMeasureGlobal(const MNX::M
 
 std::expected<void, std::string> DocumentParser::parseParts()
 {
-    for (auto mnxPart: mnx.parts) {
+    for (auto mnxPart : mnx.parts) {
         auto result = parsePart(mnxPart);
         if (!result) {
             return std::unexpected(result.error());
@@ -238,14 +238,15 @@ std::expected<void, std::string> DocumentParser::parseSequence(const MNX::Sequen
     for (auto mnxSequenceContent : mnxSequence.content) {
         std::string error;
 
-        std::visit(util::overloaded {
-            [&](MNX::Event &mnxEvent) {
-                auto result = parseEvent(mnxEvent);
-                if (!result) {
-                    error = result.error();
-                }
-            },
-        }, mnxSequenceContent);
+        std::visit(util::overloaded{
+                       [&](MNX::Event &mnxEvent) {
+                           auto result = parseEvent(mnxEvent);
+                           if (!result) {
+                               error = result.error();
+                           }
+                       },
+                   },
+                   mnxSequenceContent);
 
         if (!error.empty()) {
             return std::unexpected(error);

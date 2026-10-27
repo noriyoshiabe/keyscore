@@ -10,14 +10,14 @@
 
 std::unordered_map<GlyphID, QPainterPath> PainterContext::qPathCaches;
 
-void PainterContext::save() 
+void PainterContext::save()
 {
     painter->save();
 
     stateStack.push_back(state);
 }
 
-void PainterContext::restore() 
+void PainterContext::restore()
 {
     painter->restore();
 
@@ -25,17 +25,17 @@ void PainterContext::restore()
     stateStack.pop_back();
 }
 
-void PainterContext::scale(Point p) 
+void PainterContext::scale(Point p)
 {
     painter->scale(p.x, p.y);
 }
 
-void PainterContext::translate(Point p) 
+void PainterContext::translate(Point p)
 {
     painter->translate(p.x, p.y);
 }
 
-void PainterContext::setStrokeWidth(float width) 
+void PainterContext::setStrokeWidth(float width)
 {
     if (state.strokeWidth != width) {
         state.strokeWidth = width;
@@ -61,7 +61,7 @@ void PainterContext::setFillColor(Color color)
     }
 }
 
-void PainterContext::strokeLine(Point p1, Point p2) 
+void PainterContext::strokeLine(Point p1, Point p2)
 {
     painter->setPen(state.pen);
     painter->drawLine(QPointF(p1.x, p1.y), QPointF(p2.x, p2.y));
@@ -73,7 +73,7 @@ void PainterContext::strokeRect(Rect rect)
     painter->drawRect(QRectF(rect.origin.x, rect.origin.y, rect.size.width, rect.size.height));
 }
 
-void PainterContext::fillPath(const std::function<void()> &func) 
+void PainterContext::fillPath(const std::function<void()> &func)
 {
     qPath = QPainterPath{};
     func();
@@ -81,12 +81,12 @@ void PainterContext::fillPath(const std::function<void()> &func)
     painter->fillPath(qPath, state.brush);
 }
 
-void PainterContext::fillGlyph(const Glyph &glyph) 
+void PainterContext::fillGlyph(const Glyph &glyph)
 {
     painter->fillPath(qPathFromGlyph(glyph), state.brush);
 }
 
-void PainterContext::fillGlyphAt(const Glyph &glyph, Point p) 
+void PainterContext::fillGlyphAt(const Glyph &glyph, Point p)
 {
     painter->save();
     painter->translate(p.x, p.y);
@@ -94,22 +94,22 @@ void PainterContext::fillGlyphAt(const Glyph &glyph, Point p)
     painter->restore();
 }
 
-void PainterContext::moveTo(Point to) 
+void PainterContext::moveTo(Point to)
 {
     qPath.moveTo(to.x, to.y);
 }
 
-void PainterContext::lineTo(Point to) 
+void PainterContext::lineTo(Point to)
 {
     qPath.lineTo(to.x, to.y);
 }
 
-void PainterContext::curveTo(Point control, Point to) 
+void PainterContext::curveTo(Point control, Point to)
 {
     qPath.quadTo(control.x, control.y, to.x, to.y);
 }
 
-void PainterContext::cubicTo(Point control1, Point control2, Point to) 
+void PainterContext::cubicTo(Point control1, Point control2, Point to)
 {
     qPath.cubicTo(control1.x, control1.y, control2.x, control2.y, to.x, to.y);
 }
@@ -122,7 +122,7 @@ QPainterPath PainterContext::qPathFromGlyph(const Glyph &glyph)
 
     QPainterPath qPath;
 
-    auto pathCommandVisitor = util::overloaded {
+    auto pathCommandVisitor = util::overloaded{
         [&](const MoveTo &c) { qPath.moveTo(c.to.x, c.to.y); },
         [&](const LineTo &c) { qPath.lineTo(c.to.x, c.to.y); },
         [&](const ConicTo &c) { qPath.quadTo(c.control.x, c.control.y, c.to.x, c.to.y); },

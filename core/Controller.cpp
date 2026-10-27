@@ -27,8 +27,8 @@ std::shared_ptr<Controller> Controller::create(std::shared_ptr<Document> documen
     return controller;
 }
 
-Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font) :
-    document(document)
+Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font)
+    : document(document)
 {
     editor = std::make_shared<Editor>();
     editor->document = document;
@@ -63,7 +63,7 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
 
 void Controller::addObserver(std::shared_ptr<Controller::Observer> observer)
 {
-    observers.push_back(observer); 
+    observers.push_back(observer);
 }
 
 void Controller::notify()
@@ -171,8 +171,7 @@ void Controller::actionClick(Responder &from, const Action &action)
     auto visited = util::visit_for<
         ClefEventView,
         TimeSignatureView,
-        NoteView
-    >(from, [&](auto &v) {
+        NoteView>(from, [&](auto &v) {
         nextState = state->select(v.target);
     });
 

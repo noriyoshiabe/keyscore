@@ -1,7 +1,7 @@
 #include "Event.h"
 
-#include "View.h"
 #include "Type.h"
+#include "View.h"
 
 #include <format>
 #include <string>

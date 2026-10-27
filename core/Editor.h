@@ -1,8 +1,8 @@
 #pragma once
 
+#include "Command.h"
 #include "Document.h"
 #include "Type.h"
-#include "Command.h"
 
 #include <memory>
 #include <stack>
