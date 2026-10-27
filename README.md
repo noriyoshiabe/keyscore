@@ -12,7 +12,7 @@ Target platforms are macOS, Windows and Linux.
 
 ## Requirements
 
-- A C++23 compiler: Apple Clang, GCC 14 or later, Clang 18 or later, or MSVC.
+- A C++23 compiler: Apple Clang, GCC 14 or later, Clang 19 or later, or MSVC.
 - CMake 3.21 or later.
 - Qt 6.7 or later, for the app.
   The core library and the tests build with Qt 6.4 or later.
