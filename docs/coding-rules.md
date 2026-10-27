@@ -1,0 +1,124 @@
+# Coding rules
+
+## Language and build
+
+- Use C++23.
+  Prefer the standard library: `std::expected`, `std::format`, `std::ranges`.
+- Keyscore must build with Apple Clang, GCC 14, Clang 18 and MSVC.
+  Do not use a C++23 feature that one of them lacks.
+  Check the compiler support table on cppreference when unsure.
+  For example, GCC 14 cannot `std::format` a `std::vector`.
+- Who checks which compiler:
+  - The maintainer builds with Apple Clang.
+  - AI agents in the cloud build and test with GCC 14 and Clang 18.
+  - MSVC is checked with a GitHub Actions Windows build before each release, not on every commit.
+- The app needs Qt 6.7 or later.
+
+## Layers
+
+- `core/` does not depend on Qt.
+  Do not include Qt headers or use Qt types there.
+- The Qt layer in the root folder only connects Qt to the core.
+  Drawing goes through `DrawContext`.
+  Input goes through `qtconv` to core types.
+
+## Format
+
+- `.clang-format` defines the format.
+  Run `clang-format -i` on every file you change.
+  Do not format by hand against it.
+- The brace style is Stroustrup.
+  Function bodies open `{` on a new line, in and out of a class.
+  Other blocks open `{` on the same line.
+  `else` and `catch` start a new line.
+- Braced init lists have no inner spaces: `{0, 0}`.
+- clangd (`MissingIncludes: Strict`) checks that includes are complete.
+  clang-format sorts them.
+
+## Names
+
+- Types: `PascalCase`.
+- Functions, variables and members: `camelCase`.
+  Members have no prefix.
+- Enum values:
+  - Enums that come from MNX use the MNX spelling, for example `NoteValueBase::quarter`.
+    Prefix `_` when the spelling is a keyword, for example `_double`.
+  - Other enums use `PascalCase`.
+- The `util` namespace uses `snake_case`, like the standard library.
+- Constants: `constexpr` and `PascalCase`.
+
+## Errors
+
+- Expected failures return `std::expected<T, std::string>`.
+  Examples: a missing file, a broken MNX file, a value out of range.
+  All public core APIs that can fail use this form.
+- Unsupported notation is not a failure.
+  Draw a placeholder, keep loading, and collect a warning.
+- Exceptions mean a bug: a broken invariant.
+- Catch exceptions from external libraries, such as nlohmann/json, in the function that calls the library, and return `std::expected`.
+- Never let an exception reach the Qt event loop.
+  Catch at every Qt entry point (open file, draw, key input), show or log the error, and keep the app running.
+  One failing window must not close the others.
+
+See `docs/decisions/0003-error-handling.md`.
+
+## Ownership
+
+- Share with `std::shared_ptr`.
+  Point to a parent with `std::weak_ptr`.
+- Readers such as layouts and views hold `std::shared_ptr<const T>`.
+- Only the `Document` mutation API changes a document.
+  It sets parent pointers, updates indexes and records the `ChangeSet`.
+  Commands and the parser use it too.
+- Check types with `util::typecast`: `is<T>()`, `as<T>()` and `cast<T>()`.
+  `is<T>()` matches the exact type only, not derived types.
+  So keep inheritance shallow: an abstract base and concrete classes.
+
+## Design
+
+- Write plain object-oriented code.
+  A class is a thing in the score or a step of processing.
+  Its name tells its role.
+- Add abstractions and SOLID-style structure only when one of these actually happens:
+  - A second implementation is needed, like the Qt and test versions of `DrawContext`.
+  - A test needs a seam to replace a part.
+  - The same kind of change keeps touching the same set of places.
+    For example, a new element needed four visitor changes, so visitors became virtual methods.
+- Do not add an interface with one implementation, dependency injection "just in case", or unused extension points.
+- Keep inheritance shallow.
+  Hold data as value types, like `Fraction`, `Point` and `Pitch`.
+  Use sharing and mutable state only where needed.
+
+## Numbers and units
+
+- Musical time is always a `Fraction`, where a whole note is 1.
+  Never use floating point for musical time.
+- Layout coordinates are in staff spaces, with y pointing up.
+  One staff space is 1/4 of the SMuFL em.
+  Only `Window` converts to pixels.
+
+## Comments
+
+- Do not comment what names, signatures or a short read of the code already tell.
+- Comment in detail where the intent is hard to see, where a choice is deliberate, or where background is needed.
+- For math, write the formula and how it is derived.
+- When code only makes sense with the MNX or SMuFL spec, quote the spec and give the URL or section.
+- Write comments and commit messages in English.
+
+## Markers
+
+| Marker | Meaning | Who writes it |
+| --- | --- | --- |
+| `// TODO: ...` | A missing feature or later work. | Anyone. |
+| `// PROVISIONAL: ...` | Works, but is simplified on purpose. Say what is left out and what the real version should do. | The maintainer. AI agents only when asked. |
+| `// FIXME: ...` | A known bug. | Anyone. |
+
+`grep -rn "PROVISIONAL:"` lists all provisional code.
+
+## Tests
+
+- Add tests for core changes.
+- `ctest` must finish in a few seconds.
+- Check rendering changes with PNG snapshots.
+  Update a snapshot only when the new output is intended, and look at it first.
+- Tests pass before every commit.

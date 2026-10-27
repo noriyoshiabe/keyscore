@@ -1,0 +1,22 @@
+# Agent guide
+
+Keyscore is a keyboard-first music notation editor in C++23 and Qt 6.
+Read these documents before you change code.
+
+- @README.md: what the project is, and how to build and test it.
+- @docs/design.md: how the code is structured now.
+- @docs/roadmap.md: the planned changes, in order.
+- @docs/coding-rules.md: rules for code and comments.
+- @docs/writing-rules.md: rules for documents and decision records.
+- `docs/decisions/`: why things are the way they are. Read the record that matches the area you change.
+
+## How to work
+
+- Build and run the tests before every commit: `cmake --build build && ctest --test-dir build`.
+- All tests must pass before you commit.
+- If a rendering change is intended, update the snapshots with `KEYSCORE_UPDATE_SNAPSHOTS=1` and look at the new images before you commit them.
+- Run `clang-format -i` on every file you change.
+- Update the related documents in the same commit as the code.
+- When you make a design decision, add a record to `docs/decisions/` in the same commit.
+- Do not add `// PROVISIONAL:` markers unless the maintainer asks for them. Use `// TODO:` or `// FIXME:` instead.
+- Write code comments and commit messages in English.

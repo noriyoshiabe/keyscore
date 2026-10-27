@@ -1,0 +1,79 @@
+# Roadmap
+
+This is the planned order of work.
+Each step keeps all tests passing.
+Snapshots should not change unless the step is meant to change the output.
+
+Remove a step from this list when it is done, and update `docs/design.md` in the same commit.
+
+## 1. Document mutation API
+
+- All changes to a `Document` go through its methods, for example `insertEvent` and `shiftEvents(from, duration)`.
+- These methods set parent pointers and keep indexes up to date.
+- `DocumentParser` and every `Command` use the same methods.
+- `Document::notify` carries a `ChangeSet`.
+  A `ChangeSet` is a range of time, not a range of measure numbers.
+  A change to context, such as a clef, covers the range up to the next change of the same kind.
+
+## 2. Staff, context and cursor
+
+- Add a `Staff` level under `Part`, even while every part has one staff.
+- Add `ContextResolver`.
+  It answers which clef, key, time signature and accidentals are in effect at a time on a staff.
+  Layout uses it for staff positions.
+  Input uses it to choose the octave.
+- Add `Cursor` (part, staff, voice, time) to `Editor`.
+  Commands act on the cursor instead of `parts[0]->voices[0]`.
+
+## 3. Virtual methods instead of visitors
+
+- Each element layout derives from `ElementLayout` and implements `alignmentKey`, `margin`, `measure` and `draw`.
+- `LayoutAligner` and `LayoutDimensioner` become plain loops over these methods.
+- One generic `View` draws any `ElementLayout`.
+  Views keep hit testing and repaint areas.
+- Selection uses element IDs.
+- See `docs/decisions/0002-virtual-methods-instead-of-visitor.md`.
+
+## 4. Measure split in `LayoutPlan`
+
+- `LayoutPlan` splits notes that cross a barline and adds ties.
+  Every piece keeps the ID of the original event.
+- `LayoutPlan` fills gaps with rests.
+- Start with a split at the barline only.
+  Splits by beat come later.
+
+## 5. Lines and pages
+
+- A measure layout depends only on the measure content and the context at its start.
+  It does not read other measures.
+- Add `SystemHeaderLayout` for the clef and key at the start of each line.
+- Add `LineBreaker`.
+  Input is a list of measure widths and the page width.
+  Start with a greedy fill.
+  A breaker that never breaks gives a horizontal view.
+- Stretch the springs of each line to the page width.
+- Stack lines on pages.
+- Draw elements that cross measures, such as ties, slurs and beams, after the line is placed.
+- Views become `PageView`, `SystemView` and `MeasureView`.
+  They place what the layout has decided.
+
+## 6. Cache measure layouts
+
+- Cache measure layouts by a hash of the measure content (times relative to the measure start) and its context.
+- After a change, rebuild only the measures in the `ChangeSet`, then break lines again.
+
+## 7. Bug fixes
+
+Many known bugs are in code that the steps above rewrite.
+Fix the rest after that.
+The open list:
+
+- Examples skipped in `tests/MNXExamplesTest.cpp`.
+- `DocumentParser` ignores dots: a local `dots` shadows the outer one in `parseEvent`.
+- `DocumentParser` does not set `Note::parent`, so loaded notes have no stems.
+- `DocumentParser` creates a new `Voice` for every measure.
+- Rests crash the layout: `std::ranges::max` on an empty range in `Layout.cpp`.
+- A ledger line is drawn for every C, whatever the octave and clef.
+- The undo keys use `Super` on Windows and Linux.
+- A window resize does not reach the layout.
+- `PainterContext` initializes the pen differently from `DrawContext` defaults.

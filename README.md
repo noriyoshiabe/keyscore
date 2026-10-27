@@ -1,0 +1,89 @@
+# Keyscore
+
+Keyscore is a music notation editor that you drive with the keyboard.
+It reads and writes [MNX](https://w3c.github.io/mnx/docs/), the W3C JSON format for music notation.
+It draws music with the [SMuFL](https://www.smufl.org/) font Bravura.
+
+The project is at an early stage.
+Many notations are not supported yet.
+
+Keyscore will be released under the GPL.
+Target platforms are macOS, Windows and Linux.
+
+## Requirements
+
+- A C++23 compiler: Apple Clang, GCC 14 or later, Clang 18 or later, or MSVC.
+- CMake 3.21 or later.
+- Qt 6.7 or later, for the app.
+  The core library and the tests build with Qt 6.4 or later.
+- FreeType.
+- clang-format 18 or later, to format code.
+- Network access at the first configure.
+  CMake downloads Bravura, the MNX schema and examples, nlohmann/json, json-schema-validator and GoogleTest.
+
+## Build
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build
+```
+
+CMake options:
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `KEYSCORE_BUILD_APP` | `ON` | Build the Qt Quick app. Turn it off to build only the core and tests. |
+| `KEYSCORE_BUILD_TESTS` | `ON` | Build the tests. |
+
+The build copies the font and the MNX schema into a `resources` folder next to each binary.
+
+## Run
+
+```sh
+./build/keyscore [file.json ...]
+```
+
+Each file opens in its own window.
+If Keyscore is already running, the files open in the running instance.
+With no file, it opens an empty document.
+
+Current keys:
+
+| Key | Action |
+| --- | --- |
+| `C` `D` `E` `F` `G` `A` `B` | Enter a note at the caret |
+| `1` `2` `4` `8` | Choose whole, half, quarter or eighth note |
+| `Cmd+Z` | Undo |
+| `Cmd+Shift+Z` | Redo |
+
+## Test
+
+```sh
+ctest --test-dir build
+```
+
+The tests run in a few seconds and need no display.
+They include:
+
+- Unit tests for core types such as `Fraction` and `TimeTable`.
+- A load-and-render test for every example in the MNX repository.
+  Examples that fail today are skipped and listed in `tests/MNXExamplesTest.cpp`.
+- PNG snapshot tests in `tests/snapshots/`.
+
+When a snapshot test fails, the actual image is written to `build/tests/snapshot-output/`.
+If the change is intended, update the snapshots and check the new images:
+
+```sh
+KEYSCORE_UPDATE_SNAPSHOTS=1 ctest --test-dir build
+```
+
+Font rendering differs a little between platforms.
+The comparison allows small differences.
+If snapshots fail on a fresh checkout on your platform, regenerate them as above and compare them by eye.
+
+## Documents
+
+- [docs/design.md](docs/design.md): the current design.
+- [docs/roadmap.md](docs/roadmap.md): planned work.
+- [docs/coding-rules.md](docs/coding-rules.md) and [docs/writing-rules.md](docs/writing-rules.md): project rules.
+- [docs/decisions/](docs/decisions/): design decision records.

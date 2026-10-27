@@ -1,0 +1,114 @@
+# Design
+
+This document describes the code as it is now.
+For the reasons behind it, see `docs/decisions/`.
+For planned changes, see `docs/roadmap.md`.
+
+## Layers
+
+The code has two layers.
+
+- `core/` holds the model, layout, views and input handling.
+  It does not depend on Qt.
+  It draws through the abstract `DrawContext` and receives input as core `Event` types.
+- The root folder holds the Qt Quick app.
+  It only connects Qt to the core.
+  `PainterContext` implements `DrawContext` with `QPainter`.
+  `QtConverter` converts Qt key and mouse events to core events.
+  `MainCanvas` is a `QQuickPaintedItem` that owns one `Controller`.
+  `DocumentManager` opens files, creates windows, and forwards files to an already running instance.
+
+Third-party code is fetched by CMake.
+See `cmake/Resources.cmake` and `core/CMakeLists.txt`.
+
+## Model
+
+`Document` is a tree of plain structs in `core/Document.h`.
+
+```mermaid
+graph TD
+    Document --> TimeTable
+    Document --> Part
+    Part --> ClefEvent
+    Part --> Voice
+    Voice --> VoiceEvent
+    VoiceEvent --> NoteEvent
+    NoteEvent --> Note
+```
+
+- Time is a `Fraction` of a whole note.
+- A `Voice` stores its events by absolute time from the start of the piece, not per measure.
+  See `docs/decisions/0001-time-based-voice-storage.md`.
+- `TimeTable` holds time signatures and barlines.
+  It converts between measure numbers and absolute time.
+- Children point to their parent with `std::weak_ptr`.
+- `Document` notifies its observers after a change.
+  The notification does not say what changed.
+
+`MNX` in `core/MNX.h` maps the MNX JSON to C++ structs and validates it against the schema.
+`DocumentParser` converts `MNX` to `Document`.
+Saving is not implemented yet.
+
+## Rendering pipeline
+
+```mermaid
+graph LR
+    Document --> LayoutPlan --> Layout["Layout tree"] --> View["View tree"] --> Window
+```
+
+1. `LayoutPlan::build` cuts the document into measures.
+   For each measure it lists the events of each part, staff and voice.
+2. `LayoutInflater` creates a `Layout` object for each element: `MeasureLayout`, `StaffLayout`, `NoteEventLayout` and others.
+3. `LayoutAligner` puts events of all parts in a measure into shared columns (`Alignment`).
+   `Spring` gives the space that each column needs from its duration.
+4. `LayoutDimensioner` measures each element with the font metrics and sets its bounding box.
+5. `ViewInflater` creates one `View` per `Layout`.
+6. `Window::layout` runs steps 1 to 5 and places the views.
+   `RootView` places all measures in one horizontal row.
+7. `Window::draw` draws the view tree.
+
+The whole pipeline runs again after every document change.
+
+`LayoutAligner`, `LayoutDimensioner` and `ViewInflater` are visitors over the layout classes.
+Adding a new element type means changing each of them.
+The roadmap replaces this with virtual methods.
+
+### Units and coordinates
+
+- Layout and views use staff spaces.
+  One staff space is the distance between two staff lines, and is 1/4 of the font em.
+  `MusicFont` converts font units to staff spaces.
+- The y axis points up.
+- Only `Window` converts to pixels.
+  `Window::pixelPerEM` is the number of pixels per staff space, despite its name.
+
+## Input
+
+```mermaid
+graph LR
+    Qt["Qt event"] --> Event --> Window --> Responder["Responder chain"] --> Controller --> State --> Editor --> Command
+```
+
+- `Window` dispatches events to the view under the mouse, or along the responder chain for keys.
+  The chain ends at `Controller`.
+- `Controller` maps keys to `Action`s with `keyMap`, and passes them to the current `State`.
+- `State` decides what an action means in the current mode.
+  `NormalState` is the only state now.
+- `Editor` holds the selection, the caret time and the chosen note value.
+  It runs `Command`s and keeps the undo and redo stacks.
+- A `Command` changes the document and can undo the change.
+  `NoteCommand` adds a note at the caret.
+
+Notes are entered into the first voice of the first part only.
+
+## Errors
+
+Core functions that can fail return `std::expected`.
+See `docs/decisions/0003-error-handling.md` for the full policy.
+Some code still throws, and some MNX files still crash the loader.
+The failing examples are listed in `tests/MNXExamplesTest.cpp`.
+
+## Tests
+
+Tests are in `tests/` and use GoogleTest.
+`tests/TestSupport.h` creates a `Controller`, renders it to a `QImage` without a display, and compares the image with a PNG in `tests/snapshots/`.
