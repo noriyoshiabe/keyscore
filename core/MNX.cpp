@@ -1,5 +1,7 @@
 #include "MNX.h"
 
+#include "Util.h"
+
 #include <nlohmann/json-schema.hpp>
 #include <nlohmann/json.hpp>
 
@@ -173,7 +175,7 @@ public:
     }
 };
 
-std::expected<MNX, std::string> MNX::load(const std::string &filepath)
+std::expected<MNX, std::string> MNX::load(const std::string &filepath, const std::string &schemaPath)
 {
     std::ifstream file(filepath);
 
@@ -182,7 +184,7 @@ std::expected<MNX, std::string> MNX::load(const std::string &filepath)
     }
 
     try {
-        std::ifstream schemaFile("./mnx-schema.json");
+        std::ifstream schemaFile(schemaPath);
         nlohmann::json schema;
         schemaFile >> schema;
 
@@ -195,7 +197,7 @@ std::expected<MNX, std::string> MNX::load(const std::string &filepath)
         validator.validate(jsonData, errHandler);
 
         if (!errHandler.errors.empty()) {
-            return std::unexpected(std::format("Failed to validate MNX schema. filepath={}: e={}", filepath, errHandler.errors));
+            return std::unexpected(std::format("Failed to validate MNX schema. filepath={}: e={}", filepath, util::join(errHandler.errors, ", ")));
         }
 
         return jsonData.get<MNX>();

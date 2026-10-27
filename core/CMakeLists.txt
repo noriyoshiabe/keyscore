@@ -18,8 +18,9 @@ FetchContent_MakeAvailable(json)
 set(nlohmann_json_VERSION "v3.12.0")
 
 FetchContent_Declare(json_schema_validator
-    URL https://github.com/pboettch/json-schema-validator/archive/refs/tags/2.4.0.tar.gz
-    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    GIT_REPOSITORY https://github.com/pboettch/json-schema-validator.git
+    GIT_TAG 2.4.0
+    GIT_SHALLOW TRUE
 )
 FetchContent_MakeAvailable(json_schema_validator)
 

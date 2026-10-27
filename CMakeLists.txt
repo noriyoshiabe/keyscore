@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.21)
 project(keyscore LANGUAGES CXX)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -7,33 +7,61 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Gui Qml Quick)
+option(KEYSCORE_BUILD_APP "Build the Qt Quick application (requires Qt 6.7 or later)" ON)
+option(KEYSCORE_BUILD_TESTS "Build the tests" ON)
+
+include(cmake/Resources.cmake)
+
+find_package(Qt6 REQUIRED COMPONENTS Gui)
 
 add_subdirectory(core)
 
-qt_standard_project_setup()
-qt_policy(SET QTP0001 NEW) 
-
-qt_add_executable(keyscore
-    DocumentManager.cpp
-    MainCanvas.cpp
+# QPainter backend of DrawContext. Kept separate from the app so that the
+# snapshot tests can render without Qt Quick.
+add_library(keyscore-painter STATIC
     PainterContext.cpp
-    QObjectAdapter.cpp
-    QtConverter.cpp
-    main.cpp
 )
-
-qt_add_qml_module(keyscore
-    URI Application
-    VERSION 1.0
-    QML_FILES
-        DocumentWindow.qml
-)
-
-target_link_libraries(keyscore
-    PRIVATE
+target_include_directories(keyscore-painter PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(keyscore-painter
+    PUBLIC
         Qt6::Gui
-        Qt6::Qml
-        Qt6::Quick
         keyscore-core
 )
+
+if(KEYSCORE_BUILD_APP)
+    find_package(Qt6 6.7 REQUIRED COMPONENTS Qml Quick)
+
+    qt_standard_project_setup()
+    qt_policy(SET QTP0001 NEW)
+
+    qt_add_executable(keyscore
+        DocumentManager.cpp
+        MainCanvas.cpp
+        QObjectAdapter.cpp
+        QtConverter.cpp
+        main.cpp
+    )
+
+    qt_add_qml_module(keyscore
+        URI Application
+        VERSION 1.0
+        QML_FILES
+            DocumentWindow.qml
+    )
+
+    target_link_libraries(keyscore
+        PRIVATE
+            Qt6::Gui
+            Qt6::Qml
+            Qt6::Quick
+            keyscore-core
+            keyscore-painter
+    )
+
+    keyscore_copy_resources(keyscore)
+endif()
+
+if(KEYSCORE_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()

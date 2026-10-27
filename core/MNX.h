@@ -80,6 +80,6 @@ struct MNX {
     GlobalData global;
     std::vector<Part> parts;
 
-    static std::expected<MNX, std::string> load(const std::string &filepath);
+    static std::expected<MNX, std::string> load(const std::string &filepath, const std::string &schemaPath);
     std::string dump();
 };

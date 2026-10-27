@@ -1,0 +1,40 @@
+# Runtime resources that are not stored in this repository.
+#
+# - Bravura (SMuFL reference font, SIL Open Font License 1.1)
+# - MNX JSON schema and example documents (W3C Music Notation Community Group)
+#
+# Both are pinned to a commit so that layout and snapshot tests stay
+# reproducible. They are copied next to the executable under "resources/".
+
+include(FetchContent)
+
+FetchContent_Declare(bravura
+    GIT_REPOSITORY https://github.com/steinbergmedia/bravura.git
+    GIT_TAG 37b194378b710cc40e406ab6c4b07608bb9548ae # bravura-1.482
+    GIT_SHALLOW FALSE
+)
+
+FetchContent_Declare(mnx
+    GIT_REPOSITORY https://github.com/w3c-cg/mnx.git
+    GIT_TAG f2a9b5b9864f3c9bfdc74380ff2a760f74c7ce54
+    GIT_SHALLOW FALSE
+)
+
+FetchContent_MakeAvailable(bravura mnx)
+
+set(KEYSCORE_RESOURCE_FILES
+    ${bravura_SOURCE_DIR}/redist/otf/Bravura.otf
+    ${bravura_SOURCE_DIR}/redist/Bravura.json
+    ${bravura_SOURCE_DIR}/redist/OFL.txt
+    ${mnx_SOURCE_DIR}/docs/mnx-schema.json
+)
+
+set(KEYSCORE_MNX_EXAMPLES_DIR ${mnx_SOURCE_DIR}/doctools/media/examples/json)
+
+function(keyscore_copy_resources target)
+    add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:${target}>/resources
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${KEYSCORE_RESOURCE_FILES} $<TARGET_FILE_DIR:${target}>/resources
+        VERBATIM
+    )
+endfunction()

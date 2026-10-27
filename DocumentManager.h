@@ -6,6 +6,7 @@
 #include <QLocalServer>
 #include <QObject>
 #include <QQuickWindow>
+#include <QString>
 #include <QStringList>
 #include <memory>
 #include <vector>
@@ -32,6 +33,7 @@ private:
 
     std::vector<QPointer<QQuickWindow>> windows;
     std::shared_ptr<const MusicFont> font;
+    QString resourceDir;
 
     void openNewWindow(const QString &filePath);
     void openNewWindow(Document document);

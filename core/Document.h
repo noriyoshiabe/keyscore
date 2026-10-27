@@ -144,7 +144,7 @@ public:
     std::vector<std::shared_ptr<Part>> parts;
 
     static Document newDocument();
-    static std::expected<Document, std::string> fromFile(const std::string &filepath);
+    static std::expected<Document, std::string> fromFile(const std::string &filepath, const std::string &schemaPath);
 
     void addObserver(std::shared_ptr<Observer> observer);
     void notify();

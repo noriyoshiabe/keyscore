@@ -25,9 +25,9 @@ static auto includes = [](const auto &container, const auto &value) {
     return std::ranges::any_of(container, [value](const auto &x) { return x == value; });
 };
 
-std::expected<Document, std::string> DocumentParser::parseFromFile(const std::string &filepath)
+std::expected<Document, std::string> DocumentParser::parseFromFile(const std::string &filepath, const std::string &schemaPath)
 {
-    auto mnx = MNX::load(filepath);
+    auto mnx = MNX::load(filepath, schemaPath);
     if (!mnx) {
         return std::unexpected(mnx.error());
     }

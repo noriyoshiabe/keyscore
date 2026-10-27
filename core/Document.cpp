@@ -155,9 +155,9 @@ Document Document::newDocument()
     return document;
 }
 
-std::expected<Document, std::string> Document::fromFile(const std::string &filepath)
+std::expected<Document, std::string> Document::fromFile(const std::string &filepath, const std::string &schemaPath)
 {
-    return DocumentParser::parseFromFile(filepath);
+    return DocumentParser::parseFromFile(filepath, schemaPath);
 }
 
 void Document::addObserver(std::shared_ptr<Observer> observer)

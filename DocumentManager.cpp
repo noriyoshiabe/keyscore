@@ -8,6 +8,7 @@
 #include "core/MusicFont.h"
 #include "core/Util.h"
 
+#include <QCoreApplication>
 #include <QFileInfo>
 #include <QLocalSocket>
 #include <QQmlComponent>
@@ -58,7 +59,10 @@ DocumentManager::~DocumentManager()
 
 void DocumentManager::initialize(const QStringList &arguments)
 {
-    auto font = MusicFont::load("./Bravura.otf", "./Bravura.json");
+    // Resources are copied next to the executable at build time (see cmake/Resources.cmake).
+    resourceDir = QCoreApplication::applicationDirPath() + "/resources";
+
+    auto font = MusicFont::load((resourceDir + "/Bravura.otf").toStdString(), (resourceDir + "/Bravura.json").toStdString());
     if (!font) {
         throw util::runtime_error("MusicFont::load() failed.: {}", font.error());
     }
@@ -112,7 +116,7 @@ void DocumentManager::onReadyRead()
 
 void DocumentManager::openNewWindow(const QString &filePath)
 {
-    auto document = Document::fromFile(filePath.toStdString());
+    auto document = Document::fromFile(filePath.toStdString(), (resourceDir + "/mnx-schema.json").toStdString());
     if (!document) {
         throw util::runtime_error("Document::fromMNX() failed.: {}", document.error());
     }
