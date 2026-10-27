@@ -11,7 +11,8 @@
 
 NoteCommand::NoteCommand(Editor &editor, NoteStep step)
 {
-    // XXX for now
+    // PROVISIONAL: Always writes to the first voice of the first part at octave 4.
+    // Should use the cursor (part, staff, voice, time) and infer the octave from context.
 
     noteEvent = std::make_shared<NoteEvent>();
     noteEvent->id = ID::generate();
@@ -34,7 +35,8 @@ NoteCommand::NoteCommand(Editor &editor, NoteStep step)
 
 void NoteCommand::execute(Editor &editor)
 {
-    // XXX for now
+    // PROVISIONAL: Mutates `voice->events` directly and only appends at the caret.
+    // Should go through the Document mutation API and shift later events (insert mode).
 
     auto voice = noteEvent->parent.lock();
     if (!voice) {
@@ -50,7 +52,8 @@ void NoteCommand::execute(Editor &editor)
 
 void NoteCommand::undo(Editor &editor)
 {
-    // XXX for now
+    // PROVISIONAL: Mutates `voice->events` directly.
+    // Should go through the Document mutation API, which also records the ChangeSet.
 
     auto voice = noteEvent->parent.lock();
     if (!voice) {
@@ -74,6 +77,6 @@ void NoteCommand::undo(Editor &editor)
 
 std::string NoteCommand::description()
 {
-    // XXX for now
+    // PROVISIONAL: Debug-only description; does not describe the note itself.
     return std::format("NoteCommand(noteEvent.id={})", noteEvent->id);
 }

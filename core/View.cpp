@@ -350,7 +350,8 @@ void NoteView::draw(DrawContext &dc)
 
     dc.fillGlyphAt(layout.glyph, {0, 0});
 
-    // For now
+    // PROVISIONAL: Draws one ledger line only for C, assuming middle C on a treble clef.
+    // Should compute ledger lines from the staff position given by the clef in effect.
     if (target->pitch.step == NoteStep::C) {
         float ledgerLineLeft = layout.glyph.bBox.SW.x - layout.ctx->legerLineExtension();
         float ledgerLineRight = layout.glyph.bBox.NE.x + layout.ctx->legerLineExtension();
@@ -359,7 +360,8 @@ void NoteView::draw(DrawContext &dc)
         dc.strokeLine({ledgerLineLeft, 0}, {ledgerLineRight, 0});
     }
 
-    // For now
+    // PROVISIONAL: Stem is always up with a fixed length of 3.5 staff spaces, drawn in the view.
+    // Should move to the layout and follow stem direction, beams and SMuFL engraving defaults.
     auto noteEvent = target->parent.lock();
     if (noteEvent) {
         switch (noteEvent->duration.base) {
