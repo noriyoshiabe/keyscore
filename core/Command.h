@@ -30,6 +30,7 @@ public:
     std::string description() override;
 
 private:
+    std::shared_ptr<Voice> voice;
     std::shared_ptr<NoteEvent> noteEvent;
     std::unordered_set<ID> selectedIDs;
     Fraction caretTime;

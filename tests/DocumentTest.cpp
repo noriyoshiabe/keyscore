@@ -1,0 +1,134 @@
+#include "core/Document.h"
+#include "core/Type.h"
+
+#include <gtest/gtest.h>
+
+#include <memory>
+#include <optional>
+#include <vector>
+
+namespace {
+
+class RecordingObserver : public Document::Observer {
+public:
+    std::vector<ChangeSet> notified;
+
+    void update(Document &document, const ChangeSet &changes) override
+    {
+        notified.push_back(changes);
+    }
+};
+
+std::shared_ptr<NoteEvent> makeNoteEvent(Fraction time, Fraction duration)
+{
+    auto noteEvent = std::make_shared<NoteEvent>();
+    noteEvent->id = ID::generate();
+    noteEvent->time = time;
+    noteEvent->duration.time = duration;
+
+    auto note = std::make_shared<Note>();
+    note->id = ID::generate();
+    noteEvent->notes.push_back(note);
+
+    return noteEvent;
+}
+
+class DocumentTest : public testing::Test {
+protected:
+    Document document = Document::newDocument();
+    std::shared_ptr<Part> part = document.parts[0];
+    std::shared_ptr<Voice> voice = part->voices[0];
+    std::shared_ptr<RecordingObserver> observer = std::make_shared<RecordingObserver>();
+
+    void SetUp() override
+    {
+        document.addObserver(observer);
+    }
+
+    std::vector<Fraction> eventTimes()
+    {
+        std::vector<Fraction> times;
+        for (auto &[time, event] : voice->events) {
+            EXPECT_EQ(time, event->time);
+            times.push_back(time);
+        }
+        return times;
+    }
+};
+
+}
+
+TEST_F(DocumentTest, InsertEventSetsParentsAndRecordsItsRange)
+{
+    auto noteEvent = makeNoteEvent({1, 4}, {1, 2});
+    document.insertEvent(voice, noteEvent);
+    document.notify();
+
+    EXPECT_EQ(noteEvent->parent.lock(), voice);
+    EXPECT_EQ(noteEvent->notes[0]->parent.lock(), noteEvent);
+    ASSERT_EQ(observer->notified.size(), 1u);
+    EXPECT_EQ(observer->notified[0], (ChangeSet{{1, 4}, Fraction(3, 4)}));
+}
+
+TEST_F(DocumentTest, RemoveEventRecordsItsRange)
+{
+    auto noteEvent = makeNoteEvent({1, 4}, {1, 4});
+    document.insertEvent(voice, noteEvent);
+    document.notify();
+
+    document.removeEvent(noteEvent);
+    document.notify();
+
+    EXPECT_TRUE(voice->events.empty());
+    ASSERT_EQ(observer->notified.size(), 2u);
+    EXPECT_EQ(observer->notified[1], (ChangeSet{{1, 4}, Fraction(1, 2)}));
+}
+
+TEST_F(DocumentTest, ShiftEventsMovesEventsFromTheGivenTime)
+{
+    for (auto time : {Fraction(0, 1), Fraction(1, 4), Fraction(1, 2)}) {
+        document.insertEvent(voice, makeNoteEvent(time, {1, 4}));
+    }
+    document.notify();
+
+    document.shiftEvents(voice, {1, 4}, {1, 8});
+    document.notify();
+    EXPECT_EQ(eventTimes(), (std::vector<Fraction>{{0, 1}, {3, 8}, {5, 8}}));
+    EXPECT_EQ(observer->notified.back(), (ChangeSet{{1, 4}, std::nullopt}));
+
+    document.shiftEvents(voice, {3, 8}, {-1, 8});
+    document.notify();
+    EXPECT_EQ(eventTimes(), (std::vector<Fraction>{{0, 1}, {1, 4}, {1, 2}}));
+    EXPECT_EQ(observer->notified.back(), (ChangeSet{{1, 4}, std::nullopt}));
+}
+
+TEST_F(DocumentTest, ClefChangeCoversUntilTheNextClef)
+{
+    auto clefAt = [](Fraction time) {
+        auto clefEvent = std::make_shared<ClefEvent>();
+        clefEvent->id = ID::generate();
+        clefEvent->time = time;
+        return clefEvent;
+    };
+
+    document.setClef(part, clefAt({2, 1}));
+    document.notify();
+    EXPECT_EQ(observer->notified.back(), (ChangeSet{{2, 1}, std::nullopt}));
+
+    auto clefEvent = clefAt({1, 1});
+    document.setClef(part, clefEvent);
+    document.notify();
+    EXPECT_EQ(observer->notified.back(), (ChangeSet{{1, 1}, Fraction(2, 1)}));
+    EXPECT_EQ(clefEvent->parent.lock(), part);
+}
+
+TEST_F(DocumentTest, NotifySendsTheUnionOfChangesOnce)
+{
+    document.insertEvent(voice, makeNoteEvent({1, 1}, {1, 4}));
+    document.insertEvent(voice, makeNoteEvent({1, 4}, {1, 4}));
+    document.notify();
+    document.notify();
+
+    ASSERT_EQ(observer->notified.size(), 1u);
+    EXPECT_EQ(observer->notified[0], (ChangeSet{{1, 4}, Fraction(5, 4)}));
+}

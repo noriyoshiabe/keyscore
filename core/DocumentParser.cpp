@@ -50,6 +50,9 @@ std::expected<Document, std::string> DocumentParser::parse()
         return std::unexpected(result.error());
     }
 
+    // Nobody observes the document yet. This only drops the changes recorded while building it.
+    document.notify();
+
     return std::move(document);
 }
 
@@ -101,7 +104,7 @@ std::expected<void, std::string> DocumentParser::parseMeasureGlobal(const MNX::M
         if (!barlineType) {
             return std::unexpected(barlineType.error());
         }
-        document.barlines[time] = std::make_shared<Barline>(ID::generate(), time, barlineType.value());
+        document.setBarline(std::make_shared<Barline>(ID::generate(), time, barlineType.value()));
     }
 
     if (mnxMeasureGlobal.time) {
@@ -117,7 +120,7 @@ std::expected<void, std::string> DocumentParser::parseMeasureGlobal(const MNX::M
             return std::unexpected(std::format("unit of time signature is invalid.: {}", count));
         }
 
-        document.timeTable.timeSignatures[time] = std::make_shared<TimeSignature>(ID::generate(), time, count, unit);
+        document.setTimeSignature(std::make_shared<TimeSignature>(ID::generate(), time, count, unit));
     }
 
     return {};
@@ -141,6 +144,8 @@ std::expected<void, std::string> DocumentParser::parsePart(const MNX::Part &mnxP
 
     part->id = ID::generate();
 
+    document.addPart(part);
+
     currentPart = part;
     currentMeasure = 1;
 
@@ -152,8 +157,6 @@ std::expected<void, std::string> DocumentParser::parsePart(const MNX::Part &mnxP
 
         ++currentMeasure;
     }
-
-    document.parts.push_back(part);
 
     return {};
 }
@@ -220,9 +223,8 @@ std::expected<void, std::string> DocumentParser::parsePositionedClef(const MNX::
     }
 
     clef.time = time;
-    clef.parent = currentPart;
 
-    currentPart->clefEvents[time] = std::make_shared<ClefEvent>(clef);
+    document.setClef(currentPart, std::make_shared<ClefEvent>(clef));
 
     return {};
 }
@@ -232,6 +234,8 @@ std::expected<void, std::string> DocumentParser::parseSequence(const MNX::Sequen
     auto voice = std::make_shared<Voice>();
 
     voice->id = ID::generate();
+
+    document.addVoice(currentPart, voice);
 
     currentVoice = voice;
 
@@ -252,8 +256,6 @@ std::expected<void, std::string> DocumentParser::parseSequence(const MNX::Sequen
             return std::unexpected(error);
         }
     }
-
-    currentPart->voices.push_back(voice);
 
     return {};
 }
@@ -360,7 +362,6 @@ std::expected<void, std::string> DocumentParser::parseEvent(const MNX::Event &mn
     noteEvent->duration.time = duration;
     noteEvent->duration.base = noteValueBase.value();
     noteEvent->duration.dots = dots;
-    noteEvent->parent = currentVoice;
 
     currentNoteEvent = noteEvent;
 
@@ -375,7 +376,7 @@ std::expected<void, std::string> DocumentParser::parseEvent(const MNX::Event &mn
 
     currentTimeOnMeasure += duration;
 
-    currentVoice->events.insert({currentTime, noteEvent});
+    document.insertEvent(currentVoice, noteEvent);
 
     return {};
 }

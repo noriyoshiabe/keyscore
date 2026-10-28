@@ -11,7 +11,7 @@ Other notes refer to them by number.
 When every step is done, rewrite this file for the next phase.
 Git history keeps the old one.
 
-## 1. Document mutation API
+## 1. Document mutation API (done)
 
 - All changes to a `Document` go through its methods, for example `insertEvent` and `shiftEvents(from, duration)`.
 - These methods set parent pointers and keep indexes up to date.
@@ -75,7 +75,7 @@ Check a bug off when it is fixed.
 
 - [ ] Examples skipped in `tests/MNXExamplesTest.cpp`.
 - [ ] `DocumentParser` ignores dots: a local `dots` shadows the outer one in `parseEvent`.
-- [ ] `DocumentParser` does not set `Note::parent`, so loaded notes have no stems.
+- [x] `DocumentParser` does not set `Note::parent`, so loaded notes have no stems.
 - [ ] `DocumentParser` creates a new `Voice` for every measure.
 - [ ] Rests crash the layout: `std::ranges::max` on an empty range in `Layout.cpp`.
 - [ ] A ledger line is drawn for every C, whatever the octave and clef.

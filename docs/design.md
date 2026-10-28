@@ -42,8 +42,17 @@ graph TD
 - `TimeTable` holds time signatures and barlines.
   It converts between measure numbers and absolute time.
 - Children point to their parent with `std::weak_ptr`.
-- `Document` notifies its observers after a change.
-  The notification does not say what changed.
+- All changes go through the methods of `Document`: `insertEvent`, `removeEvent`, `shiftEvents`, `setClef` and others.
+  They set parent pointers and record a `ChangeSet`.
+  `DocumentParser` and every `Command` use them.
+  See `docs/decisions/0005-document-mutation-api.md`.
+- A `ChangeSet` is a range of time.
+  A change to an event covers the event.
+  A change to context, such as a clef, covers the range up to the next change of the same kind.
+  A shift covers the range from the shift to the end of the piece.
+- `Document::notify` sends the recorded `ChangeSet` to the observers and clears it.
+  A command calls it once after all of its changes.
+  No observer reads the `ChangeSet` yet.
 
 `MNX` in `core/MNX.h` maps the MNX JSON to C++ structs and validates it against the schema.
 `DocumentParser` converts `MNX` to `Document`.
@@ -96,8 +105,8 @@ graph LR
   `NormalState` is the only state now.
 - `Editor` holds the selection, the caret time and the chosen note value.
   It runs `Command`s and keeps the undo and redo stacks.
-- A `Command` changes the document and can undo the change.
-  `NoteCommand` adds a note at the caret.
+- A `Command` changes the document through the `Document` methods and can undo the change.
+  `NoteCommand` inserts a note at the caret and shifts the later events of the voice back.
 
 Notes are entered into the first voice of the first part only.
 

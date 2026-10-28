@@ -8,6 +8,7 @@
 #include <format>
 #include <map>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -131,12 +132,23 @@ struct Part {
     std::vector<std::shared_ptr<Voice>> voices;
 };
 
+// The range of time [begin, end) that a change affects.
+// No `end` means the range reaches the end of the piece.
+struct ChangeSet {
+    Fraction begin;
+    std::optional<Fraction> end;
+
+    ChangeSet operator|(const ChangeSet &other) const;
+    bool operator==(const ChangeSet &other) const = default;
+};
+
+// The mutation methods only record the ChangeSet. Call `notify` once after all of them to send it.
 class Document {
 public:
     class Observer {
     public:
         virtual ~Observer() = default;
-        virtual void update(Document &document) = 0;
+        virtual void update(Document &document, const ChangeSet &changes) = 0;
     };
 
     TimeTable timeTable;
@@ -146,6 +158,15 @@ public:
     static Document newDocument();
     static std::expected<Document, std::string> fromFile(const std::string &filepath, const std::string &schemaPath);
 
+    void setTimeSignature(std::shared_ptr<TimeSignature> timeSignature);
+    void setBarline(std::shared_ptr<Barline> barline);
+    void addPart(std::shared_ptr<Part> part);
+    void addVoice(std::shared_ptr<Part> part, std::shared_ptr<Voice> voice);
+    void setClef(std::shared_ptr<Part> part, std::shared_ptr<ClefEvent> clefEvent);
+    void insertEvent(std::shared_ptr<Voice> voice, std::shared_ptr<VoiceEvent> event);
+    void removeEvent(std::shared_ptr<VoiceEvent> event);
+    void shiftEvents(std::shared_ptr<Voice> voice, Fraction from, Fraction duration);
+
     void addObserver(std::shared_ptr<Observer> observer);
     void notify();
 
@@ -153,6 +174,9 @@ public:
 
 private:
     std::vector<std::weak_ptr<Observer>> observers;
+    std::optional<ChangeSet> changes;
+
+    void recordChange(const ChangeSet &change);
 };
 
 template <>

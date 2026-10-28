@@ -14,7 +14,7 @@ public:
         emit controllerUpdated();
     }
 
-    void update(Document &document) override
+    void update(Document &document, const ChangeSet &changes) override
     {
         emit documentUpdated();
     }

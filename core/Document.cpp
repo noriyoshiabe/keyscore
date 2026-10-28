@@ -6,10 +6,12 @@
 #include <algorithm>
 #include <expected>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <vector>
 
 Fraction TimeTable::timeForMeasure(int measure) const
 {
@@ -124,6 +126,12 @@ Fraction TimeTable::timeInMeasure(Fraction time) const
     throw std::runtime_error("should never reach here.");
 }
 
+ChangeSet ChangeSet::operator|(const ChangeSet &other) const
+{
+    auto unionEnd = end && other.end ? std::optional(std::max(*end, *other.end)) : std::nullopt;
+    return {std::min(begin, other.begin), unionEnd};
+}
+
 Document Document::newDocument()
 {
     Document document;
@@ -133,24 +141,27 @@ Document Document::newDocument()
     timeSignature->count = 4;
     timeSignature->unit = 4;
 
-    document.timeTable.timeSignatures.insert({timeSignature->time, timeSignature});
+    document.setTimeSignature(timeSignature);
 
     auto part = std::make_shared<Part>();
     part->id = ID::generate();
+
+    document.addPart(part);
 
     auto clefEvent = std::make_shared<ClefEvent>();
     clefEvent->id = ID::generate();
     clefEvent->sign = ClefSign::G;
     clefEvent->staffPosition = -2;
 
-    part->clefEvents.insert({clefEvent->time, clefEvent});
+    document.setClef(part, clefEvent);
 
     auto voice = std::make_shared<Voice>();
     voice->id = ID::generate();
 
-    part->voices.push_back(voice);
+    document.addVoice(part, voice);
 
-    document.parts.push_back(part);
+    // Nobody observes the document yet. This only drops the changes recorded while building it.
+    document.notify();
 
     return document;
 }
@@ -160,6 +171,100 @@ std::expected<Document, std::string> Document::fromFile(const std::string &filep
     return DocumentParser::parseFromFile(filepath, schemaPath);
 }
 
+template <typename T>
+static ChangeSet untilNextChange(const std::map<Fraction, T> &changes, Fraction time)
+{
+    auto next = changes.upper_bound(time);
+    return {time, next == changes.end() ? std::nullopt : std::optional(next->first)};
+}
+
+void Document::setTimeSignature(std::shared_ptr<TimeSignature> timeSignature)
+{
+    timeTable.timeSignatures[timeSignature->time] = timeSignature;
+    recordChange(untilNextChange(timeTable.timeSignatures, timeSignature->time));
+}
+
+void Document::setBarline(std::shared_ptr<Barline> barline)
+{
+    barlines[barline->time] = barline;
+    recordChange(untilNextChange(barlines, barline->time));
+}
+
+void Document::addPart(std::shared_ptr<Part> part)
+{
+    parts.push_back(part);
+    recordChange({Fraction::zero(), std::nullopt});
+}
+
+void Document::addVoice(std::shared_ptr<Part> part, std::shared_ptr<Voice> voice)
+{
+    part->voices.push_back(voice);
+    recordChange({Fraction::zero(), std::nullopt});
+}
+
+void Document::setClef(std::shared_ptr<Part> part, std::shared_ptr<ClefEvent> clefEvent)
+{
+    clefEvent->parent = part;
+    part->clefEvents[clefEvent->time] = clefEvent;
+    recordChange(untilNextChange(part->clefEvents, clefEvent->time));
+}
+
+void Document::insertEvent(std::shared_ptr<Voice> voice, std::shared_ptr<VoiceEvent> event)
+{
+    event->parent = voice;
+    if (event->is<NoteEvent>()) {
+        auto noteEvent = std::static_pointer_cast<NoteEvent>(event);
+        for (auto &note : noteEvent->notes) {
+            note->parent = noteEvent;
+        }
+    }
+
+    voice->events.insert({event->time, event});
+    recordChange({event->time, event->time + event->duration.time});
+}
+
+void Document::removeEvent(std::shared_ptr<VoiceEvent> event)
+{
+    auto voice = event->parent.lock();
+    if (!voice) {
+        throw std::logic_error("The event is not in a voice.");
+    }
+
+    auto [begin, end] = voice->events.equal_range(event->time);
+    auto it = std::find_if(begin, end, [&](const auto &pair) {
+        return pair.second == event;
+    });
+    if (it == end) {
+        throw std::logic_error("The event is not in its parent voice.");
+    }
+
+    voice->events.erase(it);
+    recordChange({event->time, event->time + event->duration.time});
+}
+
+void Document::shiftEvents(std::shared_ptr<Voice> voice, Fraction from, Fraction duration)
+{
+    // Take all the nodes out before putting any back, so that a moved event is never visited twice.
+    std::vector<decltype(voice->events)::node_type> nodes;
+    auto it = voice->events.lower_bound(from);
+    while (it != voice->events.end()) {
+        nodes.push_back(voice->events.extract(it++));
+    }
+
+    for (auto &node : nodes) {
+        node.key() += duration;
+        node.mapped()->time = node.key();
+        voice->events.insert(std::move(node));
+    }
+
+    recordChange({std::min(from, from + duration), std::nullopt});
+}
+
+void Document::recordChange(const ChangeSet &change)
+{
+    changes = changes ? *changes | change : change;
+}
+
 void Document::addObserver(std::shared_ptr<Observer> observer)
 {
     observers.push_back(observer);
@@ -167,9 +272,16 @@ void Document::addObserver(std::shared_ptr<Observer> observer)
 
 void Document::notify()
 {
+    if (!changes) {
+        return;
+    }
+
+    auto notifiedChanges = *changes;
+    changes.reset();
+
     std::erase_if(observers, [&](auto &&weak) {
         if (auto observer = weak.lock()) {
-            observer->update(*this);
+            observer->update(*this, notifiedChanges);
             return false;
         }
         return true;

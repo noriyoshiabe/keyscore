@@ -15,6 +15,8 @@ add_executable(keyscore-tests
     TestSupport.cpp
     FractionTest.cpp
     TimeTableTest.cpp
+    DocumentTest.cpp
+    EditorTest.cpp
     MNXExamplesTest.cpp
     SnapshotTest.cpp
 )
