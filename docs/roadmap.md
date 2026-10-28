@@ -4,7 +4,12 @@ This is the planned order of work.
 Each step keeps all tests passing.
 Snapshots should not change unless the step is meant to change the output.
 
-Remove a step from this list when it is done, and update `docs/design.md` in the same commit.
+When a step is done, add `(done)` to its heading and keep the step.
+Update `docs/design.md` in the same commit.
+Do not renumber the steps.
+Other notes refer to them by number.
+When every step is done, rewrite this file for the next phase.
+Git history keeps the old one.
 
 ## 1. Document mutation API
 
@@ -66,14 +71,14 @@ Remove a step from this list when it is done, and update `docs/design.md` in the
 
 Many known bugs are in code that the steps above rewrite.
 Fix the rest after that.
-The open list:
+Check a bug off when it is fixed.
 
-- Examples skipped in `tests/MNXExamplesTest.cpp`.
-- `DocumentParser` ignores dots: a local `dots` shadows the outer one in `parseEvent`.
-- `DocumentParser` does not set `Note::parent`, so loaded notes have no stems.
-- `DocumentParser` creates a new `Voice` for every measure.
-- Rests crash the layout: `std::ranges::max` on an empty range in `Layout.cpp`.
-- A ledger line is drawn for every C, whatever the octave and clef.
-- The undo keys use `Super` on Windows and Linux.
-- A window resize does not reach the layout.
-- `PainterContext` initializes the pen differently from `DrawContext` defaults.
+- [ ] Examples skipped in `tests/MNXExamplesTest.cpp`.
+- [ ] `DocumentParser` ignores dots: a local `dots` shadows the outer one in `parseEvent`.
+- [ ] `DocumentParser` does not set `Note::parent`, so loaded notes have no stems.
+- [ ] `DocumentParser` creates a new `Voice` for every measure.
+- [ ] Rests crash the layout: `std::ranges::max` on an empty range in `Layout.cpp`.
+- [ ] A ledger line is drawn for every C, whatever the octave and clef.
+- [ ] The undo keys use `Super` on Windows and Linux.
+- [ ] A window resize does not reach the layout.
+- [ ] `PainterContext` initializes the pen differently from `DrawContext` defaults.
