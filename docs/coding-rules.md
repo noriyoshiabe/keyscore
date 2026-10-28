@@ -101,9 +101,17 @@ See `docs/decisions/0003-error-handling.md`.
 ## Comments
 
 - Do not comment what names, signatures or a short read of the code already tell.
-- Comment in detail where the intent is hard to see, where a choice is deliberate, or where background is needed.
+- Do not repeat what `docs/design.md` or a decision record says.
+  The same fact in two places drifts apart.
+- Comment what a signature cannot show.
+  For example: whether a range includes its ends, what an empty value means, or a call that must follow, such as `notify` after changes.
+- Comment a deliberate choice that a simpler rewrite would break.
+  Also give background that a reader cannot get from the code.
 - For math, write the formula and how it is derived.
 - When code only makes sense with the MNX or SMuFL spec, quote the spec and give the URL or section.
+- Reference a decision record only where a reader would otherwise want to "fix" a deliberate design.
+  Give its path, for example `docs/decisions/0001-time-based-voice-storage.md`.
+- When unsure whether a comment helps, leave it out.
 - Write comments and commit messages in English.
 
 ## Markers
