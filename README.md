@@ -34,6 +34,7 @@ CMake options:
 | --- | --- | --- |
 | `KEYSCORE_BUILD_APP` | `ON` | Build the Qt Quick app. Turn it off to build only the core and tests. |
 | `KEYSCORE_BUILD_TESTS` | `ON` | Build the tests. |
+| `KEYSCORE_WARNINGS_AS_ERRORS` | `OFF` | Treat compiler warnings in Keyscore code as errors. |
 
 The build copies the font and the MNX schema into a `resources` folder next to each binary.
 

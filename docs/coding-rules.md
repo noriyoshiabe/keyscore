@@ -14,6 +14,10 @@
   - AI agents in the cloud build and test with GCC 14 and Clang 19.
   - MSVC is checked with a GitHub Actions Windows build before each release, not on every commit.
 - The app needs Qt 6.7 or later.
+- Keyscore code builds with no warnings.
+  `cmake/Warnings.cmake` enables them for each Keyscore target: `-Wall -Wextra` on GCC and Clang, `/W4` on MSVC.
+  Unused parameters are not reported.
+  Warnings in the third-party code fetched by CMake are not ours to fix.
 
 ## Layers
 

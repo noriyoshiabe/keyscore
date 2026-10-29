@@ -149,7 +149,7 @@ void DocumentManager::openNewWindow(Document document)
     mainCanvas->connectObjectAdapter();
 
     connect(window, &QQuickWindow::closing, window, &QObject::deleteLater);
-    connect(window, &QObject::destroyed, this, [this, window]() {
+    connect(window, &QObject::destroyed, this, [this]() {
         std::erase_if(windows, [](const QPointer<QQuickWindow> &w) { return w.isNull(); });
     });
     windows.push_back(window);

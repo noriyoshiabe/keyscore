@@ -50,6 +50,7 @@ set(SOURCES
 )
 
 add_library(keyscore-core ${SOURCES})
+keyscore_enable_warnings(keyscore-core)
 
 target_link_libraries(keyscore-core
     PUBLIC

@@ -6,7 +6,7 @@
 #include <memory>
 
 class Action;
-class Event;
+struct Event;
 
 class Responder : public util::typecast, public std::enable_shared_from_this<Responder> {
 public:

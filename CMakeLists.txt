@@ -11,6 +11,7 @@ option(KEYSCORE_BUILD_APP "Build the Qt Quick application (requires Qt 6.7 or la
 option(KEYSCORE_BUILD_TESTS "Build the tests" ON)
 
 include(cmake/Resources.cmake)
+include(cmake/Warnings.cmake)
 
 find_package(Qt6 REQUIRED COMPONENTS Gui)
 
@@ -22,6 +23,7 @@ add_library(keyscore-painter STATIC
     PainterContext.cpp
 )
 target_include_directories(keyscore-painter PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+keyscore_enable_warnings(keyscore-painter)
 target_link_libraries(keyscore-painter
     PUBLIC
         Qt6::Gui
@@ -58,6 +60,7 @@ if(KEYSCORE_BUILD_APP)
             keyscore-painter
     )
 
+    keyscore_enable_warnings(keyscore)
     keyscore_copy_resources(keyscore)
 endif()
 

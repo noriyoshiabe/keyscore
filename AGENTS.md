@@ -13,6 +13,8 @@ Read these documents before you change code.
 ## How to work
 
 - Build and run the tests before every commit: `cmake --build build && ctest --test-dir build`.
+- Check that the build prints no warnings from Keyscore code.
+  Do not filter the build output down to errors only.
 - All tests must pass before you commit.
 - If a rendering change is intended, update the snapshots with `KEYSCORE_UPDATE_SNAPSHOTS=1` and look at the new images before you commit them.
 - Run `clang-format -i` on every file you change.

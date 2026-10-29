@@ -26,8 +26,8 @@ add_executable(keyscore-tests
 target_link_libraries(keyscore-tests
     PRIVATE
         GTest::gtest
-        keyscore-core
         keyscore-painter
+        keyscore-core
 )
 
 target_compile_definitions(keyscore-tests
@@ -36,6 +36,7 @@ target_compile_definitions(keyscore-tests
         KEYSCORE_SNAPSHOT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/snapshots"
 )
 
+keyscore_enable_warnings(keyscore-tests)
 keyscore_copy_resources(keyscore-tests)
 
 gtest_discover_tests(keyscore-tests
