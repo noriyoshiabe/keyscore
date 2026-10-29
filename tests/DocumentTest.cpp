@@ -141,6 +141,17 @@ TEST_F(DocumentTest, ClefChangeCoversUntilTheNextClef)
     EXPECT_EQ(clefEvent->parent.lock(), staff);
 }
 
+TEST_F(DocumentTest, KeySignatureChangeCoversUntilTheNextKeySignature)
+{
+    document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(2, 1), 2));
+    document.notify();
+    EXPECT_EQ(observer->notified.back(), (ChangeSet{{2, 1}, std::nullopt}));
+
+    document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(1, 1), -1));
+    document.notify();
+    EXPECT_EQ(observer->notified.back(), (ChangeSet{{1, 1}, Fraction(2, 1)}));
+}
+
 TEST_F(DocumentTest, NotifySendsTheUnionOfChangesOnce)
 {
     document.insertEvent(voice, makeNoteEvent({1, 1}, {1, 4}));

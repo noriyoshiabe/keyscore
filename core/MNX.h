@@ -22,8 +22,13 @@ struct MNX {
         int unit;
     };
 
+    struct KeySignature {
+        int fifths;
+    };
+
     struct MeasureGlobal {
         std::optional<Barline> barline;
+        std::optional<KeySignature> key;
         std::optional<TimeSignature> time;
     };
 

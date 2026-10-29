@@ -30,6 +30,7 @@ struct nlohmann::adl_serializer<std::optional<T>> {
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MNX::MNXMetadata, version);
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MNX::Barline, type);
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MNX::KeySignature, fifths);
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MNX::TimeSignature, count, unit);
 
 template <>
@@ -37,6 +38,7 @@ struct nlohmann::adl_serializer<MNX::MeasureGlobal> {
     static void from_json(const nlohmann::json &j, auto &v)
     {
         v.barline = j.value("barline", std::optional<MNX::Barline>(std::nullopt));
+        v.key = j.value("key", std::optional<MNX::KeySignature>(std::nullopt));
         v.time = j.value("time", std::optional<MNX::TimeSignature>(std::nullopt));
     }
 
@@ -44,6 +46,8 @@ struct nlohmann::adl_serializer<MNX::MeasureGlobal> {
     {
         if (v.barline)
             j["barline"] = v.barline.value();
+        if (v.key)
+            j["key"] = v.key.value();
         if (v.time)
             j["time"] = v.time.value();
     }

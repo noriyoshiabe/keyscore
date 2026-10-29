@@ -70,6 +70,13 @@ struct TimeSignature {
     int16_t unit;
 };
 
+struct KeySignature {
+    ID id;
+    Fraction time;
+    // The number of sharps when positive, and of flats when negative.
+    int16_t fifths;
+};
+
 struct Barline {
     ID id;
     Fraction time;
@@ -160,6 +167,7 @@ public:
     };
 
     TimeTable timeTable;
+    std::map<Fraction, std::shared_ptr<KeySignature>> keySignatures;
     std::map<Fraction, std::shared_ptr<Barline>> barlines;
     std::vector<std::shared_ptr<Part>> parts;
 
@@ -167,6 +175,7 @@ public:
     static std::expected<Document, std::string> fromFile(const std::string &filepath, const std::string &schemaPath);
 
     void setTimeSignature(std::shared_ptr<TimeSignature> timeSignature);
+    void setKeySignature(std::shared_ptr<KeySignature> keySignature);
     void setBarline(std::shared_ptr<Barline> barline);
     void addPart(std::shared_ptr<Part> part);
     void addStaff(std::shared_ptr<Part> part, std::shared_ptr<Staff> staff);
@@ -294,6 +303,22 @@ struct std::formatter<TimeSignature> {
         b.appendln("time: {}", timeSignature.time);
         b.appendln("count: {}", timeSignature.count);
         b.appendln("unit: {}", timeSignature.unit);
+        return std::format_to(ctx.out(), "{}", b.str());
+    }
+};
+
+template <>
+struct std::formatter<KeySignature> {
+    constexpr auto parse(std::format_parse_context &ctx)
+    {
+        return ctx.begin();
+    }
+    auto format(const KeySignature &keySignature, std::format_context &ctx) const
+    {
+        auto b = util::indent_string_builder();
+        b.appendln("id: {}", keySignature.id);
+        b.appendln("time: {}", keySignature.time);
+        b.appendln("fifths: {}", keySignature.fifths);
         return std::format_to(ctx.out(), "{}", b.str());
     }
 };
@@ -539,6 +564,15 @@ struct std::formatter<Document> {
             b.appendln("timeTable:");
             b.indent([&]() {
                 b.appendln("{}", document.timeTable);
+            });
+            b.appendln("keySignatures:");
+            b.indent([&]() {
+                for (auto &[time, keySignature] : document.keySignatures) {
+                    b.appendln("{}:", time);
+                    b.indent([&]() {
+                        b.appendln("{}", *keySignature);
+                    });
+                }
             });
             b.appendln("barlines:");
             b.indent([&]() {

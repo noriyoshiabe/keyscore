@@ -189,6 +189,12 @@ void Document::setTimeSignature(std::shared_ptr<TimeSignature> timeSignature)
     recordChange(untilNextChange(timeTable.timeSignatures, timeSignature->time));
 }
 
+void Document::setKeySignature(std::shared_ptr<KeySignature> keySignature)
+{
+    keySignatures[keySignature->time] = keySignature;
+    recordChange(untilNextChange(keySignatures, keySignature->time));
+}
+
 void Document::setBarline(std::shared_ptr<Barline> barline)
 {
     barlines[barline->time] = barline;

@@ -107,6 +107,16 @@ std::expected<void, std::string> DocumentParser::parseMeasureGlobal(const MNX::M
         document.setBarline(std::make_shared<Barline>(ID::generate(), time, barlineType.value()));
     }
 
+    if (mnxMeasureGlobal.key) {
+        auto fifths = mnxMeasureGlobal.key.value().fifths;
+
+        if (!between(fifths, -7, 7)) {
+            return std::unexpected(std::format("fifths of key signature is invalid.: {}", fifths));
+        }
+
+        document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), time, fifths));
+    }
+
     if (mnxMeasureGlobal.time) {
         auto count = mnxMeasureGlobal.time.value().count;
         auto unit = mnxMeasureGlobal.time.value().unit;

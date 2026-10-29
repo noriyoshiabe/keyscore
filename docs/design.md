@@ -46,8 +46,10 @@ graph TD
   See `docs/decisions/0001-time-based-voice-storage.md`.
 - `TimeTable` holds time signatures and barlines.
   It converts between measure numbers and absolute time.
+- `Document::keySignatures` holds key signatures by time.
+  They are loaded from MNX but not drawn yet.
 - Children point to their parent with `std::weak_ptr`.
-- All changes go through the methods of `Document`: `addStaff`, `insertEvent`, `removeEvent`, `shiftEvents`, `setClef` and others.
+- All changes go through the methods of `Document`: `addStaff`, `setKeySignature`, `insertEvent`, `removeEvent`, `shiftEvents`, `setClef` and others.
   They set parent pointers and record a `ChangeSet`.
   `DocumentParser` and every `Command` use them.
   See `docs/decisions/0005-document-mutation-api.md`.
