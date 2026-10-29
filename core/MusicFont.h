@@ -15,6 +15,8 @@ using json = nlohmann::json;
 
 enum class GlyphID : char32_t {
     gClef = 0xE050,
+    cClef = 0xE05C,
+    fClef = 0xE062,
     timeSig4 = 0xE084,
     noteheadWhole = 0xE0A2,
     noteheadHalf = 0xE0A3,
@@ -31,6 +33,8 @@ struct GlyphName {
 
 inline const GlyphName GlyphNames[] = {
     Entry(gClef),
+    Entry(cClef),
+    Entry(fClef),
     Entry(timeSig4),
     Entry(noteheadWhole),
     Entry(noteheadHalf),

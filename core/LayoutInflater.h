@@ -20,6 +20,6 @@ private:
     std::shared_ptr<BarlineLayout> inflateBarlineLayout(std::shared_ptr<const Barline> barline);
     std::shared_ptr<StaffLayout> inflateStaffLayout(const StaffPlan &staffPlan);
     std::shared_ptr<ClefEventLayout> inflateClefEventLayout(std::shared_ptr<const ClefEvent> clefEvent);
-    std::shared_ptr<NoteEventLayout> inflateNoteEventLayout(std::shared_ptr<const NoteEvent> noteEvent);
-    std::shared_ptr<NoteLayout> inflateNoteLayout(std::shared_ptr<const Note> note, std::shared_ptr<const NoteEvent> noteEvent);
+    std::shared_ptr<NoteEventLayout> inflateNoteEventLayout(std::shared_ptr<const NoteEvent> noteEvent, const Staff &staff);
+    std::shared_ptr<NoteLayout> inflateNoteLayout(std::shared_ptr<const Note> note, std::shared_ptr<const NoteEvent> noteEvent, const Staff &staff);
 };

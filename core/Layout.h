@@ -179,6 +179,7 @@ public:
     const Glyph &glyph;
 
     std::shared_ptr<const Note> note;
+    int staffPosition;
 
     void accept(Visitor &visitor) override;
 

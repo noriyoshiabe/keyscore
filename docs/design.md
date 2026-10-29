@@ -82,6 +82,7 @@ graph LR
 1. `LayoutPlan::build` cuts the document into measures.
    For each measure it lists the events of each part, staff and voice.
 2. `LayoutInflater` creates a `Layout` object for each element: `MeasureLayout`, `StaffLayout`, `NoteEventLayout` and others.
+   It asks `ContextResolver` for the staff position of each note.
 3. `LayoutAligner` puts events of all parts in a measure into shared columns (`Alignment`).
    `Spring` gives the space that each column needs from its duration.
 4. `LayoutDimensioner` measures each element with the font metrics and sets its bounding box.

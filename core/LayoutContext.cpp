@@ -10,11 +10,14 @@
 GlyphID LayoutContext::glyphIDFor(ClefSign clefSign)
 {
     switch (clefSign) {
+    case ClefSign::C:
+        return GlyphID::cClef;
+    case ClefSign::F:
+        return GlyphID::fClef;
     case ClefSign::G:
         return GlyphID::gClef;
-    default:
-        throw util::runtime_error("Unimplemented GlyphID for clefSign={}", clefSign);
     }
+    throw util::runtime_error("Unimplemented GlyphID for clefSign={}", clefSign);
 }
 
 GlyphID LayoutContext::glyphIDFor(NoteValueBase noteValueBase)
@@ -58,30 +61,10 @@ const Glyph &LayoutContext::glyphForTimeSigN(int16_t number)
     return font->glyphs.at(glyphIDForTimeSigN(number));
 }
 
-float LayoutContext::yForPitch(const Pitch &pitch)
+float LayoutContext::yForStaffPosition(int staffPosition)
 {
-    auto yOffsetForNoteStep = [](NoteStep noteStep) {
-        switch (noteStep) {
-        case NoteStep::C:
-            return -2.0;
-        case NoteStep::D:
-            return -1.5;
-        case NoteStep::E:
-            return -1.0;
-        case NoteStep::F:
-            return -0.5;
-        case NoteStep::G:
-            return -0.0;
-        case NoteStep::A:
-            return 0.5;
-        case NoteStep::B:
-            return 1.0;
-        default:
-            throw util::runtime_error("Unimplemented yOffset for noteStep={}", noteStep);
-        }
-    };
-
-    return yOffsetForNoteStep(pitch.step) + pitch.alter * 0.5 + (pitch.octave - 4) * 3.5;
+    // The staff lines are at y = -1 to 3, so the middle line, staff position 0, is at y = 1.
+    return staffPosition * 0.5 + 1;
 }
 
 float LayoutContext::thicknessForBarlineType(BarlineType barlineType)

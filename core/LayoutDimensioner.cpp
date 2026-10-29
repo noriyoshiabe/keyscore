@@ -56,7 +56,7 @@ void LayoutDimensioner::visit(BarlineLayout &layout)
 
 void LayoutDimensioner::visit(ClefEventLayout &layout)
 {
-    layout.bBox = layout.glyph.bBox + Point(layout.alignment->x, layout.clefEvent->staffPosition * 0.5 + 1);
+    layout.bBox = layout.glyph.bBox + Point(layout.alignment->x, ctx->yForStaffPosition(layout.clefEvent->staffPosition));
 }
 
 void LayoutDimensioner::visit(NoteEventLayout &layout)
@@ -71,5 +71,5 @@ void LayoutDimensioner::visit(NoteEventLayout &layout)
 
 void LayoutDimensioner::visit(NoteLayout &layout)
 {
-    layout.bBox = layout.glyph.bBox + Point(0, ctx->yForPitch(layout.note->pitch));
+    layout.bBox = layout.glyph.bBox + Point(0, ctx->yForStaffPosition(layout.staffPosition));
 }

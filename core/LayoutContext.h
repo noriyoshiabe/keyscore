@@ -19,7 +19,7 @@ public:
     const Glyph &glyphFor(NoteValueBase noteValueBase);
     const Glyph &glyphForTimeSigN(int16_t number);
 
-    float yForPitch(const Pitch &pitch);
+    float yForStaffPosition(int staffPosition);
     float thicknessForBarlineType(BarlineType barlineType);
     float staffLineThickness();
     float legerLineExtension();

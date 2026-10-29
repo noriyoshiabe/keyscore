@@ -2,9 +2,11 @@
 
 #include "core/Document.h"
 #include "core/Event.h"
+#include "core/Type.h"
 
 #include <gtest/gtest.h>
 
+#include <memory>
 #include <string>
 
 namespace {
@@ -12,6 +14,21 @@ namespace {
 void type(Controller &controller, Key key, KeyModifier modifier = KeyModifier::None)
 {
     controller.window->dispatchKeyDown(KeyEvent(key, modifier, false));
+}
+
+void insertQuarterNote(Document &document, std::shared_ptr<Voice> voice, Fraction time, NoteStep step, int octave)
+{
+    auto noteEvent = std::make_shared<NoteEvent>();
+    noteEvent->id = ID::generate();
+    noteEvent->time = time;
+    noteEvent->duration = {{1, 4}, NoteValueBase::quarter, 0};
+
+    auto note = std::make_shared<Note>();
+    note->id = ID::generate();
+    note->pitch = {0, static_cast<int16_t>(octave), step};
+    noteEvent->notes.push_back(note);
+
+    document.insertEvent(voice, noteEvent);
 }
 
 }
@@ -44,6 +61,37 @@ TEST(SnapshotTest, UndoRestoresPreviousState)
     type(*controller, Key::Z, KeyModifier::Super);
 
     EXPECT_TRUE(test::matchesSnapshot(test::render(*controller), "undo"));
+}
+
+TEST(SnapshotTest, ClefsAndLedgerLines)
+{
+    auto document = Document::newDocument();
+    auto staff = document.parts[0]->staffs[0];
+    auto voice = staff->voices[0];
+
+    // Treble: middle C, A5 and C6 have 1, 1 and 2 ledger lines. B4 is on the middle line.
+    insertQuarterNote(document, voice, {0, 4}, NoteStep::C, 4);
+    insertQuarterNote(document, voice, {1, 4}, NoteStep::B, 4);
+    insertQuarterNote(document, voice, {2, 4}, NoteStep::A, 5);
+    insertQuarterNote(document, voice, {3, 4}, NoteStep::C, 6);
+
+    // Bass: middle C, D3 on the middle line, E2 and C2 with 1 and 2 ledger lines.
+    document.setClef(staff, std::make_shared<ClefEvent>(ID::generate(), Fraction(1, 1), ClefSign::F, 2));
+    insertQuarterNote(document, voice, {4, 4}, NoteStep::C, 4);
+    insertQuarterNote(document, voice, {5, 4}, NoteStep::D, 3);
+    insertQuarterNote(document, voice, {6, 4}, NoteStep::E, 2);
+    insertQuarterNote(document, voice, {7, 4}, NoteStep::C, 2);
+
+    // Alto: middle C on the middle line, G5 with 3 ledger lines, D3 and B2 with 1 and 2.
+    document.setClef(staff, std::make_shared<ClefEvent>(ID::generate(), Fraction(2, 1), ClefSign::C, 0));
+    insertQuarterNote(document, voice, {8, 4}, NoteStep::C, 4);
+    insertQuarterNote(document, voice, {9, 4}, NoteStep::G, 5);
+    insertQuarterNote(document, voice, {10, 4}, NoteStep::D, 3);
+    insertQuarterNote(document, voice, {11, 4}, NoteStep::B, 2);
+    document.notify();
+
+    auto controller = test::makeController(std::move(document), {800, 200});
+    EXPECT_TRUE(test::matchesSnapshot(test::render(*controller), "clefs-and-ledger-lines"));
 }
 
 class MNXSnapshotTest : public testing::TestWithParam<std::string> {};

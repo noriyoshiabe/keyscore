@@ -29,7 +29,6 @@ const std::set<std::string> KnownFailures = {
     "grand-staff.json",
     "multi-note-tremolos.json",
     "multimeasure-rests.json",
-    "multiple-layouts.json",
     "organ-layout.json",
     "parts.json",
     "repeats-alternate-endings-advanced.json",

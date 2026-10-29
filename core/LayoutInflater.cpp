@@ -1,5 +1,6 @@
 #include "LayoutInflater.h"
 
+#include "ContextResolver.h"
 #include "Document.h"
 #include "Layout.h"
 #include "LayoutAligner.h"
@@ -101,7 +102,7 @@ std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(const StaffPlan 
 
     for (auto &[voiceIndex, voice] : staffPlan.voices) {
         for (auto noteEvent : voice.noteEvents) {
-            auto noteEventLayout = inflateNoteEventLayout(noteEvent);
+            auto noteEventLayout = inflateNoteEventLayout(noteEvent, *staffPlan.staff);
             noteEventLayout->parent = layout;
             noteEventLayout->voiceIndex = voiceIndex;
             layout->children.push_back(noteEventLayout);
@@ -119,14 +120,14 @@ std::shared_ptr<ClefEventLayout> LayoutInflater::inflateClefEventLayout(std::sha
     return layout;
 }
 
-std::shared_ptr<NoteEventLayout> LayoutInflater::inflateNoteEventLayout(std::shared_ptr<const NoteEvent> noteEvent)
+std::shared_ptr<NoteEventLayout> LayoutInflater::inflateNoteEventLayout(std::shared_ptr<const NoteEvent> noteEvent, const Staff &staff)
 {
     auto layout = std::make_shared<NoteEventLayout>();
     layout->ctx = ctx;
     layout->noteEvent = noteEvent;
 
     for (auto &note : noteEvent->notes) {
-        auto noteLayout = inflateNoteLayout(note, noteEvent);
+        auto noteLayout = inflateNoteLayout(note, noteEvent, staff);
         noteLayout->parent = layout;
         layout->children.push_back(noteLayout);
     }
@@ -134,10 +135,11 @@ std::shared_ptr<NoteEventLayout> LayoutInflater::inflateNoteEventLayout(std::sha
     return layout;
 }
 
-std::shared_ptr<NoteLayout> LayoutInflater::inflateNoteLayout(std::shared_ptr<const Note> note, std::shared_ptr<const NoteEvent> noteEvent)
+std::shared_ptr<NoteLayout> LayoutInflater::inflateNoteLayout(std::shared_ptr<const Note> note, std::shared_ptr<const NoteEvent> noteEvent, const Staff &staff)
 {
     auto layout = std::make_shared<NoteLayout>(ctx->glyphFor(noteEvent->duration.base));
     layout->ctx = ctx;
     layout->note = note;
+    layout->staffPosition = ContextResolver(*ctx->document).staffPosition(staff, noteEvent->time, note->pitch);
     return layout;
 }

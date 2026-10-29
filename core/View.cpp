@@ -11,6 +11,7 @@
 #include "Window.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <format>
 #include <memory>
 #include <ranges>
@@ -350,14 +351,18 @@ void NoteView::draw(DrawContext &dc)
 
     dc.fillGlyphAt(layout.glyph, {0, 0});
 
-    // PROVISIONAL: Draws one ledger line only for C, assuming middle C on a treble clef.
-    // Should compute ledger lines from the staff position given by the clef in effect.
-    if (target->pitch.step == NoteStep::C) {
+    // The staff lines are at the even staff positions from -4 to 4.
+    // Ledger lines continue them outward, up to the note.
+    if (std::abs(layout.staffPosition) >= 6) {
         float ledgerLineLeft = layout.glyph.bBox.SW.x - layout.ctx->legerLineExtension();
         float ledgerLineRight = layout.glyph.bBox.NE.x + layout.ctx->legerLineExtension();
+        int direction = layout.staffPosition > 0 ? 1 : -1;
 
         dc.setStrokeWidth(layout.ctx->legerLineThickness());
-        dc.strokeLine({ledgerLineLeft, 0}, {ledgerLineRight, 0});
+        for (int position = 6 * direction; std::abs(position) <= std::abs(layout.staffPosition); position += 2 * direction) {
+            float y = (position - layout.staffPosition) * 0.5;
+            dc.strokeLine({ledgerLineLeft, y}, {ledgerLineRight, y});
+        }
     }
 
     // PROVISIONAL: Stem is always up with a fixed length of 3.5 staff spaces, drawn in the view.

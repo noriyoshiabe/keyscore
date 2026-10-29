@@ -78,7 +78,7 @@ Check a bug off when it is fixed.
 - [x] `DocumentParser` does not set `Note::parent`, so loaded notes have no stems.
 - [ ] `DocumentParser` creates a new `Voice` for every measure.
 - [ ] Rests crash the layout: `std::ranges::max` on an empty range in `Layout.cpp`.
-- [ ] A ledger line is drawn for every C, whatever the octave and clef.
+- [x] A ledger line is drawn for every C, whatever the octave and clef.
 - [ ] The undo keys use `Super` on Windows and Linux.
 - [ ] A window resize does not reach the layout.
 - [ ] `PainterContext` initializes the pen differently from `DrawContext` defaults.
