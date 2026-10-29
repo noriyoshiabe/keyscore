@@ -27,6 +27,7 @@ FetchContent_MakeAvailable(json_schema_validator)
 set(SOURCES
   Action.cpp
   Command.cpp
+  ContextResolver.cpp
   Controller.cpp
   Document.cpp
   DocumentParser.cpp

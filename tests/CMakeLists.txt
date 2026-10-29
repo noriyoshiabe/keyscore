@@ -17,6 +17,7 @@ add_executable(keyscore-tests
     TimeTableTest.cpp
     DocumentTest.cpp
     DocumentParserTest.cpp
+    ContextResolverTest.cpp
     EditorTest.cpp
     MNXExamplesTest.cpp
     SnapshotTest.cpp

@@ -61,6 +61,13 @@ graph TD
   A command calls it once after all of its changes.
   No observer reads the `ChangeSet` yet.
 
+### Context
+
+`ContextResolver` answers what is in effect at a time on a staff: the clef, the key, the time signature and the accidentals.
+It also chooses the octave for a new note.
+It reads the document on each call and keeps nothing.
+See `docs/decisions/0007-context-resolver.md`.
+
 `MNX` in `core/MNX.h` maps the MNX JSON to C++ structs and validates it against the schema.
 `DocumentParser` converts `MNX` to `Document`.
 Saving is not implemented yet.
