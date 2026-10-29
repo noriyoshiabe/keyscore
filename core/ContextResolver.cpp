@@ -21,23 +21,8 @@ std::shared_ptr<T> lastAtOrBefore(const std::map<Fraction, std::shared_ptr<T>> &
 
 int stepIndex(NoteStep step)
 {
-    switch (step) {
-    case NoteStep::C:
-        return 0;
-    case NoteStep::D:
-        return 1;
-    case NoteStep::E:
-        return 2;
-    case NoteStep::F:
-        return 3;
-    case NoteStep::G:
-        return 4;
-    case NoteStep::A:
-        return 5;
-    case NoteStep::B:
-        return 6;
-    }
-    throw std::logic_error("Unknown NoteStep");
+    static constexpr NoteStep StepOrder[] = {NoteStep::C, NoteStep::D, NoteStep::E, NoteStep::F, NoteStep::G, NoteStep::A, NoteStep::B};
+    return std::ranges::find(StepOrder, step) - std::ranges::begin(StepOrder);
 }
 
 // The number of diatonic steps from C0, ignoring alter. Staff positions differ by the same amount.
