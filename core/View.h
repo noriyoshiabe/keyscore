@@ -9,6 +9,7 @@
 #include "ViewContext.h"
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -71,6 +72,9 @@ public:
     void measure() override;
     void layoutSubviews() override;
     void draw(DrawContext &dc) override;
+
+private:
+    std::optional<float> cursorX() const;
 };
 
 class TimeSignatureView : public View {

@@ -197,6 +197,7 @@ struct Color {
 
     constexpr static Color black() noexcept { return {0, 0, 0, 1}; }
     constexpr static Color red() noexcept { return {1, 0, 0, 1}; }
+    constexpr static Color blue() noexcept { return {0, 0.4, 1, 1}; }
 };
 
 struct ID {

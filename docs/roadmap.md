@@ -20,7 +20,7 @@ Git history keeps the old one.
   A `ChangeSet` is a range of time, not a range of measure numbers.
   A change to context, such as a clef, covers the range up to the next change of the same kind.
 
-## 2. Staff, context and cursor
+## 2. Staff, context and cursor (done)
 
 - Add a `Staff` level under `Part`, even while every part has one staff.
 - Add `ContextResolver`.

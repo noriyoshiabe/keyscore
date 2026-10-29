@@ -120,6 +120,7 @@ graph LR
   `NormalState` is the only state now.
 - `Editor` holds the selection, the `Cursor` and the chosen note value.
   A `Cursor` is a part, a staff and a voice, as indices, and a time.
+  `StaffView` draws it as a blue line.
   It runs `Command`s and keeps the undo and redo stacks.
 - A `Command` changes the document through the `Document` methods and can undo the change.
   `NoteCommand` inserts a note at the cursor and shifts the later events of the voice back.

@@ -14,6 +14,7 @@
 #include <cstdlib>
 #include <format>
 #include <memory>
+#include <optional>
 #include <ranges>
 #include <string>
 
@@ -198,9 +199,45 @@ void StaffView::draw(DrawContext &dc)
     dc.strokeLine({0, 2}, {frame.size.width, 2});
     dc.strokeLine({0, 3}, {frame.size.width, 3});
 
+    if (auto x = cursorX()) {
+        dc.setStrokeWidth(0.2);
+        dc.setStrokeColor(Color::blue());
+        dc.strokeLine({*x, -2}, {*x, 4});
+    }
+
     dc.restore();
 
     View::draw(dc);
+}
+
+std::optional<float> StaffView::cursorX() const
+{
+    auto &staffLayout = layout->as<StaffLayout>();
+    auto &cursor = ctx->editor->cursor;
+    if (staffLayout.partIndex != cursor.part || staffLayout.staffIndex != cursor.staff) {
+        return std::nullopt;
+    }
+
+    // A cursor after the end of the piece is drawn at the end of the last measure.
+    auto measureNumber = std::min(ctx->document->timeTable.measureForTime(cursor.time), ctx->document->measureCount());
+    auto measureLayout = staffLayout.findAncestor<MeasureLayout>();
+    if (measureLayout->measureNumber != measureNumber) {
+        return std::nullopt;
+    }
+
+    // Just left of the note at the cursor time, or else of where the next note would start:
+    // after the last clef, time signature or note before the cursor, including its spring.
+    constexpr float Gap = 0.3;
+    std::optional<float> x;
+    for (auto &[key, alignment] : measureLayout->alignments) {
+        if (key.first == cursor.time && key.second == AlignmentType::NoteEvent) {
+            return alignment->x - Gap;
+        }
+        if (key.first <= cursor.time && key.second != AlignmentType::Barline) {
+            x = alignment->x + alignment->width + alignment->margin.right + alignment->spring.right - Gap;
+        }
+    }
+    return x;
 }
 
 std::string TimeSignatureView::name() const
