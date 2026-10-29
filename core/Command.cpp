@@ -13,7 +13,7 @@ NoteCommand::NoteCommand(Editor &editor, NoteStep step)
     // PROVISIONAL: Always writes to the first voice of the first part at octave 4.
     // Should use the cursor (part, staff, voice, time) and infer the octave from context.
 
-    voice = editor.document->parts[0]->voices[0];
+    voice = editor.document->parts[0]->staffs[0]->voices[0];
 
     noteEvent = std::make_shared<NoteEvent>();
     noteEvent->id = ID::generate();

@@ -148,17 +148,22 @@ Document Document::newDocument()
 
     document.addPart(part);
 
+    auto staff = std::make_shared<Staff>();
+    staff->id = ID::generate();
+
+    document.addStaff(part, staff);
+
     auto clefEvent = std::make_shared<ClefEvent>();
     clefEvent->id = ID::generate();
     clefEvent->sign = ClefSign::G;
     clefEvent->staffPosition = -2;
 
-    document.setClef(part, clefEvent);
+    document.setClef(staff, clefEvent);
 
     auto voice = std::make_shared<Voice>();
     voice->id = ID::generate();
 
-    document.addVoice(part, voice);
+    document.addVoice(staff, voice);
 
     // Nobody observes the document yet. This only drops the changes recorded while building it.
     document.notify();
@@ -196,17 +201,25 @@ void Document::addPart(std::shared_ptr<Part> part)
     recordChange({Fraction::zero(), std::nullopt});
 }
 
-void Document::addVoice(std::shared_ptr<Part> part, std::shared_ptr<Voice> voice)
+void Document::addStaff(std::shared_ptr<Part> part, std::shared_ptr<Staff> staff)
 {
-    part->voices.push_back(voice);
+    staff->parent = part;
+    part->staffs.push_back(staff);
     recordChange({Fraction::zero(), std::nullopt});
 }
 
-void Document::setClef(std::shared_ptr<Part> part, std::shared_ptr<ClefEvent> clefEvent)
+void Document::addVoice(std::shared_ptr<Staff> staff, std::shared_ptr<Voice> voice)
 {
-    clefEvent->parent = part;
-    part->clefEvents[clefEvent->time] = clefEvent;
-    recordChange(untilNextChange(part->clefEvents, clefEvent->time));
+    voice->parent = staff;
+    staff->voices.push_back(voice);
+    recordChange({Fraction::zero(), std::nullopt});
+}
+
+void Document::setClef(std::shared_ptr<Staff> staff, std::shared_ptr<ClefEvent> clefEvent)
+{
+    clefEvent->parent = staff;
+    staff->clefEvents[clefEvent->time] = clefEvent;
+    recordChange(untilNextChange(staff->clefEvents, clefEvent->time));
 }
 
 void Document::insertEvent(std::shared_ptr<Voice> voice, std::shared_ptr<VoiceEvent> event)
@@ -293,14 +306,16 @@ int Document::measureCount() const
     Fraction timeAtEnd;
 
     for (auto &part : parts) {
-        if (!part->clefEvents.empty()) {
-            timeAtEnd = std::max(timeAtEnd, part->clefEvents.rbegin()->second->time);
-        }
+        for (auto &staff : part->staffs) {
+            if (!staff->clefEvents.empty()) {
+                timeAtEnd = std::max(timeAtEnd, staff->clefEvents.rbegin()->second->time);
+            }
 
-        for (auto &voice : part->voices) {
-            if (!voice->events.empty()) {
-                auto event = voice->events.rbegin()->second;
-                timeAtEnd = std::max(timeAtEnd, event->time + event->duration.time);
+            for (auto &voice : staff->voices) {
+                if (!voice->events.empty()) {
+                    auto event = voice->events.rbegin()->second;
+                    timeAtEnd = std::max(timeAtEnd, event->time + event->duration.time);
+                }
             }
         }
     }

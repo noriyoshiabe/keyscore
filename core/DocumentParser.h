@@ -20,7 +20,7 @@ private:
     Document document;
 
     int currentMeasure;
-    std::shared_ptr<Part> currentPart;
+    std::shared_ptr<Staff> currentStaff;
     std::shared_ptr<Voice> currentVoice;
     std::shared_ptr<NoteEvent> currentNoteEvent;
     Fraction currentTime;

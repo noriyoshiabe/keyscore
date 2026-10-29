@@ -29,20 +29,25 @@ See `cmake/Resources.cmake` and `core/CMakeLists.txt`.
 graph TD
     Document --> TimeTable
     Document --> Part
-    Part --> ClefEvent
-    Part --> Voice
+    Part --> Staff
+    Staff --> ClefEvent
+    Staff --> Voice
     Voice --> VoiceEvent
     VoiceEvent --> NoteEvent
     NoteEvent --> Note
 ```
 
 - Time is a `Fraction` of a whole note.
+- A `Part` has one or more `Staff`s.
+  Clefs and voices belong to a staff.
+  `DocumentParser` creates one staff per part for now.
+  See `docs/decisions/0006-staff-level.md`.
 - A `Voice` stores its events by absolute time from the start of the piece, not per measure.
   See `docs/decisions/0001-time-based-voice-storage.md`.
 - `TimeTable` holds time signatures and barlines.
   It converts between measure numbers and absolute time.
 - Children point to their parent with `std::weak_ptr`.
-- All changes go through the methods of `Document`: `insertEvent`, `removeEvent`, `shiftEvents`, `setClef` and others.
+- All changes go through the methods of `Document`: `addStaff`, `insertEvent`, `removeEvent`, `shiftEvents`, `setClef` and others.
   They set parent pointers and record a `ChangeSet`.
   `DocumentParser` and every `Command` use them.
   See `docs/decisions/0005-document-mutation-api.md`.

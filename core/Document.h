@@ -59,6 +59,7 @@ enum class NoteStep {
 };
 
 struct Voice;
+struct Staff;
 struct Part;
 struct NoteEvent;
 
@@ -87,7 +88,7 @@ struct ClefEvent {
     Fraction time;
     ClefSign sign;
     int staffPosition;
-    std::weak_ptr<Part> parent;
+    std::weak_ptr<Staff> parent;
 };
 
 struct NoteValue {
@@ -124,12 +125,19 @@ struct NoteEvent : public VoiceEvent {
 struct Voice {
     ID id;
     std::multimap<Fraction, std::shared_ptr<VoiceEvent>> events;
+    std::weak_ptr<Staff> parent;
+};
+
+struct Staff {
+    ID id;
+    std::map<Fraction, std::shared_ptr<ClefEvent>> clefEvents;
+    std::vector<std::shared_ptr<Voice>> voices;
+    std::weak_ptr<Part> parent;
 };
 
 struct Part {
     ID id;
-    std::map<Fraction, std::shared_ptr<ClefEvent>> clefEvents;
-    std::vector<std::shared_ptr<Voice>> voices;
+    std::vector<std::shared_ptr<Staff>> staffs;
 };
 
 // The range of time [begin, end) that a change affects.
@@ -161,8 +169,9 @@ public:
     void setTimeSignature(std::shared_ptr<TimeSignature> timeSignature);
     void setBarline(std::shared_ptr<Barline> barline);
     void addPart(std::shared_ptr<Part> part);
-    void addVoice(std::shared_ptr<Part> part, std::shared_ptr<Voice> voice);
-    void setClef(std::shared_ptr<Part> part, std::shared_ptr<ClefEvent> clefEvent);
+    void addStaff(std::shared_ptr<Part> part, std::shared_ptr<Staff> staff);
+    void addVoice(std::shared_ptr<Staff> staff, std::shared_ptr<Voice> voice);
+    void setClef(std::shared_ptr<Staff> staff, std::shared_ptr<ClefEvent> clefEvent);
     void insertEvent(std::shared_ptr<Voice> voice, std::shared_ptr<VoiceEvent> event);
     void removeEvent(std::shared_ptr<VoiceEvent> event);
     void shiftEvents(std::shared_ptr<Voice> voice, Fraction from, Fraction duration);
@@ -464,6 +473,37 @@ struct std::formatter<Voice> {
 };
 
 template <>
+struct std::formatter<Staff> {
+    constexpr auto parse(std::format_parse_context &ctx)
+    {
+        return ctx.begin();
+    }
+    auto format(const Staff &staff, std::format_context &ctx) const
+    {
+        auto b = util::indent_string_builder();
+        b.appendln("id: {}", staff.id);
+        b.appendln("clefs:");
+        b.indent([&]() {
+            for (auto &[time, clefEvent] : staff.clefEvents) {
+                b.appendln("{}:", time);
+                b.indent([&]() {
+                    b.appendln("{}", *clefEvent);
+                });
+            }
+        });
+        b.appendln("voices:");
+        b.indent([&]() {
+            for (auto &voice : staff.voices) {
+                b.list([&]() {
+                    b.appendln("{}", *voice);
+                });
+            }
+        });
+        return std::format_to(ctx.out(), "{}", b.str());
+    }
+};
+
+template <>
 struct std::formatter<Part> {
     constexpr auto parse(std::format_parse_context &ctx)
     {
@@ -473,20 +513,11 @@ struct std::formatter<Part> {
     {
         auto b = util::indent_string_builder();
         b.appendln("id: {}", part.id);
-        b.appendln("clefs:");
+        b.appendln("staffs:");
         b.indent([&]() {
-            for (auto &[time, clefEvent] : part.clefEvents) {
-                b.appendln("{}:", time);
-                b.indent([&]() {
-                    b.appendln("{}", *clefEvent);
-                });
-            }
-        });
-        b.appendln("voices:");
-        b.indent([&]() {
-            for (auto &voice : part.voices) {
+            for (auto &staff : part.staffs) {
                 b.list([&]() {
-                    b.appendln("{}", *voice);
+                    b.appendln("{}", *staff);
                 });
             }
         });

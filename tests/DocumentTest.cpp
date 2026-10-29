@@ -37,7 +37,8 @@ class DocumentTest : public testing::Test {
 protected:
     Document document = Document::newDocument();
     std::shared_ptr<Part> part = document.parts[0];
-    std::shared_ptr<Voice> voice = part->voices[0];
+    std::shared_ptr<Staff> staff = part->staffs[0];
+    std::shared_ptr<Voice> voice = staff->voices[0];
     std::shared_ptr<RecordingObserver> observer = std::make_shared<RecordingObserver>();
 
     void SetUp() override
@@ -56,6 +57,24 @@ protected:
     }
 };
 
+}
+
+TEST_F(DocumentTest, NewDocumentLinksStaffAndVoiceToTheirParents)
+{
+    EXPECT_EQ(staff->parent.lock(), part);
+    EXPECT_EQ(voice->parent.lock(), staff);
+}
+
+TEST_F(DocumentTest, AddStaffCoversTheWholePiece)
+{
+    auto newStaff = std::make_shared<Staff>();
+    newStaff->id = ID::generate();
+    document.addStaff(part, newStaff);
+    document.notify();
+
+    EXPECT_EQ(part->staffs.back(), newStaff);
+    EXPECT_EQ(newStaff->parent.lock(), part);
+    EXPECT_EQ(observer->notified.back(), (ChangeSet{{0, 1}, std::nullopt}));
 }
 
 TEST_F(DocumentTest, InsertEventSetsParentsAndRecordsItsRange)
@@ -111,15 +130,15 @@ TEST_F(DocumentTest, ClefChangeCoversUntilTheNextClef)
         return clefEvent;
     };
 
-    document.setClef(part, clefAt({2, 1}));
+    document.setClef(staff, clefAt({2, 1}));
     document.notify();
     EXPECT_EQ(observer->notified.back(), (ChangeSet{{2, 1}, std::nullopt}));
 
     auto clefEvent = clefAt({1, 1});
-    document.setClef(part, clefEvent);
+    document.setClef(staff, clefEvent);
     document.notify();
     EXPECT_EQ(observer->notified.back(), (ChangeSet{{1, 1}, Fraction(2, 1)}));
-    EXPECT_EQ(clefEvent->parent.lock(), part);
+    EXPECT_EQ(clefEvent->parent.lock(), staff);
 }
 
 TEST_F(DocumentTest, NotifySendsTheUnionOfChangesOnce)

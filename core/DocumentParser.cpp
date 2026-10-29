@@ -146,7 +146,14 @@ std::expected<void, std::string> DocumentParser::parsePart(const MNX::Part &mnxP
 
     document.addPart(part);
 
-    currentPart = part;
+    // TODO: Read the number of staves and the staff of each clef and sequence from MNX.
+    auto staff = std::make_shared<Staff>();
+
+    staff->id = ID::generate();
+
+    document.addStaff(part, staff);
+
+    currentStaff = staff;
     currentMeasure = 1;
 
     for (auto mnxPartMeasure : mnxPart.measures) {
@@ -224,7 +231,7 @@ std::expected<void, std::string> DocumentParser::parsePositionedClef(const MNX::
 
     clef.time = time;
 
-    document.setClef(currentPart, std::make_shared<ClefEvent>(clef));
+    document.setClef(currentStaff, std::make_shared<ClefEvent>(clef));
 
     return {};
 }
@@ -235,7 +242,7 @@ std::expected<void, std::string> DocumentParser::parseSequence(const MNX::Sequen
 
     voice->id = ID::generate();
 
-    document.addVoice(currentPart, voice);
+    document.addVoice(currentStaff, voice);
 
     currentVoice = voice;
 

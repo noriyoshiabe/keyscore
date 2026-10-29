@@ -25,11 +25,13 @@ void LayoutPlan::allocateSlots(const Document &document)
         for (auto [partIndex, part] : util::enumerate(document.parts)) {
             auto &partPlan = measurePlan.parts[partIndex];
 
-            auto staffIndex = 0; // TODO
-            auto &staffPlan = partPlan.staffs[staffIndex];
+            for (auto [staffIndex, staff] : util::enumerate(part->staffs)) {
+                auto &staffPlan = partPlan.staffs[staffIndex];
+                staffPlan.staff = staff;
 
-            for (auto [voiceIndex, _] : util::enumerate(part->voices)) {
-                staffPlan.voices[voiceIndex] = VoicePlan{};
+                for (auto [voiceIndex, _] : util::enumerate(staff->voices)) {
+                    staffPlan.voices[voiceIndex] = VoicePlan{};
+                }
             }
         }
     }
@@ -83,24 +85,24 @@ void LayoutPlan::assignMeasureEvents(const Document &document)
 void LayoutPlan::assignTimeEvents(const Document &document)
 {
     for (auto [partIndex, part] : util::enumerate(document.parts)) {
-        const int staffIndex = 0; // TODO
-
-        for (auto &[time, clefEvent] : part->clefEvents) {
-            auto measureNumber = document.timeTable.measureForTime(time);
-            auto &staff = measures[measureNumber].parts[partIndex].staffs[staffIndex];
-            staff.clefEvents.push_back(clefEvent);
-        }
-
-        for (auto [voiceIndex, voice] : util::enumerate(part->voices)) {
-            for (auto &[time, voiceEvent] : voice->events) {
+        for (auto [staffIndex, staff] : util::enumerate(part->staffs)) {
+            for (auto &[time, clefEvent] : staff->clefEvents) {
                 auto measureNumber = document.timeTable.measureForTime(time);
+                auto &staffPlan = measures[measureNumber].parts[partIndex].staffs[staffIndex];
+                staffPlan.clefEvents.push_back(clefEvent);
+            }
 
-                if (voiceEvent->is<NoteEvent>()) {
-                    auto &voice = measures[measureNumber].parts[partIndex].staffs[staffIndex].voices[voiceIndex];
-                    voice.noteEvents.push_back(std::static_pointer_cast<NoteEvent>(voiceEvent));
-                }
-                else {
-                    throw std::runtime_error("Unknown VoiceEvent");
+            for (auto [voiceIndex, voice] : util::enumerate(staff->voices)) {
+                for (auto &[time, voiceEvent] : voice->events) {
+                    auto measureNumber = document.timeTable.measureForTime(time);
+
+                    if (voiceEvent->is<NoteEvent>()) {
+                        auto &voicePlan = measures[measureNumber].parts[partIndex].staffs[staffIndex].voices[voiceIndex];
+                        voicePlan.noteEvents.push_back(std::static_pointer_cast<NoteEvent>(voiceEvent));
+                    }
+                    else {
+                        throw std::runtime_error("Unknown VoiceEvent");
+                    }
                 }
             }
         }

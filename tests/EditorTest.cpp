@@ -24,7 +24,7 @@ TEST(EditorTest, NoteInsertsAndUndoRemovesTheGap)
 {
     auto editor = std::make_shared<Editor>();
     editor->document = std::make_shared<Document>(Document::newDocument());
-    auto &voice = *editor->document->parts[0]->voices[0];
+    auto &voice = *editor->document->parts[0]->staffs[0]->voices[0];
 
     editor->noteValue({{1, 4}, NoteValueBase::quarter, 0});
     editor->note(NoteStep::C);

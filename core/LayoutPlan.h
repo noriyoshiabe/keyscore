@@ -13,6 +13,7 @@ struct VoicePlan {
 };
 
 struct StaffPlan {
+    std::shared_ptr<const Staff> staff;
     std::shared_ptr<const TimeSignature> timeSignature;
     std::shared_ptr<const Barline> barline;
     std::vector<std::shared_ptr<const ClefEvent>> clefEvents;
