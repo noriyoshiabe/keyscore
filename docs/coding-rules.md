@@ -56,6 +56,10 @@
 - Unsupported notation is not a failure.
   Draw a placeholder, keep loading, and collect a warning.
 - Exceptions mean a bug: a broken invariant.
+- A `switch` that handles every value of an enum has no `default`.
+  The compiler then warns when a new value is not handled.
+  Throw after the `switch`, for a value outside the enum.
+  A `switch` that handles only some values, such as the glyphs implemented so far, uses `default`.
 - Catch exceptions from external libraries, such as nlohmann/json, in the function that calls the library, and return `std::expected`.
 - Never let an exception reach the Qt event loop.
   Catch at every Qt entry point (open file, draw, key input), show or log the error, and keep the app running.

@@ -220,6 +220,7 @@ struct std::formatter<BarlineType> {
             CASE(tick);
         }
 #undef CASE
+        throw std::logic_error("Unknown BarlineType");
     }
 };
 
@@ -238,6 +239,7 @@ struct std::formatter<ClefSign> {
             CASE(G);
         }
 #undef CASE
+        throw std::logic_error("Unknown ClefSign");
     }
 };
 
@@ -265,6 +267,7 @@ struct std::formatter<NoteValueBase> {
             CASE(duplexMaxima);
         }
 #undef CASE
+        throw std::logic_error("Unknown NoteValueBase");
     }
 };
 
@@ -287,6 +290,7 @@ struct std::formatter<NoteStep> {
             CASE(G);
         }
 #undef CASE
+        throw std::logic_error("Unknown NoteStep");
     }
 };
 

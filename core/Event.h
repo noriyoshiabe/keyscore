@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <format>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -108,6 +109,7 @@ struct std::formatter<MouseEventType> {
             CASE(Unknown);
         }
 #undef CASE
+        throw std::logic_error("Unknown MouseEventType");
     }
 };
 
@@ -127,6 +129,7 @@ struct std::formatter<MouseButton> {
             CASE(Right);
         }
 #undef CASE
+        throw std::logic_error("Unknown MouseButton");
     }
 };
 
@@ -155,6 +158,7 @@ struct std::formatter<Key> {
             CASE(Unknown);
         }
 #undef CASE
+        throw std::logic_error("Unknown Key");
     }
 };
 
