@@ -1,5 +1,6 @@
 #include "Command.h"
 
+#include "ContextResolver.h"
 #include "Document.h"
 #include "Editor.h"
 #include "Type.h"
@@ -10,46 +11,47 @@
 
 NoteCommand::NoteCommand(Editor &editor, NoteStep step)
 {
-    // PROVISIONAL: Always writes to the first voice of the first part at octave 4.
-    // Should use the cursor (part, staff, voice, time) and infer the octave from context.
+    selectedIDs = editor.selectedIDs;
+    cursor = editor.cursor;
 
-    voice = editor.document->parts[0]->staffs[0]->voices[0];
+    voice = editor.cursorVoice();
 
     noteEvent = std::make_shared<NoteEvent>();
     noteEvent->id = ID::generate();
-    noteEvent->time = editor.caretTime;
+    noteEvent->time = cursor.time;
     noteEvent->duration = editor.selectedNoteValue;
+
+    auto resolver = ContextResolver(*editor.document);
+    auto octave = resolver.octaveFor(*voice, cursor.time, step);
 
     auto note = std::make_shared<Note>();
     note->id = ID::generate();
-    note->pitch.alter = 0;
-    note->pitch.octave = 4;
+    note->pitch.alter = resolver.alterAt(*editor.cursorStaff(), cursor.time, step, octave);
+    note->pitch.octave = octave;
     note->pitch.step = step;
 
     noteEvent->notes.push_back(note);
-
-    selectedIDs = editor.selectedIDs;
-    caretTime = editor.caretTime;
 }
 
 void NoteCommand::execute(Editor &editor)
 {
-    editor.document->shiftEvents(voice, caretTime, noteEvent->duration.time);
+    editor.document->shiftEvents(voice, cursor.time, noteEvent->duration.time);
     editor.document->insertEvent(voice, noteEvent);
     editor.document->notify();
 
     editor.selectedIDs = {noteEvent->id};
-    editor.caretTime = caretTime + noteEvent->duration.time;
+    editor.cursor = cursor;
+    editor.cursor.time += noteEvent->duration.time;
 }
 
 void NoteCommand::undo(Editor &editor)
 {
     editor.document->removeEvent(noteEvent);
-    editor.document->shiftEvents(voice, caretTime, -noteEvent->duration.time);
+    editor.document->shiftEvents(voice, cursor.time, -noteEvent->duration.time);
     editor.document->notify();
 
     editor.selectedIDs = selectedIDs;
-    editor.caretTime = caretTime;
+    editor.cursor = cursor;
 }
 
 std::string NoteCommand::description()

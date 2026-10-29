@@ -118,12 +118,15 @@ graph LR
 - `Controller` maps keys to `Action`s with `keyMap`, and passes them to the current `State`.
 - `State` decides what an action means in the current mode.
   `NormalState` is the only state now.
-- `Editor` holds the selection, the caret time and the chosen note value.
+- `Editor` holds the selection, the `Cursor` and the chosen note value.
+  A `Cursor` is a part, a staff and a voice, as indices, and a time.
   It runs `Command`s and keeps the undo and redo stacks.
 - A `Command` changes the document through the `Document` methods and can undo the change.
-  `NoteCommand` inserts a note at the caret and shifts the later events of the voice back.
+  `NoteCommand` inserts a note at the cursor and shifts the later events of the voice back.
+  It asks `ContextResolver` for the octave and the alter.
 
-Notes are entered into the first voice of the first part only.
+No key moves the cursor to another part, staff or voice yet.
+See `docs/decisions/0008-cursor.md`.
 
 ## Errors
 

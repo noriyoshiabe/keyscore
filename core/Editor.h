@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Command.h"
+#include "Cursor.h"
 #include "Document.h"
 #include "Type.h"
 
@@ -22,10 +23,14 @@ public:
     std::shared_ptr<Document> document;
     std::unordered_set<ID> selectedIDs;
 
-    Fraction caretTime;
+    Cursor cursor;
     NoteValue selectedNoteValue;
 
     void addObserver(std::shared_ptr<Observer> observer);
+
+    // Throw std::out_of_range when the cursor points to nothing, which is a bug.
+    std::shared_ptr<Staff> cursorStaff() const;
+    std::shared_ptr<Voice> cursorVoice() const;
 
     bool canUndo();
     bool canRedo();

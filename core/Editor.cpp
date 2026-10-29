@@ -17,6 +17,16 @@ void Editor::addObserver(std::shared_ptr<Observer> observer)
     observers.push_back(observer);
 }
 
+std::shared_ptr<Staff> Editor::cursorStaff() const
+{
+    return document->parts.at(cursor.part)->staffs.at(cursor.staff);
+}
+
+std::shared_ptr<Voice> Editor::cursorVoice() const
+{
+    return cursorStaff()->voices.at(cursor.voice);
+}
+
 void Editor::notify()
 {
     std::erase_if(observers, [&](auto &&weak) {

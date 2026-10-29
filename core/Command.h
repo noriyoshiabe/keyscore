@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Cursor.h"
 #include "Document.h"
 #include "Type.h"
 
@@ -33,5 +34,5 @@ private:
     std::shared_ptr<Voice> voice;
     std::shared_ptr<NoteEvent> noteEvent;
     std::unordered_set<ID> selectedIDs;
-    Fraction caretTime;
+    Cursor cursor;
 };

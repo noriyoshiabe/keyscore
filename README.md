@@ -51,7 +51,7 @@ Current keys:
 
 | Key | Action |
 | --- | --- |
-| `C` `D` `E` `F` `G` `A` `B` | Enter a note at the caret |
+| `C` `D` `E` `F` `G` `A` `B` | Enter a note at the cursor. The octave is the one nearest to the note before. |
 | `1` `2` `4` `8` | Choose whole, half, quarter or eighth note |
 | `Cmd+Z` | Undo |
 | `Cmd+Shift+Z` | Redo |
