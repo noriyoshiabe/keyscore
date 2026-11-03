@@ -6,6 +6,7 @@ Read these documents before you change code.
 - @README.md: what the project is, and how to build and test it.
 - @docs/design.md: how the code is structured now.
 - @docs/roadmap.md: the planned changes, in order.
+- @docs/input.md: the planned keyboard input.
 - @docs/coding-rules.md: rules for code and comments.
 - @docs/writing-rules.md: rules for documents and decision records.
 - `docs/decisions/`: why things are the way they are. Read the record that matches the area you change.

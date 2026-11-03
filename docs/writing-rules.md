@@ -10,6 +10,7 @@ These rules are for the documents in this repository.
 | `AGENTS.md` | AI agents | Entry point only: references to the documents below and the work steps. |
 | `docs/design.md` | Developers | The current design: pipeline, model, layers. |
 | `docs/roadmap.md` | Developers | Planned work, in order. |
+| `docs/input.md` | Developers | The planned keyboard input: keys and their behavior. |
 | `docs/coding-rules.md` | Developers | Coding rules. |
 | `docs/writing-rules.md` | Developers | This document. |
 | `docs/decisions/NNNN-title.md` | Developers | One design decision per file. |

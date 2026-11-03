@@ -128,6 +128,7 @@ graph LR
 
 No key moves the cursor to another part, staff or voice yet.
 See `docs/decisions/0008-cursor.md`.
+The planned keys are in `docs/input.md`.
 
 ## Errors
 

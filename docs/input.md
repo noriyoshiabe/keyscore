@@ -1,0 +1,184 @@
+# Keyboard input
+
+This document describes how keyboard input is meant to work.
+Most of it is not implemented yet.
+`docs/design.md` describes what is implemented now, and `docs/roadmap.md` says when the rest comes.
+The reasons are in `docs/decisions/0009-keyboard-input-model.md` to `0012-key-matching.md`.
+
+In this document, `Ctrl` means the Command key on macOS.
+`Alt` means the Option key on macOS.
+
+## Overview
+
+There is no separate input mode.
+The cursor is always where the next note goes.
+A note is inserted at the cursor, and the later events of the voice move back.
+
+The usual flow is:
+
+1. Type a note value, for example `8` for an eighth note.
+   It stays in effect until the next note value.
+2. Press note names, for example `C`, `D`, `E`.
+   Each note is inserted at the cursor, and the cursor moves on by the note value.
+
+## Status display
+
+A status area shows the input state:
+
+- the note value, or the keys typed so far while a note value is being typed,
+- an error when the typed note value is not valid,
+- the octave of the current staff,
+- whether hold and slur are on.
+
+When slur is on, a dummy slur from the last note shows it.
+
+## Note values
+
+A note value is typed as a sequence of keys.
+
+| Keys | Note value |
+| --- | --- |
+| `1` | whole |
+| `2` | half |
+| `4` | quarter |
+| `8` | eighth |
+| `1` `6` | 16th |
+| `3` `2` | 32nd |
+| `6` `4` | 64th |
+| `4` `.` | dotted quarter |
+| `4` `.` `.` | double dotted quarter |
+| `8` `/` `3` | eighth triplet: three in the time of two |
+| `1` `6` `/` `5` | 16th quintuplet: five in the time of four |
+
+- The order is: the base value, then dots, then `/` and a tuplet number.
+- A tuplet of n fits n notes into the time of the largest power of two below n.
+  So `/3` is 3:2, `/5` is 5:4, `/6` is 6:4, `/7` is 7:4 and `/9` is 9:8.
+- Typing a digit when no note value is being typed starts a new one.
+  The old one stays in effect until the new one is confirmed.
+- `Backspace` removes the last typed key.
+- `Esc` cancels the typing and keeps the old note value.
+- `Enter` confirms the note value without inserting a note.
+- A note name key or `Space` confirms the note value and then inserts a note or a rest.
+- If the typed keys are not a note value, for example `3` or `4` `/` `2`, confirming fails.
+  The typed keys stay, and the status area shows the error.
+  The note name key or `Space` that tried to confirm is ignored.
+
+## Notes and chords
+
+| Keys | Action |
+| --- | --- |
+| `C` `D` `E` `F` `G` `A` `B` | Insert a note. The key signature and the accidentals before it in the measure decide the alteration. |
+| `Shift` + note name | One sharp. |
+| `Alt` + note name | One flat. |
+| `Ctrl` + `Shift` + note name | Double sharp. |
+| `Ctrl` + `Alt` + note name | Double flat. |
+| `Space` | Insert a rest. |
+| `H` | Turn hold on or off. |
+| `Enter` | In hold, finish the chord. |
+
+- A note is inserted when its key goes down, so it can be heard and seen at once.
+- While a note name key is down, more note name keys add notes to the same chord.
+- When all note name keys are up, the chord is finished and the cursor moves on by the note value.
+- In hold, the chord is not finished when the keys go up.
+  `Enter` finishes it.
+- `Space` while a note name key is down finishes the chord, then inserts a rest.
+- A finished chord is one undo step.
+- Key repeat is ignored.
+- When the window loses focus, all held keys count as released.
+
+To enter a natural against the key signature, press the note name, then `Down` or `Up`.
+See "Changing the pitch" below.
+
+## Octave
+
+Each staff has an octave.
+A note name enters the note in that octave, from C up to B.
+The octave does not depend on the notes before.
+
+| Clef | Default octave |
+| --- | --- |
+| G clef | C4 to B4 |
+| C clef | C4 to B4 |
+| F clef | C3 to B3 |
+| Percussion | C4 to B4 |
+
+`Ctrl` + `Up` or `Ctrl` + `Down` moves the octave up or down, and it stays there.
+If the cursor is right after a chord that was just entered, the chord moves with it.
+A chord counts as just entered until the cursor moves for another reason.
+
+For example, B4, C5, D5 is `B`, `C`, `Ctrl` + `Up`, `D`.
+
+The octave is part of the editor state.
+It is not saved with the document.
+
+## Changing the pitch
+
+| Keys | Action |
+| --- | --- |
+| `Up` | One semitone up. |
+| `Down` | One semitone down. |
+| `Ctrl` + `Up` / `Down` | One octave up or down. See "Octave". |
+
+- These act on the selected notes.
+  With no selection, they act on the chord before the cursor.
+- The new spelling uses no accidental if it can.
+  Otherwise it uses a sharp going up and a flat going down.
+  For example, C sharp up is D, and D down is D flat.
+- A key to change the spelling, such as C sharp to D flat, comes later.
+
+## Ties and slurs
+
+| Keys | Action |
+| --- | --- |
+| `T` | Insert a chord with the pitches of the chord before the cursor, tied to it. |
+| `S` | Turn slur on or off. |
+
+- `T` uses the current note value, which can differ from the chord before.
+- While slur is on, each new chord is slurred to the one before.
+  Consecutive chords share one slur.
+- If the new chord has the same pitches as the one before, it is tied instead.
+
+## Moving the cursor
+
+| Keys | Action |
+| --- | --- |
+| `Left` / `Right` | To the previous or next event boundary in the voice. In a gap, a barline also counts as a boundary. |
+| `Ctrl` + `Left` / `Right` | To the start of the previous or next measure. |
+| `Alt` + `Up` / `Down` | To the staff above or below, in score order, at the same time. |
+| `V` | To the next voice of the staff: 1, 2, 3, 4, then 1. |
+
+- A voice is created when the first note is entered into it.
+- When the staff changes, the voice is the same number if it exists, otherwise voice 1.
+
+## Deleting
+
+| Keys | Action |
+| --- | --- |
+| `Backspace` | Delete the chord or rest before the cursor. |
+| `Delete` | Delete the chord or rest after the cursor. |
+
+- Only the current voice changes.
+- The later events move forward.
+- While a note value is being typed, `Backspace` removes the last typed key instead.
+
+## Tuplets
+
+A tuplet note value makes a tuplet group.
+
+- The first note of a tuplet value at a place with no group creates a group.
+  The group has the length of the notes it replaces: three eighth triplets make a quarter.
+  The later events move back by that length at once.
+- The next notes of the same tuplet value fill the group.
+  They do not move later events.
+- When the group is full, the next note starts a new group.
+- If the cursor leaves a group before it is full, the rest of the group stays empty.
+  The layout draws rests there.
+- Deleting all the notes in a group deletes the group.
+
+## Other keys
+
+| Keys | Action |
+| --- | --- |
+| `Esc` | Cancel the note value being typed. In hold, cancel the chord being entered. Otherwise, clear the selection. |
+| `Ctrl` + `Z` | Undo. |
+| `Ctrl` + `Shift` + `Z` | Redo. |

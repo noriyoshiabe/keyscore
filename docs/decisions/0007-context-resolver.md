@@ -1,6 +1,7 @@
 # 0007. Resolve the context on demand with `ContextResolver`
 
 Status: accepted.
+The octave rule is superseded by 0010.
 Date: 2026-10-29.
 
 ## Context
