@@ -60,6 +60,32 @@ std::vector<NoteValue> noteValuesFor(Fraction length)
     return values;
 }
 
+// Adds the rests for the gap [begin, end) of a measure.
+// Each rest is the longest one that fits and starts at a multiple of its own length from the start of the measure,
+// so in 4/4 a gap from the second beat to the end is a quarter rest and a half rest, not a half rest and a quarter rest.
+// This is not a split by beat, which comes later, and it does not know compound meters.
+// A gap that is not a sum of these values, as in a tuplet, stays partly empty.
+void addRests(VoicePlan &voicePlan, Fraction begin, Fraction end, Fraction measureStart, Fraction measureEnd)
+{
+    // A whole rest stands for an empty measure, whatever the time signature.
+    if (begin == measureStart && end == measureEnd) {
+        voicePlan.rests.emplace_back(ID::zero(), begin, NoteValue{end - begin, NoteValueBase::whole, 0});
+        return;
+    }
+
+    auto time = begin;
+    while (time < end) {
+        auto base = std::ranges::find_if(NoteValueBases, [&](auto &value) {
+            return value.first <= Fraction(1, 1) && value.first <= end - time && ((time - measureStart) % value.first) == Fraction::zero();
+        });
+        if (base == std::ranges::end(NoteValueBases)) {
+            return;
+        }
+        voicePlan.rests.emplace_back(ID::zero(), time, NoteValue{base->first, base->second, 0});
+        time += base->first;
+    }
+}
+
 }
 
 LayoutPlan LayoutPlan::build(const Document &document)
@@ -68,6 +94,7 @@ LayoutPlan LayoutPlan::build(const Document &document)
     plan.allocateSlots(document);
     plan.assignMeasureEvents(document);
     plan.assignTimeEvents(document);
+    plan.fillGaps(document);
     return plan;
 }
 
@@ -200,5 +227,49 @@ void LayoutPlan::assignNoteEvent(const Document &document, std::shared_ptr<const
             time += value.time;
         }
         time = pieceEnd;
+    }
+}
+
+void LayoutPlan::fillGaps(const Document &document)
+{
+    auto &timeTable = document.timeTable;
+
+    for (auto &[measureNumber, measure] : measures) {
+        auto measureStart = timeTable.timeForMeasure(measureNumber);
+        auto measureEnd = timeTable.timeForMeasure(measureNumber + 1);
+
+        for (auto [partIndex, part] : util::enumerate(document.parts)) {
+            for (auto [staffIndex, staff] : util::enumerate(part->staffs)) {
+                for (auto [voiceIndex, _] : util::enumerate(staff->voices)) {
+                    auto &voicePlan = measure.parts[partIndex].staffs[staffIndex].voices[voiceIndex];
+
+                    std::vector<std::pair<Fraction, Fraction>> ranges;
+                    for (auto &note : voicePlan.notes) {
+                        ranges.emplace_back(note.time, note.time + note.duration.time);
+                    }
+                    for (auto &rest : voicePlan.rests) {
+                        ranges.emplace_back(rest.time, rest.time + rest.duration.time);
+                    }
+
+                    // The first voice is always written. The others are only written where they have something to say.
+                    if (ranges.empty() && voiceIndex != 0) {
+                        continue;
+                    }
+
+                    std::ranges::sort(ranges);
+
+                    auto time = measureStart;
+                    for (auto &[begin, end] : ranges) {
+                        if (time < begin) {
+                            addRests(voicePlan, time, begin, measureStart, measureEnd);
+                        }
+                        time = std::max(time, end);
+                    }
+                    if (time < measureEnd) {
+                        addRests(voicePlan, time, measureEnd, measureStart, measureEnd);
+                    }
+                }
+            }
+        }
     }
 }

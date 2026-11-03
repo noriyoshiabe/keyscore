@@ -122,6 +122,17 @@ TEST(SelectionTest, ClickOnBarlineWithoutModelDeselects)
     EXPECT_TRUE(controller->editor->selectedIDs.empty());
 }
 
+TEST(SelectionTest, ClickOnARestThatFillsAGapDeselects)
+{
+    auto controller = makeControllerWithOneNote();
+    clickOn<NoteLayout>(*controller);
+    ASSERT_FALSE(controller->editor->selectedIDs.empty());
+
+    clickOn<RestLayout>(*controller);
+
+    EXPECT_TRUE(controller->editor->selectedIDs.empty());
+}
+
 TEST(SelectionTest, ClickOutsideTheScoreDeselects)
 {
     auto controller = makeControllerWithOneNote();

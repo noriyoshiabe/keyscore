@@ -84,6 +84,8 @@ graph LR
    A note that crosses a barline becomes several pieces of one event, with ties between them.
    A piece that does not fit one note value becomes several tied pieces.
    A `NoteEvent` without notes is a rest, and becomes a `RestPlan`.
+   Gaps are filled with rests that are not in the document and have no ID.
+   The first voice of a staff is filled in every measure, and the others only in the measures where they have events.
    See `docs/decisions/0014-measure-split-in-layout-plan.md`.
 2. `LayoutInflater` creates a `Layout` object for each element: `MeasureLayout`, `StaffLayout`, `NoteEventLayout`, `RestLayout` and others.
    It copies the time and the note value from the plan, so a layout does not depend on the plan.
@@ -135,6 +137,8 @@ graph LR
 - `State` decides what an action means in the current mode.
   `NormalState` is the only state now.
 - A click on an `ElementView` selects its element by the model ID.
+  The pieces of a split note have the same IDs, so they are selected together.
+  Elements that the layout makes up, such as the rests that fill gaps, have no ID and cannot be selected.
 - `Editor` holds the selection as element IDs, the `Cursor` and the chosen note value.
   A `Cursor` is a part, a staff and a voice, as indices, and a time.
   `StaffView` draws it as a blue line.

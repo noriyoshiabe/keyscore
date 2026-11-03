@@ -16,6 +16,11 @@ The layouts need to know the time and the note value of what they draw, and thes
 - `LayoutInflater` copies these values to the layouts.
   A layout does not hold the plan.
 - The layouts read the time and the note value only from what was copied, not from the event.
+- `LayoutPlan` makes up the rests that fill gaps.
+  They are not in the document and have no ID, so they cannot be selected.
+  Whether generated elements should be selectable is left for the selection design.
+- The first voice of a staff is filled in every measure.
+  Other voices are filled only in the measures where they have events, so an empty second voice adds no rests.
 - `NoteLayout` draws the tie to the next piece, from an end point that `LayoutTieConnector` sets after the alignment.
   A tie is not an element.
   It takes no column, no view and no click, like a stem or a ledger line.
@@ -32,10 +37,16 @@ The layouts need to know the time and the note value of what they draw, and thes
 - Make a tie an `ElementLayout` with its own view.
   It would need an empty column in the aligner, and its wide bounding box would catch clicks meant for the notes under it.
   Ties can become elements when they can be selected.
+- Store the rests that fill gaps in the `Voice`.
+  Every insert and delete would then have to add, shorten and remove them.
+- Fill every voice in every measure.
+  Rests of a mostly empty second voice would crowd the first voice.
 - Leave the drawing of ties to roadmap step 5.
   Until then, split notes would look like separate notes.
 
 ## Consequences
 
 - The model stays free of notation details.
+- A voice that keeps being edited never has to take care of rests that it did not ask for.
+- A rest that fills a gap cannot be the target of a command by its ID.
 - Each new value that a layout needs from the plan has to be copied in `LayoutInflater`.

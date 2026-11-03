@@ -39,7 +39,7 @@ Git history keeps the old one.
 - Selection uses element IDs.
 - See `docs/decisions/0002-virtual-methods-instead-of-visitor.md`.
 
-## 4. Measure split in `LayoutPlan`
+## 4. Measure split in `LayoutPlan` (done)
 
 - `LayoutPlan` splits notes that cross a barline and adds ties.
   Every piece keeps the ID of the original event.

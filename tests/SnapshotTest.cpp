@@ -124,6 +124,26 @@ TEST(SnapshotTest, TiedNotes)
     EXPECT_TRUE(test::matchesSnapshot(*controller, "tied-notes"));
 }
 
+TEST(SnapshotTest, EmptyDocument)
+{
+    auto controller = test::makeController(Document::newDocument(), {800, 200});
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "empty-document"));
+}
+
+TEST(SnapshotTest, RestsFillGaps)
+{
+    auto document = Document::newDocument();
+    auto voice = document.parts[0]->staffs[0]->voices[0];
+
+    // An empty start of a measure, an empty measure, and an empty end of a measure down to an eighth rest.
+    insertQuarterNote(document, voice, {3, 4}, NoteStep::C, 5);
+    insertNote(document, voice, {2, 1}, {{1, 8}, NoteValueBase::eighth, 0}, NoteStep::D, 5);
+    document.notify();
+
+    auto controller = test::makeController(std::move(document), {800, 200});
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "rests-fill-gaps"));
+}
+
 class MNXSnapshotTest : public testing::TestWithParam<std::string> {};
 
 TEST_P(MNXSnapshotTest, Renders)
@@ -139,7 +159,7 @@ TEST_P(MNXSnapshotTest, Renders)
 // The snapshots record the current output, including known bugs.
 // Update them when a fix changes the output.
 INSTANTIATE_TEST_SUITE_P(W3C, MNXSnapshotTest,
-                         testing::Values("hello-world", "two-bar-c-major-scale", "dotted-notes", "accidentals", "three-note-chord-and-half-rest"),
+                         testing::Values("hello-world", "two-bar-c-major-scale", "dotted-notes", "accidentals", "three-note-chord-and-half-rest", "multiple-voices"),
                          [](const testing::TestParamInfo<std::string> &info) {
                              auto name = info.param;
                              for (auto &c : name) {

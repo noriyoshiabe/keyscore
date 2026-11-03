@@ -4,6 +4,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <format>
 #include <memory>
 #include <ostream>
@@ -64,6 +65,40 @@ std::vector<Piece> piecesIn(const LayoutPlan &plan, int measureNumber)
         pieces.push_back({note.time, note.duration.base, note.duration.dots, note.tiedToNext});
     }
     return pieces;
+}
+
+struct FillerRest {
+    Fraction time;
+    Fraction length;
+    NoteValueBase base;
+
+    bool operator==(const FillerRest &other) const = default;
+};
+
+void PrintTo(const FillerRest &rest, std::ostream *os)
+{
+    *os << "{" << std::format("{}, {}, {}", rest.time, rest.length, rest.base) << "}";
+}
+
+std::vector<RestPlan> restsOf(const VoicePlan &voice, ID id)
+{
+    std::vector<RestPlan> rests;
+    for (auto &rest : voice.rests) {
+        if (rest.id == id) {
+            rests.push_back(rest);
+        }
+    }
+    std::ranges::sort(rests, {}, &RestPlan::time);
+    return rests;
+}
+
+std::vector<FillerRest> restsIn(const VoicePlan &voice)
+{
+    std::vector<FillerRest> result;
+    for (auto &rest : restsOf(voice, ID::zero())) {
+        result.push_back({rest.time, rest.duration.time, rest.duration.base});
+    }
+    return result;
 }
 
 const NoteValue Quarter = {Fraction(1, 4), NoteValueBase::quarter, 0};
@@ -175,10 +210,11 @@ TEST(LayoutPlanTest, PlansAnEventWithoutNotesAsARest)
 
     auto &voice = voiceIn(plan, 1);
     EXPECT_TRUE(voice.notes.empty());
-    ASSERT_EQ(voice.rests.size(), 1u);
-    EXPECT_EQ(voice.rests[0].id, noteEvent->id);
-    EXPECT_EQ(voice.rests[0].time, Fraction(0, 1));
-    EXPECT_EQ(voice.rests[0].duration.base, NoteValueBase::half);
+
+    auto rests = restsOf(voice, noteEvent->id);
+    ASSERT_EQ(rests.size(), 1u);
+    EXPECT_EQ(rests[0].time, Fraction(0, 1));
+    EXPECT_EQ(rests[0].duration.base, NoteValueBase::half);
 }
 
 TEST(LayoutPlanTest, SplitsARestAtTheBarlineWithoutATie)
@@ -189,7 +225,107 @@ TEST(LayoutPlanTest, SplitsARestAtTheBarlineWithoutATie)
 
     auto plan = LayoutPlan::build(document);
 
-    ASSERT_EQ(voiceIn(plan, 1).rests.size(), 1u);
-    ASSERT_EQ(voiceIn(plan, 2).rests.size(), 1u);
-    EXPECT_EQ(voiceIn(plan, 2).rests[0].time, Fraction(1, 1));
+    ASSERT_EQ(restsOf(voiceIn(plan, 1), noteEvent->id).size(), 1u);
+    auto rests = restsOf(voiceIn(plan, 2), noteEvent->id);
+    ASSERT_EQ(rests.size(), 1u);
+    EXPECT_EQ(rests[0].time, Fraction(1, 1));
+}
+
+TEST(LayoutPlanTest, FillsAnEmptyMeasureWithAWholeRest)
+{
+    auto document = documentWith(4, 4);
+
+    auto plan = LayoutPlan::build(document);
+
+    EXPECT_EQ(restsIn(voiceIn(plan, 1)), (std::vector<FillerRest>{{{0, 1}, {1, 1}, NoteValueBase::whole}}));
+}
+
+TEST(LayoutPlanTest, AWholeRestFillsAnEmptyMeasureOfAnyLength)
+{
+    auto document = documentWith(3, 4);
+
+    auto plan = LayoutPlan::build(document);
+
+    EXPECT_EQ(restsIn(voiceIn(plan, 1)), (std::vector<FillerRest>{{{0, 1}, {3, 4}, NoteValueBase::whole}}));
+}
+
+TEST(LayoutPlanTest, FillsTheEndOfAMeasure)
+{
+    auto document = documentWith(4, 4);
+    insertNote(document, {0, 1}, Quarter);
+
+    auto plan = LayoutPlan::build(document);
+
+    EXPECT_EQ(restsIn(voiceIn(plan, 1)), (std::vector<FillerRest>{
+                                             {{1, 4}, {1, 4}, NoteValueBase::quarter},
+                                             {{1, 2}, {1, 2}, NoteValueBase::half},
+                                         }));
+}
+
+TEST(LayoutPlanTest, FillsTheStartOfAMeasure)
+{
+    auto document = documentWith(4, 4);
+    insertNote(document, {3, 4}, Quarter);
+
+    auto plan = LayoutPlan::build(document);
+
+    EXPECT_EQ(restsIn(voiceIn(plan, 1)), (std::vector<FillerRest>{
+                                             {{0, 1}, {1, 2}, NoteValueBase::half},
+                                             {{1, 2}, {1, 4}, NoteValueBase::quarter},
+                                         }));
+}
+
+TEST(LayoutPlanTest, FillsAnEmptyMeasureBetweenNotes)
+{
+    auto document = documentWith(4, 4);
+    insertNote(document, {0, 1}, Whole);
+    insertNote(document, {2, 1}, Whole);
+
+    auto plan = LayoutPlan::build(document);
+
+    EXPECT_TRUE(voiceIn(plan, 1).rests.empty());
+    EXPECT_EQ(restsIn(voiceIn(plan, 2)), (std::vector<FillerRest>{{{1, 1}, {1, 1}, NoteValueBase::whole}}));
+    EXPECT_TRUE(voiceIn(plan, 3).rests.empty());
+}
+
+TEST(LayoutPlanTest, DoesNotFillWhatASplitNoteCovers)
+{
+    auto document = documentWith(4, 4);
+    insertNote(document, {3, 4}, Half);
+
+    auto plan = LayoutPlan::build(document);
+
+    EXPECT_EQ(restsIn(voiceIn(plan, 2)), (std::vector<FillerRest>{
+                                             {{5, 4}, {1, 4}, NoteValueBase::quarter},
+                                             {{3, 2}, {1, 2}, NoteValueBase::half},
+                                         }));
+}
+
+TEST(LayoutPlanTest, FillsLaterVoicesOnlyWhereTheyHaveEvents)
+{
+    auto document = documentWith(4, 4);
+    auto staff = document.parts[0]->staffs[0];
+    auto secondVoice = std::make_shared<Voice>();
+    secondVoice->id = ID::generate();
+    document.addVoice(staff, secondVoice);
+
+    insertNote(document, {0, 1}, Whole);
+    insertNote(document, {1, 1}, Whole);
+
+    auto noteEvent = std::make_shared<NoteEvent>();
+    noteEvent->id = ID::generate();
+    noteEvent->time = {3, 2};
+    noteEvent->duration = Half;
+    auto note = std::make_shared<Note>();
+    note->id = ID::generate();
+    note->pitch = {0, 4, NoteStep::C};
+    noteEvent->notes.push_back(note);
+    document.insertEvent(secondVoice, noteEvent);
+
+    auto plan = LayoutPlan::build(document);
+    auto &voices = plan.measures.at(1).parts.at(0).staffs.at(0).voices;
+    EXPECT_TRUE(voices.at(1).rests.empty());
+
+    auto &voicesInSecond = plan.measures.at(2).parts.at(0).staffs.at(0).voices;
+    EXPECT_EQ(restsIn(voicesInSecond.at(1)), (std::vector<FillerRest>{{{1, 1}, {1, 2}, NoteValueBase::half}}));
 }

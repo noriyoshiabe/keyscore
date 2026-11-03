@@ -19,6 +19,7 @@ struct NotePlan {
 };
 
 struct RestPlan {
+    // ID::zero() for a rest that only fills a gap, which is not in the document.
     ID id;
     Fraction time;
     NoteValue duration;
@@ -55,6 +56,7 @@ private:
     void assignMeasureEvents(const Document &document);
     void assignTimeEvents(const Document &document);
     void assignNoteEvent(const Document &document, std::shared_ptr<const NoteEvent> noteEvent, int partIndex, int staffIndex, int voiceIndex);
+    void fillGaps(const Document &document);
 };
 
 template <>
