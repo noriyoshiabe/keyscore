@@ -20,8 +20,8 @@ std::shared_ptr<Layout> LayoutInflater::inflate()
 
     auto layout = inflate(plan);
 
-    LayoutAligner(ctx).process(*layout);
-    LayoutDimensioner(ctx).process(*layout);
+    LayoutDimensioner().process(*layout);
+    LayoutAligner().process(*layout);
 
     util::debugln("{}", layout->description());
 

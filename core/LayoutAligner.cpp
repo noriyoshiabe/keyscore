@@ -1,9 +1,11 @@
 #include "LayoutAligner.h"
 
 #include "Layout.h"
+#include "Type.h"
 
 #include <algorithm>
 #include <memory>
+#include <ranges>
 
 void LayoutAligner::process(Layout &layout)
 {
@@ -27,7 +29,7 @@ void LayoutAligner::alignMeasure(MeasureLayout &measureLayout)
             }
 
             auto &alignment = *it->second;
-            alignment.width = std::max(alignment.width, element.minWidth());
+            alignment.width = std::max(alignment.width, element.bBox.width());
             alignment.margin.left = std::max(alignment.margin.left, element.margin().left);
             alignment.margin.right = std::max(alignment.margin.right, element.margin().right);
             alignment.spring.left = std::max(alignment.spring.left, element.spring().left);
@@ -44,4 +46,19 @@ void LayoutAligner::alignMeasure(MeasureLayout &measureLayout)
         alignment->x = x + alignment->margin.left + alignment->spring.left;
         x = alignment->x + alignment->width + alignment->margin.right + alignment->spring.right;
     }
+
+    for (auto &staff : measureLayout.children) {
+        for (auto &element : staff->children) {
+            element->bBox += Point(element->alignment->x, 0);
+        }
+        resizeContainer(*staff, measureLayout.width());
+    }
+    resizeContainer(measureLayout, measureLayout.width());
+}
+
+void LayoutAligner::resizeContainer(Layout &layout, float width)
+{
+    auto minYs = layout.children | std::views::transform([](auto &l) { return l->bBox.SW.y; });
+    auto maxYs = layout.children | std::views::transform([](auto &l) { return l->bBox.NE.y; });
+    layout.bBox = {{0, std::ranges::min(minYs)}, {width, std::ranges::max(maxYs)}};
 }

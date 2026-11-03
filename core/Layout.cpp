@@ -2,12 +2,9 @@
 
 #include "Util.h"
 
-#include <algorithm>
 #include <cmath>
 #include <format>
-#include <functional>
 #include <memory>
-#include <ranges>
 #include <string>
 #include <vector>
 
@@ -61,7 +58,7 @@ void MeasureLayout::accept(Visitor &visitor)
     visitor.visit(*this);
 }
 
-float MeasureLayout::minWidth() const
+float MeasureLayout::width() const
 {
     if (alignments.empty()) {
         return 0;
@@ -106,9 +103,9 @@ void TimeSignatureLayout::accept(Visitor &visitor)
     visitor.visit(*this);
 }
 
-float TimeSignatureLayout::minWidth() const
+void TimeSignatureLayout::measure()
 {
-    return std::max(glyphCount.bBox.width(), glyphUnit.bBox.width());
+    bBox = glyphCount.bBox + Point(0, 2) | glyphUnit.bBox;
 }
 
 std::string BarlineLayout::name() const
@@ -139,9 +136,9 @@ void BarlineLayout::accept(Visitor &visitor)
     visitor.visit(*this);
 }
 
-float BarlineLayout::minWidth() const
+void BarlineLayout::measure()
 {
-    return ctx->thicknessForBarlineType(barline->barline);
+    bBox = {{0, -1}, {ctx->thicknessForBarlineType(barline->barline), 3}};
 }
 
 std::string ClefEventLayout::name() const
@@ -169,9 +166,9 @@ void ClefEventLayout::accept(Visitor &visitor)
     visitor.visit(*this);
 }
 
-float ClefEventLayout::minWidth() const
+void ClefEventLayout::measure()
 {
-    return glyph.bBox.width();
+    bBox = glyph.bBox + Point(0, ctx->yForStaffPosition(clefEvent->staffPosition));
 }
 
 std::string NoteEventLayout::name() const
@@ -207,10 +204,14 @@ void NoteEventLayout::accept(Visitor &visitor)
     visitor.visit(*this);
 }
 
-float NoteEventLayout::minWidth() const
+void NoteEventLayout::measure()
 {
-    auto widths = children | std::views::transform(&Layout::minWidth);
-    return std::ranges::max(widths);
+    bBox = {};
+    for (auto &child : children) {
+        auto &note = child->as<NoteLayout>();
+        note.measure();
+        bBox |= note.bBox;
+    }
 }
 
 std::string NoteLayout::name() const
@@ -233,9 +234,9 @@ void NoteLayout::accept(Visitor &visitor)
     visitor.visit(*this);
 }
 
-float NoteLayout::minWidth() const
+void NoteLayout::measure()
 {
-    return glyph.bBox.width();
+    bBox = glyph.bBox + Point(0, ctx->yForStaffPosition(staffPosition));
 }
 
 float NoteLayout::baseline() const

@@ -84,7 +84,6 @@ public:
     std::string description() const;
 
     virtual void accept(Visitor &visitor) {}
-    virtual float minWidth() const { return 0; }
     virtual float baseline() const { return -bBox.SW.y; }
 
     template <typename T>
@@ -108,6 +107,10 @@ public:
     virtual AlignmentKey alignmentKey() const = 0;
     virtual Margin margin() const { return {}; }
     virtual Spring spring() const { return {}; }
+
+    // Sets bBox as if the element were at x = 0.
+    // LayoutAligner moves it to its column afterwards.
+    virtual void measure() = 0;
 };
 
 class MeasureLayout : public Layout {
@@ -118,7 +121,7 @@ public:
     std::string name() const override;
 
     void accept(Visitor &visitor) override;
-    float minWidth() const override;
+    float width() const;
 };
 
 class StaffLayout : public Layout {
@@ -148,7 +151,7 @@ public:
     Margin margin() const override;
 
     void accept(Visitor &visitor) override;
-    float minWidth() const override;
+    void measure() override;
 };
 
 class BarlineLayout : public ElementLayout {
@@ -162,7 +165,7 @@ public:
     Margin margin() const override;
 
     void accept(Visitor &visitor) override;
-    float minWidth() const override;
+    void measure() override;
 };
 
 class ClefEventLayout : public ElementLayout {
@@ -180,7 +183,7 @@ public:
     Margin margin() const override;
 
     void accept(Visitor &visitor) override;
-    float minWidth() const override;
+    void measure() override;
 };
 
 class NoteEventLayout : public ElementLayout {
@@ -196,7 +199,7 @@ public:
     Spring spring() const override;
 
     void accept(Visitor &visitor) override;
-    float minWidth() const override;
+    void measure() override;
 };
 
 class NoteLayout : public ElementLayout {
@@ -214,6 +217,6 @@ public:
 
     ID modelID() const override;
     AlignmentKey alignmentKey() const override;
-    float minWidth() const override;
+    void measure() override;
     float baseline() const override;
 };

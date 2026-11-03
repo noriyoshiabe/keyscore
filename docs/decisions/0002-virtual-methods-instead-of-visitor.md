@@ -11,8 +11,12 @@ Adding one element type, such as a rest, touches about eleven places.
 
 ## Decision
 
-- Each element layout derives from `ElementLayout` and implements its own operations: model ID, alignment key, margin, measure, and draw.
+- Each element layout derives from `ElementLayout` and implements its own operations: model ID, alignment key, margin, spring, measure, and draw.
 - `LayoutAligner` and `LayoutDimensioner` become plain loops that call these methods.
+- Elements are measured before they are aligned.
+  `measure` sets the bounding box as if the element were at x = 0.
+  `LayoutAligner` takes the column widths from these boxes, then moves each element to its column.
+  So an element has one place that decides its size, and no separate minimum width.
 - One generic `View` holds any `ElementLayout` and calls `draw`.
 - Containers such as measure, staff, system and page keep their own classes.
   Their number does not grow.
