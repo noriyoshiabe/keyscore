@@ -168,14 +168,12 @@ void Controller::actionClick(Responder &from, const Action &action)
 {
     std::shared_ptr<State> nextState;
 
-    auto visited = util::visit_for<
-        ClefEventView,
-        TimeSignatureView,
-        NoteView>(from, [&](auto &v) {
-        nextState = state->select(v.target);
-    });
-
-    if (!visited) {
+    // Elements that the layout makes up, such as the barline at the end of a measure with none in the document, have no ID.
+    auto id = from.is<ElementView>() ? from.as<ElementView>().modelID() : ID::zero();
+    if (id) {
+        nextState = state->select(id);
+    }
+    else {
         nextState = state->deselect();
     }
 

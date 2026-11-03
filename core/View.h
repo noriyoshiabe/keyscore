@@ -53,7 +53,6 @@ public:
 
     void measure() override;
     void layoutSubviews() override;
-    void draw(DrawContext &dc) override;
 };
 
 class MeasureView : public View {
@@ -62,7 +61,6 @@ public:
 
     void measure() override;
     void layoutSubviews() override;
-    void draw(DrawContext &dc) override;
 };
 
 class StaffView : public View {
@@ -77,67 +75,14 @@ private:
     std::optional<float> cursorX() const;
 };
 
-class TimeSignatureView : public View {
+// Shows any ElementLayout.
+class ElementView : public View {
 public:
-    std::shared_ptr<const TimeSignature> target;
-
     std::string name() const override;
 
     void measure() override;
     void layoutSubviews() override;
-    void draw(DrawContext &dc) override;
 
-    bool isSelected() override;
-};
-
-class BarlineView : public View {
-public:
-    std::shared_ptr<const Barline> target;
-
-    std::string name() const override;
-
-    void measure() override;
-    void layoutSubviews() override;
-    void draw(DrawContext &dc) override;
-
-    bool isSelected() override;
-};
-
-class ClefEventView : public View {
-public:
-    std::shared_ptr<const ClefEvent> target;
-
-    std::string name() const override;
-
-    void measure() override;
-    void layoutSubviews() override;
-    void draw(DrawContext &dc) override;
-
-    bool isSelected() override;
-};
-
-class NoteEventView : public View {
-public:
-    std::shared_ptr<const NoteEvent> target;
-
-    std::string name() const override;
-
-    void measure() override;
-    void layoutSubviews() override;
-    void draw(DrawContext &dc) override;
-
-    bool isSelected() override;
-};
-
-class NoteView : public View {
-public:
-    std::shared_ptr<const Note> target;
-
-    std::string name() const override;
-
-    void measure() override;
-    void layoutSubviews() override;
-    void draw(DrawContext &dc) override;
-
+    ID modelID() const;
     bool isSelected() override;
 };

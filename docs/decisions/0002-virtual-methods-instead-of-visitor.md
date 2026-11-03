@@ -18,6 +18,10 @@ Adding one element type, such as a rest, touches about eleven places.
   `LayoutAligner` takes the column widths from these boxes, then moves each element to its column.
   So an element has one place that decides its size, and no separate minimum width.
 - One generic `View` holds any `ElementLayout` and calls `draw`.
+- Drawing the score is the job of the layouts, containers included.
+  `Layout` has a `draw` that does nothing by default, and `StaffLayout` draws the staff lines.
+  Views draw only what belongs to the screen: the selection and the cursor.
+  So print and PDF can draw the whole score from the layout tree without views.
 - Containers such as measure, staff, system and page keep their own classes.
   Their number does not grow.
 - `Layout` and `View` stay separate.
@@ -37,3 +41,5 @@ Adding one element type, such as a rest, touches about eleven places.
 - A new element type is mostly one new file.
 - Operations on all elements, which visitors made easy, now need a method on the base class.
 - Selection uses element IDs instead of a visitor over the model.
+  A click selects the element under the mouse by its model ID, whatever its type.
+  An element that the layout makes up, such as the barline at the end of a measure with none in the document, has no ID and cannot be selected.

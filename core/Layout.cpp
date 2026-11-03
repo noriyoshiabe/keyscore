@@ -1,8 +1,12 @@
 #include "Layout.h"
 
+#include "DrawContext.h"
+#include "MusicFont.h"
+#include "Type.h"
 #include "Util.h"
 
 #include <cmath>
+#include <cstdlib>
 #include <format>
 #include <memory>
 #include <string>
@@ -53,11 +57,6 @@ std::string MeasureLayout::name() const
     return "MeasureLayout";
 }
 
-void MeasureLayout::accept(Visitor &visitor)
-{
-    visitor.visit(*this);
-}
-
 float MeasureLayout::width() const
 {
     if (alignments.empty()) {
@@ -73,9 +72,17 @@ std::string StaffLayout::name() const
     return "StaffLayout";
 }
 
-void StaffLayout::accept(Visitor &visitor)
+void StaffLayout::draw(DrawContext &dc) const
 {
-    visitor.visit(*this);
+    dc.save();
+
+    dc.setStrokeWidth(ctx->staffLineThickness());
+
+    for (float y : {-1, 0, 1, 2, 3}) {
+        dc.strokeLine({0, y}, {bBox.width(), y});
+    }
+
+    dc.restore();
 }
 
 std::string TimeSignatureLayout::name() const
@@ -98,14 +105,15 @@ Margin TimeSignatureLayout::margin() const
     return {DefaultMargin, DefaultMargin};
 }
 
-void TimeSignatureLayout::accept(Visitor &visitor)
-{
-    visitor.visit(*this);
-}
-
 void TimeSignatureLayout::measure()
 {
     bBox = glyphCount.bBox + Point(0, 2) | glyphUnit.bBox;
+}
+
+void TimeSignatureLayout::draw(DrawContext &dc) const
+{
+    dc.fillGlyphAt(glyphCount, {0, 2});
+    dc.fillGlyphAt(glyphUnit, {0, 0});
 }
 
 std::string BarlineLayout::name() const
@@ -131,14 +139,23 @@ Margin BarlineLayout::margin() const
     return {DefaultMargin, DefaultMargin};
 }
 
-void BarlineLayout::accept(Visitor &visitor)
-{
-    visitor.visit(*this);
-}
-
 void BarlineLayout::measure()
 {
     bBox = {{0, -1}, {ctx->thicknessForBarlineType(barline->barline), 3}};
+}
+
+void BarlineLayout::draw(DrawContext &dc) const
+{
+    dc.save();
+
+    auto thickness = ctx->thicknessForBarlineType(barline->barline);
+    auto x = thickness / 2;
+    auto capExtra = ctx->staffLineThickness() / 2;
+
+    dc.setStrokeWidth(thickness);
+    dc.strokeLine({x, -1 - capExtra}, {x, 3 + capExtra});
+
+    dc.restore();
 }
 
 std::string ClefEventLayout::name() const
@@ -161,14 +178,14 @@ Margin ClefEventLayout::margin() const
     return {DefaultMargin, DefaultMargin};
 }
 
-void ClefEventLayout::accept(Visitor &visitor)
-{
-    visitor.visit(*this);
-}
-
 void ClefEventLayout::measure()
 {
     bBox = glyph.bBox + Point(0, ctx->yForStaffPosition(clefEvent->staffPosition));
+}
+
+void ClefEventLayout::draw(DrawContext &dc) const
+{
+    dc.fillGlyphAt(glyph, {0, 0});
 }
 
 std::string NoteEventLayout::name() const
@@ -199,11 +216,6 @@ Spring NoteEventLayout::spring() const
     return {0, DefaultNoteSpacing * std::pow(noteEvent->duration.time.toFloat(), SpacingFactor)};
 }
 
-void NoteEventLayout::accept(Visitor &visitor)
-{
-    visitor.visit(*this);
-}
-
 void NoteEventLayout::measure()
 {
     bBox = {};
@@ -212,6 +224,10 @@ void NoteEventLayout::measure()
         note.measure();
         bBox |= note.bBox;
     }
+}
+
+void NoteEventLayout::draw(DrawContext &dc) const
+{
 }
 
 std::string NoteLayout::name() const
@@ -229,14 +245,74 @@ AlignmentKey NoteLayout::alignmentKey() const
     return parent.lock()->as<NoteEventLayout>().alignmentKey();
 }
 
-void NoteLayout::accept(Visitor &visitor)
-{
-    visitor.visit(*this);
-}
-
 void NoteLayout::measure()
 {
     bBox = glyph.bBox + Point(0, ctx->yForStaffPosition(staffPosition));
+}
+
+void NoteLayout::draw(DrawContext &dc) const
+{
+    dc.save();
+
+    dc.fillGlyphAt(glyph, {0, 0});
+
+    // The staff lines are at the even staff positions from -4 to 4.
+    // Ledger lines continue them outward, up to the note.
+    if (std::abs(staffPosition) >= 6) {
+        float ledgerLineLeft = glyph.bBox.SW.x - ctx->legerLineExtension();
+        float ledgerLineRight = glyph.bBox.NE.x + ctx->legerLineExtension();
+        int direction = staffPosition > 0 ? 1 : -1;
+
+        dc.setStrokeWidth(ctx->legerLineThickness());
+        for (int position = 6 * direction; std::abs(position) <= std::abs(staffPosition); position += 2 * direction) {
+            float y = (position - staffPosition) * 0.5;
+            dc.strokeLine({ledgerLineLeft, y}, {ledgerLineRight, y});
+        }
+    }
+
+    // PROVISIONAL: Stem is always up with a fixed length of 3.5 staff spaces.
+    // Should follow stem direction, beams and SMuFL engraving defaults.
+    auto noteEvent = note->parent.lock();
+    if (noteEvent) {
+        switch (noteEvent->duration.base) {
+        case NoteValueBase::half:
+            {
+                dc.setStrokeWidth(ctx->stemThickness());
+                float stemX = ctx->font->glyphsWithAnchors.noteheadHalf.stemUpSE.x - ctx->stemThickness() / 2;
+                float bottom = ctx->font->glyphsWithAnchors.noteheadHalf.stemUpSE.y;
+                float top = bottom + 3.5;
+                dc.strokeLine({stemX, top}, {stemX, bottom});
+            }
+            break;
+        case NoteValueBase::quarter:
+        case NoteValueBase::eighth:
+            {
+                dc.setStrokeWidth(ctx->stemThickness());
+                float stemX = ctx->font->glyphsWithAnchors.noteheadBlack.stemUpSE.x - ctx->stemThickness() / 2;
+                float bottom = ctx->font->glyphsWithAnchors.noteheadBlack.stemUpSE.y;
+                float top = bottom + 3.5;
+                dc.strokeLine({stemX, top}, {stemX, bottom});
+
+                switch (noteEvent->duration.base) {
+                case NoteValueBase::eighth:
+                    {
+                        auto flag = ctx->font->glyphs.at(GlyphID::flag8thUp);
+                        float flagX = ctx->font->glyphsWithAnchors.flag8thUp.stemUpNW.x + stemX - ctx->stemThickness() / 2;
+                        float flagY = ctx->font->glyphsWithAnchors.flag8thUp.stemUpNW.y + top;
+                        dc.fillGlyphAt(flag, {flagX, flagY});
+                    }
+                    break;
+                default:
+                    break;
+                }
+            }
+            break;
+        default:
+            break;
+        }
+    }
+
+    dc.restore();
 }
 
 float NoteLayout::baseline() const

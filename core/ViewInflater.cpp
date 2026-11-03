@@ -5,123 +5,41 @@
 
 #include <memory>
 
-std::shared_ptr<View> ViewInflater::inflate(Layout &layout)
+std::shared_ptr<View> ViewInflater::inflate(const Layout &layout)
 {
     auto view = std::make_shared<RootView>();
     view->ctx = ctx;
 
-    pushCurrentView(view);
-
     for (auto &child : layout.children) {
-        child->accept(*this);
+        auto childView = makeView(*child);
+        childView->parent = view;
+        view->children.push_back(childView);
     }
-
-    popCurrentView();
 
     return view;
 }
 
-void ViewInflater::visit(MeasureLayout &layout)
+std::shared_ptr<View> ViewInflater::makeView(const Layout &layout)
 {
-    auto view = std::make_shared<MeasureView>();
-    view->parent = currentView;
-    view->ctx = ctx;
-    view->layout = layout.shared_from_this();
-
-    pushCurrentView(view);
-
-    for (auto &child : layout.children) {
-        child->accept(*this);
+    std::shared_ptr<View> view;
+    if (layout.is<MeasureLayout>()) {
+        view = std::make_shared<MeasureView>();
+    }
+    else if (layout.is<StaffLayout>()) {
+        view = std::make_shared<StaffView>();
+    }
+    else {
+        view = std::make_shared<ElementView>();
     }
 
-    popCurrentView();
-
-    currentView->children.push_back(view);
-}
-
-void ViewInflater::visit(StaffLayout &layout)
-{
-    auto view = std::make_shared<StaffView>();
-    view->parent = currentView;
     view->ctx = ctx;
     view->layout = layout.shared_from_this();
-    currentView->children.push_back(view);
-
-    pushCurrentView(view);
 
     for (auto &child : layout.children) {
-        child->accept(*this);
+        auto childView = makeView(*child);
+        childView->parent = view;
+        view->children.push_back(childView);
     }
 
-    popCurrentView();
-}
-
-void ViewInflater::visit(TimeSignatureLayout &layout)
-{
-    auto view = std::make_shared<TimeSignatureView>();
-    view->parent = currentView;
-    view->ctx = ctx;
-    view->layout = layout.shared_from_this();
-    view->target = layout.timeSignature;
-    currentView->children.push_back(view);
-}
-
-void ViewInflater::visit(BarlineLayout &layout)
-{
-    auto view = std::make_shared<BarlineView>();
-    view->parent = currentView;
-    view->ctx = ctx;
-    view->layout = layout.shared_from_this();
-    view->target = layout.barline;
-    currentView->children.push_back(view);
-}
-
-void ViewInflater::visit(ClefEventLayout &layout)
-{
-    auto view = std::make_shared<ClefEventView>();
-    view->parent = currentView;
-    view->ctx = ctx;
-    view->layout = layout.shared_from_this();
-    view->target = layout.clefEvent;
-    currentView->children.push_back(view);
-}
-
-void ViewInflater::visit(NoteEventLayout &layout)
-{
-    auto view = std::make_shared<NoteEventView>();
-    view->parent = currentView;
-    view->ctx = ctx;
-    view->layout = layout.shared_from_this();
-    view->target = layout.noteEvent;
-    currentView->children.push_back(view);
-
-    pushCurrentView(view);
-
-    for (auto &child : layout.children) {
-        child->accept(*this);
-    }
-
-    popCurrentView();
-}
-
-void ViewInflater::visit(NoteLayout &layout)
-{
-    auto view = std::make_shared<NoteView>();
-    view->parent = currentView;
-    view->ctx = ctx;
-    view->layout = layout.shared_from_this();
-    view->target = layout.note;
-    currentView->children.push_back(view);
-}
-
-void ViewInflater::pushCurrentView(std::shared_ptr<View> view)
-{
-    currentViewStack.push_back(currentView);
-    currentView = view;
-}
-
-void ViewInflater::popCurrentView()
-{
-    currentView = currentViewStack.back();
-    currentViewStack.pop_back();
+    return view;
 }

@@ -91,16 +91,20 @@ graph LR
    The widest element sets the width of a column.
    Then the aligner moves each element to the x of its column and sizes the staves and measures.
 5. `ViewInflater` creates one `View` per `Layout`.
+   Measures and staves get `MeasureView` and `StaffView`.
+   Every element gets an `ElementView`.
 6. `Window::layout` runs steps 1 to 5 and places the views.
    `RootView` places all measures in one horizontal row.
-7. `Window::draw` draws the view tree.
+7. `Window::draw` walks the view tree.
+   Each view asks its layout to draw itself, then draws what belongs to the screen only: the selection and, in `StaffView`, the cursor.
 
 The whole pipeline runs again after every document change.
 
 The elements of a staff, such as clefs, barlines and note events, derive from `ElementLayout`.
-`LayoutDimensioner` and `LayoutAligner` are plain loops over its virtual methods.
-`ViewInflater` is still a visitor over the layout classes, and each element type has its own `View` class.
-The roadmap replaces them with one generic view.
+They give their model ID, alignment key, margin and spring, and measure and draw themselves.
+`LayoutDimensioner` and `LayoutAligner` are plain loops over these methods.
+A new element type is mostly one new `ElementLayout` class, plus its creation in `LayoutInflater`.
+See `docs/decisions/0002-virtual-methods-instead-of-visitor.md`.
 
 ### Units and coordinates
 
@@ -123,7 +127,8 @@ graph LR
 - `Controller` maps keys to `Action`s with `keyMap`, and passes them to the current `State`.
 - `State` decides what an action means in the current mode.
   `NormalState` is the only state now.
-- `Editor` holds the selection, the `Cursor` and the chosen note value.
+- A click on an `ElementView` selects its element by the model ID.
+- `Editor` holds the selection as element IDs, the `Cursor` and the chosen note value.
   A `Cursor` is a part, a staff and a voice, as indices, and a time.
   `StaffView` draws it as a blue line.
   It runs `Command`s and keeps the undo and redo stacks.

@@ -19,6 +19,7 @@ add_executable(keyscore-tests
     DocumentParserTest.cpp
     ContextResolverTest.cpp
     EditorTest.cpp
+    SelectionTest.cpp
     MNXExamplesTest.cpp
     SnapshotTest.cpp
 )

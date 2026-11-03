@@ -1,0 +1,104 @@
+#include "TestSupport.h"
+
+#include "core/Controller.h"
+#include "core/Document.h"
+#include "core/Event.h"
+#include "core/Layout.h"
+#include "core/Type.h"
+#include "core/View.h"
+#include "core/Window.h"
+
+#include <gtest/gtest.h>
+
+#include <memory>
+#include <optional>
+#include <unordered_set>
+
+namespace {
+
+void type(Controller &controller, Key key)
+{
+    controller.window->dispatchKeyDown(KeyEvent(key, KeyModifier::None, false));
+}
+
+// The center of the first view showing a T, in the coordinates of the parent of `view`.
+template <typename T>
+std::optional<Point> centerOf(const View &view)
+{
+    if (view.layout && view.layout->is<T>()) {
+        return view.frame.origin + Point(view.frame.size.width / 2, view.frame.size.height / 2);
+    }
+    for (auto &child : view.children) {
+        if (auto center = centerOf<T>(*child)) {
+            return *center + view.frame.origin + view.offset;
+        }
+    }
+    return std::nullopt;
+}
+
+// Window::transformMouseEvent in reverse: from staff spaces with y up to pixels with y down.
+Point toPixel(const Window &window, Point point)
+{
+    return {point.x * window.pixelPerEM, window.sizeInPixel.height - point.y * window.pixelPerEM};
+}
+
+void click(Controller &controller, Point pixel)
+{
+    controller.window->dispatchMouseDown(MouseEvent(MouseEventType::Down, MouseButton::Left, pixel));
+    controller.window->dispatchMouseUp(MouseEvent(MouseEventType::Up, MouseButton::Left, pixel));
+}
+
+template <typename T>
+void clickOn(Controller &controller)
+{
+    auto center = centerOf<T>(*controller.window->rootView);
+    ASSERT_TRUE(center);
+    auto hit = controller.window->rootView->hitTest(*center);
+    ASSERT_TRUE(hit && hit->layout && hit->layout->template is<T>());
+    click(controller, toPixel(*controller.window, *center));
+}
+
+std::shared_ptr<Controller> makeControllerWithOneNote()
+{
+    auto controller = test::makeController(Document::newDocument(), {800, 200});
+    type(*controller, Key::Num4);
+    type(*controller, Key::C);
+    controller->window->layout();
+    return controller;
+}
+
+}
+
+TEST(SelectionTest, ClickOnNoteSelectsIt)
+{
+    auto controller = makeControllerWithOneNote();
+    auto &noteEvent = controller->editor->document->parts[0]->staffs[0]->voices[0]->events.begin()->second->as<NoteEvent>();
+
+    clickOn<NoteLayout>(*controller);
+
+    EXPECT_EQ(controller->editor->selectedIDs, std::unordered_set<ID>{noteEvent.notes[0]->id});
+}
+
+// A new document has no barlines, so the barline at the end of the measure is made up by the layout.
+TEST(SelectionTest, ClickOnBarlineWithoutModelDeselects)
+{
+    auto controller = makeControllerWithOneNote();
+    clickOn<NoteLayout>(*controller);
+    ASSERT_FALSE(controller->editor->selectedIDs.empty());
+
+    clickOn<BarlineLayout>(*controller);
+
+    EXPECT_TRUE(controller->editor->selectedIDs.empty());
+}
+
+TEST(SelectionTest, ClickOutsideTheScoreDeselects)
+{
+    auto controller = makeControllerWithOneNote();
+    clickOn<NoteLayout>(*controller);
+    ASSERT_FALSE(controller->editor->selectedIDs.empty());
+
+    // The top of the window is above every measure.
+    click(*controller, {1, 1});
+
+    EXPECT_TRUE(controller->editor->selectedIDs.empty());
+}

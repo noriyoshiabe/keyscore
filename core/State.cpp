@@ -24,21 +24,9 @@ std::shared_ptr<State> NormalState::redo()
     return nullptr;
 }
 
-std::shared_ptr<State> NormalState::select(std::shared_ptr<const ClefEvent> clefEvent)
+std::shared_ptr<State> NormalState::select(ID id)
 {
-    editor->select(clefEvent->id);
-    return nullptr;
-}
-
-std::shared_ptr<State> NormalState::select(std::shared_ptr<const TimeSignature> timeSignature)
-{
-    editor->select(timeSignature->id);
-    return nullptr;
-}
-
-std::shared_ptr<State> NormalState::select(std::shared_ptr<const Note> note)
-{
-    editor->select(note->id);
+    editor->select(id);
     return nullptr;
 }
 

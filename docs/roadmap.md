@@ -30,7 +30,7 @@ Git history keeps the old one.
 - Add `Cursor` (part, staff, voice, time) to `Editor`.
   Commands act on the cursor instead of `parts[0]->voices[0]`.
 
-## 3. Virtual methods instead of visitors
+## 3. Virtual methods instead of visitors (done)
 
 - Each element layout derives from `ElementLayout` and implements `alignmentKey`, `margin`, `measure` and `draw`.
 - `LayoutAligner` and `LayoutDimensioner` become plain loops over these methods.

@@ -2,6 +2,7 @@
 
 #include "Document.h"
 #include "Editor.h"
+#include "Type.h"
 #include "Util.h"
 
 #include <memory>
@@ -18,9 +19,7 @@ public:
     virtual std::shared_ptr<State> undo() = 0;
     virtual std::shared_ptr<State> redo() = 0;
 
-    virtual std::shared_ptr<State> select(std::shared_ptr<const ClefEvent> clefEvent) = 0;
-    virtual std::shared_ptr<State> select(std::shared_ptr<const TimeSignature> timeSignature) = 0;
-    virtual std::shared_ptr<State> select(std::shared_ptr<const Note> note) = 0;
+    virtual std::shared_ptr<State> select(ID id) = 0;
     virtual std::shared_ptr<State> deselect() = 0;
 
     virtual std::shared_ptr<State> note(NoteStep step) = 0;
@@ -43,9 +42,7 @@ public:
     std::shared_ptr<State> undo() override;
     std::shared_ptr<State> redo() override;
 
-    std::shared_ptr<State> select(std::shared_ptr<const ClefEvent> clefEvent) override;
-    std::shared_ptr<State> select(std::shared_ptr<const TimeSignature> timeSignature) override;
-    std::shared_ptr<State> select(std::shared_ptr<const Note> note) override;
+    std::shared_ptr<State> select(ID id) override;
     std::shared_ptr<State> deselect() override;
 
     std::shared_ptr<State> note(NoteStep step) override;

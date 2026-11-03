@@ -4,14 +4,12 @@
 #include "DrawContext.h"
 #include "Event.h"
 #include "Layout.h"
-#include "MusicFont.h"
 #include "Responder.h"
 #include "Type.h"
 #include "Util.h"
 #include "Window.h"
 
 #include <algorithm>
-#include <cstdlib>
 #include <format>
 #include <memory>
 #include <optional>
@@ -48,6 +46,10 @@ std::string View::description() const
 
 void View::draw(DrawContext &dc)
 {
+    if (layout) {
+        layout->draw(dc);
+    }
+
     if (!isSelected()) {
         return;
     }
@@ -145,11 +147,6 @@ void RootView::layoutSubviews()
     }
 }
 
-void RootView::draw(DrawContext &dc)
-{
-    View::draw(dc);
-}
-
 std::string MeasureView::name() const
 {
     return "MeasureView";
@@ -166,11 +163,6 @@ void MeasureView::layoutSubviews()
         float y = frame.size.height - child->frame.size.height;
         child->frame.origin = {0, y};
     }
-}
-
-void MeasureView::draw(DrawContext &dc)
-{
-    View::draw(dc);
 }
 
 std::string StaffView::name() const
@@ -193,25 +185,15 @@ void StaffView::layoutSubviews()
 
 void StaffView::draw(DrawContext &dc)
 {
-    dc.save();
-
-    dc.setStrokeWidth(layout->ctx->staffLineThickness());
-
-    dc.strokeLine({0, -1}, {frame.size.width, -1});
-    dc.strokeLine({0, 0}, {frame.size.width, 0});
-    dc.strokeLine({0, 1}, {frame.size.width, 1});
-    dc.strokeLine({0, 2}, {frame.size.width, 2});
-    dc.strokeLine({0, 3}, {frame.size.width, 3});
+    View::draw(dc);
 
     if (auto x = cursorX()) {
+        dc.save();
         dc.setStrokeWidth(0.2);
         dc.setStrokeColor(Color::blue());
         dc.strokeLine({*x, -2}, {*x, 4});
+        dc.restore();
     }
-
-    dc.restore();
-
-    View::draw(dc);
 }
 
 std::optional<float> StaffView::cursorX() const
@@ -244,216 +226,30 @@ std::optional<float> StaffView::cursorX() const
     return x;
 }
 
-std::string TimeSignatureView::name() const
+std::string ElementView::name() const
 {
-    return "TimeSignatureView";
+    return "ElementView";
 }
 
-void TimeSignatureView::measure()
-{
-    frame.size = layout->bBox.size();
-    offset = {0, layout->baseline()};
-}
-
-void TimeSignatureView::layoutSubviews()
-{
-}
-
-void TimeSignatureView::draw(DrawContext &dc)
-{
-    auto layout = this->layout->as<TimeSignatureLayout>();
-
-    dc.fillGlyphAt(layout.glyphCount, {0, 2});
-    dc.fillGlyphAt(layout.glyphUnit, {0, 0});
-
-    View::draw(dc);
-}
-
-bool TimeSignatureView::isSelected()
-{
-    return ctx->editor->selectedIDs.contains(target->id);
-}
-
-std::string BarlineView::name() const
-{
-    return "BarlineView";
-}
-
-void BarlineView::measure()
+void ElementView::measure()
 {
     frame.size = layout->bBox.size();
     offset = {0, layout->baseline()};
 }
 
-void BarlineView::layoutSubviews()
-{
-}
-
-void BarlineView::draw(DrawContext &dc)
-{
-    auto layout = this->layout->as<BarlineLayout>();
-
-    dc.save();
-
-    auto thickness = layout.ctx->thicknessForBarlineType(layout.barline->barline);
-    auto x = thickness / 2;
-    auto capExtra = layout.ctx->staffLineThickness() / 2;
-
-    dc.setStrokeWidth(thickness);
-    dc.strokeLine({x, -1 - capExtra}, {x, 3 + capExtra});
-
-    dc.restore();
-
-    View::draw(dc);
-}
-
-bool BarlineView::isSelected()
-{
-    return ctx->editor->selectedIDs.contains(target->id);
-}
-
-std::string ClefEventView::name() const
-{
-    return "ClefEventView";
-}
-
-void ClefEventView::measure()
-{
-    frame.size = layout->bBox.size();
-    offset = {0, layout->baseline()};
-}
-
-void ClefEventView::layoutSubviews()
-{
-}
-
-void ClefEventView::draw(DrawContext &dc)
-{
-    auto layout = this->layout->as<ClefEventLayout>();
-
-    dc.fillGlyphAt(layout.glyph, {0, 0});
-
-    View::draw(dc);
-}
-
-bool ClefEventView::isSelected()
-{
-    return ctx->editor->selectedIDs.contains(target->id);
-}
-
-std::string NoteEventView::name() const
-{
-    return "NoteEventView";
-}
-
-void NoteEventView::measure()
-{
-    frame.size = layout->bBox.size();
-    offset = {0, layout->baseline()};
-}
-
-void NoteEventView::layoutSubviews()
+void ElementView::layoutSubviews()
 {
     for (auto child : children) {
         child->frame.origin = child->layout->bBox.SW;
     }
 }
 
-void NoteEventView::draw(DrawContext &dc)
+ID ElementView::modelID() const
 {
-    View::draw(dc);
+    return layout->as<ElementLayout>().modelID();
 }
 
-bool NoteEventView::isSelected()
+bool ElementView::isSelected()
 {
-    return ctx->editor->selectedIDs.contains(target->id);
-}
-
-std::string NoteView::name() const
-{
-    return "NoteView";
-}
-
-void NoteView::measure()
-{
-    frame.size = layout->bBox.size();
-    offset = {0, layout->baseline()};
-}
-
-void NoteView::layoutSubviews()
-{
-}
-
-void NoteView::draw(DrawContext &dc)
-{
-    auto layout = this->layout->as<NoteLayout>();
-
-    dc.save();
-
-    dc.fillGlyphAt(layout.glyph, {0, 0});
-
-    // The staff lines are at the even staff positions from -4 to 4.
-    // Ledger lines continue them outward, up to the note.
-    if (std::abs(layout.staffPosition) >= 6) {
-        float ledgerLineLeft = layout.glyph.bBox.SW.x - layout.ctx->legerLineExtension();
-        float ledgerLineRight = layout.glyph.bBox.NE.x + layout.ctx->legerLineExtension();
-        int direction = layout.staffPosition > 0 ? 1 : -1;
-
-        dc.setStrokeWidth(layout.ctx->legerLineThickness());
-        for (int position = 6 * direction; std::abs(position) <= std::abs(layout.staffPosition); position += 2 * direction) {
-            float y = (position - layout.staffPosition) * 0.5;
-            dc.strokeLine({ledgerLineLeft, y}, {ledgerLineRight, y});
-        }
-    }
-
-    // PROVISIONAL: Stem is always up with a fixed length of 3.5 staff spaces, drawn in the view.
-    // Should move to the layout and follow stem direction, beams and SMuFL engraving defaults.
-    auto noteEvent = target->parent.lock();
-    if (noteEvent) {
-        switch (noteEvent->duration.base) {
-        case NoteValueBase::half:
-            {
-                dc.setStrokeWidth(layout.ctx->stemThickness());
-                float stemX = layout.ctx->font->glyphsWithAnchors.noteheadHalf.stemUpSE.x - layout.ctx->stemThickness() / 2;
-                float bottom = layout.ctx->font->glyphsWithAnchors.noteheadHalf.stemUpSE.y;
-                float top = bottom + 3.5;
-                dc.strokeLine({stemX, top}, {stemX, bottom});
-            }
-            break;
-        case NoteValueBase::quarter:
-        case NoteValueBase::eighth:
-            {
-                dc.setStrokeWidth(layout.ctx->stemThickness());
-                float stemX = layout.ctx->font->glyphsWithAnchors.noteheadBlack.stemUpSE.x - layout.ctx->stemThickness() / 2;
-                float bottom = layout.ctx->font->glyphsWithAnchors.noteheadBlack.stemUpSE.y;
-                float top = bottom + 3.5;
-                dc.strokeLine({stemX, top}, {stemX, bottom});
-
-                switch (noteEvent->duration.base) {
-                case NoteValueBase::eighth:
-                    {
-                        auto glyph = layout.ctx->font->glyphs.at(GlyphID::flag8thUp);
-                        float flagX = layout.ctx->font->glyphsWithAnchors.flag8thUp.stemUpNW.x + stemX - layout.ctx->stemThickness() / 2;
-                        float flagY = layout.ctx->font->glyphsWithAnchors.flag8thUp.stemUpNW.y + top;
-                        dc.fillGlyphAt(glyph, {flagX, flagY});
-                    }
-                    break;
-                default:
-                    break;
-                }
-            }
-            break;
-        default:
-            break;
-        }
-    }
-
-    dc.restore();
-
-    View::draw(dc);
-}
-
-bool NoteView::isSelected()
-{
-    return ctx->editor->selectedIDs.contains(target->id);
+    return ctx->editor->selectedIDs.contains(modelID());
 }

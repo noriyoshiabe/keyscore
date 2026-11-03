@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Document.h"
+#include "DrawContext.h"
 #include "LayoutContext.h"
 #include "MusicFont.h"
 #include "Type.h"
@@ -13,13 +14,6 @@
 #include <vector>
 
 class Layout;
-class MeasureLayout;
-class TimeSignatureLayout;
-class BarlineLayout;
-class StaffLayout;
-class ClefEventLayout;
-class NoteEventLayout;
-class NoteLayout;
 
 enum class AlignmentType : int {
     ClefEvent,
@@ -57,18 +51,6 @@ struct Alignment {
 
 class Layout : public util::typecast, public std::enable_shared_from_this<Layout> {
 public:
-    class Visitor {
-    public:
-        virtual ~Visitor() = default;
-        virtual void visit(MeasureLayout &layout) = 0;
-        virtual void visit(StaffLayout &layout) = 0;
-        virtual void visit(TimeSignatureLayout &layout) = 0;
-        virtual void visit(BarlineLayout &layout) = 0;
-        virtual void visit(ClefEventLayout &layout) = 0;
-        virtual void visit(NoteEventLayout &layout) = 0;
-        virtual void visit(NoteLayout &layout) = 0;
-    };
-
     virtual ~Layout() = default;
 
     std::shared_ptr<LayoutContext> ctx;
@@ -83,7 +65,8 @@ public:
     virtual std::string attributes() const;
     std::string description() const;
 
-    virtual void accept(Visitor &visitor) {}
+    // Draws relative to the left of the bounding box, baseline() above its bottom.
+    virtual void draw(DrawContext &dc) const {}
     virtual float baseline() const { return -bBox.SW.y; }
 
     template <typename T>
@@ -111,6 +94,8 @@ public:
     // Sets bBox as if the element were at x = 0.
     // LayoutAligner moves it to its column afterwards.
     virtual void measure() = 0;
+
+    void draw(DrawContext &dc) const override = 0;
 };
 
 class MeasureLayout : public Layout {
@@ -120,7 +105,6 @@ public:
 
     std::string name() const override;
 
-    void accept(Visitor &visitor) override;
     float width() const;
 };
 
@@ -131,7 +115,7 @@ public:
 
     std::string name() const override;
 
-    void accept(Visitor &visitor) override;
+    void draw(DrawContext &dc) const override;
 };
 
 class TimeSignatureLayout : public ElementLayout {
@@ -150,8 +134,8 @@ public:
     AlignmentKey alignmentKey() const override;
     Margin margin() const override;
 
-    void accept(Visitor &visitor) override;
     void measure() override;
+    void draw(DrawContext &dc) const override;
 };
 
 class BarlineLayout : public ElementLayout {
@@ -164,8 +148,8 @@ public:
     AlignmentKey alignmentKey() const override;
     Margin margin() const override;
 
-    void accept(Visitor &visitor) override;
     void measure() override;
+    void draw(DrawContext &dc) const override;
 };
 
 class ClefEventLayout : public ElementLayout {
@@ -182,8 +166,8 @@ public:
     AlignmentKey alignmentKey() const override;
     Margin margin() const override;
 
-    void accept(Visitor &visitor) override;
     void measure() override;
+    void draw(DrawContext &dc) const override;
 };
 
 class NoteEventLayout : public ElementLayout {
@@ -198,8 +182,8 @@ public:
     Margin margin() const override;
     Spring spring() const override;
 
-    void accept(Visitor &visitor) override;
     void measure() override;
+    void draw(DrawContext &dc) const override;
 };
 
 class NoteLayout : public ElementLayout {
@@ -211,12 +195,11 @@ public:
     std::shared_ptr<const Note> note;
     int staffPosition;
 
-    void accept(Visitor &visitor) override;
-
     std::string name() const override;
 
     ID modelID() const override;
     AlignmentKey alignmentKey() const override;
     void measure() override;
+    void draw(DrawContext &dc) const override;
     float baseline() const override;
 };
