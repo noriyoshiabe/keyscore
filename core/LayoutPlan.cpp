@@ -1,12 +1,66 @@
 #include "LayoutPlan.h"
 
 #include "Document.h"
+#include "Type.h"
 #include "Util.h"
 
+#include <algorithm>
 #include <map>
 #include <memory>
 #include <ranges>
 #include <stdexcept>
+#include <utility>
+#include <vector>
+
+namespace {
+
+// From the longest to the shortest, each half of the one before.
+const std::pair<Fraction, NoteValueBase> NoteValueBases[] = {
+    {Fraction(16, 1), NoteValueBase::duplexMaxima},
+    {Fraction(8, 1), NoteValueBase::maxima},
+    {Fraction(4, 1), NoteValueBase::longa},
+    {Fraction(2, 1), NoteValueBase::breve},
+    {Fraction(1, 1), NoteValueBase::whole},
+    {Fraction(1, 2), NoteValueBase::half},
+    {Fraction(1, 4), NoteValueBase::quarter},
+    {Fraction(1, 8), NoteValueBase::eighth},
+    {Fraction(1, 16), NoteValueBase::_16th},
+    {Fraction(1, 32), NoteValueBase::_32nd},
+    {Fraction(1, 64), NoteValueBase::_64th},
+    {Fraction(1, 128), NoteValueBase::_128th},
+};
+
+// The note values that add up to `length`, the longest first.
+// `length` is read as a binary number: each 1 bit is a note value, and a 1 bit right after another one is a dot,
+// because a dot adds half of the value before it. So 3/4 is a dotted half, and 5/8 is a half and an eighth.
+// A length that is not a sum of these values, as in a tuplet, loses what is left after the 128th.
+std::vector<NoteValue> noteValuesFor(Fraction length)
+{
+    constexpr int MaxDots = 2;
+    constexpr int BaseCount = std::ranges::size(NoteValueBases);
+
+    std::vector<NoteValue> values;
+    auto remaining = length;
+    for (int i = 0; i < BaseCount; ++i) {
+        auto [time, base] = NoteValueBases[i];
+        if (remaining < time) {
+            continue;
+        }
+        remaining -= time;
+
+        int dots = 0;
+        while (dots < MaxDots && i + 1 < BaseCount && NoteValueBases[i + 1].first <= remaining) {
+            ++i;
+            ++dots;
+            time += NoteValueBases[i].first;
+            remaining -= NoteValueBases[i].first;
+        }
+        values.push_back({time, base, dots});
+    }
+    return values;
+}
+
+}
 
 LayoutPlan LayoutPlan::build(const Document &document)
 {
@@ -94,11 +148,8 @@ void LayoutPlan::assignTimeEvents(const Document &document)
 
             for (auto [voiceIndex, voice] : util::enumerate(staff->voices)) {
                 for (auto &[time, voiceEvent] : voice->events) {
-                    auto measureNumber = document.timeTable.measureForTime(time);
-
                     if (voiceEvent->is<NoteEvent>()) {
-                        auto &voicePlan = measures[measureNumber].parts[partIndex].staffs[staffIndex].voices[voiceIndex];
-                        voicePlan.notes.push_back({std::static_pointer_cast<const NoteEvent>(voiceEvent), voiceEvent->time, voiceEvent->duration});
+                        assignNoteEvent(document, std::static_pointer_cast<const NoteEvent>(voiceEvent), partIndex, staffIndex, voiceIndex);
                     }
                     else {
                         throw std::runtime_error("Unknown VoiceEvent");
@@ -106,5 +157,41 @@ void LayoutPlan::assignTimeEvents(const Document &document)
                 }
             }
         }
+    }
+}
+
+void LayoutPlan::assignNoteEvent(const Document &document, std::shared_ptr<const NoteEvent> noteEvent, int partIndex, int staffIndex, int voiceIndex)
+{
+    auto &timeTable = document.timeTable;
+
+    NotePlan *previous = nullptr;
+    auto addPiece = [&](Fraction time, const NoteValue &duration) {
+        if (previous) {
+            previous->tiedToNext = true;
+        }
+        auto &voicePlan = measures[timeTable.measureForTime(time)].parts[partIndex].staffs[staffIndex].voices[voiceIndex];
+        previous = &voicePlan.notes.emplace_back(noteEvent, time, duration);
+    };
+
+    auto measureEnd = [&](Fraction time) {
+        return timeTable.timeForMeasure(timeTable.measureForTime(time) + 1);
+    };
+
+    auto time = noteEvent->time;
+    auto end = time + noteEvent->duration.time;
+
+    // An event that fits in its measure stays as it was written. A TimeTable without time signatures has no barlines.
+    if (timeTable.timeSignatures.empty() || end <= measureEnd(time)) {
+        addPiece(time, noteEvent->duration);
+        return;
+    }
+
+    while (time < end) {
+        auto pieceEnd = std::min(end, measureEnd(time));
+        for (auto &value : noteValuesFor(pieceEnd - time)) {
+            addPiece(time, value);
+            time += value.time;
+        }
+        time = pieceEnd;
     }
 }

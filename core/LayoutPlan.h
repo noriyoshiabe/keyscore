@@ -15,6 +15,7 @@ struct NotePlan {
     std::shared_ptr<const NoteEvent> noteEvent;
     Fraction time;
     NoteValue duration;
+    bool tiedToNext = false;
 };
 
 struct VoicePlan {
@@ -46,6 +47,7 @@ private:
     void allocateSlots(const Document &document);
     void assignMeasureEvents(const Document &document);
     void assignTimeEvents(const Document &document);
+    void assignNoteEvent(const Document &document, std::shared_ptr<const NoteEvent> noteEvent, int partIndex, int staffIndex, int voiceIndex);
 };
 
 template <>
@@ -63,6 +65,7 @@ struct std::formatter<NotePlan> {
         b.indent([&]() {
             b.appendln("{}", note.duration);
         });
+        b.appendln("tiedToNext: {}", note.tiedToNext);
         return std::format_to(ctx.out(), "{}", b.str());
     }
 };

@@ -13,6 +13,7 @@
 #include <memory>
 #include <optional>
 #include <unordered_set>
+#include <utility>
 
 namespace {
 
@@ -77,6 +78,36 @@ TEST(SelectionTest, ClickOnNoteSelectsIt)
     clickOn<NoteLayout>(*controller);
 
     EXPECT_EQ(controller->editor->selectedIDs, std::unordered_set<ID>{noteEvent.notes[0]->id});
+}
+
+TEST(SelectionTest, ClickOnThePieceInTheNextMeasureSelectsTheSameNote)
+{
+    auto document = Document::newDocument();
+    auto noteEvent = std::make_shared<NoteEvent>();
+    noteEvent->id = ID::generate();
+    noteEvent->time = {3, 4};
+    noteEvent->duration = {{1, 2}, NoteValueBase::half, 0};
+    auto note = std::make_shared<Note>();
+    note->id = ID::generate();
+    note->pitch = {0, 4, NoteStep::C};
+    noteEvent->notes.push_back(note);
+    document.insertEvent(document.parts[0]->staffs[0]->voices[0], noteEvent);
+    document.notify();
+
+    auto controller = test::makeController(std::move(document), {800, 200});
+    controller->window->layout();
+    auto &rootView = *controller->window->rootView;
+    ASSERT_EQ(rootView.children.size(), 2u);
+
+    // The children of the root view are in the coordinates of the root view, which starts at the origin.
+    auto center = centerOf<NoteLayout>(*rootView.children[1]);
+    ASSERT_TRUE(center);
+    auto hit = rootView.hitTest(*center);
+    ASSERT_TRUE(hit && hit->layout && hit->layout->is<NoteLayout>());
+
+    click(*controller, toPixel(*controller->window, *center));
+
+    EXPECT_EQ(controller->editor->selectedIDs, std::unordered_set<ID>{note->id});
 }
 
 // A new document has no barlines, so the barline at the end of the measure is made up by the layout.

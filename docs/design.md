@@ -81,6 +81,8 @@ graph LR
 
 1. `LayoutPlan::build` cuts the document into measures.
    For each measure it lists the events of each part, staff and voice, as `NotePlan`s with their own time and note value.
+   A note that crosses a barline becomes several pieces of one event, with ties between them.
+   A piece that does not fit one note value becomes several tied pieces.
    See `docs/decisions/0014-measure-split-in-layout-plan.md`.
 2. `LayoutInflater` creates a `Layout` object for each element: `MeasureLayout`, `StaffLayout`, `NoteEventLayout` and others.
    It copies the time and the note value from the plan, so a layout does not depend on the plan.
