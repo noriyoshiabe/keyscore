@@ -87,11 +87,11 @@ Check a bug off when it is fixed.
 ## 8. Keyboard input
 
 Implement `docs/input.md`.
-The reasons are in `docs/decisions/0009-keyboard-input-model.md` to `0012-key-matching.md`.
+The reasons are in `docs/decisions/0009-keyboard-input-model.md` to `0013-shift-arrows-for-octave.md`.
 
 - Key matching by key code, key-up events, ignored key repeat, and release on focus loss.
 - Note values typed as a sequence, with the status area.
-- The octave per staff, and `Up`, `Down` and `Ctrl` with them.
+- The octave per staff, and `Up` and `Down` with and without `Shift`.
 - Accidentals, and chords by held keys.
 - Check by hand that fast melodies with octaves and accidentals do not turn into chords by mistake.
   If they do, change the chord keys before building the rest.

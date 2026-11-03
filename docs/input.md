@@ -3,7 +3,7 @@
 This document describes how keyboard input is meant to work.
 Most of it is not implemented yet.
 `docs/design.md` describes what is implemented now, and `docs/roadmap.md` says when the rest comes.
-The reasons are in `docs/decisions/0009-keyboard-input-model.md` to `0012-key-matching.md`.
+The reasons are in `docs/decisions/0009-keyboard-input-model.md` to `0013-shift-arrows-for-octave.md`.
 
 In this document, `Ctrl` means the Command key on macOS.
 `Alt` means the Option key on macOS.
@@ -102,11 +102,15 @@ The octave does not depend on the notes before.
 | F clef | C3 to B3 |
 | Percussion | C4 to B4 |
 
-`Ctrl` + `Up` or `Ctrl` + `Down` moves the octave up or down, and it stays there.
+`Shift` + `Up` or `Shift` + `Down` moves the octave up or down, and it stays there.
 If the cursor is right after a chord that was just entered, the chord moves with it.
 A chord counts as just entered until the cursor moves for another reason.
 
-For example, B4, C5, D5 is `B`, `C`, `Ctrl` + `Up`, `D`.
+For example, B4, C5, D5 is `B`, `C`, `Shift` + `Up`, `D`.
+
+The note names are under the left hand, and the right `Shift` is next to the arrow keys.
+So the right hand can move the octave while the left hand holds a chord.
+A note name pressed while `Shift` is down still gets a sharp.
 
 The octave is part of the editor state.
 It is not saved with the document.
@@ -117,7 +121,7 @@ It is not saved with the document.
 | --- | --- |
 | `Up` | One semitone up. |
 | `Down` | One semitone down. |
-| `Ctrl` + `Up` / `Down` | One octave up or down. See "Octave". |
+| `Shift` + `Up` / `Down` | One octave up or down. See "Octave". |
 
 - These act on the selected notes.
   With no selection, they act on the chord before the cursor.
@@ -146,6 +150,9 @@ It is not saved with the document.
 | `Ctrl` + `Left` / `Right` | To the start of the previous or next measure. |
 | `Alt` + `Up` / `Down` | To the staff above or below, in score order, at the same time. |
 | `V` | To the next voice of the staff: 1, 2, 3, 4, then 1. |
+
+`Shift` with `Left` and `Right` is kept for range selection.
+The planned keys extend the selection with `Shift` + `Left` / `Right`, `Shift` + `Ctrl` + `Left` / `Right`, and `Shift` + `Alt` + `Up` / `Down`.
 
 - A voice is created when the first note is entered into it.
 - When the staff changes, the voice is the same number if it exists, otherwise voice 1.

@@ -1,6 +1,7 @@
 # 0010. Choose the octave from an octave per staff
 
 Status: accepted.
+The key for the octave is superseded by 0013.
 Date: 2026-11-03.
 
 ## Context
