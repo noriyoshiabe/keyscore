@@ -98,7 +98,7 @@ void LayoutPlan::assignTimeEvents(const Document &document)
 
                     if (voiceEvent->is<NoteEvent>()) {
                         auto &voicePlan = measures[measureNumber].parts[partIndex].staffs[staffIndex].voices[voiceIndex];
-                        voicePlan.noteEvents.push_back(std::static_pointer_cast<NoteEvent>(voiceEvent));
+                        voicePlan.notes.push_back({std::static_pointer_cast<const NoteEvent>(voiceEvent), voiceEvent->time, voiceEvent->duration});
                     }
                     else {
                         throw std::runtime_error("Unknown VoiceEvent");

@@ -215,12 +215,12 @@ ID NoteEventLayout::modelID() const
 
 AlignmentKey NoteEventLayout::alignmentKey() const
 {
-    return {noteEvent->time, AlignmentType::NoteEvent};
+    return {time, AlignmentType::NoteEvent};
 }
 
 Margin NoteEventLayout::margin() const
 {
-    if (ctx->document->timeTable.timeInMeasure(noteEvent->time) == Fraction::zero()) {
+    if (ctx->document->timeTable.timeInMeasure(time) == Fraction::zero()) {
         return {DefaultMargin * 2, 0};
     }
     return {};
@@ -228,7 +228,7 @@ Margin NoteEventLayout::margin() const
 
 Spring NoteEventLayout::spring() const
 {
-    return {0, DefaultNoteSpacing * std::pow(noteEvent->duration.time.toFloat(), SpacingFactor)};
+    return {0, DefaultNoteSpacing * std::pow(duration.time.toFloat(), SpacingFactor)};
 }
 
 void NoteEventLayout::measure()
@@ -263,9 +263,7 @@ AlignmentKey NoteLayout::alignmentKey() const
 void NoteLayout::measure()
 {
     bBox = glyph.bBox + Point(0, ctx->yForStaffPosition(staffPosition));
-    if (auto noteEvent = note->parent.lock()) {
-        bBox.NE.x += dotsWidth(*ctx, noteEvent->duration.dots);
-    }
+    bBox.NE.x += dotsWidth(*ctx, duration().dots);
 }
 
 void NoteLayout::draw(DrawContext &dc) const
@@ -288,50 +286,47 @@ void NoteLayout::draw(DrawContext &dc) const
         }
     }
 
+    // A dot on a line would be hard to read, so it moves up into the space above.
+    bool onLine = staffPosition % 2 == 0;
+    drawDots(dc, *ctx, glyph.bBox.NE.x, onLine ? 0.5 : 0, duration().dots);
+
     // PROVISIONAL: Stem is always up with a fixed length of 3.5 staff spaces.
     // Should follow stem direction, beams and SMuFL engraving defaults.
-    auto noteEvent = note->parent.lock();
-    if (noteEvent) {
-        // A dot on a line would be hard to read, so it moves up into the space above.
-        bool onLine = staffPosition % 2 == 0;
-        drawDots(dc, *ctx, glyph.bBox.NE.x, onLine ? 0.5 : 0, noteEvent->duration.dots);
-
-        switch (noteEvent->duration.base) {
-        case NoteValueBase::half:
-            {
-                dc.setStrokeWidth(ctx->stemThickness());
-                float stemX = ctx->font->glyphsWithAnchors.noteheadHalf.stemUpSE.x - ctx->stemThickness() / 2;
-                float bottom = ctx->font->glyphsWithAnchors.noteheadHalf.stemUpSE.y;
-                float top = bottom + 3.5;
-                dc.strokeLine({stemX, top}, {stemX, bottom});
-            }
-            break;
-        case NoteValueBase::quarter:
-        case NoteValueBase::eighth:
-            {
-                dc.setStrokeWidth(ctx->stemThickness());
-                float stemX = ctx->font->glyphsWithAnchors.noteheadBlack.stemUpSE.x - ctx->stemThickness() / 2;
-                float bottom = ctx->font->glyphsWithAnchors.noteheadBlack.stemUpSE.y;
-                float top = bottom + 3.5;
-                dc.strokeLine({stemX, top}, {stemX, bottom});
-
-                switch (noteEvent->duration.base) {
-                case NoteValueBase::eighth:
-                    {
-                        auto flag = ctx->font->glyphs.at(GlyphID::flag8thUp);
-                        float flagX = ctx->font->glyphsWithAnchors.flag8thUp.stemUpNW.x + stemX - ctx->stemThickness() / 2;
-                        float flagY = ctx->font->glyphsWithAnchors.flag8thUp.stemUpNW.y + top;
-                        dc.fillGlyphAt(flag, {flagX, flagY});
-                    }
-                    break;
-                default:
-                    break;
-                }
-            }
-            break;
-        default:
-            break;
+    switch (duration().base) {
+    case NoteValueBase::half:
+        {
+            dc.setStrokeWidth(ctx->stemThickness());
+            float stemX = ctx->font->glyphsWithAnchors.noteheadHalf.stemUpSE.x - ctx->stemThickness() / 2;
+            float bottom = ctx->font->glyphsWithAnchors.noteheadHalf.stemUpSE.y;
+            float top = bottom + 3.5;
+            dc.strokeLine({stemX, top}, {stemX, bottom});
         }
+        break;
+    case NoteValueBase::quarter:
+    case NoteValueBase::eighth:
+        {
+            dc.setStrokeWidth(ctx->stemThickness());
+            float stemX = ctx->font->glyphsWithAnchors.noteheadBlack.stemUpSE.x - ctx->stemThickness() / 2;
+            float bottom = ctx->font->glyphsWithAnchors.noteheadBlack.stemUpSE.y;
+            float top = bottom + 3.5;
+            dc.strokeLine({stemX, top}, {stemX, bottom});
+
+            switch (duration().base) {
+            case NoteValueBase::eighth:
+                {
+                    auto flag = ctx->font->glyphs.at(GlyphID::flag8thUp);
+                    float flagX = ctx->font->glyphsWithAnchors.flag8thUp.stemUpNW.x + stemX - ctx->stemThickness() / 2;
+                    float flagY = ctx->font->glyphsWithAnchors.flag8thUp.stemUpNW.y + top;
+                    dc.fillGlyphAt(flag, {flagX, flagY});
+                }
+                break;
+            default:
+                break;
+            }
+        }
+        break;
+    default:
+        break;
     }
 
     dc.restore();
@@ -340,4 +335,9 @@ void NoteLayout::draw(DrawContext &dc) const
 float NoteLayout::baseline() const
 {
     return -glyph.bBox.SW.y;
+}
+
+const NoteValue &NoteLayout::duration() const
+{
+    return parent.lock()->as<NoteEventLayout>().duration;
 }

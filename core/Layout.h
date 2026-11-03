@@ -174,6 +174,8 @@ class NoteEventLayout : public ElementLayout {
 public:
     int voiceIndex;
     std::shared_ptr<const NoteEvent> noteEvent;
+    Fraction time;
+    NoteValue duration;
 
     std::string name() const override;
 
@@ -202,4 +204,7 @@ public:
     void measure() override;
     void draw(DrawContext &dc) const override;
     float baseline() const override;
+
+private:
+    const NoteValue &duration() const;
 };

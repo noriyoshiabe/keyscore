@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Document.h"
+#include "Type.h"
 #include "Util.h"
 
 #include <format>
@@ -8,8 +9,16 @@
 #include <memory>
 #include <vector>
 
+// A note event as it is written in one measure.
+// A note event that does not fit in one measure or one note value becomes several pieces.
+struct NotePlan {
+    std::shared_ptr<const NoteEvent> noteEvent;
+    Fraction time;
+    NoteValue duration;
+};
+
 struct VoicePlan {
-    std::vector<std::shared_ptr<const NoteEvent>> noteEvents;
+    std::vector<NotePlan> notes;
 };
 
 struct StaffPlan {
@@ -40,6 +49,25 @@ private:
 };
 
 template <>
+struct std::formatter<NotePlan> {
+    constexpr auto parse(std::format_parse_context &ctx)
+    {
+        return ctx.begin();
+    }
+    auto format(const NotePlan &note, std::format_context &ctx) const
+    {
+        auto b = util::indent_string_builder();
+        b.appendln("noteEvent: {}", note.noteEvent->id);
+        b.appendln("time: {}", note.time);
+        b.appendln("duration:");
+        b.indent([&]() {
+            b.appendln("{}", note.duration);
+        });
+        return std::format_to(ctx.out(), "{}", b.str());
+    }
+};
+
+template <>
 struct std::formatter<VoicePlan> {
     constexpr auto parse(std::format_parse_context &ctx)
     {
@@ -48,11 +76,11 @@ struct std::formatter<VoicePlan> {
     auto format(const VoicePlan &voice, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();
-        b.appendln("noteEvents:");
+        b.appendln("notes:");
         b.indent([&]() {
-            for (auto &noteEvent : voice.noteEvents) {
+            for (auto &note : voice.notes) {
                 b.list([&]() {
-                    b.appendln("{}", *noteEvent);
+                    b.appendln("{}", note);
                 });
             }
         });

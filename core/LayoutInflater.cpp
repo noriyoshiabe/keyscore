@@ -101,8 +101,8 @@ std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(const StaffPlan 
     }
 
     for (auto &[voiceIndex, voice] : staffPlan.voices) {
-        for (auto noteEvent : voice.noteEvents) {
-            auto noteEventLayout = inflateNoteEventLayout(noteEvent, *staffPlan.staff);
+        for (auto &notePlan : voice.notes) {
+            auto noteEventLayout = inflateNoteEventLayout(notePlan, *staffPlan.staff);
             noteEventLayout->parent = layout;
             noteEventLayout->voiceIndex = voiceIndex;
             layout->children.push_back(noteEventLayout);
@@ -120,14 +120,16 @@ std::shared_ptr<ClefEventLayout> LayoutInflater::inflateClefEventLayout(std::sha
     return layout;
 }
 
-std::shared_ptr<NoteEventLayout> LayoutInflater::inflateNoteEventLayout(std::shared_ptr<const NoteEvent> noteEvent, const Staff &staff)
+std::shared_ptr<NoteEventLayout> LayoutInflater::inflateNoteEventLayout(const NotePlan &notePlan, const Staff &staff)
 {
     auto layout = std::make_shared<NoteEventLayout>();
     layout->ctx = ctx;
-    layout->noteEvent = noteEvent;
+    layout->noteEvent = notePlan.noteEvent;
+    layout->time = notePlan.time;
+    layout->duration = notePlan.duration;
 
-    for (auto &note : noteEvent->notes) {
-        auto noteLayout = inflateNoteLayout(note, noteEvent, staff);
+    for (auto &note : notePlan.noteEvent->notes) {
+        auto noteLayout = inflateNoteLayout(note, notePlan, staff);
         noteLayout->parent = layout;
         layout->children.push_back(noteLayout);
     }
@@ -135,11 +137,11 @@ std::shared_ptr<NoteEventLayout> LayoutInflater::inflateNoteEventLayout(std::sha
     return layout;
 }
 
-std::shared_ptr<NoteLayout> LayoutInflater::inflateNoteLayout(std::shared_ptr<const Note> note, std::shared_ptr<const NoteEvent> noteEvent, const Staff &staff)
+std::shared_ptr<NoteLayout> LayoutInflater::inflateNoteLayout(std::shared_ptr<const Note> note, const NotePlan &notePlan, const Staff &staff)
 {
-    auto layout = std::make_shared<NoteLayout>(ctx->glyphFor(noteEvent->duration.base));
+    auto layout = std::make_shared<NoteLayout>(ctx->glyphFor(notePlan.duration.base));
     layout->ctx = ctx;
     layout->note = note;
-    layout->staffPosition = ContextResolver(*ctx->document).staffPosition(staff, noteEvent->time, note->pitch);
+    layout->staffPosition = ContextResolver(*ctx->document).staffPosition(staff, notePlan.time, note->pitch);
     return layout;
 }
