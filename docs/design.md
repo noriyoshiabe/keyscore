@@ -83,8 +83,9 @@ graph LR
    For each measure it lists the events of each part, staff and voice.
 2. `LayoutInflater` creates a `Layout` object for each element: `MeasureLayout`, `StaffLayout`, `NoteEventLayout` and others.
    It asks `ContextResolver` for the staff position of each note.
-3. `LayoutAligner` puts events of all parts in a measure into shared columns (`Alignment`).
-   `Spring` gives the space that each column needs from its duration.
+3. `LayoutAligner` puts the elements of all parts in a measure into shared columns (`Alignment`).
+   Each `ElementLayout` gives its column with `alignmentKey`, and the space around it with `margin` and `spring`.
+   `Spring` gives the space that a note event needs from its duration.
 4. `LayoutDimensioner` measures each element with the font metrics and sets its bounding box.
 5. `ViewInflater` creates one `View` per `Layout`.
 6. `Window::layout` runs steps 1 to 5 and places the views.
@@ -93,9 +94,10 @@ graph LR
 
 The whole pipeline runs again after every document change.
 
-`LayoutAligner`, `LayoutDimensioner` and `ViewInflater` are visitors over the layout classes.
-Adding a new element type means changing each of them.
-The roadmap replaces this with virtual methods.
+The elements of a staff, such as clefs, barlines and note events, derive from `ElementLayout`.
+`LayoutAligner` is a plain loop over its virtual methods.
+`LayoutDimensioner` and `ViewInflater` are still visitors over the layout classes, so a new element type means changing each of them.
+The roadmap replaces them with virtual methods too.
 
 ### Units and coordinates
 

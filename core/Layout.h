@@ -43,8 +43,8 @@ struct Spring {
 struct Alignment {
     Fraction time;
     AlignmentType type;
-    float x;
-    float width;
+    float x = 0;
+    float width = 0;
     std::vector<std::weak_ptr<const Layout>> layouts;
     Margin margin;
     Spring spring;
@@ -100,6 +100,16 @@ public:
     }
 };
 
+// A layout of one element of a staff, such as a clef or a note event.
+// The elements of a staff are aligned in columns shared by all staves of the measure.
+class ElementLayout : public Layout {
+public:
+    virtual ID modelID() const = 0;
+    virtual AlignmentKey alignmentKey() const = 0;
+    virtual Margin margin() const { return {}; }
+    virtual Spring spring() const { return {}; }
+};
+
 class MeasureLayout : public Layout {
 public:
     int measureNumber;
@@ -121,7 +131,7 @@ public:
     void accept(Visitor &visitor) override;
 };
 
-class TimeSignatureLayout : public Layout {
+class TimeSignatureLayout : public ElementLayout {
 public:
     TimeSignatureLayout(const Glyph &glyphCount, const Glyph &glyphUnit)
         : glyphCount(glyphCount), glyphUnit(glyphUnit) {}
@@ -133,21 +143,29 @@ public:
 
     std::string name() const override;
 
+    ID modelID() const override;
+    AlignmentKey alignmentKey() const override;
+    Margin margin() const override;
+
     void accept(Visitor &visitor) override;
     float minWidth() const override;
 };
 
-class BarlineLayout : public Layout {
+class BarlineLayout : public ElementLayout {
 public:
     std::shared_ptr<const Barline> barline;
 
     std::string name() const override;
 
+    ID modelID() const override;
+    AlignmentKey alignmentKey() const override;
+    Margin margin() const override;
+
     void accept(Visitor &visitor) override;
     float minWidth() const override;
 };
 
-class ClefEventLayout : public Layout {
+class ClefEventLayout : public ElementLayout {
 public:
     ClefEventLayout(const Glyph &glyph)
         : glyph(glyph) {}
@@ -157,22 +175,31 @@ public:
 
     std::string name() const override;
 
+    ID modelID() const override;
+    AlignmentKey alignmentKey() const override;
+    Margin margin() const override;
+
     void accept(Visitor &visitor) override;
     float minWidth() const override;
 };
 
-class NoteEventLayout : public Layout {
+class NoteEventLayout : public ElementLayout {
 public:
     int voiceIndex;
     std::shared_ptr<const NoteEvent> noteEvent;
 
     std::string name() const override;
 
+    ID modelID() const override;
+    AlignmentKey alignmentKey() const override;
+    Margin margin() const override;
+    Spring spring() const override;
+
     void accept(Visitor &visitor) override;
     float minWidth() const override;
 };
 
-class NoteLayout : public Layout {
+class NoteLayout : public ElementLayout {
 public:
     NoteLayout(const Glyph &glyph)
         : glyph(glyph) {}
@@ -184,6 +211,9 @@ public:
     void accept(Visitor &visitor) override;
 
     std::string name() const override;
+
+    ID modelID() const override;
+    AlignmentKey alignmentKey() const override;
     float minWidth() const override;
     float baseline() const override;
 };
