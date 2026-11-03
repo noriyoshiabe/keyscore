@@ -189,10 +189,8 @@ std::expected<void, std::string> DocumentParser::parsePartMeasure(const MNX::Par
         }
     }
 
-    currentTimeOnMeasure = Fraction{};
-
-    for (auto mnxSequence : mnxPartMeasure.sequences) {
-        auto result = parseSequence(mnxSequence);
+    for (auto [sequenceIndex, mnxSequence] : util::enumerate(mnxPartMeasure.sequences)) {
+        auto result = parseSequence(mnxSequence, sequenceIndex);
         if (!result) {
             return std::unexpected(result.error());
         }
@@ -246,15 +244,19 @@ std::expected<void, std::string> DocumentParser::parsePositionedClef(const MNX::
     return {};
 }
 
-std::expected<void, std::string> DocumentParser::parseSequence(const MNX::Sequence &mnxSequence)
+std::expected<void, std::string> DocumentParser::parseSequence(const MNX::Sequence &mnxSequence, size_t sequenceIndex)
 {
-    auto voice = std::make_shared<Voice>();
+    // TODO: Match the sequences of different measures by their MNX `voice` property, when they have one.
+    if (currentStaff->voices.size() <= sequenceIndex) {
+        auto voice = std::make_shared<Voice>();
 
-    voice->id = ID::generate();
+        voice->id = ID::generate();
 
-    document.addVoice(currentStaff, voice);
+        document.addVoice(currentStaff, voice);
+    }
 
-    currentVoice = voice;
+    currentVoice = currentStaff->voices[sequenceIndex];
+    currentTimeOnMeasure = Fraction{};
 
     for (auto mnxSequenceContent : mnxSequence.content) {
         std::string error;

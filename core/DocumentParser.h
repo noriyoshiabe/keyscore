@@ -4,6 +4,7 @@
 #include "MNX.h"
 #include "Type.h"
 
+#include <cstddef>
 #include <expected>
 #include <memory>
 #include <string>
@@ -33,7 +34,7 @@ private:
     std::expected<void, std::string> parsePart(const MNX::Part &mnxPart);
     std::expected<void, std::string> parsePartMeasure(const MNX::PartMeasure &mnxPartMeasure);
     std::expected<void, std::string> parsePositionedClef(const MNX::PositionedClef &mnxPositionedClef);
-    std::expected<void, std::string> parseSequence(const MNX::Sequence &mnxSequence);
+    std::expected<void, std::string> parseSequence(const MNX::Sequence &mnxSequence, size_t sequenceIndex);
     std::expected<void, std::string> parseEvent(const MNX::Event &mnxEvent);
     std::expected<void, std::string> parseNote(const MNX::Note &mnxNote);
 };

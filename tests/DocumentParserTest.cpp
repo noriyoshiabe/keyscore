@@ -5,16 +5,49 @@
 
 #include <gtest/gtest.h>
 
+#include <expected>
 #include <string>
+
+namespace {
+
+std::expected<Document, std::string> loadExample(const std::string &name)
+{
+    auto path = std::string(KEYSCORE_MNX_EXAMPLES_DIR) + "/" + name + ".json";
+    return Document::fromFile(path, test::resourcePath("mnx-schema.json"));
+}
+
+}
 
 TEST(DocumentParserTest, ReadsKeySignatures)
 {
-    auto path = std::string(KEYSCORE_MNX_EXAMPLES_DIR) + "/key-signatures.json";
-    auto document = Document::fromFile(path, test::resourcePath("mnx-schema.json"));
+    auto document = loadExample("key-signatures");
     ASSERT_TRUE(document) << document.error();
 
     auto &keySignatures = document->keySignatures;
     ASSERT_EQ(keySignatures.size(), 2u);
     EXPECT_EQ(keySignatures.at(Fraction(0, 1))->fifths, 4);
     EXPECT_EQ(keySignatures.at(Fraction(2, 1))->fifths, -4);
+}
+
+TEST(DocumentParserTest, KeepsOneVoiceAcrossMeasures)
+{
+    auto document = loadExample("two-bar-c-major-scale");
+    ASSERT_TRUE(document) << document.error();
+
+    auto &voices = document->parts[0]->staffs[0]->voices;
+    ASSERT_EQ(voices.size(), 1u);
+    EXPECT_EQ(voices[0]->events.size(), 8u);
+}
+
+TEST(DocumentParserTest, StartsEverySequenceAtTheStartOfTheMeasure)
+{
+    auto document = loadExample("multiple-voices");
+    ASSERT_TRUE(document) << document.error();
+
+    auto &voices = document->parts[0]->staffs[0]->voices;
+    ASSERT_EQ(voices.size(), 2u);
+    EXPECT_EQ(voices[0]->events.begin()->first, Fraction(0, 1));
+    EXPECT_EQ(voices[1]->events.begin()->first, Fraction(0, 1));
+    EXPECT_EQ(voices[0]->events.upper_bound(Fraction(1, 2))->first, Fraction(1, 1));
+    EXPECT_EQ(document->measureCount(), 2);
 }
