@@ -1,7 +1,6 @@
 # 0009. Modeless keyboard input with typed note values and chords by held keys
 
 Status: accepted.
-The key for moving between staves is superseded by 0014.
 Date: 2026-11-03.
 
 ## Context
@@ -28,9 +27,13 @@ This record keeps the reasons for its main choices.
 - `Space` inserts a rest.
 - `T` repeats the chord before the cursor, tied.
   `S` turns slur on and off, and a slurred note with the same pitches becomes a tie.
-- `Left` and `Right` move by event, and `Ctrl` with them by measure.
-  `Shift` with arrows is kept for range selection later.
-- `Alt` + `Up` or `Down` moves between staves, and `V` moves between voices.
+- `Ctrl` with an arrow moves by a larger unit.
+  `Left` and `Right` move by event, and `Ctrl` + `Left` and `Right` by measure.
+  `Ctrl` + `Up` and `Down` move between staves.
+  `V` moves between voices.
+- Range selection, when it comes, adds `Shift` to the moves: `Shift` + `Left` and `Right`, and `Shift` + `Ctrl` with any arrow.
+  `Shift` + `Up` and `Down` alone move the octave instead (see `0010`).
+- `Alt` + `Up` and `Down` have no meaning for now.
 
 ## Alternatives
 
@@ -45,6 +48,10 @@ This record keeps the reasons for its main choices.
   Fast typing often presses the next key before the last one is up, which would make a chord by mistake.
   This is the main risk of the chosen way.
   A prototype checks it early, and if it fails, chords move to hold or a modifier.
+- `Alt` + `Up` and `Down` to move between staves.
+  It works, but the larger moves would use two modifiers, `Ctrl` across time and `Alt` across staves.
+- `Shift` + `Up` and `Down` to extend a range selection across staves, as in many editors.
+  In Keyscore, `Up` and `Down` change the pitch and do not move the cursor, so `Shift` with them has no "extend" meaning to keep.
 - Accidentals typed after the note name, as in LilyPond.
   Modifiers keep one key press per note.
 
@@ -57,3 +64,7 @@ This record keeps the reasons for its main choices.
   Key repeat must be ignored, and losing focus must release the held keys.
 - Some keyboards cannot report many keys down at once.
   Large chords may need hold on them.
+- `Shift` + `Up` and `Down` are the one exception to "`Shift` extends the selection".
+- On macOS, `Ctrl` is the Command key (see `0012`).
+  Command with `Up` and `Down` usually goes to the top or bottom of a document in other apps.
+- `Alt` + `Up` and `Down` are free, for example to choose one note inside a chord later.

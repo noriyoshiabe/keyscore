@@ -29,7 +29,9 @@ These rules are for the documents in this repository.
   - **Alternatives**: other options and why they were not chosen.
   - **Consequences**: what becomes easier and what becomes harder.
 - Start each record with its status and date.
-- Do not rewrite a record.
+- A record can be edited until code is built on it.
+  This keeps one record per decision while the design is still being discussed.
+- After that, do not rewrite a record.
   To change a decision, write a new record, and add "Superseded by NNNN" to the old one.
 
 ## Style

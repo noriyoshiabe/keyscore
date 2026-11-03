@@ -1,7 +1,6 @@
 # 0010. Choose the octave from an octave per staff
 
 Status: accepted.
-The key for the octave is superseded by 0013.
 Date: 2026-11-03.
 
 ## Context
@@ -16,7 +15,7 @@ In drum parts, each note name stands for an instrument, so it must always land o
 - Each staff has an octave in the editor state.
   A note name enters the note between C and B of that octave.
 - The default depends on the clef: C4 for G clef, C clef and percussion, C3 for F clef.
-- `Ctrl` + `Up` or `Down` moves the octave by one, and it stays there.
+- `Shift` + `Up` or `Down` moves the octave by one, and it stays there.
   If the chord before the cursor was just entered, it moves with the octave.
 - `Up` and `Down` move the selected notes, or the chord before the cursor, by a semitone.
   The new spelling uses no accidental if it can, otherwise a sharp going up and a flat going down.
@@ -27,11 +26,15 @@ In drum parts, each note name stands for an instrument, so it must always land o
 
 - Keep the nearest octave of `0007`.
   It is shorter for stepwise melodies, but chords and drum parts become hard to predict.
-- `<` and `>` to move the octave, and `Ctrl` + `Up` or `Down` to fix one note.
+- `Ctrl` + `Up` and `Down` for the octave.
+  The note names `A` to `G` are all under the left hand, so chords are held with the left hand.
+  The right hand must then press the modifier and the arrow together.
+  The right `Shift` sits next to the arrows on most keyboards, but the right `Ctrl` is far, and some laptops have none.
+- `<` and `>` to move the octave, and another key to fix one note.
   Two ways to change the octave were confusing, and fixing one note and keeping the octave would conflict.
   With one key for both, every fix also means "from here on, this octave".
 - `'` and `,` after a note, as in LilyPond.
-  They do the same as `Ctrl` + `Up` and `Down`, and `'` needs `Shift` on a JIS keyboard.
+  They do the same as `Shift` + `Up` and `Down`, and `'` needs `Shift` on a JIS keyboard.
 - `Up` and `Down` by a scale step instead of a semitone.
   A wrong note name is easy to type again, but a wrong accidental is not.
   A semitone also gives a natural against the key signature: F sharp in G major, then `Down`.
@@ -44,3 +47,5 @@ In drum parts, each note name stands for an instrument, so it must always land o
 - `ContextResolver` no longer chooses the octave.
   It still gives the clef, which sets the default octave.
 - A key to change the spelling, such as C sharp to D flat, is still needed.
+- `Shift` also makes a sharp with a note name.
+  A note name pressed while `Shift` is still down gets a sharp.

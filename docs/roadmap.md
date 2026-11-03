@@ -87,7 +87,7 @@ Check a bug off when it is fixed.
 ## 8. Keyboard input
 
 Implement `docs/input.md`.
-The reasons are in `docs/decisions/0009-keyboard-input-model.md` to `0015-tuplet-group-filling.md`.
+The reasons are in `docs/decisions/0009-keyboard-input-model.md` to `0012-key-matching.md`.
 
 - Key matching by key code, key-up events, ignored key repeat, and release on focus loss.
 - Note values typed as a sequence, with the status area.

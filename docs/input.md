@@ -3,7 +3,7 @@
 This document describes how keyboard input is meant to work.
 Most of it is not implemented yet.
 `docs/design.md` describes what is implemented now, and `docs/roadmap.md` says when the rest comes.
-The reasons are in `docs/decisions/0009-keyboard-input-model.md` to `0015-tuplet-group-filling.md`.
+The reasons are in `docs/decisions/0009-keyboard-input-model.md` to `0012-key-matching.md`.
 
 In this document, `Ctrl` means the Command key on macOS.
 `Alt` means the Option key on macOS.
