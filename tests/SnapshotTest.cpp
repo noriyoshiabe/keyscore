@@ -16,12 +16,12 @@ void type(Controller &controller, Key key, KeyModifier modifier = KeyModifier::N
     controller.window->dispatchKeyDown(KeyEvent(key, modifier, false));
 }
 
-void insertQuarterNote(Document &document, std::shared_ptr<Voice> voice, Fraction time, NoteStep step, int octave)
+void insertNote(Document &document, std::shared_ptr<Voice> voice, Fraction time, NoteValue duration, NoteStep step, int octave)
 {
     auto noteEvent = std::make_shared<NoteEvent>();
     noteEvent->id = ID::generate();
     noteEvent->time = time;
-    noteEvent->duration = {{1, 4}, NoteValueBase::quarter, 0};
+    noteEvent->duration = duration;
 
     auto note = std::make_shared<Note>();
     note->id = ID::generate();
@@ -29,6 +29,11 @@ void insertQuarterNote(Document &document, std::shared_ptr<Voice> voice, Fractio
     noteEvent->notes.push_back(note);
 
     document.insertEvent(voice, noteEvent);
+}
+
+void insertQuarterNote(Document &document, std::shared_ptr<Voice> voice, Fraction time, NoteStep step, int octave)
+{
+    insertNote(document, voice, time, {{1, 4}, NoteValueBase::quarter, 0}, step, octave);
 }
 
 }
@@ -92,6 +97,31 @@ TEST(SnapshotTest, ClefsAndLedgerLines)
 
     auto controller = test::makeController(std::move(document), {800, 200});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "clefs-and-ledger-lines"));
+}
+
+TEST(SnapshotTest, TiedNotes)
+{
+    auto document = Document::newDocument();
+    auto staff = document.parts[0]->staffs[0];
+    auto voice = staff->voices[0];
+
+    constexpr auto Eighth = NoteValueBase::eighth;
+    insertNote(document, voice, {0, 1}, {{1, 8}, Eighth, 0}, NoteStep::C, 5);
+    insertNote(document, voice, {1, 8}, {{1, 4}, NoteValueBase::quarter, 0}, NoteStep::D, 5);
+
+    // A half and an eighth tied within the measure, then a dotted quarter over the barline.
+    insertNote(document, voice, {3, 8}, {{1, 1}, NoteValueBase::whole, 0}, NoteStep::G, 4);
+
+    insertNote(document, voice, {11, 8}, {{3, 8}, NoteValueBase::quarter, 1}, NoteStep::E, 5);
+
+    // Middle C over a change to the bass clef, so the two pieces stand at different heights.
+    document.setClef(staff, std::make_shared<ClefEvent>(ID::generate(), Fraction(2, 1), ClefSign::F, 2));
+    insertNote(document, voice, {7, 4}, {{1, 2}, NoteValueBase::half, 0}, NoteStep::C, 4);
+    insertNote(document, voice, {9, 4}, {{3, 4}, NoteValueBase::half, 1}, NoteStep::F, 3);
+    document.notify();
+
+    auto controller = test::makeController(std::move(document), {800, 200});
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "tied-notes"));
 }
 
 class MNXSnapshotTest : public testing::TestWithParam<std::string> {};

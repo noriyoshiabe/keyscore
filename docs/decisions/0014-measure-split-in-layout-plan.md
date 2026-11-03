@@ -16,6 +16,11 @@ The layouts need to know the time and the note value of what they draw, and thes
 - `LayoutInflater` copies these values to the layouts.
   A layout does not hold the plan.
 - The layouts read the time and the note value only from what was copied, not from the event.
+- `NoteLayout` draws the tie to the next piece, from an end point that `LayoutTieConnector` sets after the alignment.
+  A tie is not an element.
+  It takes no column, no view and no click, like a stem or a ledger line.
+- `LayoutTieConnector` adds up measure widths, because all measures stand in one row for now.
+  Roadmap step 5 replaces this with a calculation after a line is placed.
 
 ## Alternatives
 
@@ -24,6 +29,11 @@ The layouts need to know the time and the note value of what they draw, and thes
 - Make a copy of the `NoteEvent` for each piece, with the same ID.
   The layouts would stay as they are, but the notes would also need copies, because each `Note` points to its parent event.
   A copy of a model object that is not in the model is also easy to mistake for the real one.
+- Make a tie an `ElementLayout` with its own view.
+  It would need an empty column in the aligner, and its wide bounding box would catch clicks meant for the notes under it.
+  Ties can become elements when they can be selected.
+- Leave the drawing of ties to roadmap step 5.
+  Until then, split notes would look like separate notes.
 
 ## Consequences
 

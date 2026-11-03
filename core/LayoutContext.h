@@ -25,4 +25,6 @@ public:
     float legerLineExtension();
     float legerLineThickness();
     float stemThickness();
+    float tieEndpointThickness();
+    float tieMidpointThickness();
 };

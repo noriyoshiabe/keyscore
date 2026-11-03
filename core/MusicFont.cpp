@@ -221,6 +221,8 @@ static std::expected<void, std::string> assignEngravingDefaults(json &engravingD
     Assign(legerLineThickness);
     Assign(legerLineExtension);
     Assign(stemThickness);
+    Assign(tieEndpointThickness);
+    Assign(tieMidpointThickness);
 
 #undef Assign
 

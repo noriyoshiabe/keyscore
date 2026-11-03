@@ -96,3 +96,13 @@ float LayoutContext::stemThickness()
 {
     return font->engravingDefaults.stemThickness;
 }
+
+float LayoutContext::tieEndpointThickness()
+{
+    return font->engravingDefaults.tieEndpointThickness;
+}
+
+float LayoutContext::tieMidpointThickness()
+{
+    return font->engravingDefaults.tieMidpointThickness;
+}

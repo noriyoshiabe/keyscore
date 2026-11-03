@@ -6,6 +6,7 @@
 #include "LayoutAligner.h"
 #include "LayoutDimensioner.h"
 #include "LayoutPlan.h"
+#include "LayoutTieConnector.h"
 #include "Util.h"
 
 #include <memory>
@@ -22,6 +23,7 @@ std::shared_ptr<Layout> LayoutInflater::inflate()
 
     LayoutDimensioner().process(*layout);
     LayoutAligner().process(*layout);
+    LayoutTieConnector().process(*layout);
 
     util::debugln("{}", layout->description());
 
@@ -127,6 +129,7 @@ std::shared_ptr<NoteEventLayout> LayoutInflater::inflateNoteEventLayout(const No
     layout->noteEvent = notePlan.noteEvent;
     layout->time = notePlan.time;
     layout->duration = notePlan.duration;
+    layout->tiedToNext = notePlan.tiedToNext;
 
     for (auto &note : notePlan.noteEvent->notes) {
         auto noteLayout = inflateNoteLayout(note, notePlan, staff);

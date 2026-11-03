@@ -79,6 +79,8 @@ struct EngravingDefaults {
     float legerLineThickness;
     float legerLineExtension;
     float stemThickness;
+    float tieEndpointThickness;
+    float tieMidpointThickness;
 };
 
 struct GlyphsWithAnchors {

@@ -94,12 +94,14 @@ graph LR
    `Spring` gives the space that a note event needs from its duration.
    The widest element sets the width of a column.
    Then the aligner moves each element to the x of its column and sizes the staves and measures.
-5. `ViewInflater` creates one `View` per `Layout`.
+5. `LayoutTieConnector` finds where each tie ends, from the x of the notes.
+   `NoteLayout` draws the tie.
+6. `ViewInflater` creates one `View` per `Layout`.
    Measures and staves get `MeasureView` and `StaffView`.
    Every element gets an `ElementView`.
-6. `Window::layout` runs steps 1 to 5 and places the views.
+7. `Window::layout` runs steps 1 to 6 and places the views.
    `RootView` places all measures in one horizontal row.
-7. `Window::draw` walks the view tree.
+8. `Window::draw` walks the view tree.
    Each view asks its layout to draw itself, then draws what belongs to the screen only: the selection and, in `StaffView`, the cursor.
 
 The whole pipeline runs again after every document change.

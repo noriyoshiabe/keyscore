@@ -9,6 +9,7 @@
 
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -176,6 +177,7 @@ public:
     std::shared_ptr<const NoteEvent> noteEvent;
     Fraction time;
     NoteValue duration;
+    bool tiedToNext = false;
 
     std::string name() const override;
 
@@ -196,6 +198,8 @@ public:
 
     std::shared_ptr<const Note> note;
     int staffPosition;
+    // The next note of a tie, from the origin of this note's glyph. Empty when the note is not tied to the next one.
+    std::optional<Point> tieEnd;
 
     std::string name() const override;
 
@@ -207,4 +211,5 @@ public:
 
 private:
     const NoteValue &duration() const;
+    void drawTie(DrawContext &dc) const;
 };
