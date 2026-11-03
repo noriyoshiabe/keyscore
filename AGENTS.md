@@ -13,7 +13,7 @@ Read these documents before you change code.
 
 ## How to work
 
-- Build and run the tests before every commit: `cmake --build build && ctest --test-dir build`.
+- Build and run the tests before every commit: `cmake --build build && ctest --test-dir build -j 10`.
 - Check that the build prints no warnings from Keyscore code.
   Do not filter the build output down to errors only.
 - All tests must pass before you commit.

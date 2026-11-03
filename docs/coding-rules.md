@@ -135,7 +135,9 @@ See `docs/decisions/0003-error-handling.md`.
 ## Tests
 
 - Add tests for core changes.
-- `ctest` must finish in a few seconds.
+- The tests must stay fast enough to run before every commit.
+  `ctest -j 10` should finish in a few seconds.
+  No test waits for time to pass or uses the network.
 - Check rendering changes with SVG snapshots.
   Update a snapshot only when the new output is intended, and look at the PNG in `build/tests/snapshot-output/` first.
 - Tests pass before every commit.

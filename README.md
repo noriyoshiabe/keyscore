@@ -60,7 +60,7 @@ Current keys:
 ## Test
 
 ```sh
-ctest --test-dir build
+ctest --test-dir build -j 10
 ```
 
 The tests run in a few seconds and need no display.
@@ -78,7 +78,7 @@ When a snapshot test fails, the actual SVG is written next to the PNG, and the t
 If the change is intended, update the snapshots and check the new images and the diff of the SVGs:
 
 ```sh
-KEYSCORE_UPDATE_SNAPSHOTS=1 ctest --test-dir build
+KEYSCORE_UPDATE_SNAPSHOTS=1 ctest --test-dir build -j 10
 ```
 
 ## Documents
