@@ -48,7 +48,7 @@ TEST(SnapshotTest, KeyboardInput)
     type(*controller, Key::B);
     type(*controller, Key::C);
 
-    EXPECT_TRUE(test::matchesSnapshot(test::render(*controller), "keyboard-input"));
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "keyboard-input"));
 }
 
 TEST(SnapshotTest, UndoRestoresPreviousState)
@@ -60,7 +60,7 @@ TEST(SnapshotTest, UndoRestoresPreviousState)
     type(*controller, Key::D);
     type(*controller, Key::Z, KeyModifier::Super);
 
-    EXPECT_TRUE(test::matchesSnapshot(test::render(*controller), "undo"));
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "undo"));
 }
 
 TEST(SnapshotTest, ClefsAndLedgerLines)
@@ -91,7 +91,7 @@ TEST(SnapshotTest, ClefsAndLedgerLines)
     document.notify();
 
     auto controller = test::makeController(std::move(document), {800, 200});
-    EXPECT_TRUE(test::matchesSnapshot(test::render(*controller), "clefs-and-ledger-lines"));
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "clefs-and-ledger-lines"));
 }
 
 class MNXSnapshotTest : public testing::TestWithParam<std::string> {};
@@ -103,7 +103,7 @@ TEST_P(MNXSnapshotTest, Renders)
     ASSERT_TRUE(document) << document.error();
 
     auto controller = test::makeController(std::move(document.value()), {800, 200});
-    EXPECT_TRUE(test::matchesSnapshot(test::render(*controller), QString::fromStdString("mnx-" + GetParam())));
+    EXPECT_TRUE(test::matchesSnapshot(*controller, QString::fromStdString("mnx-" + GetParam())));
 }
 
 // The snapshots record the current output, including known bugs

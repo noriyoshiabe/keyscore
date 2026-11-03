@@ -1,23 +1,53 @@
 #include "TestSupport.h"
 
 #include "PainterContext.h"
+#include "SvgContext.h"
 #include "core/Controller.h"
 #include "core/Document.h"
 #include "core/MusicFont.h"
 #include "core/Type.h"
 
+#include <QByteArray>
 #include <QCoreApplication>
 #include <QDir>
+#include <QFile>
 #include <QImage>
+#include <QList>
 #include <QPainter>
 #include <QString>
 #include <gtest/gtest.h>
 
-#include <cstdlib>
+#include <algorithm>
+#include <format>
+#include <iterator>
 #include <memory>
 #include <stdexcept>
 #include <string>
 #include <utility>
+
+namespace {
+
+// Writes the bytes as they are, because a text mode would turn the line ends into CRLF on Windows.
+bool writeFile(const QString &path, const QByteArray &content)
+{
+    QFile file(path);
+    return file.open(QIODevice::WriteOnly) && file.write(content) == content.size();
+}
+
+std::string firstDifference(const QByteArray &expected, const QByteArray &actual)
+{
+    auto expectedLines = expected.split('\n');
+    auto actualLines = actual.split('\n');
+    auto [expectedLine, actualLine] = std::ranges::mismatch(expectedLines, actualLines);
+    auto text = [](const QList<QByteArray> &lines, auto line) {
+        return line == lines.end() ? std::string("(end of file)") : line->toStdString();
+    };
+    return std::format("first difference at line {}:\n  expected: {}\n  actual:   {}",
+                       std::distance(expectedLines.begin(), expectedLine) + 1,
+                       text(expectedLines, expectedLine), text(actualLines, actualLine));
+}
+
+}
 
 namespace test {
 
@@ -65,58 +95,42 @@ QImage render(Controller &controller)
     return image;
 }
 
-::testing::AssertionResult matchesSnapshot(const QImage &image, const QString &name)
+::testing::AssertionResult matchesSnapshot(Controller &controller, const QString &name)
 {
-    // Anti-aliasing can differ slightly between platforms and Qt versions,
-    // so small per-channel differences on a small share of pixels are tolerated.
-    constexpr int ChannelTolerance = 32;
-    constexpr double MismatchRatioTolerance = 0.002;
+    auto outputDir = QCoreApplication::applicationDirPath() + "/snapshot-output";
+    QDir().mkpath(outputDir);
+    auto imagePath = outputDir + "/" + name + ".png";
+    if (!render(controller).save(imagePath)) {
+        return ::testing::AssertionFailure() << "failed to write " << imagePath.toStdString();
+    }
 
-    auto snapshotPath = QString(KEYSCORE_SNAPSHOT_DIR) + "/" + name + ".png";
+    SvgContext context(controller.window->sizeInPixel);
+    controller.window->draw(context);
+    auto actual = QByteArray::fromStdString(context.svg());
+
+    auto snapshotPath = QString(KEYSCORE_SNAPSHOT_DIR) + "/" + name + ".svg";
 
     if (qEnvironmentVariableIntValue("KEYSCORE_UPDATE_SNAPSHOTS") == 1) {
-        if (!image.save(snapshotPath)) {
+        if (!writeFile(snapshotPath, actual)) {
             return ::testing::AssertionFailure() << "failed to write " << snapshotPath.toStdString();
         }
         return ::testing::AssertionSuccess();
     }
 
-    auto writeActual = [&] {
-        auto outputDir = QCoreApplication::applicationDirPath() + "/snapshot-output";
-        QDir().mkpath(outputDir);
-        auto actualPath = outputDir + "/" + name + ".png";
-        image.save(actualPath);
-        return actualPath.toStdString();
-    };
+    auto actualPath = outputDir + "/" + name + ".svg";
 
-    QImage expected(snapshotPath);
-    if (expected.isNull()) {
+    QFile snapshot(snapshotPath);
+    if (!snapshot.open(QIODevice::ReadOnly)) {
+        writeFile(actualPath, actual);
         return ::testing::AssertionFailure() << "snapshot not found: " << snapshotPath.toStdString()
-                                             << " (run with KEYSCORE_UPDATE_SNAPSHOTS=1 to create it; actual: " << writeActual() << ")";
+                                             << " (run with KEYSCORE_UPDATE_SNAPSHOTS=1 to create it; actual: " << actualPath.toStdString() << ")";
     }
 
-    auto actual = image.convertToFormat(QImage::Format_ARGB32);
-    expected = expected.convertToFormat(QImage::Format_ARGB32);
-
-    if (actual.size() != expected.size()) {
-        return ::testing::AssertionFailure() << "size differs from " << snapshotPath.toStdString() << " (actual: " << writeActual() << ")";
-    }
-
-    long mismatched = 0;
-    for (int y = 0; y < actual.height(); ++y) {
-        auto *a = reinterpret_cast<const QRgb *>(actual.constScanLine(y));
-        auto *e = reinterpret_cast<const QRgb *>(expected.constScanLine(y));
-        for (int x = 0; x < actual.width(); ++x) {
-            if (std::abs(qRed(a[x]) - qRed(e[x])) > ChannelTolerance || std::abs(qGreen(a[x]) - qGreen(e[x])) > ChannelTolerance || std::abs(qBlue(a[x]) - qBlue(e[x])) > ChannelTolerance || std::abs(qAlpha(a[x]) - qAlpha(e[x])) > ChannelTolerance) {
-                ++mismatched;
-            }
-        }
-    }
-
-    auto ratio = static_cast<double>(mismatched) / (actual.width() * actual.height());
-    if (ratio > MismatchRatioTolerance) {
-        return ::testing::AssertionFailure() << mismatched << " pixels differ from " << snapshotPath.toStdString()
-                                             << " (actual: " << writeActual() << ")";
+    auto expected = snapshot.readAll();
+    if (actual != expected) {
+        writeFile(actualPath, actual);
+        return ::testing::AssertionFailure() << "differs from " << snapshotPath.toStdString() << " (actual: " << actualPath.toStdString() << ", image: " << imagePath.toStdString() << ")\n"
+                                             << firstDifference(expected, actual);
     }
 
     return ::testing::AssertionSuccess();

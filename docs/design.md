@@ -150,4 +150,9 @@ The failing examples are listed in `tests/MNXExamplesTest.cpp`.
 ## Tests
 
 Tests are in `tests/` and use GoogleTest.
-`tests/TestSupport.h` creates a `Controller`, renders it to a `QImage` without a display, and compares the image with a PNG in `tests/snapshots/`.
+`tests/TestSupport.h` creates a `Controller` without a display and compares its drawing with an SVG in `tests/snapshots/`.
+`tests/SvgContext` is the `DrawContext` that writes these SVGs.
+It writes the final shapes in absolute pixels, so a change in how the views call `DrawContext` does not change a snapshot if the output stays the same.
+The tests also write a PNG from `PainterContext` to the build directory, to check by eye.
+`tests/PainterContextTest.cpp` checks `PainterContext` by reading pixels.
+See `docs/decisions/0013-svg-snapshots.md`.

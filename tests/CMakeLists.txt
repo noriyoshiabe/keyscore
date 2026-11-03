@@ -13,6 +13,7 @@ FetchContent_MakeAvailable(googletest)
 add_executable(keyscore-tests
     TestMain.cpp
     TestSupport.cpp
+    SvgContext.cpp
     FractionTest.cpp
     TimeTableTest.cpp
     DocumentTest.cpp
@@ -22,6 +23,7 @@ add_executable(keyscore-tests
     SelectionTest.cpp
     MNXExamplesTest.cpp
     SnapshotTest.cpp
+    PainterContextTest.cpp
 )
 
 target_link_libraries(keyscore-tests

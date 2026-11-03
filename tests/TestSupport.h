@@ -22,9 +22,10 @@ std::shared_ptr<Controller> makeController(Document document, Size windowSize);
 
 QImage render(Controller &controller);
 
-// Compares the image with tests/snapshots/<name>.png.
+// Compares the drawing with tests/snapshots/<name>.svg.
 // With KEYSCORE_UPDATE_SNAPSHOTS=1 the snapshot is (re)written instead.
-// On mismatch the actual image is written to snapshot-output/ next to the test executable.
-::testing::AssertionResult matchesSnapshot(const QImage &image, const QString &name);
+// The drawing is always written to snapshot-output/<name>.png next to the test executable, to check it by eye.
+// On mismatch the actual SVG is written next to it.
+::testing::AssertionResult matchesSnapshot(Controller &controller, const QString &name);
 
 }

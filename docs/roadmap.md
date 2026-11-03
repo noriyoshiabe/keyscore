@@ -83,6 +83,7 @@ Check a bug off when it is fixed.
   `0012` makes them `Ctrl`, which is Command on macOS.
 - [ ] A window resize does not reach the layout.
 - [ ] `PainterContext` initializes the pen differently from `DrawContext` defaults.
+  Add the default pen to `tests/PainterContextTest.cpp`, and change the default width in `tests/SvgContext.h` to match.
 
 ## 8. Keyboard input
 

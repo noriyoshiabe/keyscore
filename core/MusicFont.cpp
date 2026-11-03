@@ -126,7 +126,7 @@ std::expected<MusicFont, std::string> MusicFont::load(const std::string &fontPat
     }
     auto faceDisposer = util::scope_exit([&] { FT_Done_Face(face); });
 
-    for (auto glyphName : GlyphNames) {
+    for (const auto &glyphName : GlyphNames) {
         auto codepoint = static_cast<FT_ULong>(glyphName.id);
         auto index = FT_Get_Char_Index(face, codepoint);
 

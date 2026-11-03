@@ -1,0 +1,2 @@
+# Snapshots are compared byte by byte, so line ends must not change on checkout.
+tests/snapshots/*.svg text eol=lf

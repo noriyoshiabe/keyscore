@@ -69,18 +69,17 @@ They include:
 - Unit tests for core types such as `Fraction` and `TimeTable`.
 - A load-and-render test for every example in the MNX repository.
   Examples that fail today are skipped and listed in `tests/MNXExamplesTest.cpp`.
-- PNG snapshot tests in `tests/snapshots/`.
+- SVG snapshot tests in `tests/snapshots/`.
+- Pixel checks of `PainterContext`.
 
-When a snapshot test fails, the actual image is written to `build/tests/snapshot-output/`.
-If the change is intended, update the snapshots and check the new images:
+Each snapshot test writes a PNG of the drawing to `build/tests/snapshot-output/`, to check by eye.
+These images are not committed.
+When a snapshot test fails, the actual SVG is written next to the PNG, and the test prints the first different line.
+If the change is intended, update the snapshots and check the new images and the diff of the SVGs:
 
 ```sh
 KEYSCORE_UPDATE_SNAPSHOTS=1 ctest --test-dir build
 ```
-
-Font rendering differs a little between platforms.
-The comparison allows small differences.
-If snapshots fail on a fresh checkout on your platform, regenerate them as above and compare them by eye.
 
 ## Documents
 

@@ -136,6 +136,6 @@ See `docs/decisions/0003-error-handling.md`.
 
 - Add tests for core changes.
 - `ctest` must finish in a few seconds.
-- Check rendering changes with PNG snapshots.
-  Update a snapshot only when the new output is intended, and look at it first.
+- Check rendering changes with SVG snapshots.
+  Update a snapshot only when the new output is intended, and look at the PNG in `build/tests/snapshot-output/` first.
 - Tests pass before every commit.

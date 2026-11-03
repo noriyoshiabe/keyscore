@@ -17,7 +17,7 @@ Read these documents before you change code.
 - Check that the build prints no warnings from Keyscore code.
   Do not filter the build output down to errors only.
 - All tests must pass before you commit.
-- If a rendering change is intended, update the snapshots with `KEYSCORE_UPDATE_SNAPSHOTS=1` and look at the new images before you commit them.
+- If a rendering change is intended, update the snapshots with `KEYSCORE_UPDATE_SNAPSHOTS=1`, and look at the new images in `build/tests/snapshot-output/` and the diff of the SVGs before you commit them.
 - Run `clang-format -i` on every file you change.
 - Update the related documents in the same commit as the code.
 - When you make a design decision, add a record to `docs/decisions/` in the same commit.
