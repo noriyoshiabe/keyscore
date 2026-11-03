@@ -77,7 +77,7 @@ Check a bug off when it is fixed.
 - [x] `DocumentParser` ignores dots: a local `dots` shadows the outer one in `parseEvent`.
 - [x] `DocumentParser` does not set `Note::parent`, so loaded notes have no stems.
 - [x] `DocumentParser` creates a new `Voice` for every measure.
-- [ ] Rests crash the layout: `std::ranges::max` on an empty range in `Layout.cpp`.
+- [x] Rests crash the layout: `std::ranges::max` on an empty range in `Layout.cpp`.
 - [x] A ledger line is drawn for every C, whatever the octave and clef.
 - [ ] The undo keys use `Super` on Windows and Linux.
   `0012` makes them `Ctrl`, which is Command on macOS.

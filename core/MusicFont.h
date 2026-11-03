@@ -23,6 +23,14 @@ enum class GlyphID : char32_t {
     noteheadBlack = 0xE0A4,
     augmentationDot = 0xE1E7,
     flag8thUp = 0xE240,
+    restWhole = 0xE4E3,
+    restHalf = 0xE4E4,
+    restQuarter = 0xE4E5,
+    rest8th = 0xE4E6,
+    rest16th = 0xE4E7,
+    rest32nd = 0xE4E8,
+    rest64th = 0xE4E9,
+    rest128th = 0xE4EA,
 };
 
 struct GlyphName {
@@ -42,6 +50,14 @@ inline const GlyphName GlyphNames[] = {
     Entry(noteheadBlack),
     Entry(augmentationDot),
     Entry(flag8thUp),
+    Entry(restWhole),
+    Entry(restHalf),
+    Entry(restQuarter),
+    Entry(rest8th),
+    Entry(rest16th),
+    Entry(rest32nd),
+    Entry(rest64th),
+    Entry(rest128th),
 };
 
 #undef Entry

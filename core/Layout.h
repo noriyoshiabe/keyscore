@@ -190,6 +190,31 @@ public:
     void draw(DrawContext &dc) const override;
 };
 
+class RestLayout : public ElementLayout {
+public:
+    RestLayout(const Glyph &glyph)
+        : glyph(glyph) {}
+    const Glyph &glyph;
+
+    ID id;
+    Fraction time;
+    NoteValue duration;
+
+    std::string name() const override;
+
+    ID modelID() const override;
+    AlignmentKey alignmentKey() const override;
+    Margin margin() const override;
+    Spring spring() const override;
+
+    void measure() override;
+    void draw(DrawContext &dc) const override;
+    float baseline() const override;
+
+private:
+    float y() const;
+};
+
 class NoteLayout : public ElementLayout {
 public:
     NoteLayout(const Glyph &glyph)

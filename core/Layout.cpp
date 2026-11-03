@@ -22,6 +22,19 @@ static float dotsWidth(const LayoutContext &ctx, int dots)
     return dots * (DotGap + ctx.font->glyphs.at(GlyphID::augmentationDot).bBox.width());
 }
 
+static Margin marginOfVoiceEvent(const LayoutContext &ctx, Fraction time)
+{
+    if (ctx.document->timeTable.timeInMeasure(time) == Fraction::zero()) {
+        return {DefaultMargin * 2, 0};
+    }
+    return {};
+}
+
+static Spring springOfVoiceEvent(const NoteValue &duration)
+{
+    return {0, DefaultNoteSpacing * std::pow(duration.time.toFloat(), SpacingFactor)};
+}
+
 // Draws the dots from `left` to the right, centered on y.
 static void drawDots(DrawContext &dc, const LayoutContext &ctx, float left, float y, int dots)
 {
@@ -220,15 +233,12 @@ AlignmentKey NoteEventLayout::alignmentKey() const
 
 Margin NoteEventLayout::margin() const
 {
-    if (ctx->document->timeTable.timeInMeasure(time) == Fraction::zero()) {
-        return {DefaultMargin * 2, 0};
-    }
-    return {};
+    return marginOfVoiceEvent(*ctx, time);
 }
 
 Spring NoteEventLayout::spring() const
 {
-    return {0, DefaultNoteSpacing * std::pow(duration.time.toFloat(), SpacingFactor)};
+    return springOfVoiceEvent(duration);
 }
 
 void NoteEventLayout::measure()
@@ -243,6 +253,59 @@ void NoteEventLayout::measure()
 
 void NoteEventLayout::draw(DrawContext &dc) const
 {
+}
+
+std::string RestLayout::name() const
+{
+    return "RestLayout";
+}
+
+ID RestLayout::modelID() const
+{
+    return id;
+}
+
+// Rests share the columns of the note events, so the staves stay aligned and the cursor finds them.
+AlignmentKey RestLayout::alignmentKey() const
+{
+    return {time, AlignmentType::NoteEvent};
+}
+
+Margin RestLayout::margin() const
+{
+    return marginOfVoiceEvent(*ctx, time);
+}
+
+Spring RestLayout::spring() const
+{
+    return springOfVoiceEvent(duration);
+}
+
+// The origins of the SMuFL rest glyphs are on the line that the rest is written on:
+// the whole rest hangs from the fourth line, and the others stand on or around the middle line.
+float RestLayout::y() const
+{
+    return ctx->yForStaffPosition(duration.base == NoteValueBase::whole ? 2 : 0);
+}
+
+void RestLayout::measure()
+{
+    bBox = glyph.bBox + Point(0, y());
+    bBox.NE.x += dotsWidth(*ctx, duration.dots);
+}
+
+void RestLayout::draw(DrawContext &dc) const
+{
+    dc.fillGlyphAt(glyph, {0, 0});
+
+    // The dots of every rest are in the space above the middle line.
+    constexpr float DotsY = 1.5;
+    drawDots(dc, *ctx, glyph.bBox.NE.x, DotsY - y(), duration.dots);
+}
+
+float RestLayout::baseline() const
+{
+    return -glyph.bBox.SW.y;
 }
 
 std::string NoteLayout::name() const

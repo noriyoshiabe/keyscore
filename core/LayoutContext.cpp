@@ -46,6 +46,30 @@ GlyphID LayoutContext::glyphIDForTimeSigN(int16_t number)
     }
 }
 
+GlyphID LayoutContext::glyphIDForRest(NoteValueBase noteValueBase)
+{
+    switch (noteValueBase) {
+    case NoteValueBase::whole:
+        return GlyphID::restWhole;
+    case NoteValueBase::half:
+        return GlyphID::restHalf;
+    case NoteValueBase::quarter:
+        return GlyphID::restQuarter;
+    case NoteValueBase::eighth:
+        return GlyphID::rest8th;
+    case NoteValueBase::_16th:
+        return GlyphID::rest16th;
+    case NoteValueBase::_32nd:
+        return GlyphID::rest32nd;
+    case NoteValueBase::_64th:
+        return GlyphID::rest64th;
+    case NoteValueBase::_128th:
+        return GlyphID::rest128th;
+    default:
+        throw util::runtime_error("Unimplemented rest GlyphID for noteValueBase={}", noteValueBase);
+    }
+}
+
 const Glyph &LayoutContext::glyphFor(ClefSign clefSign)
 {
     return font->glyphs.at(glyphIDFor(clefSign));
@@ -59,6 +83,11 @@ const Glyph &LayoutContext::glyphFor(NoteValueBase noteValueBase)
 const Glyph &LayoutContext::glyphForTimeSigN(int16_t number)
 {
     return font->glyphs.at(glyphIDForTimeSigN(number));
+}
+
+const Glyph &LayoutContext::glyphForRest(NoteValueBase noteValueBase)
+{
+    return font->glyphs.at(glyphIDForRest(noteValueBase));
 }
 
 float LayoutContext::yForStaffPosition(int staffPosition)

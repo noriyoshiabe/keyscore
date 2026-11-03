@@ -164,3 +164,32 @@ TEST(LayoutPlanTest, DoesNotSplitANoteThatEndsAtTheBarline)
     EXPECT_EQ(document.measureCount(), 1);
     EXPECT_EQ(piecesIn(plan, 1), (std::vector<Piece>{{{3, 4}, NoteValueBase::quarter, 0, false}}));
 }
+
+TEST(LayoutPlanTest, PlansAnEventWithoutNotesAsARest)
+{
+    auto document = documentWith(4, 4);
+    auto noteEvent = insertNote(document, {0, 1}, Half);
+    noteEvent->notes.clear();
+
+    auto plan = LayoutPlan::build(document);
+
+    auto &voice = voiceIn(plan, 1);
+    EXPECT_TRUE(voice.notes.empty());
+    ASSERT_EQ(voice.rests.size(), 1u);
+    EXPECT_EQ(voice.rests[0].id, noteEvent->id);
+    EXPECT_EQ(voice.rests[0].time, Fraction(0, 1));
+    EXPECT_EQ(voice.rests[0].duration.base, NoteValueBase::half);
+}
+
+TEST(LayoutPlanTest, SplitsARestAtTheBarlineWithoutATie)
+{
+    auto document = documentWith(4, 4);
+    auto noteEvent = insertNote(document, {3, 4}, Half);
+    noteEvent->notes.clear();
+
+    auto plan = LayoutPlan::build(document);
+
+    ASSERT_EQ(voiceIn(plan, 1).rests.size(), 1u);
+    ASSERT_EQ(voiceIn(plan, 2).rests.size(), 1u);
+    EXPECT_EQ(voiceIn(plan, 2).rests[0].time, Fraction(1, 1));
+}

@@ -109,6 +109,12 @@ std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(const StaffPlan 
             noteEventLayout->voiceIndex = voiceIndex;
             layout->children.push_back(noteEventLayout);
         }
+
+        for (auto &restPlan : voice.rests) {
+            auto restLayout = inflateRestLayout(restPlan);
+            restLayout->parent = layout;
+            layout->children.push_back(restLayout);
+        }
     }
 
     return layout;
@@ -137,6 +143,16 @@ std::shared_ptr<NoteEventLayout> LayoutInflater::inflateNoteEventLayout(const No
         layout->children.push_back(noteLayout);
     }
 
+    return layout;
+}
+
+std::shared_ptr<RestLayout> LayoutInflater::inflateRestLayout(const RestPlan &restPlan)
+{
+    auto layout = std::make_shared<RestLayout>(ctx->glyphForRest(restPlan.duration.base));
+    layout->ctx = ctx;
+    layout->id = restPlan.id;
+    layout->time = restPlan.time;
+    layout->duration = restPlan.duration;
     return layout;
 }
 

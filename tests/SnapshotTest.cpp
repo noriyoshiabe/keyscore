@@ -139,7 +139,7 @@ TEST_P(MNXSnapshotTest, Renders)
 // The snapshots record the current output, including known bugs.
 // Update them when a fix changes the output.
 INSTANTIATE_TEST_SUITE_P(W3C, MNXSnapshotTest,
-                         testing::Values("hello-world", "two-bar-c-major-scale", "dotted-notes", "accidentals"),
+                         testing::Values("hello-world", "two-bar-c-major-scale", "dotted-notes", "accidentals", "three-note-chord-and-half-rest"),
                          [](const testing::TestParamInfo<std::string> &info) {
                              auto name = info.param;
                              for (auto &c : name) {

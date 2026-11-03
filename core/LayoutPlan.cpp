@@ -166,10 +166,17 @@ void LayoutPlan::assignNoteEvent(const Document &document, std::shared_ptr<const
 
     NotePlan *previous = nullptr;
     auto addPiece = [&](Fraction time, const NoteValue &duration) {
+        auto &voicePlan = measures[timeTable.measureForTime(time)].parts[partIndex].staffs[staffIndex].voices[voiceIndex];
+
+        // A note event without notes is how DocumentParser stores a rest of MNX.
+        if (noteEvent->notes.empty()) {
+            voicePlan.rests.emplace_back(noteEvent->id, time, duration);
+            return;
+        }
+
         if (previous) {
             previous->tiedToNext = true;
         }
-        auto &voicePlan = measures[timeTable.measureForTime(time)].parts[partIndex].staffs[staffIndex].voices[voiceIndex];
         previous = &voicePlan.notes.emplace_back(noteEvent, time, duration);
     };
 

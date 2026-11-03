@@ -18,8 +18,15 @@ struct NotePlan {
     bool tiedToNext = false;
 };
 
+struct RestPlan {
+    ID id;
+    Fraction time;
+    NoteValue duration;
+};
+
 struct VoicePlan {
     std::vector<NotePlan> notes;
+    std::vector<RestPlan> rests;
 };
 
 struct StaffPlan {
@@ -71,6 +78,25 @@ struct std::formatter<NotePlan> {
 };
 
 template <>
+struct std::formatter<RestPlan> {
+    constexpr auto parse(std::format_parse_context &ctx)
+    {
+        return ctx.begin();
+    }
+    auto format(const RestPlan &rest, std::format_context &ctx) const
+    {
+        auto b = util::indent_string_builder();
+        b.appendln("id: {}", rest.id);
+        b.appendln("time: {}", rest.time);
+        b.appendln("duration:");
+        b.indent([&]() {
+            b.appendln("{}", rest.duration);
+        });
+        return std::format_to(ctx.out(), "{}", b.str());
+    }
+};
+
+template <>
 struct std::formatter<VoicePlan> {
     constexpr auto parse(std::format_parse_context &ctx)
     {
@@ -84,6 +110,14 @@ struct std::formatter<VoicePlan> {
             for (auto &note : voice.notes) {
                 b.list([&]() {
                     b.appendln("{}", note);
+                });
+            }
+        });
+        b.appendln("rests:");
+        b.indent([&]() {
+            for (auto &rest : voice.rests) {
+                b.list([&]() {
+                    b.appendln("{}", rest);
                 });
             }
         });

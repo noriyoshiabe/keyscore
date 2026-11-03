@@ -21,5 +21,6 @@ private:
     std::shared_ptr<StaffLayout> inflateStaffLayout(const StaffPlan &staffPlan);
     std::shared_ptr<ClefEventLayout> inflateClefEventLayout(std::shared_ptr<const ClefEvent> clefEvent);
     std::shared_ptr<NoteEventLayout> inflateNoteEventLayout(const NotePlan &notePlan, const Staff &staff);
+    std::shared_ptr<RestLayout> inflateRestLayout(const RestPlan &restPlan);
     std::shared_ptr<NoteLayout> inflateNoteLayout(std::shared_ptr<const Note> note, const NotePlan &notePlan, const Staff &staff);
 };

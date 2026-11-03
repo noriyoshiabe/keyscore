@@ -14,10 +14,12 @@ public:
     GlyphID glyphIDFor(ClefSign clefSign);
     GlyphID glyphIDFor(NoteValueBase noteValueBase);
     GlyphID glyphIDForTimeSigN(int16_t number);
+    GlyphID glyphIDForRest(NoteValueBase noteValueBase);
 
     const Glyph &glyphFor(ClefSign clefSign);
     const Glyph &glyphFor(NoteValueBase noteValueBase);
     const Glyph &glyphForTimeSigN(int16_t number);
+    const Glyph &glyphForRest(NoteValueBase noteValueBase);
 
     float yForStaffPosition(int staffPosition);
     float thicknessForBarlineType(BarlineType barlineType);
