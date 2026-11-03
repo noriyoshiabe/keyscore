@@ -12,17 +12,19 @@
 #include <string>
 #include <utility>
 
+namespace {
+
 struct OutlineContext {
     float upm;
     Path path;
 };
 
-inline float toEM(OutlineContext *ctx, long ftVal)
+float toEM(OutlineContext *ctx, long ftVal)
 {
     return static_cast<float>(ftVal) / (ctx->upm / 4.0f);
 }
 
-static int moveTo(const FT_Vector *to, void *user)
+int moveTo(const FT_Vector *to, void *user)
 {
     auto *ctx = static_cast<OutlineContext *>(user);
 
@@ -33,7 +35,7 @@ static int moveTo(const FT_Vector *to, void *user)
     return 0;
 }
 
-static int lineTo(const FT_Vector *to, void *user)
+int lineTo(const FT_Vector *to, void *user)
 {
     auto *ctx = static_cast<OutlineContext *>(user);
 
@@ -44,7 +46,7 @@ static int lineTo(const FT_Vector *to, void *user)
     return 0;
 }
 
-static int conicTo(const FT_Vector *control, const FT_Vector *to, void *user)
+int conicTo(const FT_Vector *control, const FT_Vector *to, void *user)
 {
     auto *ctx = static_cast<OutlineContext *>(user);
 
@@ -56,7 +58,7 @@ static int conicTo(const FT_Vector *control, const FT_Vector *to, void *user)
     return 0;
 }
 
-static int cubicTo(const FT_Vector *control1, const FT_Vector *control2, const FT_Vector *to, void *user)
+int cubicTo(const FT_Vector *control1, const FT_Vector *control2, const FT_Vector *to, void *user)
 {
     auto *ctx = static_cast<OutlineContext *>(user);
 
@@ -69,7 +71,7 @@ static int cubicTo(const FT_Vector *control1, const FT_Vector *control2, const F
     return 0;
 }
 
-static FT_Outline_Funcs callbacks = {
+FT_Outline_Funcs callbacks = {
     .move_to = moveTo,
     .line_to = lineTo,
     .conic_to = conicTo,
@@ -78,11 +80,13 @@ static FT_Outline_Funcs callbacks = {
     .delta = 0,
 };
 
-static std::expected<json, std::string> loadMetadata(const std::string &metadataPath);
-static std::expected<void, std::string> assignEngravingDefaults(json &engravingDefaults, MusicFont &font);
-static std::expected<void, std::string> assignGlyphsWithAnchors(json &glyphsWithAnchors, MusicFont &font);
-static std::expected<void, std::string> assignGlyphAdvanceWidth(json &glyphAdvanceWidths, Glyph &glyph);
-static std::expected<void, std::string> assignGlyphBBox(json &glyphBBoxes, Glyph &glyph);
+std::expected<json, std::string> loadMetadata(const std::string &metadataPath);
+std::expected<void, std::string> assignEngravingDefaults(json &engravingDefaults, MusicFont &font);
+std::expected<void, std::string> assignGlyphsWithAnchors(json &glyphsWithAnchors, MusicFont &font);
+std::expected<void, std::string> assignGlyphAdvanceWidth(json &glyphAdvanceWidths, Glyph &glyph);
+std::expected<void, std::string> assignGlyphBBox(json &glyphBBoxes, Glyph &glyph);
+
+}
 
 std::expected<MusicFont, std::string> MusicFont::load(const std::string &fontPath, const std::string &metadataPath)
 {
@@ -168,7 +172,9 @@ std::expected<MusicFont, std::string> MusicFont::load(const std::string &fontPat
     return std::move(font);
 }
 
-static std::expected<json, std::string> loadMetadata(const std::string &metadataPath)
+namespace {
+
+std::expected<json, std::string> loadMetadata(const std::string &metadataPath)
 {
     std::ifstream metadataFile(metadataPath);
     if (!metadataFile.is_open()) {
@@ -206,7 +212,7 @@ static std::expected<json, std::string> loadMetadata(const std::string &metadata
     return metadata;
 }
 
-static std::expected<void, std::string> assignEngravingDefaults(json &engravingDefaults, MusicFont &font)
+std::expected<void, std::string> assignEngravingDefaults(json &engravingDefaults, MusicFont &font)
 {
 #define Assign(attr) \
     if (!engravingDefaults.contains(#attr)) \
@@ -229,7 +235,7 @@ static std::expected<void, std::string> assignEngravingDefaults(json &engravingD
     return {};
 }
 
-static std::expected<void, std::string> assignGlyphsWithAnchors(json &glyphsWithAnchors, MusicFont &font)
+std::expected<void, std::string> assignGlyphsWithAnchors(json &glyphsWithAnchors, MusicFont &font)
 {
 #define Assign(attrJson, attrAnchor) \
     { \
@@ -258,7 +264,7 @@ static std::expected<void, std::string> assignGlyphsWithAnchors(json &glyphsWith
     return {};
 }
 
-static std::expected<void, std::string> assignGlyphAdvanceWidth(json &glyphAdvanceWidths, Glyph &glyph)
+std::expected<void, std::string> assignGlyphAdvanceWidth(json &glyphAdvanceWidths, Glyph &glyph)
 {
     if (!glyphAdvanceWidths.contains(glyph.name))
         return std::unexpected(std::format("{} does not exist in the glyphAdvanceWidths.", glyph.name));
@@ -270,7 +276,7 @@ static std::expected<void, std::string> assignGlyphAdvanceWidth(json &glyphAdvan
     return {};
 }
 
-static std::expected<void, std::string> assignGlyphBBox(json &glyphBBoxes, Glyph &glyph)
+std::expected<void, std::string> assignGlyphBBox(json &glyphBBoxes, Glyph &glyph)
 {
     if (!glyphBBoxes.contains(glyph.name))
         return std::unexpected(std::format("{} does not exist in the glyphBBoxes.", glyph.name));
@@ -298,4 +304,6 @@ static std::expected<void, std::string> assignGlyphBBox(json &glyphBBoxes, Glyph
 #undef Assign
 
     return {};
+}
+
 }

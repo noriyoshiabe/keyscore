@@ -168,6 +168,8 @@ struct nlohmann::adl_serializer<MNX::PartMeasure> {
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MNX::Part, measures)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MNX, mnx, global, parts)
 
+namespace {
+
 class ErrorHandler : public nlohmann::json_schema::basic_error_handler {
 public:
     std::vector<std::string> errors;
@@ -178,6 +180,8 @@ public:
         errors.push_back(err_msg);
     }
 };
+
+}
 
 std::expected<MNX, std::string> MNX::load(const std::string &filepath, const std::string &schemaPath)
 {

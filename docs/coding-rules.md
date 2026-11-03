@@ -97,6 +97,8 @@ See `docs/decisions/0003-error-handling.md`.
 - Keep inheritance shallow.
   Hold data as value types, like `Fraction`, `Point` and `Pitch`.
   Use sharing and mutable state only where needed.
+- Put functions and types that only one `.cpp` file uses in an unnamed namespace, not `static`.
+  `static` cannot apply to a type, so one form covers both.
 
 ## Numbers and units
 

@@ -17,12 +17,14 @@ constexpr float DefaultNoteSpacing = 4;
 constexpr float SpacingFactor = 0.6;
 constexpr float DotGap = 0.25;
 
-static float dotsWidth(const LayoutContext &ctx, int dots)
+namespace {
+
+float dotsWidth(const LayoutContext &ctx, int dots)
 {
     return dots * (DotGap + ctx.font->glyphs.at(GlyphID::augmentationDot).bBox.width());
 }
 
-static Margin marginOfVoiceEvent(const LayoutContext &ctx, Fraction time)
+Margin marginOfVoiceEvent(const LayoutContext &ctx, Fraction time)
 {
     if (ctx.document->timeTable.timeInMeasure(time) == Fraction::zero()) {
         return {DefaultMargin * 2, 0};
@@ -30,18 +32,20 @@ static Margin marginOfVoiceEvent(const LayoutContext &ctx, Fraction time)
     return {};
 }
 
-static Spring springOfVoiceEvent(const NoteValue &duration)
+Spring springOfVoiceEvent(const NoteValue &duration)
 {
     return {0, DefaultNoteSpacing * std::pow(duration.time.toFloat(), SpacingFactor)};
 }
 
 // Draws the dots from `left` to the right, centered on y.
-static void drawDots(DrawContext &dc, const LayoutContext &ctx, float left, float y, int dots)
+void drawDots(DrawContext &dc, const LayoutContext &ctx, float left, float y, int dots)
 {
     auto &glyph = ctx.font->glyphs.at(GlyphID::augmentationDot);
     for (int i = 0; i < dots; ++i) {
         dc.fillGlyphAt(glyph, {left + DotGap + i * (DotGap + glyph.bBox.width()), y});
     }
+}
+
 }
 
 std::string Layout::name() const

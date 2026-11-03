@@ -176,11 +176,15 @@ std::expected<Document, std::string> Document::fromFile(const std::string &filep
     return DocumentParser::parseFromFile(filepath, schemaPath);
 }
 
+namespace {
+
 template <typename T>
-static ChangeSet untilNextChange(const std::map<Fraction, T> &changes, Fraction time)
+ChangeSet untilNextChange(const std::map<Fraction, T> &changes, Fraction time)
 {
     auto next = changes.upper_bound(time);
     return {time, next == changes.end() ? std::nullopt : std::optional(next->first)};
+}
+
 }
 
 void Document::setTimeSignature(std::shared_ptr<TimeSignature> timeSignature)
