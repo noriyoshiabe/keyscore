@@ -366,7 +366,7 @@ std::expected<void, std::string> DocumentParser::parseEvent(const MNX::Event &mn
 
     int dots = 0;
     if (mnxEvent.duration.dots) {
-        auto dots = mnxEvent.duration.dots.value();
+        dots = mnxEvent.duration.dots.value();
         if (!between(dots, 0, 5)) {
             return std::unexpected(std::format("dots of NoteValue is invalid.: {}", dots));
         }

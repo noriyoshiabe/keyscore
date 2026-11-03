@@ -51,3 +51,14 @@ TEST(DocumentParserTest, StartsEverySequenceAtTheStartOfTheMeasure)
     EXPECT_EQ(voices[0]->events.upper_bound(Fraction(1, 2))->first, Fraction(1, 1));
     EXPECT_EQ(document->measureCount(), 2);
 }
+
+TEST(DocumentParserTest, ReadsDots)
+{
+    auto document = loadExample("dotted-notes");
+    ASSERT_TRUE(document) << document.error();
+
+    auto &events = document->parts[0]->staffs[0]->voices[0]->events;
+    auto &first = events.begin()->second->duration;
+    EXPECT_EQ(first.dots, 1);
+    EXPECT_EQ(first.time, Fraction(3, 8));
+}

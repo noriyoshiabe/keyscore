@@ -106,8 +106,8 @@ TEST_P(MNXSnapshotTest, Renders)
     EXPECT_TRUE(test::matchesSnapshot(*controller, QString::fromStdString("mnx-" + GetParam())));
 }
 
-// The snapshots record the current output, including known bugs
-// (e.g. dotted-notes loses its dots). Update them when a fix changes the output.
+// The snapshots record the current output, including known bugs.
+// Update them when a fix changes the output.
 INSTANTIATE_TEST_SUITE_P(W3C, MNXSnapshotTest,
                          testing::Values("hello-world", "two-bar-c-major-scale", "dotted-notes", "accidentals"),
                          [](const testing::TestParamInfo<std::string> &info) {

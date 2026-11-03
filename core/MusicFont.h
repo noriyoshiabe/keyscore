@@ -21,6 +21,7 @@ enum class GlyphID : char32_t {
     noteheadWhole = 0xE0A2,
     noteheadHalf = 0xE0A3,
     noteheadBlack = 0xE0A4,
+    augmentationDot = 0xE1E7,
     flag8thUp = 0xE240,
 };
 
@@ -39,6 +40,7 @@ inline const GlyphName GlyphNames[] = {
     Entry(noteheadWhole),
     Entry(noteheadHalf),
     Entry(noteheadBlack),
+    Entry(augmentationDot),
     Entry(flag8thUp),
 };
 

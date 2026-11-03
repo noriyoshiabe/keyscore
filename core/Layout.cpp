@@ -15,6 +15,21 @@
 constexpr float DefaultMargin = 0.5;
 constexpr float DefaultNoteSpacing = 4;
 constexpr float SpacingFactor = 0.6;
+constexpr float DotGap = 0.25;
+
+static float dotsWidth(const LayoutContext &ctx, int dots)
+{
+    return dots * (DotGap + ctx.font->glyphs.at(GlyphID::augmentationDot).bBox.width());
+}
+
+// Draws the dots from `left` to the right, centered on y.
+static void drawDots(DrawContext &dc, const LayoutContext &ctx, float left, float y, int dots)
+{
+    auto &glyph = ctx.font->glyphs.at(GlyphID::augmentationDot);
+    for (int i = 0; i < dots; ++i) {
+        dc.fillGlyphAt(glyph, {left + DotGap + i * (DotGap + glyph.bBox.width()), y});
+    }
+}
 
 std::string Layout::name() const
 {
@@ -248,6 +263,9 @@ AlignmentKey NoteLayout::alignmentKey() const
 void NoteLayout::measure()
 {
     bBox = glyph.bBox + Point(0, ctx->yForStaffPosition(staffPosition));
+    if (auto noteEvent = note->parent.lock()) {
+        bBox.NE.x += dotsWidth(*ctx, noteEvent->duration.dots);
+    }
 }
 
 void NoteLayout::draw(DrawContext &dc) const
@@ -274,6 +292,10 @@ void NoteLayout::draw(DrawContext &dc) const
     // Should follow stem direction, beams and SMuFL engraving defaults.
     auto noteEvent = note->parent.lock();
     if (noteEvent) {
+        // A dot on a line would be hard to read, so it moves up into the space above.
+        bool onLine = staffPosition % 2 == 0;
+        drawDots(dc, *ctx, glyph.bBox.NE.x, onLine ? 0.5 : 0, noteEvent->duration.dots);
+
         switch (noteEvent->duration.base) {
         case NoteValueBase::half:
             {
