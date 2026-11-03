@@ -89,12 +89,12 @@ Check a bug off when it is fixed.
 Implement `docs/input.md`.
 The reasons are in `docs/decisions/0009-keyboard-input-model.md` to `0012-key-matching.md`.
 
-- First, a prototype of chords by held keys.
-  Check by hand that fast melodies do not turn into chords.
-  If they do, change the chord keys before building the rest.
 - Key matching by key code, key-up events, ignored key repeat, and release on focus loss.
 - Note values typed as a sequence, with the status area.
 - The octave per staff, and `Up`, `Down` and `Ctrl` with them.
-- Rests, accidentals, hold, ties and slurs.
+- Accidentals, and chords by held keys.
+- Check by hand that fast melodies with octaves and accidentals do not turn into chords by mistake.
+  If they do, change the chord keys before building the rest.
+- Rests, hold, ties and slurs.
 - Cursor keys, staff and voice changes, and delete keys.
 - Tuplet groups in `Voice`, `DocumentParser` and the layout.
