@@ -63,33 +63,6 @@ public:
     const T *cast() const noexcept { return is<T>() ? &as<T>() : nullptr; }
 };
 
-template <typename... Ts, typename Target, typename F>
-bool visit_for(Target &&target, F &&func)
-{
-    bool visited = false;
-
-    ([&]() {
-        if (visited) {
-            return;
-        }
-
-        using CleanT = std::decay_t<Ts>;
-
-        if (typeid(target) == typeid(CleanT)) {
-            if constexpr (std::is_const_v<std::remove_reference_t<Target>>) {
-                func(static_cast<const CleanT &>(target));
-            }
-            else {
-                func(static_cast<CleanT &>(target));
-            }
-            visited = true;
-        }
-    }(),
-     ...);
-
-    return visited;
-}
-
 class indent_string_builder {
 public:
     template <typename... Args>
