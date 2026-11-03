@@ -3,7 +3,7 @@
 This document describes how keyboard input is meant to work.
 Most of it is not implemented yet.
 `docs/design.md` describes what is implemented now, and `docs/roadmap.md` says when the rest comes.
-The reasons are in `docs/decisions/0009-keyboard-input-model.md` to `0013-shift-arrows-for-octave.md`.
+The reasons are in `docs/decisions/0009-keyboard-input-model.md` to `0015-tuplet-group-filling.md`.
 
 In this document, `Ctrl` means the Command key on macOS.
 `Alt` means the Option key on macOS.
@@ -148,11 +148,15 @@ It is not saved with the document.
 | --- | --- |
 | `Left` / `Right` | To the previous or next event boundary in the voice. In a gap, a barline also counts as a boundary. |
 | `Ctrl` + `Left` / `Right` | To the start of the previous or next measure. |
-| `Alt` + `Up` / `Down` | To the staff above or below, in score order, at the same time. |
+| `Ctrl` + `Up` / `Down` | To the staff above or below, in score order, at the same time. |
 | `V` | To the next voice of the staff: 1, 2, 3, 4, then 1. |
 
 `Shift` with `Left` and `Right` is kept for range selection.
-The planned keys extend the selection with `Shift` + `Left` / `Right`, `Shift` + `Ctrl` + `Left` / `Right`, and `Shift` + `Alt` + `Up` / `Down`.
+The planned keys extend the selection with `Shift` + `Left` / `Right`, `Shift` + `Ctrl` + `Left` / `Right`, and `Shift` + `Ctrl` + `Up` / `Down`.
+
+`Ctrl` with an arrow moves by a larger unit: a measure or a staff.
+`Shift` with `Left` or `Right` extends the selection, and `Shift` with `Up` or `Down` moves the octave.
+`Alt` with `Up` or `Down` has no meaning yet.
 
 - A voice is created when the first note is entered into it.
 - When the staff changes, the voice is the same number if it exists, otherwise voice 1.
@@ -172,15 +176,20 @@ The planned keys extend the selection with `Shift` + `Left` / `Right`, `Shift` +
 
 A tuplet note value makes a tuplet group.
 
-- The first note of a tuplet value at a place with no group creates a group.
+- The first note of a tuplet value at a place with no group of the same ratio creates a group.
   The group has the length of the notes it replaces: three eighth triplets make a quarter.
   The later events move back by that length at once.
-- The next notes of the same tuplet value fill the group.
+- The next notes with the same ratio fill the group, whatever their base value.
+  For example, `1` `6` `/` `3` puts two 16th triplets into the place of one eighth triplet in a 3:2 group.
   They do not move later events.
 - When the group is full, the next note starts a new group.
 - If the cursor leaves a group before it is full, the rest of the group stays empty.
   The layout draws rests there.
 - Deleting all the notes in a group deletes the group.
+- A group can start anywhere, for example after an eighth note is inserted before it.
+  If it crosses a barline, the layout draws its bracket across the barline.
+- A different ratio inside a group, such as a triplet inside a triplet, needs nested groups.
+  They come later.
 
 ## Other keys
 

@@ -1,6 +1,7 @@
 # 0011. Store tuplets as groups in the voice
 
 Status: accepted.
+Which notes fill a group is made precise by 0015.
 Date: 2026-11-03.
 
 ## Context

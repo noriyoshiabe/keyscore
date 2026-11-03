@@ -1,6 +1,7 @@
 # 0013. Move the octave with `Shift` + `Up` and `Down`
 
 Status: accepted.
+The keys for range selection across staves are superseded by 0014.
 Date: 2026-11-03.
 
 ## Context

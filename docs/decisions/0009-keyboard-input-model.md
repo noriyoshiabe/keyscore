@@ -1,6 +1,7 @@
 # 0009. Modeless keyboard input with typed note values and chords by held keys
 
 Status: accepted.
+The key for moving between staves is superseded by 0014.
 Date: 2026-11-03.
 
 ## Context
