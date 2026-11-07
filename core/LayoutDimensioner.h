@@ -4,5 +4,5 @@
 
 class LayoutDimensioner {
 public:
-    void process(Layout &layout);
+    void process(MeasureLayout &measureLayout);
 };

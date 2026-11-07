@@ -7,11 +7,24 @@
 #include "LayoutDimensioner.h"
 #include "LayoutPlan.h"
 #include "LayoutTieConnector.h"
+#include "Type.h"
 #include "Util.h"
 
 #include <memory>
 
-std::shared_ptr<Layout> LayoutInflater::inflate()
+namespace {
+
+// The distance between the top lines of two staves next to each other.
+// TODO: Leave the room that the notes between the staves need.
+constexpr float StaffDistance = 10;
+
+// FIXME: Stems and flags are drawn outside the bounding boxes, so they would be cut off at the top.
+// Leave room for an up stem until the layout includes them.
+constexpr float TopMargin = 4;
+
+}
+
+std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
 {
     util::debugln("{}", *ctx->document);
 
@@ -19,27 +32,27 @@ std::shared_ptr<Layout> LayoutInflater::inflate()
 
     util::debugln("{}", plan);
 
-    auto layout = inflate(plan);
-
-    LayoutDimensioner().process(*layout);
-    LayoutAligner().process(*layout);
-    LayoutTieConnector().process(*layout);
-
-    util::debugln("{}", layout->description());
-
-    return layout;
-}
-
-std::shared_ptr<Layout> LayoutInflater::inflate(const LayoutPlan &plan)
-{
     auto layout = std::make_shared<Layout>();
 
+    auto system = std::make_shared<SystemLayout>();
+    system->ctx = ctx;
+    system->parent = layout;
+    layout->children.push_back(system);
+
     for (auto &[measureNumber, measurePlan] : plan.measures) {
-        auto measmureLayout = inflateMeasureLayout(measurePlan);
-        measmureLayout->parent = layout;
-        measmureLayout->measureNumber = measureNumber;
-        layout->children.push_back(measmureLayout);
+        auto measureLayout = inflateMeasureLayout(measurePlan);
+        measureLayout->parent = system;
+        measureLayout->measureNumber = measureNumber;
+        LayoutDimensioner().process(*measureLayout);
+        LayoutAligner().process(*measureLayout);
+        system->children.push_back(measureLayout);
     }
+
+    system->arrange();
+    system->position = {0, pageSize.height - TopMargin - system->bBox.NE.y};
+    LayoutTieConnector().process(*system);
+
+    util::debugln("{}", layout->description());
 
     return layout;
 }
@@ -55,6 +68,7 @@ std::shared_ptr<MeasureLayout> LayoutInflater::inflateMeasureLayout(const Measur
             staffLayout->parent = layout;
             staffLayout->partIndex = partIndex;
             staffLayout->staffIndex = staffIndex;
+            staffLayout->position = {0, -StaffDistance * static_cast<float>(layout->children.size())};
             layout->children.push_back(staffLayout);
         }
     }

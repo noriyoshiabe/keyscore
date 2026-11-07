@@ -33,8 +33,9 @@ public:
     virtual std::string attributes() const;
     std::string description() const;
 
-    virtual void measure() {}
-    virtual void layoutSubviews() {}
+    // By default a view shows a container layout: the frame is the bBox of the layout, and the origin is its position.
+    virtual void measure();
+    virtual void layoutSubviews();
     virtual void draw(DrawContext &dc);
 
     void setWindow(std::shared_ptr<Window> window);
@@ -52,23 +53,22 @@ public:
     std::string name() const override;
 
     void measure() override;
-    void layoutSubviews() override;
+};
+
+class SystemView : public View {
+public:
+    std::string name() const override;
 };
 
 class MeasureView : public View {
 public:
     std::string name() const override;
-
-    void measure() override;
-    void layoutSubviews() override;
 };
 
 class StaffView : public View {
 public:
     std::string name() const override;
 
-    void measure() override;
-    void layoutSubviews() override;
     void draw(DrawContext &dc) override;
 
 private:
@@ -81,7 +81,6 @@ public:
     std::string name() const override;
 
     void measure() override;
-    void layoutSubviews() override;
 
     ID modelID() const;
     bool isSelected() override;

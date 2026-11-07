@@ -97,14 +97,19 @@ graph LR
    `Spring` gives the space that a note event needs from its duration.
    The widest element sets the width of a column.
    Then the aligner moves each element to the x of its column and sizes the staves and measures.
-5. `LayoutTieConnector` finds where each tie ends, from the x of the notes.
-   `NoteLayout` draws the tie.
-6. `ViewInflater` creates one `View` per `Layout`.
-   Measures and staves get `MeasureView` and `StaffView`.
+   Steps 3 and 4 work on one measure at a time, and a measure layout does not read other measures.
+5. `SystemLayout` places the measures side by side.
+   All measures are in one system for now.
+   The staves of a measure stand one under the other, at a fixed distance.
+6. `LayoutTieConnector` finds where each tie starts and ends, in the coordinates of the system.
+   `SystemLayout` draws the ties.
+   See `docs/decisions/0015-elements-across-measures.md`.
+7. `ViewInflater` creates one `View` per `Layout`.
+   Systems, measures and staves get `SystemView`, `MeasureView` and `StaffView`.
    Every element gets an `ElementView`.
-7. `Window::layout` runs steps 1 to 6 and places the views.
-   `RootView` places all measures in one horizontal row.
-8. `Window::draw` walks the view tree.
+8. `Window::layout` runs steps 1 to 7 and places the views.
+   The views place their children where the layouts say.
+9. `Window::draw` walks the view tree.
    Each view asks its layout to draw itself, then draws what belongs to the screen only: the selection and, in `StaffView`, the cursor.
 
 The whole pipeline runs again after every document change.
@@ -116,6 +121,11 @@ A new element type is mostly one new `ElementLayout` class, plus its creation in
 See `docs/decisions/0002-virtual-methods-instead-of-visitor.md`.
 
 ### Units and coordinates
+
+- A container layout, such as a system, a measure or a staff, has a `position` in its parent.
+  Its bounding box is in its own coordinates.
+- An element layout keeps its `position` at zero.
+  Its bounding box is in the coordinates of its staff, or of its parent element.
 
 - Layout and views use staff spaces.
   One staff space is the distance between two staff lines, and is 1/4 of the font em.

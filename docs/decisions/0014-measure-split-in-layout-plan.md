@@ -1,6 +1,7 @@
 # 0014. Split events into measures in `LayoutPlan`
 
 Status: accepted.
+Partly superseded by 0015: the drawing of ties.
 Date: 2026-11-03.
 
 ## Context

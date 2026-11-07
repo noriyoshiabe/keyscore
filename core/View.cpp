@@ -13,7 +13,6 @@
 #include <format>
 #include <memory>
 #include <optional>
-#include <ranges>
 #include <string>
 
 std::string View::name() const
@@ -42,6 +41,19 @@ std::string View::description() const
     }
 
     return b.str();
+}
+
+void View::measure()
+{
+    frame.size = layout->bBox.size();
+    offset = {-layout->bBox.SW.x, -layout->bBox.SW.y};
+}
+
+void View::layoutSubviews()
+{
+    for (auto child : children) {
+        child->frame.origin = child->layout->position + child->layout->bBox.SW;
+    }
 }
 
 void View::draw(DrawContext &dc)
@@ -129,22 +141,9 @@ void RootView::measure()
     frame.size = window->sizeInEM;
 }
 
-void RootView::layoutSubviews()
+std::string SystemView::name() const
 {
-    auto maxHeight = std::ranges::max(children | std::views::transform([](auto &c) { return c->frame.size.height; }));
-    auto maxBaseline = std::ranges::max(children | std::views::transform([](auto &c) { return c->layout->baseline(); }));
-
-    // FIXME: Stems and flags are drawn outside the bounding boxes, so they would be cut off at the top.
-    // Leave room for an up stem until the layout includes them.
-    constexpr float TopMargin = 4;
-
-    float x = 0;
-
-    for (auto child : children) {
-        auto y = frame.size.height - TopMargin - maxHeight + (maxBaseline - child->layout->baseline());
-        child->frame.origin = {x, y};
-        x += child->frame.size.width;
-    }
+    return "SystemView";
 }
 
 std::string MeasureView::name() const
@@ -152,35 +151,9 @@ std::string MeasureView::name() const
     return "MeasureView";
 }
 
-void MeasureView::measure()
-{
-    frame.size = layout->bBox.size();
-}
-
-void MeasureView::layoutSubviews()
-{
-    for (auto child : children) {
-        float y = frame.size.height - child->frame.size.height;
-        child->frame.origin = {0, y};
-    }
-}
-
 std::string StaffView::name() const
 {
     return "StaffView";
-}
-
-void StaffView::measure()
-{
-    frame.size = layout->bBox.size();
-    offset = {0, layout->baseline()};
-}
-
-void StaffView::layoutSubviews()
-{
-    for (auto child : children) {
-        child->frame.origin = child->layout->bBox.SW;
-    }
 }
 
 void StaffView::draw(DrawContext &dc)
@@ -235,13 +208,6 @@ void ElementView::measure()
 {
     frame.size = layout->bBox.size();
     offset = {0, layout->baseline()};
-}
-
-void ElementView::layoutSubviews()
-{
-    for (auto child : children) {
-        child->frame.origin = child->layout->bBox.SW;
-    }
 }
 
 ID ElementView::modelID() const

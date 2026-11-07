@@ -7,14 +7,7 @@
 #include <memory>
 #include <ranges>
 
-void LayoutAligner::process(Layout &layout)
-{
-    for (auto &child : layout.children) {
-        alignMeasure(child->as<MeasureLayout>());
-    }
-}
-
-void LayoutAligner::alignMeasure(MeasureLayout &measureLayout)
+void LayoutAligner::process(MeasureLayout &measureLayout)
 {
     for (auto &staff : measureLayout.children) {
         for (auto &child : staff->children) {
@@ -58,7 +51,7 @@ void LayoutAligner::alignMeasure(MeasureLayout &measureLayout)
 
 void LayoutAligner::resizeContainer(Layout &layout, float width)
 {
-    auto minYs = layout.children | std::views::transform([](auto &l) { return l->bBox.SW.y; });
-    auto maxYs = layout.children | std::views::transform([](auto &l) { return l->bBox.NE.y; });
+    auto minYs = layout.children | std::views::transform([](auto &l) { return l->position.y + l->bBox.SW.y; });
+    auto maxYs = layout.children | std::views::transform([](auto &l) { return l->position.y + l->bBox.NE.y; });
     layout.bBox = {{0, std::ranges::min(minYs)}, {width, std::ranges::max(maxYs)}};
 }

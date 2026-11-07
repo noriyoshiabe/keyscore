@@ -9,7 +9,6 @@
 
 #include <map>
 #include <memory>
-#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -60,6 +59,9 @@ public:
     std::vector<std::shared_ptr<Layout>> children;
 
     std::shared_ptr<Alignment> alignment;
+    // A container, such as a measure or a staff, is at `position` in its parent, and its bBox is in its own coordinates.
+    // An element leaves `position` at zero, and its bBox is in the coordinates of its parent.
+    Point position;
     BBox bBox;
 
     virtual std::string name() const;
@@ -97,6 +99,27 @@ public:
     virtual void measure() = 0;
 
     void draw(DrawContext &dc) const override = 0;
+
+    // Where draw() has its origin, in the coordinates of the parent.
+    Point origin() const;
+};
+
+// The ends of a tie, in the coordinates of its system.
+struct Tie {
+    Point start;
+    Point end;
+};
+
+// One line of the score.
+class SystemLayout : public Layout {
+public:
+    std::vector<Tie> ties;
+
+    std::string name() const override;
+
+    // Places the measures side by side and fits bBox around them.
+    void arrange();
+    void draw(DrawContext &dc) const override;
 };
 
 class MeasureLayout : public Layout {
@@ -223,8 +246,6 @@ public:
 
     std::shared_ptr<const Note> note;
     int staffPosition;
-    // The next note of a tie, from the origin of this note's glyph. Empty when the note is not tied to the next one.
-    std::optional<Point> tieEnd;
 
     std::string name() const override;
 
@@ -234,7 +255,10 @@ public:
     void draw(DrawContext &dc) const override;
     float baseline() const override;
 
+    // Where a tie from this note starts and where a tie to this note ends, from the origin of the glyph.
+    Point tieStart() const;
+    Point tieEnd() const;
+
 private:
     const NoteValue &duration() const;
-    void drawTie(DrawContext &dc) const;
 };

@@ -2,8 +2,8 @@
 
 #include "Layout.h"
 
-// Connects the pieces of a tied note. Run it after LayoutAligner, which decides the x of the notes.
+// Connects the pieces of a tied note within a system. Run it after the system has placed its measures.
 class LayoutTieConnector {
 public:
-    void process(Layout &layout);
+    void process(SystemLayout &system);
 };

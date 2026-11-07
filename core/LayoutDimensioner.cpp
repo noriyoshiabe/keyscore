@@ -2,13 +2,11 @@
 
 #include "Layout.h"
 
-void LayoutDimensioner::process(Layout &layout)
+void LayoutDimensioner::process(MeasureLayout &measureLayout)
 {
-    for (auto &measure : layout.children) {
-        for (auto &staff : measure->children) {
-            for (auto &element : staff->children) {
-                element->as<ElementLayout>().measure();
-            }
+    for (auto &staff : measureLayout.children) {
+        for (auto &element : staff->children) {
+            element->as<ElementLayout>().measure();
         }
     }
 }

@@ -4,36 +4,37 @@
 #include "Type.h"
 #include "Util.h"
 
-#include <cstddef>
 #include <map>
 #include <tuple>
 
 namespace {
 
 struct TieStart {
-    NoteEventLayout *noteEvent;
-    float x;
+    const NoteEventLayout *noteEvent;
+    // The origin of the note event, in the coordinates of the system.
+    Point origin;
 };
 
-void connect(const TieStart &start, const NoteEventLayout &end, float endX)
+void connect(SystemLayout &system, const TieStart &start, const NoteEventLayout &end, Point endOrigin)
 {
     for (auto [index, child] : util::enumerate(start.noteEvent->children)) {
         auto &from = child->as<NoteLayout>();
         auto &to = end.children[index]->as<NoteLayout>();
-        from.tieEnd = Point(endX - start.x, (to.staffPosition - from.staffPosition) * 0.5);
+        system.ties.push_back({
+            start.origin + from.origin() + from.tieStart(),
+            endOrigin + to.origin() + to.tieEnd(),
+        });
     }
 }
 
 }
 
-void LayoutTieConnector::process(Layout &layout)
+void LayoutTieConnector::process(SystemLayout &system)
 {
     std::map<std::tuple<int, int, int>, TieStart> starts;
 
-    // TODO: This relies on the measures standing side by side in one row, as RootView places them.
-    // Move it to after the line is placed, and split the ties at the line breaks (roadmap step 5).
-    float measureX = 0;
-    for (auto &measure : layout.children) {
+    // TODO: Split the ties at the line breaks (roadmap step 5).
+    for (auto &measure : system.children) {
         for (auto &staff : measure->children) {
             auto &staffLayout = staff->as<StaffLayout>();
 
@@ -44,19 +45,18 @@ void LayoutTieConnector::process(Layout &layout)
 
                 auto &noteEvent = child->as<NoteEventLayout>();
                 auto key = std::tuple(staffLayout.partIndex, staffLayout.staffIndex, noteEvent.voiceIndex);
-                auto x = measureX + noteEvent.alignment->x;
+                auto origin = measure->position + staff->position + noteEvent.origin();
 
                 auto it = starts.find(key);
                 if (it != starts.end() && it->second.noteEvent->noteEvent == noteEvent.noteEvent) {
-                    connect(it->second, noteEvent, x);
+                    connect(system, it->second, noteEvent, origin);
                     starts.erase(it);
                 }
 
                 if (noteEvent.tiedToNext) {
-                    starts.insert_or_assign(key, TieStart{&noteEvent, x});
+                    starts.insert_or_assign(key, TieStart{&noteEvent, origin});
                 }
             }
         }
-        measureX += measure->as<MeasureLayout>().width();
     }
 }

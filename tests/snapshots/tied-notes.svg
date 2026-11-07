@@ -9,55 +9,55 @@
 <path id="timeSig4" d="M 1.4480 -0.2960 L 1.4480 0.5600 C 1.4480 0.5920 1.4440 0.6280 1.4000 0.6280 C 1.3640 0.6280 1.3440 0.6200 1.3200 0.5920 L 0.9400 0.1320 C 0.9240 0.1120 0.9040 0.0880 0.9040 0.0400 L 0.9040 -0.2960 L 0.3640 -0.2960 C 0.6840 -0.0240 1.3240 0.8840 1.3360 0.9280 C 1.3360 0.9360 1.3400 0.9400 1.3400 0.9480 C 1.3400 0.9800 1.3120 1.0040 1.2800 1.0040 C 1.2440 1.0040 1.0800 0.9960 1.0080 0.9960 C 0.9360 0.9960 0.7560 1.0040 0.7240 1.0040 C 0.6880 1.0040 0.6320 0.9920 0.6320 0.9280 C 0.6320 0.4320 0.2400 -0.1240 0.1200 -0.2920 L 0.0960 -0.3240 C 0.0960 -0.3280 0.0920 -0.3320 0.0920 -0.3360 C 0.0840 -0.3520 0.0800 -0.3680 0.0800 -0.3800 C 0.0800 -0.4200 0.1120 -0.4480 0.1600 -0.4480 L 0.9040 -0.4480 L 0.9040 -0.7000 C 0.9040 -0.8080 0.8160 -0.8400 0.7440 -0.8400 C 0.6800 -0.8400 0.6520 -0.8760 0.6520 -0.9160 C 0.6520 -0.9560 0.6680 -1.0000 0.7280 -1.0000 L 1.5800 -1.0000 C 1.6200 -1.0000 1.6600 -0.9720 1.6600 -0.9160 C 1.6600 -0.8600 1.6120 -0.8360 1.5720 -0.8360 C 1.5320 -0.8360 1.4480 -0.8120 1.4480 -0.6840 L 1.4480 -0.4480 L 1.7400 -0.4480 C 1.7800 -0.4480 1.8000 -0.4200 1.8000 -0.3720 C 1.8000 -0.3240 1.7840 -0.2960 1.7400 -0.2960 L 1.4480 -0.2960 Z"/>
 </defs>
 <rect width="100%" height="100%" fill="#ffffff"/>
-<line x1="0.00" y1="93.92" x2="194.62" y2="93.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="0.00" y1="83.92" x2="194.62" y2="83.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="0.00" y1="73.92" x2="194.62" y2="73.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="0.00" y1="63.92" x2="194.62" y2="63.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="0.00" y1="53.92" x2="194.62" y2="53.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="71.04" y1="103.92" x2="71.04" y2="43.92" stroke="#0066ff" stroke-width="2.00"/>
-<use href="#gClef" transform="translate(5.00 83.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<use href="#timeSig4" transform="translate(42.64 63.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<use href="#timeSig4" transform="translate(42.64 83.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<use href="#noteheadBlack" transform="translate(74.04 68.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<line x1="85.24" y1="32.24" x2="85.24" y2="67.24" stroke="#000000" stroke-width="1.20"/>
-<use href="#flag8thUp" transform="translate(84.64 32.64) scale(10.0000 -10.0000)" fill="#000000"/>
-<use href="#noteheadBlack" transform="translate(97.33 63.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<line x1="108.53" y1="27.24" x2="108.53" y2="62.24" stroke="#000000" stroke-width="1.20"/>
-<use href="#noteheadHalf" transform="translate(126.54 83.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<path d="M 139.84 88.42 C 145.69 95.09 157.38 95.09 163.23 88.42 L 163.23 87.42 C 157.38 92.49 145.69 92.49 139.84 87.42 Z" fill="#000000"/>
-<line x1="137.74" y1="47.24" x2="137.74" y2="82.24" stroke="#000000" stroke-width="1.20"/>
-<use href="#noteheadBlack" transform="translate(164.73 83.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<path d="M 178.03 88.42 C 184.30 95.09 196.84 95.09 203.12 88.42 L 203.12 87.42 C 196.84 92.49 184.30 92.49 178.03 87.42 Z" fill="#000000"/>
-<line x1="175.93" y1="47.24" x2="175.93" y2="82.24" stroke="#000000" stroke-width="1.20"/>
-<use href="#flag8thUp" transform="translate(175.33 47.64) scale(10.0000 -10.0000)" fill="#000000"/>
-<line x1="193.82" y1="94.57" x2="193.82" y2="53.27" stroke="#000000" stroke-width="1.60"/>
-<line x1="194.62" y1="93.92" x2="321.44" y2="93.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="194.62" y1="83.92" x2="321.44" y2="83.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="194.62" y1="73.92" x2="321.44" y2="73.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="194.62" y1="63.92" x2="321.44" y2="63.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="194.62" y1="53.92" x2="321.44" y2="53.92" stroke="#000000" stroke-width="1.30"/>
-<use href="#noteheadBlack" transform="translate(204.62 83.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<use href="#augmentationDot" transform="translate(218.92 78.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<line x1="215.82" y1="47.24" x2="215.82" y2="82.24" stroke="#000000" stroke-width="1.20"/>
-<use href="#noteheadBlack" transform="translate(245.12 58.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<use href="#augmentationDot" transform="translate(259.42 58.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<line x1="256.32" y1="22.24" x2="256.32" y2="57.24" stroke="#000000" stroke-width="1.20"/>
-<use href="#noteheadBlack" transform="translate(285.63 103.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<line x1="281.63" y1="103.92" x2="301.43" y2="103.92" stroke="#000000" stroke-width="1.60"/>
-<path d="M 298.93 108.42 C 316.07 100.09 350.36 70.09 367.50 48.42 L 367.50 47.42 C 350.36 67.49 316.07 97.49 298.93 107.42 Z" fill="#000000"/>
-<line x1="296.83" y1="67.24" x2="296.83" y2="102.24" stroke="#000000" stroke-width="1.20"/>
-<line x1="320.64" y1="94.57" x2="320.64" y2="53.27" stroke="#000000" stroke-width="1.60"/>
-<line x1="321.44" y1="93.92" x2="456.77" y2="93.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="321.44" y1="83.92" x2="456.77" y2="83.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="321.44" y1="73.92" x2="456.77" y2="73.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="321.44" y1="63.92" x2="456.77" y2="63.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="321.44" y1="53.92" x2="456.77" y2="53.92" stroke="#000000" stroke-width="1.30"/>
-<use href="#fClef" transform="translate(326.24 83.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<use href="#noteheadBlack" transform="translate(369.00 43.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<line x1="365.00" y1="43.92" x2="384.80" y2="43.92" stroke="#000000" stroke-width="1.60"/>
-<line x1="380.20" y1="7.24" x2="380.20" y2="42.24" stroke="#000000" stroke-width="1.20"/>
-<use href="#noteheadHalf" transform="translate(398.21 63.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<use href="#augmentationDot" transform="translate(412.51 58.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<line x1="409.41" y1="27.24" x2="409.41" y2="62.24" stroke="#000000" stroke-width="1.20"/>
-<line x1="455.97" y1="94.57" x2="455.97" y2="53.27" stroke="#000000" stroke-width="1.60"/>
+<path d="M 139.84 89.50 C 145.69 96.17 157.38 96.17 163.23 89.50 L 163.23 88.50 C 157.38 93.57 145.69 93.57 139.84 88.50 Z" fill="#000000"/>
+<path d="M 178.03 89.50 C 184.30 96.17 196.84 96.17 203.12 89.50 L 203.12 88.50 C 196.84 93.57 184.30 93.57 178.03 88.50 Z" fill="#000000"/>
+<path d="M 298.93 109.50 C 316.07 101.17 350.36 71.17 367.50 49.50 L 367.50 48.50 C 350.36 68.57 316.07 98.57 298.93 108.50 Z" fill="#000000"/>
+<line x1="0.00" y1="95.00" x2="194.62" y2="95.00" stroke="#000000" stroke-width="1.30"/>
+<line x1="0.00" y1="85.00" x2="194.62" y2="85.00" stroke="#000000" stroke-width="1.30"/>
+<line x1="0.00" y1="75.00" x2="194.62" y2="75.00" stroke="#000000" stroke-width="1.30"/>
+<line x1="0.00" y1="65.00" x2="194.62" y2="65.00" stroke="#000000" stroke-width="1.30"/>
+<line x1="0.00" y1="55.00" x2="194.62" y2="55.00" stroke="#000000" stroke-width="1.30"/>
+<line x1="71.04" y1="105.00" x2="71.04" y2="45.00" stroke="#0066ff" stroke-width="2.00"/>
+<use href="#gClef" transform="translate(5.00 85.00) scale(10.0000 -10.0000)" fill="#000000"/>
+<use href="#timeSig4" transform="translate(42.64 65.00) scale(10.0000 -10.0000)" fill="#000000"/>
+<use href="#timeSig4" transform="translate(42.64 85.00) scale(10.0000 -10.0000)" fill="#000000"/>
+<use href="#noteheadBlack" transform="translate(74.04 70.00) scale(10.0000 -10.0000)" fill="#000000"/>
+<line x1="85.24" y1="33.32" x2="85.24" y2="68.32" stroke="#000000" stroke-width="1.20"/>
+<use href="#flag8thUp" transform="translate(84.64 33.72) scale(10.0000 -10.0000)" fill="#000000"/>
+<use href="#noteheadBlack" transform="translate(97.33 65.00) scale(10.0000 -10.0000)" fill="#000000"/>
+<line x1="108.53" y1="28.32" x2="108.53" y2="63.32" stroke="#000000" stroke-width="1.20"/>
+<use href="#noteheadHalf" transform="translate(126.54 85.00) scale(10.0000 -10.0000)" fill="#000000"/>
+<line x1="137.74" y1="48.32" x2="137.74" y2="83.32" stroke="#000000" stroke-width="1.20"/>
+<use href="#noteheadBlack" transform="translate(164.73 85.00) scale(10.0000 -10.0000)" fill="#000000"/>
+<line x1="175.93" y1="48.32" x2="175.93" y2="83.32" stroke="#000000" stroke-width="1.20"/>
+<use href="#flag8thUp" transform="translate(175.33 48.72) scale(10.0000 -10.0000)" fill="#000000"/>
+<line x1="193.82" y1="95.65" x2="193.82" y2="54.35" stroke="#000000" stroke-width="1.60"/>
+<line x1="194.62" y1="95.00" x2="321.44" y2="95.00" stroke="#000000" stroke-width="1.30"/>
+<line x1="194.62" y1="85.00" x2="321.44" y2="85.00" stroke="#000000" stroke-width="1.30"/>
+<line x1="194.62" y1="75.00" x2="321.44" y2="75.00" stroke="#000000" stroke-width="1.30"/>
+<line x1="194.62" y1="65.00" x2="321.44" y2="65.00" stroke="#000000" stroke-width="1.30"/>
+<line x1="194.62" y1="55.00" x2="321.44" y2="55.00" stroke="#000000" stroke-width="1.30"/>
+<use href="#noteheadBlack" transform="translate(204.62 85.00) scale(10.0000 -10.0000)" fill="#000000"/>
+<use href="#augmentationDot" transform="translate(218.92 80.00) scale(10.0000 -10.0000)" fill="#000000"/>
+<line x1="215.82" y1="48.32" x2="215.82" y2="83.32" stroke="#000000" stroke-width="1.20"/>
+<use href="#noteheadBlack" transform="translate(245.12 60.00) scale(10.0000 -10.0000)" fill="#000000"/>
+<use href="#augmentationDot" transform="translate(259.42 60.00) scale(10.0000 -10.0000)" fill="#000000"/>
+<line x1="256.32" y1="23.32" x2="256.32" y2="58.32" stroke="#000000" stroke-width="1.20"/>
+<use href="#noteheadBlack" transform="translate(285.63 105.00) scale(10.0000 -10.0000)" fill="#000000"/>
+<line x1="281.63" y1="105.00" x2="301.43" y2="105.00" stroke="#000000" stroke-width="1.60"/>
+<line x1="296.83" y1="68.32" x2="296.83" y2="103.32" stroke="#000000" stroke-width="1.20"/>
+<line x1="320.64" y1="95.65" x2="320.64" y2="54.35" stroke="#000000" stroke-width="1.60"/>
+<line x1="321.44" y1="95.00" x2="456.77" y2="95.00" stroke="#000000" stroke-width="1.30"/>
+<line x1="321.44" y1="85.00" x2="456.77" y2="85.00" stroke="#000000" stroke-width="1.30"/>
+<line x1="321.44" y1="75.00" x2="456.77" y2="75.00" stroke="#000000" stroke-width="1.30"/>
+<line x1="321.44" y1="65.00" x2="456.77" y2="65.00" stroke="#000000" stroke-width="1.30"/>
+<line x1="321.44" y1="55.00" x2="456.77" y2="55.00" stroke="#000000" stroke-width="1.30"/>
+<use href="#fClef" transform="translate(326.24 85.00) scale(10.0000 -10.0000)" fill="#000000"/>
+<use href="#noteheadBlack" transform="translate(369.00 45.00) scale(10.0000 -10.0000)" fill="#000000"/>
+<line x1="365.00" y1="45.00" x2="384.80" y2="45.00" stroke="#000000" stroke-width="1.60"/>
+<line x1="380.20" y1="8.32" x2="380.20" y2="43.32" stroke="#000000" stroke-width="1.20"/>
+<use href="#noteheadHalf" transform="translate(398.21 65.00) scale(10.0000 -10.0000)" fill="#000000"/>
+<use href="#augmentationDot" transform="translate(412.51 60.00) scale(10.0000 -10.0000)" fill="#000000"/>
+<line x1="409.41" y1="28.32" x2="409.41" y2="63.32" stroke="#000000" stroke-width="1.20"/>
+<line x1="455.97" y1="95.65" x2="455.97" y2="54.35" stroke="#000000" stroke-width="1.60"/>
 </svg>

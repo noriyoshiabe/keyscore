@@ -4,6 +4,7 @@
 #include "Layout.h"
 #include "LayoutContext.h"
 #include "LayoutPlan.h"
+#include "Type.h"
 
 #include <memory>
 
@@ -11,10 +12,9 @@ class LayoutInflater {
 public:
     std::shared_ptr<LayoutContext> ctx;
 
-    std::shared_ptr<Layout> inflate();
+    std::shared_ptr<Layout> inflate(Size pageSize);
 
 private:
-    std::shared_ptr<Layout> inflate(const LayoutPlan &plan);
     std::shared_ptr<MeasureLayout> inflateMeasureLayout(const MeasurePlan &measurePlan);
     std::shared_ptr<TimeSignatureLayout> inflateTimeSignatureLayout(std::shared_ptr<const TimeSignature> timeSignature);
     std::shared_ptr<BarlineLayout> inflateBarlineLayout(std::shared_ptr<const Barline> barline);

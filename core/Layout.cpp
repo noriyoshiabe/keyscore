@@ -46,6 +46,38 @@ void drawDots(DrawContext &dc, const LayoutContext &ctx, float left, float y, in
     }
 }
 
+// A tie is the area between two cubic Bézier curves with the control points at 1/4 and 3/4 of the width.
+// A control point at a distance d from the chord moves the middle of the curve by d * 3/4:
+// B(1/2) = (P0 + 3 * P1 + 3 * P2 + P3) / 8.
+// So the curves start `endpoint` apart and are `midpoint` apart in the middle when their distances differ by
+// (midpoint - endpoint) * 4/3.
+void drawTie(DrawContext &dc, LayoutContext &ctx, const Tie &tie)
+{
+    constexpr float Depth = 0.5;
+
+    auto [left, leftY] = tie.start;
+    auto [right, rightY] = tie.end;
+    float width = right - left;
+
+    float endpoint = ctx.tieEndpointThickness();
+    float midpoint = ctx.tieMidpointThickness();
+    float outer = Depth * 4 / 3;
+    float inner = outer - (midpoint - endpoint) * 4 / 3;
+
+    auto yAt = [&](float ratio) { return leftY + (rightY - leftY) * ratio; };
+
+    dc.fillPath([&]() {
+        dc.moveTo({left, leftY - endpoint / 2});
+        dc.cubicTo({left + width / 4, yAt(0.25) - endpoint / 2 - outer},
+                   {left + width * 3 / 4, yAt(0.75) - endpoint / 2 - outer},
+                   {right, rightY - endpoint / 2});
+        dc.lineTo({right, rightY + endpoint / 2});
+        dc.cubicTo({left + width * 3 / 4, yAt(0.75) + endpoint / 2 - inner},
+                   {left + width / 4, yAt(0.25) + endpoint / 2 - inner},
+                   {left, leftY + endpoint / 2});
+    });
+}
+
 }
 
 std::string Layout::name() const
@@ -82,6 +114,35 @@ std::string Layout::description() const
     }
 
     return b.str();
+}
+
+Point ElementLayout::origin() const
+{
+    return {bBox.SW.x, bBox.SW.y + baseline()};
+}
+
+std::string SystemLayout::name() const
+{
+    return "SystemLayout";
+}
+
+void SystemLayout::arrange()
+{
+    float x = 0;
+    bBox = {};
+    for (auto &child : children) {
+        auto &measure = child->as<MeasureLayout>();
+        measure.position = {x, 0};
+        x += measure.width();
+        bBox |= measure.bBox + measure.position;
+    }
+}
+
+void SystemLayout::draw(DrawContext &dc) const
+{
+    for (auto &tie : ties) {
+        drawTie(dc, *ctx, tie);
+    }
 }
 
 std::string MeasureLayout::name() const
@@ -357,10 +418,6 @@ void NoteLayout::draw(DrawContext &dc) const
     bool onLine = staffPosition % 2 == 0;
     drawDots(dc, *ctx, glyph.bBox.NE.x, onLine ? 0.5 : 0, duration().dots);
 
-    if (tieEnd) {
-        drawTie(dc);
-    }
-
     // PROVISIONAL: Stem is always up with a fixed length of 3.5 staff spaces.
     // Should follow stem direction, beams and SMuFL engraving defaults.
     switch (duration().base) {
@@ -408,44 +465,21 @@ float NoteLayout::baseline() const
     return -glyph.bBox.SW.y;
 }
 
+// TODO: Curve the upper notes of a chord upward, and follow the stem direction when it is not always up.
+constexpr float TieNoteGap = 0.15;
+constexpr float TieBelow = -0.4;
+
+Point NoteLayout::tieStart() const
+{
+    return {glyph.bBox.NE.x + dotsWidth(*ctx, duration().dots) + TieNoteGap, TieBelow};
+}
+
+Point NoteLayout::tieEnd() const
+{
+    return {glyph.bBox.SW.x - TieNoteGap, TieBelow};
+}
+
 const NoteValue &NoteLayout::duration() const
 {
     return parent.lock()->as<NoteEventLayout>().duration;
-}
-
-// A tie is the area between two cubic Bézier curves with the control points at 1/4 and 3/4 of the width.
-// A control point at a distance d from the chord moves the middle of the curve by d * 3/4:
-// B(1/2) = (P0 + 3 * P1 + 3 * P2 + P3) / 8.
-// So the curves start `endpoint` apart and are `midpoint` apart in the middle when their distances differ by
-// (midpoint - endpoint) * 4/3.
-void NoteLayout::drawTie(DrawContext &dc) const
-{
-    // TODO: Curve the upper notes of a chord upward, and follow the stem direction when it is not always up.
-    constexpr float NoteGap = 0.15;
-    constexpr float Below = -0.4;
-    constexpr float Depth = 0.5;
-
-    float left = glyph.bBox.NE.x + dotsWidth(*ctx, duration().dots) + NoteGap;
-    float right = tieEnd->x - NoteGap;
-    float width = right - left;
-    float leftY = Below;
-    float rightY = tieEnd->y + Below;
-
-    float endpoint = ctx->tieEndpointThickness();
-    float midpoint = ctx->tieMidpointThickness();
-    float outer = Depth * 4 / 3;
-    float inner = outer - (midpoint - endpoint) * 4 / 3;
-
-    auto yAt = [&](float ratio) { return leftY + (rightY - leftY) * ratio; };
-
-    dc.fillPath([&]() {
-        dc.moveTo({left, leftY - endpoint / 2});
-        dc.cubicTo({left + width / 4, yAt(0.25) - endpoint / 2 - outer},
-                   {left + width * 3 / 4, yAt(0.75) - endpoint / 2 - outer},
-                   {right, rightY - endpoint / 2});
-        dc.lineTo({right, rightY + endpoint / 2});
-        dc.cubicTo({left + width * 3 / 4, yAt(0.75) + endpoint / 2 - inner},
-                   {left + width / 4, yAt(0.25) + endpoint / 2 - inner},
-                   {left, leftY + endpoint / 2});
-    });
 }
