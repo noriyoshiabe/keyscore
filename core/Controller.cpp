@@ -57,8 +57,8 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Num4), ActionNum4});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Num8), ActionNum8});
 
-    keyMap.insert({KeyEquivalent(KeyModifier::Super, Key::Z), ActionUndo});
-    keyMap.insert({KeyEquivalent(KeyModifier::Super | KeyModifier::Shift, Key::Z), ActionRedo});
+    keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::Z), ActionUndo});
+    keyMap.insert({KeyEquivalent(KeyModifier::Control | KeyModifier::Shift, Key::Z), ActionRedo});
 }
 
 void Controller::addObserver(std::shared_ptr<Controller::Observer> observer)

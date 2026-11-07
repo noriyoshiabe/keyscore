@@ -34,11 +34,9 @@ KeyModifier modifier(Qt::KeyboardModifiers qModifiers)
         modifier |= KeyModifier::Shift;
     }
 
-#if defined(Q_OS_MACOS)
-    if (qModifiers & Qt::MetaModifier) {
-#else
+    // Qt reports the Command key on macOS as ControlModifier, and the Control key as MetaModifier.
+    // So Control in the core means Command on macOS. See docs/decisions/0012-key-matching.md.
     if (qModifiers & Qt::ControlModifier) {
-#endif
         modifier |= KeyModifier::Control;
     }
 
@@ -46,11 +44,7 @@ KeyModifier modifier(Qt::KeyboardModifiers qModifiers)
         modifier |= KeyModifier::Alt;
     }
 
-#if defined(Q_OS_MACOS)
-    if (qModifiers & Qt::ControlModifier) {
-#else
     if (qModifiers & Qt::MetaModifier) {
-#endif
         modifier |= KeyModifier::Super;
     }
 

@@ -54,8 +54,10 @@ Current keys:
 | --- | --- |
 | `C` `D` `E` `F` `G` `A` `B` | Enter a note at the cursor. The octave is the one nearest to the note before. |
 | `1` `2` `4` `8` | Choose whole, half, quarter or eighth note |
-| `Cmd+Z` | Undo |
-| `Cmd+Shift+Z` | Redo |
+| `Ctrl+Z` | Undo |
+| `Ctrl+Shift+Z` | Redo |
+
+`Ctrl` is the Command key on macOS.
 
 ## Test
 

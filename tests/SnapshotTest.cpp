@@ -85,7 +85,7 @@ TEST(SnapshotTest, UndoRestoresPreviousState)
     type(*controller, Key::Num4);
     type(*controller, Key::C);
     type(*controller, Key::D);
-    type(*controller, Key::Z, KeyModifier::Super);
+    type(*controller, Key::Z, KeyModifier::Control);
 
     EXPECT_TRUE(test::matchesSnapshot(*controller, "undo"));
 }
