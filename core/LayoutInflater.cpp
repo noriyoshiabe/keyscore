@@ -74,6 +74,11 @@ int b4Position(const ContextResolver &resolver, const Staff &staff, Fraction tim
     return resolver.staffPosition(staff, time, {0, 4, NoteStep::B});
 }
 
+bool hasSigns(const KeySignatureLayout &keySignature)
+{
+    return !keySignature.naturalStaffPositions.empty() || !keySignature.staffPositions.empty();
+}
+
 bool hasKeyChange(const MeasurePlan &measurePlan)
 {
     return std::ranges::any_of(measurePlan.parts, [](auto &part) {
@@ -117,6 +122,8 @@ std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
     std::vector<std::shared_ptr<MeasureLayout>> measures;
     std::vector<std::shared_ptr<MeasureLayout>> measuresAtLineStart;
     std::vector<std::shared_ptr<SystemHeaderLayout>> headers;
+    // The courtesy key signature at the end of a line before each measure, or nullptr.
+    std::vector<std::shared_ptr<SystemCourtesyLayout>> courtesies;
     std::vector<LineBreaker::Measure> widths;
     for (auto &[measureNumber, measurePlan] : plan.measures) {
         auto measureLayout = measureLayoutFor(measurePlan, false);
@@ -136,7 +143,15 @@ std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
         systemHeaderLayoutCache.keep(headerKey, header);
         headers.push_back(header);
 
-        widths.push_back({measureLayout->width(), measureLayoutAtLineStart->width(), header->width()});
+        // A courtesy key signature depends on the line break, and few measures need one, so it is not cached.
+        auto courtesy = hasKeyChange(measurePlan) ? inflateSystemCourtesyLayout(measurePlan) : nullptr;
+        if (courtesy) {
+            LayoutDimensioner().process(*courtesy);
+            LayoutAligner().process(*courtesy);
+        }
+        courtesies.push_back(courtesy);
+
+        widths.push_back({measureLayout->width(), measureLayoutAtLineStart->width(), header->width(), courtesy ? courtesy->width() : 0});
     }
 
     measureLayoutCache.endRun();
@@ -171,6 +186,10 @@ std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
             auto &measure = i == start ? measuresAtLineStart[i] : measures[i];
             measure->parent = system;
             system->children.push_back(measure);
+        }
+        if (end < std::ssize(measures) && courtesies[end]) {
+            courtesies[end]->parent = system;
+            system->children.push_back(courtesies[end]);
         }
 
         // The last line keeps its natural spacing, as engravers do.
@@ -319,6 +338,33 @@ std::shared_ptr<SystemHeaderLayout> LayoutInflater::inflateSystemHeaderLayout(Fr
     return layout;
 }
 
+// Returns nullptr when the key change has nothing to draw.
+std::shared_ptr<SystemCourtesyLayout> LayoutInflater::inflateSystemCourtesyLayout(const MeasurePlan &measurePlan)
+{
+    auto layout = std::make_shared<SystemCourtesyLayout>();
+    layout->ctx = ctx;
+
+    ContextResolver resolver(*ctx->document);
+    for (auto &[partIndex, part] : measurePlan.parts) {
+        for (auto &[staffIndex, staff] : part.staffs) {
+            auto staffLayout = std::make_shared<StaffLayout>();
+            staffLayout->ctx = ctx;
+
+            auto time = staff.keySignature->time;
+            auto keySignatureLayout = inflateKeySignatureLayout(*staff.keySignature, resolver.fifthsBefore(time), b4Position(resolver, *staff.staff, time), Fraction::zero());
+            if (!hasSigns(*keySignatureLayout)) {
+                return nullptr;
+            }
+            keySignatureLayout->parent = staffLayout;
+            staffLayout->children.push_back(keySignatureLayout);
+
+            addStaff(layout, staffLayout, partIndex, staffIndex);
+        }
+    }
+
+    return layout;
+}
+
 std::shared_ptr<KeySignatureLayout> LayoutInflater::inflateKeySignatureLayout(const KeySignature &keySignature, int previousFifths, int b4Position, Fraction time)
 {
     auto layout = std::make_shared<KeySignatureLayout>(ctx->glyphForKeySignature(keySignature.fifths));
@@ -368,7 +414,7 @@ std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(const StaffPlan 
         auto time = staffPlan.keySignature->time;
         auto keySignatureLayout = inflateKeySignatureLayout(*staffPlan.keySignature, resolver.fifthsBefore(time), b4Position(resolver, *staffPlan.staff, time), time - start);
         // A change from C major to C major has nothing to draw.
-        if (!keySignatureLayout->naturalStaffPositions.empty() || !keySignatureLayout->staffPositions.empty()) {
+        if (hasSigns(*keySignatureLayout)) {
             keySignatureLayout->parent = layout;
             layout->children.push_back(keySignatureLayout);
         }

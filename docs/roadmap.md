@@ -62,7 +62,7 @@ Git history keeps the old one.
 - Views become `PageView`, `SystemView` and `MeasureView`.
   They place what the layout has decided.
 
-## 6. Cache measure layouts
+## 6. Cache measure layouts (done)
 
 - Cache measure layouts by a hash of the measure content (times relative to the measure start) and its context.
 - After a change, rebuild only the measures whose content or context has changed, then break lines again.

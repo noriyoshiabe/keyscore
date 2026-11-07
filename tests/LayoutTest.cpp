@@ -295,12 +295,23 @@ TEST(LayoutTest, LeavesAKeyChangeAtTheLineStartToTheHeader)
         return std::ranges::any_of(columns.children[0]->children, [](auto &element) { return element->template is<KeySignatureLayout>(); });
     };
     for (auto &system : systems) {
-        for (auto &child : system->children | std::views::drop(1)) {
-            auto number = child->as<MeasureLayout>().measureNumber;
-            EXPECT_EQ(hasKeySignature(*child), number == 3) << "measure " << number;
+        for (auto &child : system->children) {
+            if (child->is<MeasureLayout>()) {
+                auto number = child->as<MeasureLayout>().measureNumber;
+                EXPECT_EQ(hasKeySignature(*child), number == 3) << "measure " << number;
+            }
         }
     }
     EXPECT_TRUE(hasKeySignature(*systems[1]->children[0]));
+
+    // The first line ends with a courtesy key signature, and the others do not.
+    EXPECT_TRUE(systems[0]->children.back()->is<SystemCourtesyLayout>());
+    EXPECT_TRUE(hasKeySignature(*systems[0]->children.back()));
+    // A tie over the line break ends where the last measure ends, before the courtesy key signature.
+    EXPECT_FLOAT_EQ(systems[0]->right(), systems[0]->children.back()->position.x);
+    for (auto &system : systems | std::views::drop(1)) {
+        EXPECT_TRUE(system->children.back()->is<MeasureLayout>());
+    }
 }
 
 TEST(LayoutTest, CancelsTheOldKeyWithNaturals)

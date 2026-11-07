@@ -186,10 +186,11 @@ TEST(SnapshotTest, KeyChanges)
         insertNote(document, bass, {i, 2}, {{1, 2}, NoteValueBase::half, 0}, NoteStep::D, 3);
     }
 
-    // Three flats in measure 3, inside the first line, one sharp in measure 7, which starts the second line, and C major in measure 9.
+    // Three flats in measure 3, inside the first line, one sharp in measure 6, which starts the second line, and C major in measure 8.
+    // The first line ends with a courtesy key signature for measure 6.
     document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(2, 1), int16_t(-3)));
-    document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(6, 1), int16_t(1)));
-    document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(8, 1), int16_t(0)));
+    document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(5, 1), int16_t(1)));
+    document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(7, 1), int16_t(0)));
     document.notify();
 
     auto controller = test::makeController(std::move(document), {800, 500});

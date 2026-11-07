@@ -128,9 +128,9 @@ public:
     // Stretches the springs of all measures by one factor, so that the system becomes `width` wide.
     // A system that is too wide shrinks, down to no springs at all.
     void justify(float width);
-    // Places the header and the measures side by side and fits bBox around them.
+    // Places the header, the measures and the courtesy key signature side by side and fits bBox around them.
     void arrange();
-    // Where the header ends and where the last measure ends.
+    // Where the header ends and where the last measure ends, before a courtesy key signature.
     float headerRight() const;
     float right() const;
     void draw(DrawContext &dc) const override;
@@ -161,6 +161,14 @@ public:
 
 // The clef and the key signature of each staff at the start of a system.
 class SystemHeaderLayout : public ColumnsLayout {
+public:
+    std::string name() const override;
+
+    float width() const override;
+};
+
+// The courtesy key signature of each staff at the end of a system, before a line that starts with a key change.
+class SystemCourtesyLayout : public ColumnsLayout {
 public:
     std::string name() const override;
 

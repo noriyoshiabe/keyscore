@@ -113,7 +113,10 @@ graph LR
    It fills each line in turn with the measures that fit.
    A measure with a key change has a second layout without the key signature, for the start of a line, where the header shows the new key.
    The breaker takes both widths.
-7. Each line becomes a `SystemLayout`: the header of its first measure, then its measures.
+   A line before a line that starts with a key change ends with a `SystemCourtesyLayout`, the courtesy key signature.
+   The breaker adds its width, and gives up measures from the line until it fits.
+   See `docs/decisions/0020-key-changes.md`.
+7. Each line becomes a `SystemLayout`: the header of its first measure, then its measures, and the courtesy key signature if it has one.
    `SystemLayout::justify` stretches the springs of every line but the last, so the line fills the width between the page margins.
    `SystemLayout::arrange` places the header and the measures side by side.
    The staves of a measure stand one under the other, at a fixed distance.
@@ -128,7 +131,7 @@ graph LR
    See `docs/decisions/0015-elements-across-measures.md`.
 9. `ViewInflater` creates one `View` per `Layout`.
    Pages, systems, measures and staves get `PageView`, `SystemView`, `MeasureView` and `StaffView`.
-   A system header also gets a `MeasureView`.
+   A system header and a courtesy key signature also get a `MeasureView`.
    Every element gets an `ElementView`.
 10. `Window::layout` runs steps 1 to 9 and places the views.
     The window size is the page size.

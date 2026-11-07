@@ -175,8 +175,9 @@ float SystemLayout::headerRight() const
 
 float SystemLayout::right() const
 {
-    auto &last = children.back()->as<ColumnsLayout>();
-    return last.position.x + last.width();
+    auto last = std::ranges::find_if(children | std::views::reverse, [](auto &child) { return child->template is<MeasureLayout>(); });
+    auto &measure = (*last)->as<ColumnsLayout>();
+    return measure.position.x + measure.width();
 }
 
 void SystemLayout::draw(DrawContext &dc) const
@@ -241,6 +242,20 @@ std::string SystemHeaderLayout::name() const
 // A measure ends at its barline, and the first column of the next measure keeps its distance from it.
 // A header has no barline at its end, so it keeps the right margin of its last column.
 float SystemHeaderLayout::width() const
+{
+    if (alignments.empty()) {
+        return 0;
+    }
+    return ColumnsLayout::width() + alignments.rbegin()->second->margin.right;
+}
+
+std::string SystemCourtesyLayout::name() const
+{
+    return "SystemCourtesyLayout";
+}
+
+// The staff lines go on a little after the courtesy key signature, as after a header.
+float SystemCourtesyLayout::width() const
 {
     if (alignments.empty()) {
         return 0;

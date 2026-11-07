@@ -75,3 +75,12 @@ TEST(LineBreakerTest, UsesTheWidthAtTheLineStartForTheFirstMeasure)
 
     EXPECT_EQ(LineBreaker::breakLines(measures, 30), (std::vector<int>{0, 2}));
 }
+
+TEST(LineBreakerTest, GivesUpMeasuresForACourtesyKeySignature)
+{
+    // Measures 0 and 1 fit on the first line, but not with the courtesy key signature for the key change in measure 2.
+    auto measures = measuresOf({10, 10, 10, 10}, {5, 5, 5, 5});
+    measures[2].courtesyWidth = 8;
+
+    EXPECT_EQ(LineBreaker::breakLines(measures, 30), (std::vector<int>{0, 1, 3}));
+}
