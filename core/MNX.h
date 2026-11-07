@@ -41,9 +41,14 @@ struct MNX {
         int staffPosition;
     };
 
+    // Keyscore does not read `graceIndex` yet.
+    struct RhythmicPosition {
+        std::array<int64_t, 2> fraction;
+    };
+
     struct PositionedClef {
         Clef clef;
-        std::optional<std::array<int16_t, 2>> position;
+        std::optional<RhythmicPosition> position;
     };
 
     struct NoteValue {

@@ -113,3 +113,14 @@ TEST(DocumentParserTest, SkipsSpacesAndKeepsTheirTime)
     ASSERT_EQ(voices.size(), 2u);
     EXPECT_EQ(voices[1]->events.begin()->first, Fraction(1, 4));
 }
+
+TEST(DocumentParserTest, ReadsTheClefPositionInAMeasure)
+{
+    auto document = loadExample("clef-changes");
+    ASSERT_TRUE(document) << document.error();
+
+    auto &clefEvents = document->parts[0]->staffs[0]->clefEvents;
+    ASSERT_EQ(clefEvents.size(), 2u);
+    EXPECT_EQ(clefEvents.at(Fraction(0, 1))->sign, ClefSign::G);
+    EXPECT_EQ(clefEvents.at(Fraction(1, 2))->sign, ClefSign::F);
+}

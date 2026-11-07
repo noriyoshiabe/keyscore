@@ -352,8 +352,11 @@ std::expected<void, std::string> DocumentParser::parsePositionedClef(const MNX::
 
     auto time = document.timeTable.timeForMeasure(currentMeasure);
     if (mnxPositionedClef.position) {
-        auto position = mnxPositionedClef.position.value();
-        time += Fraction{position[0], position[1]};
+        auto position = parseFraction(mnxPositionedClef.position->fraction);
+        if (!position) {
+            return std::unexpected(position.error());
+        }
+        time += position.value();
     }
 
     clef.time = time;

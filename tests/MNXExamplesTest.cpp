@@ -21,7 +21,6 @@ const std::set<std::string> KnownFailures = {
     "beams-secondary-beam-breaks-implied.json",
     "beams-secondary-beam-breaks.json",
     "beams.json",
-    "clef-changes.json",
     "full-measure-rests.json",
     "grand-staff.json",
     "organ-layout.json",
