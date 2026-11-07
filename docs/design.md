@@ -106,6 +106,7 @@ graph LR
 5. `LayoutInflater` makes a `SystemHeaderLayout` for the start of each measure.
    A header shows the clef and the key signature of each staff in effect at that time, aligned in columns like a measure.
    A header element has the ID of the event in effect, so a click on it selects that event.
+   Headers are reused by `systemHeaderLayoutKey`, as measures are, which the end of this section explains.
    See `docs/decisions/0016-system-header.md`.
 6. `LineBreaker` decides which measures go in each line, from the widths of the measures and the headers, and the width between the page margins.
    It fills each line in turn with the measures that fit.
@@ -134,7 +135,7 @@ graph LR
 
 The pipeline runs again after every document change, but it reuses the measure layouts that have not changed.
 For each measure, `LayoutInflater::measureLayoutKey` writes out everything that steps 2 to 4 build the measure layout from.
-`MeasureLayoutCache` keeps the measure layouts of the last run by these keys.
+`LayoutCache` keeps the measure layouts of the last run by these keys.
 A measure whose key was in the last run reuses that layout, and skips steps 2 to 4.
 See `docs/decisions/0019-measure-layout-cache.md`.
 

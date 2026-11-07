@@ -22,7 +22,7 @@ Every new element that is drawn away from its time would need its own rule to wi
 - For each measure, `LayoutInflater::measureLayoutKey` writes out everything that the measure layout is built from, as a string.
   It has the times from the start of the measure, the IDs, the note values, the barline and time signature, the clef changes, and the staff position of each note.
   The context at the start of the measure, such as the clef, is in the key through these staff positions.
-- `MeasureLayoutCache` keeps the measure layouts of the last run by their keys.
+- `LayoutCache` keeps the measure layouts of the last run by their keys.
   A measure whose key was in the last run reuses that layout.
   Only the other measures are inflated, measured and aligned.
 - The keys are compared as strings, not only by their hashes, so two different measures never share a layout by a hash collision.

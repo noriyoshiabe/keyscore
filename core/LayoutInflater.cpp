@@ -92,14 +92,20 @@ std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
         measures.push_back(measureLayout);
         measureWidths.push_back(measureLayout->width());
 
-        auto header = inflateSystemHeaderLayout(measurePlan.start);
-        LayoutDimensioner().process(*header);
-        LayoutAligner().process(*header);
+        auto headerKey = systemHeaderLayoutKey(measurePlan.start);
+        auto header = systemHeaderLayoutCache.take(headerKey);
+        if (!header) {
+            header = inflateSystemHeaderLayout(measurePlan.start);
+            LayoutDimensioner().process(*header);
+            LayoutAligner().process(*header);
+        }
+        systemHeaderLayoutCache.keep(headerKey, header);
         headers.push_back(header);
         headerWidths.push_back(header->width());
     }
 
     measureLayoutCache.endRun();
+    systemHeaderLayoutCache.endRun();
 
     auto lineWidth = pageSize.width - PageMargin * 2;
     auto starts = LineBreaker::breakLines(measureWidths, headerWidths, lineWidth);
@@ -197,6 +203,27 @@ std::string LayoutInflater::measureLayoutKey(const MeasurePlan &measurePlan)
                 for (auto &rest : voice.rests) {
                     std::format_to(out, "rest {} {} {} {} {}\n", rest.id, rest.time - start, rest.duration.time, rest.duration.base, rest.duration.dots);
                 }
+            }
+        }
+    }
+    return key;
+}
+
+// Everything that inflateSystemHeaderLayout copies into the layout, as measureLayoutKey does for a measure.
+std::string LayoutInflater::systemHeaderLayoutKey(Fraction time)
+{
+    ContextResolver resolver(*ctx->document);
+    auto keySignature = resolver.keySignatureAt(time);
+
+    std::string key;
+    auto out = std::back_inserter(key);
+    for (auto [partIndex, part] : util::enumerate(ctx->document->parts)) {
+        for (auto [staffIndex, staff] : util::enumerate(part->staffs)) {
+            auto clefEvent = resolver.clefAt(*staff, time);
+            std::format_to(out, "staff {} {}\n", partIndex, staffIndex);
+            std::format_to(out, "clef {} {} {}\n", clefEvent.id, clefEvent.sign, clefEvent.staffPosition);
+            if (keySignature.fifths != 0) {
+                std::format_to(out, "key {} {} {}\n", keySignature.id, keySignature.fifths, resolver.staffPosition(*staff, time, {0, 4, NoteStep::B}));
             }
         }
     }

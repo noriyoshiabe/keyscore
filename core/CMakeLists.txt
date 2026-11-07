@@ -35,7 +35,6 @@ set(SOURCES
   Event.cpp
   Layout.cpp
   LayoutAligner.cpp
-  LayoutCache.cpp
   LayoutContext.cpp
   LayoutDimensioner.cpp
   LayoutInflater.cpp

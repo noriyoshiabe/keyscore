@@ -8,6 +8,8 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <ranges>
@@ -84,18 +86,24 @@ struct Relayout {
         inflater.ctx = std::make_shared<LayoutContext>(document, test::font());
     }
 
-    std::vector<std::shared_ptr<MeasureLayout>> measures(float pageWidth = PageWidth)
+    // The headers and the measures of all systems.
+    std::vector<std::shared_ptr<Layout>> columns(float pageWidth = PageWidth)
     {
         auto layout = inflater.inflate({pageWidth, 1000});
 
-        std::vector<std::shared_ptr<MeasureLayout>> measures;
+        std::vector<std::shared_ptr<Layout>> columns;
         for (auto &page : layout->children) {
             for (auto &system : page->children) {
-                for (auto &child : system->children | std::views::drop(1)) {
-                    measures.push_back(std::static_pointer_cast<MeasureLayout>(child));
-                }
+                std::ranges::copy(system->children, std::back_inserter(columns));
             }
         }
+        return columns;
+    }
+
+    std::vector<std::shared_ptr<Layout>> measures(float pageWidth = PageWidth)
+    {
+        auto measures = columns(pageWidth);
+        std::erase_if(measures, [](auto &layout) { return !layout->template is<MeasureLayout>(); });
         return measures;
     }
 };
@@ -258,4 +266,16 @@ TEST(LayoutTest, RebuildsTheMeasuresThatAClefChangeReaches)
     EXPECT_NE(after[1], before[1]);
     EXPECT_NE(after[2], before[2]);
     EXPECT_NE(after[3], before[3]);
+}
+
+TEST(LayoutTest, ReusesTheSystemHeaders)
+{
+    Relayout relayout(quarterNotes());
+    auto before = relayout.columns();
+
+    insertNote(*relayout.document, Fraction(12, 1), {{1, 4}, NoteValueBase::quarter, 0});
+    auto after = relayout.columns();
+
+    ASSERT_TRUE(before[0]->is<SystemHeaderLayout>());
+    EXPECT_EQ(after[0], before[0]);
 }

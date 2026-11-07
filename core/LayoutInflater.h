@@ -17,9 +17,11 @@ public:
     std::shared_ptr<Layout> inflate(Size pageSize);
 
 private:
-    MeasureLayoutCache measureLayoutCache;
+    LayoutCache<MeasureLayout> measureLayoutCache;
+    LayoutCache<SystemHeaderLayout> systemHeaderLayoutCache;
 
     std::string measureLayoutKey(const MeasurePlan &measurePlan);
+    std::string systemHeaderLayoutKey(Fraction time);
     std::shared_ptr<MeasureLayout> inflateMeasureLayout(const MeasurePlan &measurePlan);
     std::shared_ptr<SystemHeaderLayout> inflateSystemHeaderLayout(Fraction time);
     std::shared_ptr<TimeSignatureLayout> inflateTimeSignatureLayout(std::shared_ptr<const TimeSignature> timeSignature);
