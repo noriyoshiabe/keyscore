@@ -97,14 +97,15 @@ TEST(SelectionTest, ClickOnThePieceInTheNextMeasureSelectsTheSameNote)
     auto controller = test::makeController(std::move(document), {800, 200});
     controller->window->layout();
     auto &rootView = *controller->window->rootView;
-    auto &systemView = *rootView.children[0];
+    auto &pageView = *rootView.children[0];
+    auto &systemView = *pageView.children[0];
     ASSERT_EQ(systemView.children.size(), 3u);
 
-    // The root view starts at the origin, so the coordinates of the system view are those of the root view.
     // The first child of the system view is the header.
     auto center = centerOf<NoteLayout>(*systemView.children[2]);
     ASSERT_TRUE(center);
-    *center += systemView.frame.origin + systemView.offset;
+    // From the coordinates of the system view to those of the root view, which starts at the origin.
+    *center += systemView.frame.origin + systemView.offset + pageView.frame.origin + pageView.offset;
     auto hit = rootView.hitTest(*center);
     ASSERT_TRUE(hit && hit->layout && hit->layout->is<NoteLayout>());
 

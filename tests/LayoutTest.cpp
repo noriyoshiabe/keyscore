@@ -53,15 +53,22 @@ Document quarterNotes(std::optional<Fraction> halfAt = std::nullopt)
     return document;
 }
 
-std::vector<std::shared_ptr<SystemLayout>> systemsOf(Document document)
+std::shared_ptr<Layout> inflate(Document document, Size pageSize)
 {
     LayoutInflater inflater;
     inflater.ctx = std::make_shared<LayoutContext>(std::make_shared<const Document>(std::move(document)), test::font());
-    auto layout = inflater.inflate({PageWidth, 1000});
+    return inflater.inflate(pageSize);
+}
+
+std::vector<std::shared_ptr<SystemLayout>> systemsOf(Document document)
+{
+    auto layout = inflate(std::move(document), {PageWidth, 1000});
 
     std::vector<std::shared_ptr<SystemLayout>> systems;
-    for (auto &child : layout->children) {
-        systems.push_back(std::static_pointer_cast<SystemLayout>(child));
+    for (auto &page : layout->children) {
+        for (auto &system : page->children) {
+            systems.push_back(std::static_pointer_cast<SystemLayout>(system));
+        }
     }
     return systems;
 }
@@ -93,10 +100,11 @@ TEST(LayoutTest, StretchesEveryLineButTheLastToThePageWidth)
     auto systems = systemsOf(quarterNotes());
     ASSERT_GE(systems.size(), 2u);
 
+    // The page has the same margin on both sides.
     for (auto &system : systems | std::views::take(systems.size() - 1)) {
-        EXPECT_NEAR(system->right(), PageWidth, 0.001);
+        EXPECT_NEAR(system->position.x + system->right(), PageWidth - system->position.x, 0.001);
     }
-    EXPECT_LT(systems.back()->right(), PageWidth);
+    EXPECT_LT(systems.back()->position.x + systems.back()->right(), PageWidth - systems.back()->position.x);
 }
 
 TEST(LayoutTest, SplitsATieAtALineBreak)
@@ -121,4 +129,26 @@ TEST(LayoutTest, SplitsATieAtALineBreak)
     EXPECT_FLOAT_EQ(second.start.x, systems[1]->headerRight());
     EXPECT_FLOAT_EQ(second.start.y, second.end.y);
     EXPECT_LT(second.start.x, second.end.x);
+}
+
+TEST(LayoutTest, StacksLinesOnPages)
+{
+    constexpr float PageHeight = 25;
+    auto layout = inflate(quarterNotes(), {PageWidth, PageHeight});
+    ASSERT_GE(layout->children.size(), 2u);
+
+    std::vector<int> firstMeasures;
+    for (auto &page : layout->children) {
+        ASSERT_TRUE(page->is<PageLayout>());
+        EXPECT_FALSE(page->children.empty());
+        for (auto &system : page->children) {
+            EXPECT_GE(system->position.y + system->bBox.SW.y, 0);
+            EXPECT_LE(system->position.y + system->bBox.NE.y, PageHeight);
+            firstMeasures.push_back(firstMeasureOf(system->as<SystemLayout>()));
+        }
+    }
+    EXPECT_EQ(firstMeasures, (std::vector<int>{1, 6, 11}));
+
+    // The pages stand one under the other.
+    EXPECT_LT(layout->children[1]->position.y + PageHeight, layout->children[0]->position.y);
 }

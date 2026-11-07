@@ -105,20 +105,23 @@ graph LR
    A header shows the clef and the key signature of each staff in effect at that time, aligned in columns like a measure.
    A header element has the ID of the event in effect, so a click on it selects that event.
    See `docs/decisions/0016-system-header.md`.
-6. `LineBreaker` decides which measures go in each line, from the widths of the measures and the headers, and the page width.
+6. `LineBreaker` decides which measures go in each line, from the widths of the measures and the headers, and the width between the page margins.
    It fills each line in turn with the measures that fit.
 7. Each line becomes a `SystemLayout`: the header of its first measure, then its measures.
-   `SystemLayout::justify` stretches the springs of every line but the last, so the line fills the page width.
+   `SystemLayout::justify` stretches the springs of every line but the last, so the line fills the width between the page margins.
    `SystemLayout::arrange` places the header and the measures side by side.
    The staves of a measure stand one under the other, at a fixed distance.
-   The systems stand one under the other, from the top of the window.
    See `docs/decisions/0017-line-breaking.md`.
+   The systems stand one under the other in a `PageLayout`, inside the page margins.
+   A system that does not fit goes to a new page, and the pages stand one under the other.
+   The page is the size of the window, so only the first page is seen.
+   See `docs/decisions/0018-page-size.md`.
 8. `LayoutTieConnector` finds where each tie starts and ends, in the coordinates of the systems.
    A tie over a line break becomes two halves, one in each system.
    `SystemLayout` draws the ties.
    See `docs/decisions/0015-elements-across-measures.md`.
 9. `ViewInflater` creates one `View` per `Layout`.
-   Systems, measures and staves get `SystemView`, `MeasureView` and `StaffView`.
+   Pages, systems, measures and staves get `PageView`, `SystemView`, `MeasureView` and `StaffView`.
    A system header also gets a `MeasureView`.
    Every element gets an `ElementView`.
 10. `Window::layout` runs steps 1 to 9 and places the views.

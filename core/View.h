@@ -55,6 +55,11 @@ public:
     void measure() override;
 };
 
+class PageView : public View {
+public:
+    std::string name() const override;
+};
+
 class SystemView : public View {
 public:
     std::string name() const override;

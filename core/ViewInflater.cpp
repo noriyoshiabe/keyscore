@@ -22,7 +22,10 @@ std::shared_ptr<View> ViewInflater::inflate(const Layout &layout)
 std::shared_ptr<View> ViewInflater::makeView(const Layout &layout)
 {
     std::shared_ptr<View> view;
-    if (layout.is<SystemLayout>()) {
+    if (layout.is<PageLayout>()) {
+        view = std::make_shared<PageView>();
+    }
+    else if (layout.is<SystemLayout>()) {
         view = std::make_shared<SystemView>();
     }
     else if (layout.is<MeasureLayout>() || layout.is<SystemHeaderLayout>()) {

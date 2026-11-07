@@ -141,6 +141,11 @@ void RootView::measure()
     frame.size = window->sizeInEM;
 }
 
+std::string PageView::name() const
+{
+    return "PageView";
+}
+
 std::string SystemView::name() const
 {
     return "SystemView";

@@ -111,6 +111,12 @@ struct Tie {
     Point end;
 };
 
+// A page, with its bBox from the origin to its size.
+class PageLayout : public Layout {
+public:
+    std::string name() const override;
+};
+
 // One line of the score.
 class SystemLayout : public Layout {
 public:

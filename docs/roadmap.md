@@ -47,7 +47,7 @@ Git history keeps the old one.
 - Start with a split at the barline only.
   Splits by beat come later.
 
-## 5. Lines and pages
+## 5. Lines and pages (done)
 
 - A measure layout depends only on the measure content and the context at its start.
   It does not read other measures.

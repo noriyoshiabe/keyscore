@@ -124,6 +124,11 @@ Point ElementLayout::origin() const
     return {bBox.SW.x, bBox.SW.y + baseline()};
 }
 
+std::string PageLayout::name() const
+{
+    return "PageLayout";
+}
+
 std::string SystemLayout::name() const
 {
     return "SystemLayout";

@@ -23,12 +23,15 @@ namespace {
 // TODO: Leave the room that the notes between the staves need.
 constexpr float StaffDistance = 10;
 
-// FIXME: Stems and flags are drawn outside the bounding boxes, so they would be cut off at the top.
-// Leave room for an up stem until the layout includes them.
-constexpr float TopMargin = 4;
+constexpr float PageMargin = 2;
+constexpr float PageGap = 2;
 
-// The space between the bounding boxes of two systems, which also has to hold the up stems of the lower one.
-constexpr float SystemGap = TopMargin + 2;
+// FIXME: Stems and flags are drawn outside the bounding boxes, so they would be cut off at the top.
+// Leave room for an up stem above each system until the layout includes them.
+constexpr float StemRoom = 4;
+
+// The space between the bounding boxes of two systems, which also holds the up stems of the lower one.
+constexpr float SystemGap = StemRoom + 2;
 
 // The staff positions of the accidentals of a key with `fifths`, from left to right, under a clef where B4 is at `b4Position`.
 // In the treble clef the sharps are F5 C5 G5 D5 A4 E5 B4, and the flats B4 E5 A4 D5 G4 C5 F4.
@@ -89,17 +92,29 @@ std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
         headerWidths.push_back(header->width());
     }
 
-    auto starts = LineBreaker::breakLines(measureWidths, headerWidths, pageSize.width);
+    auto lineWidth = pageSize.width - PageMargin * 2;
+    auto starts = LineBreaker::breakLines(measureWidths, headerWidths, lineWidth);
 
     auto layout = std::make_shared<Layout>();
+    std::shared_ptr<PageLayout> page;
+    float top = 0;
+    auto addPage = [&]() {
+        page = std::make_shared<PageLayout>();
+        page->ctx = ctx;
+        page->parent = layout;
+        page->position = {0, -(pageSize.height + PageGap) * static_cast<float>(layout->children.size())};
+        page->bBox = {{0, 0}, {pageSize.width, pageSize.height}};
+        layout->children.push_back(page);
+        top = pageSize.height - PageMargin - StemRoom;
+    };
+    addPage();
+
     std::vector<std::shared_ptr<SystemLayout>> systems;
-    float top = pageSize.height - TopMargin;
     for (auto [line, start] : util::enumerate(starts)) {
         auto end = line + 1 < std::ssize(starts) ? starts[line + 1] : std::ssize(measures);
 
         auto system = std::make_shared<SystemLayout>();
         system->ctx = ctx;
-        system->parent = layout;
         headers[start]->parent = system;
         system->children.push_back(headers[start]);
         for (auto i = start; i < end; ++i) {
@@ -109,13 +124,18 @@ std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
 
         // The last line keeps its natural spacing, as engravers do.
         if (line + 1 < std::ssize(starts)) {
-            system->justify(pageSize.width);
+            system->justify(lineWidth);
         }
         system->arrange();
-        system->position = {0, top - system->bBox.NE.y};
-        top = system->position.y + system->bBox.SW.y - SystemGap;
 
-        layout->children.push_back(system);
+        // A system that does not fit goes to the next page, unless it is alone on its page.
+        if (top - system->bBox.height() < PageMargin && !page->children.empty()) {
+            addPage();
+        }
+        system->parent = page;
+        system->position = {PageMargin, top - system->bBox.NE.y};
+        top = system->position.y + system->bBox.SW.y - SystemGap;
+        page->children.push_back(system);
         systems.push_back(system);
     }
 
