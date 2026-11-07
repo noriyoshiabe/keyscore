@@ -5,6 +5,7 @@
 
 #include <functional>
 
+// A new context strokes and fills in black, and strokes lines 1 unit wide.
 class DrawContext {
 public:
     virtual ~DrawContext() = default;

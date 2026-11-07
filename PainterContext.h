@@ -12,21 +12,12 @@
 class PainterContext : public DrawContext {
 public:
     struct State {
-        float strokeWidth;
-        Color strokeColor;
-        Color fillColor;
+        float strokeWidth = 1;
+        Color strokeColor = Color::black();
+        Color fillColor = Color::black();
 
-        QPen pen;
-        QBrush brush;
-
-        QColor qStrokeColor()
-        {
-            return QColor::fromRgbF(strokeColor.r, strokeColor.g, strokeColor.b, strokeColor.a);
-        }
-        QColor qFillColor()
-        {
-            return QColor::fromRgbF(fillColor.r, fillColor.g, fillColor.b, fillColor.a);
-        }
+        QPen pen() const;
+        QBrush brush() const;
     };
 
     PainterContext(QPainter *painter)
@@ -58,13 +49,7 @@ public:
 private:
     QPainterPath qPath;
 
-    State state = {
-        .strokeWidth = 1,
-        .strokeColor = Color::black(),
-        .fillColor = Color::black(),
-        .pen = QPen(Qt::black, 0.1),
-        .brush = Qt::black,
-    };
+    State state;
 
     std::vector<State> stateStack;
 

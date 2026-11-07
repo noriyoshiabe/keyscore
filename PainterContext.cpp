@@ -10,6 +10,25 @@
 
 std::unordered_map<GlyphID, QPainterPath> PainterContext::qPathCaches;
 
+namespace {
+
+QColor qColor(Color color)
+{
+    return QColor::fromRgbF(color.r, color.g, color.b, color.a);
+}
+
+}
+
+QPen PainterContext::State::pen() const
+{
+    return QPen(qColor(strokeColor), strokeWidth, Qt::SolidLine, Qt::FlatCap);
+}
+
+QBrush PainterContext::State::brush() const
+{
+    return QBrush(qColor(fillColor));
+}
+
 void PainterContext::save()
 {
     painter->save();
@@ -37,39 +56,28 @@ void PainterContext::translate(Point p)
 
 void PainterContext::setStrokeWidth(float width)
 {
-    if (state.strokeWidth != width) {
-        state.strokeWidth = width;
-        state.pen = QPen(state.qStrokeColor(), state.strokeWidth, Qt::SolidLine, Qt::FlatCap);
-        state.pen.setCapStyle(Qt::FlatCap);
-    }
+    state.strokeWidth = width;
 }
 
 void PainterContext::setStrokeColor(Color color)
 {
-    if (state.strokeColor != color) {
-        state.strokeColor = color;
-        state.pen = QPen(state.qStrokeColor(), state.strokeWidth, Qt::SolidLine, Qt::FlatCap);
-        state.pen.setCapStyle(Qt::FlatCap);
-    }
+    state.strokeColor = color;
 }
 
 void PainterContext::setFillColor(Color color)
 {
-    if (state.fillColor != color) {
-        state.fillColor = color;
-        state.brush = QBrush(state.qFillColor());
-    }
+    state.fillColor = color;
 }
 
 void PainterContext::strokeLine(Point p1, Point p2)
 {
-    painter->setPen(state.pen);
+    painter->setPen(state.pen());
     painter->drawLine(QPointF(p1.x, p1.y), QPointF(p2.x, p2.y));
 }
 
 void PainterContext::strokeRect(Rect rect)
 {
-    painter->setPen(state.pen);
+    painter->setPen(state.pen());
     painter->drawRect(QRectF(rect.origin.x, rect.origin.y, rect.size.width, rect.size.height));
 }
 
@@ -78,12 +86,12 @@ void PainterContext::fillPath(const std::function<void()> &func)
     qPath = QPainterPath{};
     func();
     qPath.closeSubpath();
-    painter->fillPath(qPath, state.brush);
+    painter->fillPath(qPath, state.brush());
 }
 
 void PainterContext::fillGlyph(const Glyph &glyph)
 {
-    painter->fillPath(qPathFromGlyph(glyph), state.brush);
+    painter->fillPath(qPathFromGlyph(glyph), state.brush());
 }
 
 void PainterContext::fillGlyphAt(const Glyph &glyph, Point p)

@@ -46,9 +46,7 @@ private:
     struct State {
         Point origin;
         Point scaling = {1, 1};
-        // FIXME: PainterContext starts with a pen of width 0.1, although its state says 1.
-        // This follows the pen, which is what appears on screen. See the bug list in docs/roadmap.md.
-        float strokeWidth = 0.1;
+        float strokeWidth = 1;
         Color strokeColor = Color::black();
         Color fillColor = Color::black();
     };

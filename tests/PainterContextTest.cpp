@@ -38,7 +38,23 @@ QColor white()
 }
 
 // The checks stay away from the edges of the shapes, where anti-aliasing changes the pixels.
-// The widths are not 1, because setStrokeWidth(1) does nothing on a new context. See the bug list in docs/roadmap.md.
+
+TEST(PainterContextTest, StrokesWithTheDefaultPen)
+{
+    // Scaled by 10, the default width of 1 is 10 pixels, and the caps are flat.
+    auto image = draw([](PainterContext &ctx) {
+        ctx.scale({10, 10});
+        ctx.strokeLine({3, 5}, {7, 5});
+    });
+
+    EXPECT_EQ(image.pixelColor(50, 50), QColor(Qt::black));
+    EXPECT_EQ(image.pixelColor(50, 47), QColor(Qt::black));
+    EXPECT_EQ(image.pixelColor(50, 52), QColor(Qt::black));
+    EXPECT_EQ(image.pixelColor(50, 42), white());
+    EXPECT_EQ(image.pixelColor(50, 58), white());
+    EXPECT_EQ(image.pixelColor(27, 50), white());
+    EXPECT_EQ(image.pixelColor(73, 50), white());
+}
 
 TEST(PainterContextTest, StrokeLineUsesColorAndWidth)
 {
