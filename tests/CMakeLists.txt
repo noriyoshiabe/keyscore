@@ -40,6 +40,7 @@ target_compile_definitions(keyscore-tests
     PRIVATE
         KEYSCORE_MNX_EXAMPLES_DIR="${KEYSCORE_MNX_EXAMPLES_DIR}"
         KEYSCORE_SNAPSHOT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/snapshots"
+        KEYSCORE_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
 )
 
 keyscore_enable_warnings(keyscore-tests)

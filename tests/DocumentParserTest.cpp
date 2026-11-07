@@ -18,6 +18,15 @@ std::expected<Document, std::string> loadExample(const std::string &name)
 
 }
 
+TEST(DocumentParserTest, ReturnsAnErrorForAValueOfTheWrongType)
+{
+    auto data = std::string(KEYSCORE_TEST_DATA_DIR) + "/";
+    auto document = Document::fromFile(data + "octave-as-text.json", data + "accept-anything.schema.json");
+
+    ASSERT_FALSE(document);
+    EXPECT_NE(document.error().find("Failed to read document"), std::string::npos) << document.error();
+}
+
 TEST(DocumentParserTest, ReadsKeySignatures)
 {
     auto document = loadExample("key-signatures");

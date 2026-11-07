@@ -213,6 +213,10 @@ std::expected<MNX, std::string> MNX::load(const std::string &filepath, const std
     catch (const nlohmann::json::parse_error &e) {
         return std::unexpected(std::format("Failed to parse document. filepath={}: e={}", filepath, e.what()));
     }
+    // The schema should rule these out, but a value can still not fit the C++ type it is read into.
+    catch (const nlohmann::json::exception &e) {
+        return std::unexpected(std::format("Failed to read document. filepath={}: e={}", filepath, e.what()));
+    }
 }
 
 std::string MNX::dump()

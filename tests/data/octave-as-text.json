@@ -1,0 +1,15 @@
+{
+  "mnx": {"version": 1},
+  "global": {"measures": [{}]},
+  "parts": [
+    {
+      "measures": [
+        {
+          "sequences": [
+            {"content": [{"duration": {"base": "whole"}, "notes": [{"pitch": {"step": "C", "octave": "four"}}]}]}
+          ]
+        }
+      ]
+    }
+  ]
+}
