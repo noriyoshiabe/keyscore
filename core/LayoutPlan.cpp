@@ -102,6 +102,8 @@ void LayoutPlan::allocateSlots(const Document &document)
 {
     for (auto measureIndex : std::views::iota(0, document.measureCount())) {
         auto &measurePlan = measures[measureIndex + 1];
+        measurePlan.start = document.timeTable.timeForMeasure(measureIndex + 1);
+        measurePlan.end = document.timeTable.timeForMeasure(measureIndex + 2);
 
         for (auto [partIndex, part] : util::enumerate(document.parts)) {
             auto &partPlan = measurePlan.parts[partIndex];
@@ -241,11 +243,9 @@ void LayoutPlan::assignNoteEvent(const Document &document, std::shared_ptr<const
 
 void LayoutPlan::fillGaps(const Document &document)
 {
-    auto &timeTable = document.timeTable;
-
-    for (auto &[measureNumber, measure] : measures) {
-        auto measureStart = timeTable.timeForMeasure(measureNumber);
-        auto measureEnd = timeTable.timeForMeasure(measureNumber + 1);
+    for (auto &[_, measure] : measures) {
+        auto measureStart = measure.start;
+        auto measureEnd = measure.end;
 
         for (auto [partIndex, part] : util::enumerate(document.parts)) {
             for (auto [staffIndex, staff] : util::enumerate(part->staffs)) {

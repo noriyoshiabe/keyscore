@@ -88,6 +88,7 @@ public:
 
 // A layout of one element of a staff, such as a clef or a note event.
 // The elements of a staff are aligned in columns shared by all staves of the measure.
+// Their times are from the start of the measure, so a measure layout does not depend on where the measure is.
 class ElementLayout : public Layout {
 public:
     virtual ID modelID() const = 0;
@@ -199,6 +200,8 @@ public:
 class BarlineLayout : public ElementLayout {
 public:
     std::shared_ptr<const Barline> barline;
+    // The end of the measure that the barline closes.
+    Fraction time;
 
     std::string name() const override;
 
@@ -218,7 +221,7 @@ public:
 
     // ID::zero() for the treble clef that a staff without clefs is drawn with.
     ID id;
-    // The time of the clef event, or the start of the system for a clef in a system header.
+    // From the start of the measure. A clef in a system header is at zero.
     Fraction time;
     int staffPosition;
 

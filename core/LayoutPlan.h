@@ -43,6 +43,8 @@ struct PartPlan {
 };
 
 struct MeasurePlan {
+    Fraction start;
+    Fraction end;
     std::map<int, PartPlan> parts;
 };
 
@@ -200,6 +202,8 @@ struct std::formatter<MeasurePlan> {
     auto format(const MeasurePlan &measure, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();
+        b.appendln("start: {}", measure.start);
+        b.appendln("end: {}", measure.end);
         b.appendln("parts:");
         b.indent([&]() {
             for (auto &[index, part] : measure.parts) {

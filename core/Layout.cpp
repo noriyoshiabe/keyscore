@@ -27,9 +27,9 @@ float dotsWidth(const LayoutContext &ctx, int dots)
     return dots * (DotGap + ctx.font->glyphs.at(GlyphID::augmentationDot).bBox.width());
 }
 
-Margin marginOfVoiceEvent(const LayoutContext &ctx, Fraction time)
+Margin marginOfVoiceEvent(Fraction time)
 {
-    if (ctx.document->timeTable.timeInMeasure(time) == Fraction::zero()) {
+    if (time == Fraction::zero()) {
         return {DefaultMargin * 2, 0};
     }
     return {};
@@ -288,7 +288,8 @@ ID TimeSignatureLayout::modelID() const
 
 AlignmentKey TimeSignatureLayout::alignmentKey() const
 {
-    return {timeSignature->time, AlignmentType::TimeSignature};
+    // A time signature always starts its measure.
+    return {Fraction::zero(), AlignmentType::TimeSignature};
 }
 
 Margin TimeSignatureLayout::margin() const
@@ -317,12 +318,9 @@ ID BarlineLayout::modelID() const
     return barline->id;
 }
 
-// A barline closes its measure, so it is aligned at the start of the next measure.
 AlignmentKey BarlineLayout::alignmentKey() const
 {
-    auto &timeTable = ctx->document->timeTable;
-    auto measureNumber = timeTable.measureForTime(barline->time);
-    return {timeTable.timeForMeasure(measureNumber + 1), AlignmentType::Barline};
+    return {time, AlignmentType::Barline};
 }
 
 Margin BarlineLayout::margin() const
@@ -443,7 +441,7 @@ AlignmentKey NoteEventLayout::alignmentKey() const
 
 Margin NoteEventLayout::margin() const
 {
-    return marginOfVoiceEvent(*ctx, time);
+    return marginOfVoiceEvent(time);
 }
 
 Spring NoteEventLayout::spring() const
@@ -483,7 +481,7 @@ AlignmentKey RestLayout::alignmentKey() const
 
 Margin RestLayout::margin() const
 {
-    return marginOfVoiceEvent(*ctx, time);
+    return marginOfVoiceEvent(time);
 }
 
 Spring RestLayout::spring() const

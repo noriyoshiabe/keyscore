@@ -85,7 +85,7 @@ std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
         measures.push_back(measureLayout);
         measureWidths.push_back(measureLayout->width());
 
-        auto header = inflateSystemHeaderLayout(ctx->document->timeTable.timeForMeasure(measureNumber));
+        auto header = inflateSystemHeaderLayout(measurePlan.start);
         LayoutDimensioner().process(*header);
         LayoutAligner().process(*header);
         headers.push_back(header);
@@ -153,7 +153,7 @@ std::shared_ptr<MeasureLayout> LayoutInflater::inflateMeasureLayout(const Measur
 
     for (auto &[partIndex, part] : measurePlan.parts) {
         for (auto &[staffIndex, staff] : part.staffs) {
-            addStaff(layout, inflateStaffLayout(staff), partIndex, staffIndex);
+            addStaff(layout, inflateStaffLayout(staff, measurePlan), partIndex, staffIndex);
         }
     }
 
@@ -171,7 +171,7 @@ std::shared_ptr<SystemHeaderLayout> LayoutInflater::inflateSystemHeaderLayout(Fr
             auto staffLayout = std::make_shared<StaffLayout>();
             staffLayout->ctx = ctx;
 
-            auto clefEventLayout = inflateClefEventLayout(resolver.clefAt(*staff, time), time);
+            auto clefEventLayout = inflateClefEventLayout(resolver.clefAt(*staff, time), Fraction::zero());
             clefEventLayout->parent = staffLayout;
             staffLayout->children.push_back(clefEventLayout);
 
@@ -181,7 +181,7 @@ std::shared_ptr<SystemHeaderLayout> LayoutInflater::inflateSystemHeaderLayout(Fr
                 auto keySignatureLayout = std::make_shared<KeySignatureLayout>(ctx->glyphForKeySignature(keySignature.fifths));
                 keySignatureLayout->ctx = ctx;
                 keySignatureLayout->id = keySignature.id;
-                keySignatureLayout->time = time;
+                keySignatureLayout->time = Fraction::zero();
                 keySignatureLayout->staffPositions = keySignatureStaffPositions(keySignature.fifths, b4Position);
                 keySignatureLayout->parent = staffLayout;
                 staffLayout->children.push_back(keySignatureLayout);
@@ -203,16 +203,19 @@ std::shared_ptr<TimeSignatureLayout> LayoutInflater::inflateTimeSignatureLayout(
     return layout;
 }
 
-std::shared_ptr<BarlineLayout> LayoutInflater::inflateBarlineLayout(std::shared_ptr<const Barline> barline)
+std::shared_ptr<BarlineLayout> LayoutInflater::inflateBarlineLayout(std::shared_ptr<const Barline> barline, Fraction time)
 {
     auto layout = std::make_shared<BarlineLayout>();
     layout->ctx = ctx;
     layout->barline = barline;
+    layout->time = time;
     return layout;
 }
 
-std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(const StaffPlan &staffPlan)
+std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(const StaffPlan &staffPlan, const MeasurePlan &measurePlan)
 {
+    auto start = measurePlan.start;
+
     auto layout = std::make_shared<StaffLayout>();
     layout->ctx = ctx;
 
@@ -223,28 +226,28 @@ std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(const StaffPlan 
     }
 
     if (staffPlan.barline) {
-        auto barlineLayout = inflateBarlineLayout(staffPlan.barline);
+        auto barlineLayout = inflateBarlineLayout(staffPlan.barline, measurePlan.end - start);
         barlineLayout->parent = layout;
         layout->children.push_back(barlineLayout);
     }
 
     // TODO: Draw a clef change smaller, with the clef change glyphs of SMuFL.
     for (auto clefEvent : staffPlan.clefEvents) {
-        auto clefEventLayout = inflateClefEventLayout(*clefEvent, clefEvent->time);
+        auto clefEventLayout = inflateClefEventLayout(*clefEvent, clefEvent->time - start);
         clefEventLayout->parent = layout;
         layout->children.push_back(clefEventLayout);
     }
 
     for (auto &[voiceIndex, voice] : staffPlan.voices) {
         for (auto &notePlan : voice.notes) {
-            auto noteEventLayout = inflateNoteEventLayout(notePlan, *staffPlan.staff);
+            auto noteEventLayout = inflateNoteEventLayout(notePlan, *staffPlan.staff, start);
             noteEventLayout->parent = layout;
             noteEventLayout->voiceIndex = voiceIndex;
             layout->children.push_back(noteEventLayout);
         }
 
         for (auto &restPlan : voice.rests) {
-            auto restLayout = inflateRestLayout(restPlan);
+            auto restLayout = inflateRestLayout(restPlan, start);
             restLayout->parent = layout;
             layout->children.push_back(restLayout);
         }
@@ -263,12 +266,12 @@ std::shared_ptr<ClefEventLayout> LayoutInflater::inflateClefEventLayout(const Cl
     return layout;
 }
 
-std::shared_ptr<NoteEventLayout> LayoutInflater::inflateNoteEventLayout(const NotePlan &notePlan, const Staff &staff)
+std::shared_ptr<NoteEventLayout> LayoutInflater::inflateNoteEventLayout(const NotePlan &notePlan, const Staff &staff, Fraction measureStart)
 {
     auto layout = std::make_shared<NoteEventLayout>();
     layout->ctx = ctx;
     layout->noteEvent = notePlan.noteEvent;
-    layout->time = notePlan.time;
+    layout->time = notePlan.time - measureStart;
     layout->duration = notePlan.duration;
     layout->tiedToNext = notePlan.tiedToNext;
 
@@ -281,12 +284,12 @@ std::shared_ptr<NoteEventLayout> LayoutInflater::inflateNoteEventLayout(const No
     return layout;
 }
 
-std::shared_ptr<RestLayout> LayoutInflater::inflateRestLayout(const RestPlan &restPlan)
+std::shared_ptr<RestLayout> LayoutInflater::inflateRestLayout(const RestPlan &restPlan, Fraction measureStart)
 {
     auto layout = std::make_shared<RestLayout>(ctx->glyphForRest(restPlan.duration.base));
     layout->ctx = ctx;
     layout->id = restPlan.id;
-    layout->time = restPlan.time;
+    layout->time = restPlan.time - measureStart;
     layout->duration = restPlan.duration;
     return layout;
 }

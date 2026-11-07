@@ -92,6 +92,7 @@ graph LR
    The clef at the start of the piece goes to no measure.
 2. `LayoutInflater` creates a `Layout` object for each element: `MeasureLayout`, `StaffLayout`, `NoteEventLayout`, `RestLayout` and others.
    It copies the time and the note value from the plan, so a layout does not depend on the plan.
+   The times in a measure layout are from the start of the measure, so a measure layout does not depend on where the measure is.
    It asks `ContextResolver` for the staff position of each note.
 3. `LayoutDimensioner` measures each element with the font metrics.
    It sets the bounding box as if the element were at x = 0.

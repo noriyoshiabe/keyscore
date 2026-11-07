@@ -192,12 +192,13 @@ std::optional<float> StaffView::cursorX() const
     // Just left of the note at the cursor time, or else of where the next note would start:
     // after the last clef, time signature or note before the cursor, including its spring.
     constexpr float Gap = 0.3;
+    auto time = cursor.time - ctx->document->timeTable.timeForMeasure(measureNumber);
     std::optional<float> x;
     for (auto &[key, alignment] : measureLayout->alignments) {
-        if (key.first == cursor.time && key.second == AlignmentType::NoteEvent) {
+        if (key.first == time && key.second == AlignmentType::NoteEvent) {
             return alignment->x - Gap;
         }
-        if (key.first <= cursor.time && key.second != AlignmentType::Barline) {
+        if (key.first <= time && key.second != AlignmentType::Barline) {
             x = alignment->x + alignment->width + alignment->margin.right + alignment->spring.right * measureLayout->springFactor - Gap;
         }
     }

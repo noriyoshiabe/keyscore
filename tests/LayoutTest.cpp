@@ -152,3 +152,18 @@ TEST(LayoutTest, StacksLinesOnPages)
     // The pages stand one under the other.
     EXPECT_LT(layout->children[1]->position.y + PageHeight, layout->children[0]->position.y);
 }
+
+TEST(LayoutTest, TimesInAMeasureAreFromItsStart)
+{
+    auto systems = systemsOf(quarterNotes());
+    auto &secondMeasure = systems[0]->children[2]->as<MeasureLayout>();
+    ASSERT_EQ(secondMeasure.measureNumber, 2);
+
+    std::vector<Fraction> times;
+    for (auto &element : secondMeasure.children[0]->children) {
+        if (element->is<NoteEventLayout>()) {
+            times.push_back(element->as<NoteEventLayout>().time);
+        }
+    }
+    EXPECT_EQ(times, (std::vector<Fraction>{{0, 4}, {1, 4}, {2, 4}, {3, 4}}));
+}
