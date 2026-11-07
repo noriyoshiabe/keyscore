@@ -6,6 +6,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cstdint>
 #include <memory>
 #include <string>
 
@@ -34,6 +35,25 @@ void insertNote(Document &document, std::shared_ptr<Voice> voice, Fraction time,
 void insertQuarterNote(Document &document, std::shared_ptr<Voice> voice, Fraction time, NoteStep step, int octave)
 {
     insertNote(document, voice, time, {{1, 4}, NoteValueBase::quarter, 0}, step, octave);
+}
+
+// A treble and a bass staff in a key with `fifths`.
+Document documentInKey(int fifths)
+{
+    auto document = Document::newDocument();
+    auto part = document.parts[0];
+
+    auto bass = std::make_shared<Staff>();
+    bass->id = ID::generate();
+    document.addStaff(part, bass);
+    document.setClef(bass, std::make_shared<ClefEvent>(ID::generate(), Fraction(0, 1), ClefSign::F, 2));
+    auto voice = std::make_shared<Voice>();
+    voice->id = ID::generate();
+    document.addVoice(bass, voice);
+
+    document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(0, 1), static_cast<int16_t>(fifths)));
+    document.notify();
+    return document;
 }
 
 }
@@ -142,6 +162,18 @@ TEST(SnapshotTest, RestsFillGaps)
 
     auto controller = test::makeController(std::move(document), {800, 200});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "rests-fill-gaps"));
+}
+
+TEST(SnapshotTest, KeySignatureWithSharps)
+{
+    auto controller = test::makeController(documentInKey(7), {800, 250});
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "key-signature-sharps"));
+}
+
+TEST(SnapshotTest, KeySignatureWithFlats)
+{
+    auto controller = test::makeController(documentInKey(-7), {800, 250});
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "key-signature-flats"));
 }
 
 class MNXSnapshotTest : public testing::TestWithParam<std::string> {};

@@ -10,7 +10,10 @@
 #include "Type.h"
 #include "Util.h"
 
+#include <algorithm>
+#include <cstdlib>
 #include <memory>
+#include <vector>
 
 namespace {
 
@@ -21,6 +24,27 @@ constexpr float StaffDistance = 10;
 // FIXME: Stems and flags are drawn outside the bounding boxes, so they would be cut off at the top.
 // Leave room for an up stem until the layout includes them.
 constexpr float TopMargin = 4;
+
+// The staff positions of the accidentals of a key with `fifths`, from left to right, under a clef where B4 is at `b4Position`.
+// In the treble clef the sharps are F5 C5 G5 D5 A4 E5 B4, and the flats B4 E5 A4 D5 G4 C5 F4.
+// Other clefs move the same shape by the steps from the middle line to the nearest B, which is in -3 to 3.
+// So the shape stays on the staff: it moves by -2 steps in the bass clef and by -1 in the alto clef.
+// TODO: The tenor clef writes the sharps in another shape, which starts low.
+std::vector<int> keySignatureStaffPositions(int fifths, int b4Position)
+{
+    static constexpr int Sharps[] = {4, 1, 5, 2, -1, 3, 0};
+    static constexpr int Flats[] = {0, 3, -1, 2, -2, 1, -3};
+
+    // ((b4Position mod 7) + 3) mod 7 - 3, with a mod that is never negative.
+    int shift = (b4Position % 7 + 7 + 3) % 7 - 3;
+
+    auto &shape = 0 < fifths ? Sharps : Flats;
+    std::vector<int> positions;
+    for (int i = 0; i < std::min(std::abs(fifths), 7); ++i) {
+        positions.push_back(shape[i] + shift);
+    }
+    return positions;
+}
 
 void addStaff(std::shared_ptr<ColumnsLayout> columns, std::shared_ptr<StaffLayout> staff, int partIndex, int staffIndex)
 {
@@ -100,6 +124,18 @@ std::shared_ptr<SystemHeaderLayout> LayoutInflater::inflateSystemHeaderLayout(Fr
             auto clefEventLayout = inflateClefEventLayout(resolver.clefAt(*staff, time), time);
             clefEventLayout->parent = staffLayout;
             staffLayout->children.push_back(clefEventLayout);
+
+            auto keySignature = resolver.keySignatureAt(time);
+            if (keySignature.fifths != 0) {
+                auto b4Position = resolver.staffPosition(*staff, time, {0, 4, NoteStep::B});
+                auto keySignatureLayout = std::make_shared<KeySignatureLayout>(ctx->glyphForKeySignature(keySignature.fifths));
+                keySignatureLayout->ctx = ctx;
+                keySignatureLayout->id = keySignature.id;
+                keySignatureLayout->time = time;
+                keySignatureLayout->staffPositions = keySignatureStaffPositions(keySignature.fifths, b4Position);
+                keySignatureLayout->parent = staffLayout;
+                staffLayout->children.push_back(keySignatureLayout);
+            }
 
             addStaff(layout, staffLayout, partIndex, staffIndex);
         }

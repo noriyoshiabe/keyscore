@@ -66,6 +66,10 @@ Git history keeps the old one.
 
 - Cache measure layouts by a hash of the measure content (times relative to the measure start) and its context.
 - After a change, rebuild only the measures in the `ChangeSet`, then break lines again.
+- Draw a key change inside a line, after the barline.
+  A measure with a key change that starts a line leaves its key signature to the system header, so it needs a second width without it.
+  Add the courtesy key signature at the end of the line before, and the naturals that cancel the old key.
+  See `docs/decisions/0016-system-header.md`.
 
 ## 7. Bug fixes
 

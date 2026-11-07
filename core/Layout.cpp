@@ -302,6 +302,47 @@ float ClefEventLayout::baseline() const
     return -glyph.bBox.SW.y;
 }
 
+std::string KeySignatureLayout::name() const
+{
+    return "KeySignatureLayout";
+}
+
+ID KeySignatureLayout::modelID() const
+{
+    return id;
+}
+
+AlignmentKey KeySignatureLayout::alignmentKey() const
+{
+    return {time, AlignmentType::KeySignature};
+}
+
+Margin KeySignatureLayout::margin() const
+{
+    return {DefaultMargin, DefaultMargin};
+}
+
+float KeySignatureLayout::xAt(int index) const
+{
+    constexpr float Gap = 0.15;
+    return index * (glyph.bBox.width() + Gap);
+}
+
+void KeySignatureLayout::measure()
+{
+    bBox = {};
+    for (auto [index, staffPosition] : util::enumerate(staffPositions)) {
+        bBox |= glyph.bBox + Point(xAt(index), ctx->yForStaffPosition(staffPosition));
+    }
+}
+
+void KeySignatureLayout::draw(DrawContext &dc) const
+{
+    for (auto [index, staffPosition] : util::enumerate(staffPositions)) {
+        dc.fillGlyphAt(glyph, {xAt(index), ctx->yForStaffPosition(staffPosition)});
+    }
+}
+
 std::string NoteEventLayout::name() const
 {
     return "NoteEventLayout";

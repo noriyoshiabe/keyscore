@@ -14,6 +14,8 @@ public:
 
     // A treble clef when the staff has no clef at or before `time`.
     ClefEvent clefAt(const Staff &staff, Fraction time) const;
+    // C major, with ID::zero(), when there is no key signature at or before `time`.
+    KeySignature keySignatureAt(Fraction time) const;
     // 0 when there is no key signature at or before `time`.
     int fifthsAt(Fraction time) const;
     // nullptr when there is no time signature at or before `time`.

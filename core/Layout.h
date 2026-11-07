@@ -18,6 +18,7 @@ class Layout;
 enum class AlignmentType : int {
     ClefEvent,
     Barline,
+    KeySignature,
     TimeSignature,
     NoteEvent,
 };
@@ -137,7 +138,7 @@ public:
     std::string name() const override;
 };
 
-// The clef of each staff at the start of a system.
+// The clef and the key signature of each staff at the start of a system.
 class SystemHeaderLayout : public ColumnsLayout {
 public:
     std::string name() const override;
@@ -210,6 +211,31 @@ public:
     void measure() override;
     void draw(DrawContext &dc) const override;
     float baseline() const override;
+};
+
+class KeySignatureLayout : public ElementLayout {
+public:
+    KeySignatureLayout(const Glyph &glyph)
+        : glyph(glyph) {}
+    // The sharp or the flat.
+    const Glyph &glyph;
+
+    ID id;
+    Fraction time;
+    // The staff position of each accidental, from left to right.
+    std::vector<int> staffPositions;
+
+    std::string name() const override;
+
+    ID modelID() const override;
+    AlignmentKey alignmentKey() const override;
+    Margin margin() const override;
+
+    void measure() override;
+    void draw(DrawContext &dc) const override;
+
+private:
+    float xAt(int index) const;
 };
 
 class NoteEventLayout : public ElementLayout {

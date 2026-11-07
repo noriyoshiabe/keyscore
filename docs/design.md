@@ -47,7 +47,8 @@ graph TD
 - `TimeTable` holds time signatures and barlines.
   It converts between measure numbers and absolute time.
 - `Document::keySignatures` holds key signatures by time.
-  They are loaded from MNX but not drawn yet.
+  Only the system headers draw them.
+  A key change inside a line is not drawn yet.
 - Children point to their parent with `std::weak_ptr`.
 - All changes go through the methods of `Document`: `addStaff`, `setKeySignature`, `insertEvent`, `removeEvent`, `shiftEvents`, `setClef` and others.
   They set parent pointers and record a `ChangeSet`.
@@ -101,8 +102,8 @@ graph LR
    Then the aligner moves each element to the x of its column and sizes the staves and measures.
    Steps 3 and 4 work on one measure at a time, and a measure layout does not read other measures.
 5. `SystemLayout` places a `SystemHeaderLayout` and the measures side by side.
-   The header shows the clef of each staff in effect at the start of the system, aligned in columns like a measure.
-   A header clef has the ID of the clef event in effect, so a click on it selects that clef event.
+   The header shows the clef and the key signature of each staff in effect at the start of the system, aligned in columns like a measure.
+   A header element has the ID of the event in effect, so a click on it selects that event.
    See `docs/decisions/0016-system-header.md`.
    All measures are in one system for now.
    The staves of a measure stand one under the other, at a fixed distance.

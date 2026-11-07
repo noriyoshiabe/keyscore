@@ -90,6 +90,11 @@ const Glyph &LayoutContext::glyphForRest(NoteValueBase noteValueBase)
     return font->glyphs.at(glyphIDForRest(noteValueBase));
 }
 
+const Glyph &LayoutContext::glyphForKeySignature(int fifths)
+{
+    return font->glyphs.at(0 < fifths ? GlyphID::accidentalSharp : GlyphID::accidentalFlat);
+}
+
 float LayoutContext::yForStaffPosition(int staffPosition)
 {
     // The staff lines are at y = -1 to 3, so the middle line, staff position 0, is at y = 1.

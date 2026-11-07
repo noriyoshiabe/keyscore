@@ -60,10 +60,17 @@ ClefEvent ContextResolver::clefAt(const Staff &staff, Fraction time) const
     return {.time = time, .sign = ClefSign::G, .staffPosition = -2};
 }
 
+KeySignature ContextResolver::keySignatureAt(Fraction time) const
+{
+    if (auto keySignature = lastAtOrBefore(document.keySignatures, time)) {
+        return *keySignature;
+    }
+    return {.time = time, .fifths = 0};
+}
+
 int ContextResolver::fifthsAt(Fraction time) const
 {
-    auto keySignature = lastAtOrBefore(document.keySignatures, time);
-    return keySignature ? keySignature->fifths : 0;
+    return keySignatureAt(time).fifths;
 }
 
 std::shared_ptr<const TimeSignature> ContextResolver::timeSignatureAt(Fraction time) const
