@@ -18,6 +18,9 @@ public:
     KeySignature keySignatureAt(Fraction time) const;
     // 0 when there is no key signature at or before `time`.
     int fifthsAt(Fraction time) const;
+    // The fifths in effect just before `time`, so a key change at `time` is not included.
+    // 0 when there is no key signature before `time`.
+    int fifthsBefore(Fraction time) const;
     // nullptr when there is no time signature at or before `time`.
     std::shared_ptr<const TimeSignature> timeSignatureAt(Fraction time) const;
 

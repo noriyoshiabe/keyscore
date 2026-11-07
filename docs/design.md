@@ -47,7 +47,7 @@ graph TD
 - `TimeTable` holds time signatures and barlines.
   It converts between measure numbers and absolute time.
 - `Document::keySignatures` holds key signatures by time.
-  The system headers draw the key in effect, and a measure draws a key change after its barline.
+  The system headers draw the key in effect, and a measure draws a key change after its barline, with naturals that cancel the old key.
   See `docs/decisions/0020-key-changes.md`.
 - Children point to their parent with `std::weak_ptr`.
 - All changes go through the methods of `Document`: `addStaff`, `setKeySignature`, `insertEvent`, `removeEvent`, `shiftEvents`, `setClef` and others.

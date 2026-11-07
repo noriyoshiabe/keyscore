@@ -63,6 +63,8 @@ TEST_F(ContextResolverTest, FifthsAndTimeSignatureAt)
     document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(1, 1), 3));
     EXPECT_EQ(resolver.fifthsAt({1, 2}), 0);
     EXPECT_EQ(resolver.fifthsAt({1, 1}), 3);
+    EXPECT_EQ(resolver.fifthsBefore({1, 1}), 0);
+    EXPECT_EQ(resolver.fifthsBefore({3, 2}), 3);
 
     EXPECT_EQ(resolver.timeSignatureAt({7, 1})->count, 4);
 }

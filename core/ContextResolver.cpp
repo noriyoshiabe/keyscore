@@ -73,6 +73,12 @@ int ContextResolver::fifthsAt(Fraction time) const
     return keySignatureAt(time).fifths;
 }
 
+int ContextResolver::fifthsBefore(Fraction time) const
+{
+    auto it = document.keySignatures.lower_bound(time);
+    return it == document.keySignatures.begin() ? 0 : std::prev(it)->second->fifths;
+}
+
 std::shared_ptr<const TimeSignature> ContextResolver::timeSignatureAt(Fraction time) const
 {
     return lastAtOrBefore(document.timeTable.timeSignatures, time);

@@ -302,3 +302,30 @@ TEST(LayoutTest, LeavesAKeyChangeAtTheLineStartToTheHeader)
     }
     EXPECT_TRUE(hasKeySignature(*systems[1]->children[0]));
 }
+
+TEST(LayoutTest, CancelsTheOldKeyWithNaturals)
+{
+    // The staff positions of the key change in measure 2 of the treble staff, from `from` to `to`.
+    auto keyChange = [](int from, int to) {
+        auto document = quarterNotes();
+        document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(0, 1), int16_t(from)));
+        document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(1, 1), int16_t(to)));
+        auto systems = systemsOf(std::move(document));
+
+        auto &measure = systems[0]->children[2]->as<MeasureLayout>();
+        EXPECT_EQ(measure.measureNumber, 2);
+        for (auto &element : measure.children[0]->children) {
+            if (element->is<KeySignatureLayout>()) {
+                auto &keySignature = element->as<KeySignatureLayout>();
+                return std::pair(keySignature.naturalStaffPositions, keySignature.staffPositions);
+            }
+        }
+        return std::pair(std::vector<int>{}, std::vector<int>{});
+    };
+
+    // F#, C# and G# in the treble clef are at 4, 1 and 5, and Bb and Eb at 0 and 3.
+    EXPECT_EQ(keyChange(3, 1), std::pair(std::vector<int>{1, 5}, std::vector<int>{4}));
+    EXPECT_EQ(keyChange(2, -1), std::pair(std::vector<int>{4, 1}, std::vector<int>{0}));
+    EXPECT_EQ(keyChange(-2, 0), std::pair(std::vector<int>{0, 3}, std::vector<int>{}));
+    EXPECT_EQ(keyChange(1, 3), std::pair(std::vector<int>{}, std::vector<int>{4, 1, 5}));
+}

@@ -245,6 +245,8 @@ public:
 
     ID id;
     Fraction time;
+    // The staff position of each natural that cancels the old key, from left to right. They stand before the accidentals.
+    std::vector<int> naturalStaffPositions;
     // The staff position of each accidental, from left to right.
     std::vector<int> staffPositions;
 
@@ -258,7 +260,13 @@ public:
     void draw(DrawContext &dc) const override;
 
 private:
-    float xAt(int index) const;
+    struct Sign {
+        const Glyph &glyph;
+        Point origin;
+    };
+
+    // The naturals and then the accidentals, with their origins.
+    std::vector<Sign> signs() const;
 };
 
 class NoteEventLayout : public ElementLayout {

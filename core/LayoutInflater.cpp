@@ -56,6 +56,18 @@ std::vector<int> keySignatureStaffPositions(int fifths, int b4Position)
     return positions;
 }
 
+// The staff positions of the naturals that cancel the accidentals of the key `from` that the key `to` does not have.
+// Sharps and flats are added in a fixed order, so a key with fewer of the same kind keeps the first ones of the old key.
+// A change to C major, or between sharps and flats, cancels all of them.
+std::vector<int> naturalStaffPositions(int from, int to, int b4Position)
+{
+    auto positions = keySignatureStaffPositions(from, b4Position);
+    bool sameKind = (0 < from && 0 < to) || (from < 0 && to < 0);
+    auto kept = sameKind ? std::min(std::abs(from), std::abs(to)) : 0;
+    positions.erase(positions.begin(), positions.begin() + kept);
+    return positions;
+}
+
 // Where B4 is on `staff` at `time`, which places the accidentals of a key signature.
 int b4Position(const ContextResolver &resolver, const Staff &staff, Fraction time)
 {
@@ -214,7 +226,8 @@ std::string LayoutInflater::measureLayoutKey(const MeasurePlan &measurePlan, boo
                     std::format_to(out, "key in the header\n");
                 }
                 else {
-                    std::format_to(out, "key {} {} {} {}\n", staff.keySignature->id, staff.keySignature->fifths, staff.keySignature->time - start, b4Position(resolver, *staff.staff, staff.keySignature->time));
+                    auto time = staff.keySignature->time;
+                    std::format_to(out, "key {} {} {} {} {}\n", staff.keySignature->id, resolver.fifthsBefore(time), staff.keySignature->fifths, time - start, b4Position(resolver, *staff.staff, time));
                 }
             }
             if (staff.barline) {
@@ -293,7 +306,8 @@ std::shared_ptr<SystemHeaderLayout> LayoutInflater::inflateSystemHeaderLayout(Fr
 
             auto keySignature = resolver.keySignatureAt(time);
             if (keySignature.fifths != 0) {
-                auto keySignatureLayout = inflateKeySignatureLayout(keySignature, b4Position(resolver, *staff, time), Fraction::zero());
+                // A header shows the key in effect, and cancels nothing.
+                auto keySignatureLayout = inflateKeySignatureLayout(keySignature, keySignature.fifths, b4Position(resolver, *staff, time), Fraction::zero());
                 keySignatureLayout->parent = staffLayout;
                 staffLayout->children.push_back(keySignatureLayout);
             }
@@ -305,12 +319,13 @@ std::shared_ptr<SystemHeaderLayout> LayoutInflater::inflateSystemHeaderLayout(Fr
     return layout;
 }
 
-std::shared_ptr<KeySignatureLayout> LayoutInflater::inflateKeySignatureLayout(const KeySignature &keySignature, int b4Position, Fraction time)
+std::shared_ptr<KeySignatureLayout> LayoutInflater::inflateKeySignatureLayout(const KeySignature &keySignature, int previousFifths, int b4Position, Fraction time)
 {
     auto layout = std::make_shared<KeySignatureLayout>(ctx->glyphForKeySignature(keySignature.fifths));
     layout->ctx = ctx;
     layout->id = keySignature.id;
     layout->time = time;
+    layout->naturalStaffPositions = naturalStaffPositions(previousFifths, keySignature.fifths, b4Position);
     layout->staffPositions = keySignatureStaffPositions(keySignature.fifths, b4Position);
     return layout;
 }
@@ -348,13 +363,15 @@ std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(const StaffPlan 
 
     // A key change is written after the barline, at the start of its measure.
     // At the start of a line the system header shows it instead.
-    // TODO: Draw a change to C major with naturals.
-    if (staffPlan.keySignature && staffPlan.keySignature->fifths != 0 && !atLineStart) {
+    if (staffPlan.keySignature && !atLineStart) {
+        ContextResolver resolver(*ctx->document);
         auto time = staffPlan.keySignature->time;
-        auto b4 = b4Position(ContextResolver(*ctx->document), *staffPlan.staff, time);
-        auto keySignatureLayout = inflateKeySignatureLayout(*staffPlan.keySignature, b4, time - start);
-        keySignatureLayout->parent = layout;
-        layout->children.push_back(keySignatureLayout);
+        auto keySignatureLayout = inflateKeySignatureLayout(*staffPlan.keySignature, resolver.fifthsBefore(time), b4Position(resolver, *staffPlan.staff, time), time - start);
+        // A change from C major to C major has nothing to draw.
+        if (!keySignatureLayout->naturalStaffPositions.empty() || !keySignatureLayout->staffPositions.empty()) {
+            keySignatureLayout->parent = layout;
+            layout->children.push_back(keySignatureLayout);
+        }
     }
 
     if (staffPlan.barline) {

@@ -25,7 +25,8 @@ private:
     std::string systemHeaderLayoutKey(Fraction time);
     std::shared_ptr<MeasureLayout> inflateMeasureLayout(const MeasurePlan &measurePlan, bool atLineStart);
     std::shared_ptr<SystemHeaderLayout> inflateSystemHeaderLayout(Fraction time);
-    std::shared_ptr<KeySignatureLayout> inflateKeySignatureLayout(const KeySignature &keySignature, int b4Position, Fraction time);
+    // The naturals cancel the accidentals of `previousFifths` that the key signature does not have.
+    std::shared_ptr<KeySignatureLayout> inflateKeySignatureLayout(const KeySignature &keySignature, int previousFifths, int b4Position, Fraction time);
     std::shared_ptr<TimeSignatureLayout> inflateTimeSignatureLayout(std::shared_ptr<const TimeSignature> timeSignature);
     std::shared_ptr<BarlineLayout> inflateBarlineLayout(std::shared_ptr<const Barline> barline, Fraction time);
     std::shared_ptr<StaffLayout> inflateStaffLayout(const StaffPlan &staffPlan, const MeasurePlan &measurePlan, bool atLineStart);

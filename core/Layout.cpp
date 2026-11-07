@@ -403,24 +403,40 @@ Margin KeySignatureLayout::margin() const
     return {DefaultMargin, DefaultMargin};
 }
 
-float KeySignatureLayout::xAt(int index) const
+std::vector<KeySignatureLayout::Sign> KeySignatureLayout::signs() const
 {
     constexpr float Gap = 0.15;
-    return index * (glyph.bBox.width() + Gap);
+    constexpr float NaturalsGap = 0.5;
+
+    std::vector<Sign> signs;
+    float x = 0;
+    auto &natural = ctx->font->glyphs.at(GlyphID::accidentalNatural);
+    for (auto staffPosition : naturalStaffPositions) {
+        signs.push_back({natural, {x, ctx->yForStaffPosition(staffPosition)}});
+        x += natural.bBox.width() + Gap;
+    }
+    if (!naturalStaffPositions.empty()) {
+        x += NaturalsGap - Gap;
+    }
+    for (auto staffPosition : staffPositions) {
+        signs.push_back({glyph, {x, ctx->yForStaffPosition(staffPosition)}});
+        x += glyph.bBox.width() + Gap;
+    }
+    return signs;
 }
 
 void KeySignatureLayout::measure()
 {
     bBox = {};
-    for (auto [index, staffPosition] : util::enumerate(staffPositions)) {
-        bBox |= glyph.bBox + Point(xAt(index), ctx->yForStaffPosition(staffPosition));
+    for (auto &sign : signs()) {
+        bBox |= sign.glyph.bBox + sign.origin;
     }
 }
 
 void KeySignatureLayout::draw(DrawContext &dc) const
 {
-    for (auto [index, staffPosition] : util::enumerate(staffPositions)) {
-        dc.fillGlyphAt(glyph, {xAt(index), ctx->yForStaffPosition(staffPosition)});
+    for (auto &sign : signs()) {
+        dc.fillGlyphAt(sign.glyph, sign.origin);
     }
 }
 
