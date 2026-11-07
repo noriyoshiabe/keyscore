@@ -199,8 +199,8 @@ The planned keys are in `docs/input.md`.
 
 Core functions that can fail return `std::expected`.
 See `docs/decisions/0003-error-handling.md` for the full policy.
-Some code still throws, and some MNX files still crash the loader.
-The failing examples are listed in `tests/MNXExamplesTest.cpp`.
+Every example in the MNX repository loads and renders.
+Notation that Keyscore does not support is skipped or drawn simply, without a placeholder or a warning yet.
 
 ## Tests
 

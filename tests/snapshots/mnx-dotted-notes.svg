@@ -28,8 +28,8 @@
 <use href="#augmentationDot" transform="translate(108.34 88.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <line x1="105.24" y1="52.24" x2="105.24" y2="87.24" stroke="#000000" stroke-width="1.20"/>
 <use href="#noteheadBlack" transform="translate(134.55 78.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<line x1="145.75" y1="42.24" x2="145.75" y2="77.24" stroke="#000000" stroke-width="1.20"/>
-<use href="#flag8thUp" transform="translate(145.15 42.64) scale(10.0000 -10.0000)" fill="#000000"/>
+<line x1="145.75" y1="42.64" x2="145.75" y2="77.24" stroke="#000000" stroke-width="1.20"/>
+<use href="#flag8thUp" transform="translate(145.15 42.24) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#noteheadBlack" transform="translate(157.83 108.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#augmentationDot" transform="translate(172.13 108.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <line x1="169.03" y1="72.24" x2="169.03" y2="107.24" stroke="#000000" stroke-width="1.20"/>
@@ -37,7 +37,7 @@
 <use href="#augmentationDot" transform="translate(172.13 78.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <line x1="169.03" y1="47.24" x2="169.03" y2="82.24" stroke="#000000" stroke-width="1.20"/>
 <use href="#noteheadBlack" transform="translate(198.34 73.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<line x1="209.54" y1="37.24" x2="209.54" y2="72.24" stroke="#000000" stroke-width="1.20"/>
-<use href="#flag8thUp" transform="translate(208.94 37.64) scale(10.0000 -10.0000)" fill="#000000"/>
+<line x1="209.54" y1="37.64" x2="209.54" y2="72.24" stroke="#000000" stroke-width="1.20"/>
+<use href="#flag8thUp" transform="translate(208.94 37.24) scale(10.0000 -10.0000)" fill="#000000"/>
 <line x1="227.43" y1="114.57" x2="227.43" y2="73.27" stroke="#000000" stroke-width="1.60"/>
 </svg>

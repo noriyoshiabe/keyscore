@@ -79,7 +79,8 @@ Many known bugs are in code that the steps above rewrite.
 Fix the rest after that.
 Check a bug off when it is fixed.
 
-- [ ] Examples skipped in `tests/MNXExamplesTest.cpp`.
+- [x] Examples skipped in `tests/MNXExamplesTest.cpp`.
+- [x] Notes shorter than an eighth and longer than a whole note have no notehead, and throw in the layout.
 - [x] `DocumentParser` ignores dots: a local `dots` shadows the outer one in `parseEvent`.
 - [x] `DocumentParser` does not set `Note::parent`, so loaded notes have no stems.
 - [x] `DocumentParser` creates a new `Voice` for every measure.

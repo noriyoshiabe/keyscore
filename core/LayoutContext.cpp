@@ -5,6 +5,7 @@
 #include "Util.h"
 
 #include <format>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -29,11 +30,39 @@ GlyphID LayoutContext::glyphIDFor(NoteValueBase noteValueBase)
     case NoteValueBase::half:
         return GlyphID::noteheadHalf;
     case NoteValueBase::quarter:
-        return GlyphID::noteheadBlack;
     case NoteValueBase::eighth:
+    case NoteValueBase::_16th:
+    case NoteValueBase::_32nd:
+    case NoteValueBase::_64th:
+    case NoteValueBase::_128th:
         return GlyphID::noteheadBlack;
+    case NoteValueBase::breve:
+        return GlyphID::noteheadDoubleWhole;
+    // TODO: Draw the longa, maxima and duplex maxima with their own noteheads and stems.
+    case NoteValueBase::longa:
+    case NoteValueBase::maxima:
+    case NoteValueBase::duplexMaxima:
+        return GlyphID::noteheadDoubleWhole;
+    }
+    throw util::runtime_error("Unknown noteValueBase={}", noteValueBase);
+}
+
+std::optional<LayoutContext::Flag> LayoutContext::flagUpFor(NoteValueBase noteValueBase)
+{
+    auto &anchors = font->glyphsWithAnchors;
+    switch (noteValueBase) {
+    case NoteValueBase::eighth:
+        return Flag{GlyphID::flag8thUp, anchors.flag8thUp.stemUpNW};
+    case NoteValueBase::_16th:
+        return Flag{GlyphID::flag16thUp, anchors.flag16thUp.stemUpNW};
+    case NoteValueBase::_32nd:
+        return Flag{GlyphID::flag32ndUp, anchors.flag32ndUp.stemUpNW};
+    case NoteValueBase::_64th:
+        return Flag{GlyphID::flag64thUp, anchors.flag64thUp.stemUpNW};
+    case NoteValueBase::_128th:
+        return Flag{GlyphID::flag128thUp, anchors.flag128thUp.stemUpNW};
     default:
-        throw util::runtime_error("Unimplemented GlyphID for noteValueBase={}", noteValueBase);
+        return std::nullopt;
     }
 }
 

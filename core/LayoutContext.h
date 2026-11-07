@@ -2,12 +2,19 @@
 
 #include "Document.h"
 #include "MusicFont.h"
+#include "Type.h"
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 class LayoutContext {
 public:
+    struct Flag {
+        GlyphID glyph;
+        Point stemUpNW;
+    };
+
     std::shared_ptr<const Document> document;
     std::shared_ptr<const MusicFont> font;
 
@@ -15,6 +22,8 @@ public:
     GlyphID glyphIDFor(NoteValueBase noteValueBase);
     GlyphID glyphIDForTimeSigDigit(int digit);
     GlyphID glyphIDForRest(NoteValueBase noteValueBase);
+    // The flag of an up stem, and none for a quarter note or longer.
+    std::optional<Flag> flagUpFor(NoteValueBase noteValueBase);
 
     const Glyph &glyphFor(ClefSign clefSign);
     const Glyph &glyphFor(NoteValueBase noteValueBase);

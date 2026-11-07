@@ -70,7 +70,6 @@ They include:
 
 - Unit tests for core types such as `Fraction` and `TimeTable`.
 - A load-and-render test for every example in the MNX repository.
-  Examples that fail today are skipped and listed in `tests/MNXExamplesTest.cpp`.
 - SVG snapshot tests in `tests/snapshots/`.
 - Pixel checks of `PainterContext`.
 

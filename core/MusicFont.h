@@ -27,6 +27,7 @@ enum class GlyphID : char32_t {
     timeSig7 = 0xE087,
     timeSig8 = 0xE088,
     timeSig9 = 0xE089,
+    noteheadDoubleWhole = 0xE0A0,
     noteheadWhole = 0xE0A2,
     noteheadHalf = 0xE0A3,
     noteheadBlack = 0xE0A4,
@@ -35,6 +36,10 @@ enum class GlyphID : char32_t {
     accidentalNatural = 0xE261,
     accidentalSharp = 0xE262,
     flag8thUp = 0xE240,
+    flag16thUp = 0xE242,
+    flag32ndUp = 0xE244,
+    flag64thUp = 0xE246,
+    flag128thUp = 0xE248,
     restWhole = 0xE4E3,
     restHalf = 0xE4E4,
     restQuarter = 0xE4E5,
@@ -66,6 +71,7 @@ inline const GlyphName GlyphNames[] = {
     Entry(timeSig7),
     Entry(timeSig8),
     Entry(timeSig9),
+    Entry(noteheadDoubleWhole),
     Entry(noteheadWhole),
     Entry(noteheadHalf),
     Entry(noteheadBlack),
@@ -74,6 +80,10 @@ inline const GlyphName GlyphNames[] = {
     Entry(accidentalNatural),
     Entry(accidentalSharp),
     Entry(flag8thUp),
+    Entry(flag16thUp),
+    Entry(flag32ndUp),
+    Entry(flag64thUp),
+    Entry(flag128thUp),
     Entry(restWhole),
     Entry(restHalf),
     Entry(restQuarter),
@@ -133,6 +143,18 @@ struct GlyphsWithAnchors {
     struct {
         Point stemUpNW;
     } flag8thUp;
+    struct {
+        Point stemUpNW;
+    } flag16thUp;
+    struct {
+        Point stemUpNW;
+    } flag32ndUp;
+    struct {
+        Point stemUpNW;
+    } flag64thUp;
+    struct {
+        Point stemUpNW;
+    } flag128thUp;
 };
 
 struct MusicFont {

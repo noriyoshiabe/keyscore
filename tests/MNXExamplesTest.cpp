@@ -7,22 +7,11 @@
 #include <gtest/gtest.h>
 
 #include <cctype>
-#include <set>
 #include <string>
 #include <utility>
 #include <vector>
 
 namespace {
-
-// FIXME: These W3C examples crash or throw during loading or layout.
-// Each one is a known bug. Remove an entry when the bug behind it is fixed.
-const std::set<std::string> KnownFailures = {
-    "beam-hooks.json",
-    "beams-secondary-beam-breaks-implied.json",
-    "beams-secondary-beam-breaks.json",
-    "beams.json",
-    "grand-staff.json",
-};
 
 std::vector<std::string> exampleFiles()
 {
@@ -39,10 +28,6 @@ class MNXExamplesTest : public testing::TestWithParam<std::string> {};
 
 TEST_P(MNXExamplesTest, LoadsAndRenders)
 {
-    if (KnownFailures.contains(GetParam())) {
-        GTEST_SKIP() << "known failure, see KnownFailures";
-    }
-
     auto path = std::string(KEYSCORE_MNX_EXAMPLES_DIR) + "/" + GetParam();
     auto document = Document::fromFile(path, test::resourcePath("mnx-schema.json"));
     ASSERT_TRUE(document) << document.error();

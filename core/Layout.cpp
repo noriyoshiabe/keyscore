@@ -13,6 +13,7 @@
 #include <format>
 #include <map>
 #include <memory>
+#include <optional>
 #include <ranges>
 #include <string>
 #include <vector>
@@ -627,41 +628,42 @@ void NoteLayout::draw(DrawContext &dc) const
 
     // PROVISIONAL: Stem is always up with a fixed length of 3.5 staff spaces.
     // Should follow stem direction, beams and SMuFL engraving defaults.
+    std::optional<Point> stemUpSE;
     switch (duration().base) {
     case NoteValueBase::half:
-        {
-            dc.setStrokeWidth(ctx->stemThickness());
-            float stemX = ctx->font->glyphsWithAnchors.noteheadHalf.stemUpSE.x - ctx->stemThickness() / 2;
-            float bottom = ctx->font->glyphsWithAnchors.noteheadHalf.stemUpSE.y;
-            float top = bottom + 3.5;
-            dc.strokeLine({stemX, top}, {stemX, bottom});
-        }
+        stemUpSE = ctx->font->glyphsWithAnchors.noteheadHalf.stemUpSE;
         break;
     case NoteValueBase::quarter:
     case NoteValueBase::eighth:
-        {
-            dc.setStrokeWidth(ctx->stemThickness());
-            float stemX = ctx->font->glyphsWithAnchors.noteheadBlack.stemUpSE.x - ctx->stemThickness() / 2;
-            float bottom = ctx->font->glyphsWithAnchors.noteheadBlack.stemUpSE.y;
-            float top = bottom + 3.5;
-            dc.strokeLine({stemX, top}, {stemX, bottom});
-
-            switch (duration().base) {
-            case NoteValueBase::eighth:
-                {
-                    auto flag = ctx->font->glyphs.at(GlyphID::flag8thUp);
-                    float flagX = ctx->font->glyphsWithAnchors.flag8thUp.stemUpNW.x + stemX - ctx->stemThickness() / 2;
-                    float flagY = ctx->font->glyphsWithAnchors.flag8thUp.stemUpNW.y + top;
-                    dc.fillGlyphAt(flag, {flagX, flagY});
-                }
-                break;
-            default:
-                break;
-            }
-        }
+    case NoteValueBase::_16th:
+    case NoteValueBase::_32nd:
+    case NoteValueBase::_64th:
+    case NoteValueBase::_128th:
+        stemUpSE = ctx->font->glyphsWithAnchors.noteheadBlack.stemUpSE;
         break;
     default:
         break;
+    }
+
+    if (stemUpSE) {
+        float stemX = stemUpSE->x - ctx->stemThickness() / 2;
+        float bottom = stemUpSE->y;
+        float top = bottom + 3.5;
+
+        // SMuFL: flags are registered so that "y=0 represents the end of a stem drawn at its normal length",
+        // and the y of stemUpNW is "the amount by which an up-stem should be lengthened from its nominal unmodified length
+        // in order to ensure a good connection with a flag". The x of the anchor is the left edge of the stem.
+        // https://smufl.formats.music/latest/specification/glyphswithanchors.html
+        auto flag = ctx->flagUpFor(duration().base);
+        float stemEnd = flag ? top + flag->stemUpNW.y : top;
+
+        dc.setStrokeWidth(ctx->stemThickness());
+        dc.strokeLine({stemX, stemEnd}, {stemX, bottom});
+
+        if (flag) {
+            float stemLeft = stemX - ctx->stemThickness() / 2;
+            dc.fillGlyphAt(ctx->font->glyphs.at(flag->glyph), {stemLeft - flag->stemUpNW.x, top});
+        }
     }
 
     dc.restore();

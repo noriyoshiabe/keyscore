@@ -222,6 +222,37 @@ TEST(SnapshotTest, TimeSignatures)
     EXPECT_TRUE(test::matchesSnapshot(*controller, "time-signatures"));
 }
 
+TEST(SnapshotTest, NoteValues)
+{
+    auto document = Document::newDocument();
+    auto voice = document.parts[0]->staffs[0]->voices[0];
+
+    // A breve in a 2/1 measure, then from a whole note to a 128th note.
+    // The stems of the 32nd notes and shorter are longer, to meet their flags.
+    document.setTimeSignature(std::make_shared<TimeSignature>(ID::generate(), Fraction(0, 1), int16_t(2), int16_t(1)));
+    insertNote(document, voice, {0, 1}, {{2, 1}, NoteValueBase::breve, 0}, NoteStep::B, 4);
+
+    const NoteValue Values[] = {
+        {{1, 1}, NoteValueBase::whole, 0},
+        {{1, 2}, NoteValueBase::half, 0},
+        {{1, 4}, NoteValueBase::quarter, 0},
+        {{1, 8}, NoteValueBase::eighth, 0},
+        {{1, 16}, NoteValueBase::_16th, 0},
+        {{1, 32}, NoteValueBase::_32nd, 0},
+        {{1, 64}, NoteValueBase::_64th, 0},
+        {{1, 128}, NoteValueBase::_128th, 0},
+    };
+    Fraction time(2, 1);
+    for (auto &value : Values) {
+        insertNote(document, voice, time, value, NoteStep::B, 4);
+        time = time + value.time;
+    }
+    document.notify();
+
+    auto controller = test::makeController(std::move(document), {1000, 200});
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "note-values"));
+}
+
 TEST(SnapshotTest, LineBreaks)
 {
     auto document = Document::newDocument();
