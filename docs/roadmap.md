@@ -79,6 +79,7 @@ Check a bug off when it is fixed.
 - [x] `DocumentParser` creates a new `Voice` for every measure.
 - [x] Rests crash the layout: `std::ranges::max` on an empty range in `Layout.cpp`.
 - [x] A ledger line is drawn for every C, whatever the octave and clef.
+- [x] Every clef is drawn on the line of the treble clef.
 - [ ] The undo keys use `Super` on Windows and Linux.
   `0012` makes them `Ctrl`, which is Command on macOS.
 - [ ] A window resize does not reach the layout.

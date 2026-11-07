@@ -296,6 +296,12 @@ void ClefEventLayout::draw(DrawContext &dc) const
     dc.fillGlyphAt(glyph, {0, 0});
 }
 
+// The origin of a SMuFL clef glyph is on the line that the clef marks.
+float ClefEventLayout::baseline() const
+{
+    return -glyph.bBox.SW.y;
+}
+
 std::string NoteEventLayout::name() const
 {
     return "NoteEventLayout";

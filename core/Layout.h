@@ -209,6 +209,7 @@ public:
 
     void measure() override;
     void draw(DrawContext &dc) const override;
+    float baseline() const override;
 };
 
 class NoteEventLayout : public ElementLayout {
