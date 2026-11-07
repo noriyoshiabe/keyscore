@@ -97,4 +97,9 @@ Size size(QSize size)
     return {static_cast<float>(size.width()), static_cast<float>(size.height())};
 }
 
+Size size(QSizeF size)
+{
+    return {static_cast<float>(size.width()), static_cast<float>(size.height())};
+}
+
 }

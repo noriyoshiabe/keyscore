@@ -5,6 +5,7 @@
 #include "core/LayoutContext.h"
 #include "core/LayoutInflater.h"
 #include "core/Type.h"
+#include "core/View.h"
 
 #include <gtest/gtest.h>
 
@@ -118,6 +119,18 @@ Document wholeNotes(std::vector<int> numbers)
     }
     document.notify();
     return document;
+}
+
+int countSystemViews(const View &view)
+{
+    if (view.is<SystemView>()) {
+        return 1;
+    }
+    int count = 0;
+    for (auto &child : view.children) {
+        count += countSystemViews(*child);
+    }
+    return count;
 }
 
 int firstMeasureOf(const SystemLayout &system)
@@ -237,6 +250,17 @@ TEST(LayoutTest, ReusesEveryMeasureWhenOnlyThePageWidthChanges)
     auto after = relayout.measures(PageWidth * 2);
 
     EXPECT_EQ(after, before);
+}
+
+TEST(LayoutTest, BreaksLinesAgainWhenTheWindowIsResized)
+{
+    auto controller = test::makeController(quarterNotes(), {800, 2000});
+    auto narrow = countSystemViews(*controller->window->rootView);
+
+    controller->window->setWindowSize({1600, 2000});
+    controller->window->layout();
+
+    EXPECT_LT(countSystemViews(*controller->window->rootView), narrow);
 }
 
 TEST(LayoutTest, GivesEqualMeasuresTheirOwnLayouts)

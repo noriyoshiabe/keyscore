@@ -135,6 +135,7 @@ graph LR
    Every element gets an `ElementView`.
 10. `Window::layout` runs steps 1 to 9 and places the views.
     The window size is the page size.
+    `MainCanvas` runs it again when the window is resized, so the lines break again.
     The views place their children where the layouts say.
 11. `Window::draw` walks the view tree.
     Each view asks its layout to draw itself, then draws what belongs to the screen only: the selection and, in `StaffView`, the cursor.

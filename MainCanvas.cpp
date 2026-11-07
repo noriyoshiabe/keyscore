@@ -40,6 +40,20 @@ void MainCanvas::paint(QPainter *painter)
     controller->window->draw(ctx);
 }
 
+void MainCanvas::geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry)
+{
+    QQuickPaintedItem::geometryChange(newGeometry, oldGeometry);
+
+    // The window is created before the controller is set, and DocumentManager gives the first size.
+    if (!controller || newGeometry.size() == oldGeometry.size()) {
+        return;
+    }
+
+    controller->window->setWindowSize(qtconv::size(newGeometry.size()));
+    controller->window->layout();
+    update();
+}
+
 void MainCanvas::mousePressEvent(QMouseEvent *event)
 {
     controller->window->dispatchMouseDown(qtconv::mouseEvent(event, MouseEventType::Down));
