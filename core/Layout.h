@@ -144,6 +144,8 @@ public:
     float springFactor = 1;
 
     virtual float width() const;
+    // The width with the springs at their natural length, whatever springFactor is now.
+    float naturalWidth() const;
     // How much the width grows when springFactor grows by 1.
     float springLength() const;
 

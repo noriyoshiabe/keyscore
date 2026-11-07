@@ -151,7 +151,8 @@ std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
         }
         courtesies.push_back(courtesy);
 
-        widths.push_back({measureLayout->width(), measureLayoutAtLineStart->width(), header->width(), courtesy ? courtesy->width() : 0});
+        // A measure or a header from the cache may still be stretched for the line it was in before.
+        widths.push_back({measureLayout->naturalWidth(), measureLayoutAtLineStart->naturalWidth(), header->naturalWidth(), courtesy ? courtesy->width() : 0});
     }
 
     measureLayoutCache.endRun();

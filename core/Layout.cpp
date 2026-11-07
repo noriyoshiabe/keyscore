@@ -145,7 +145,7 @@ void SystemLayout::justify(float width)
     float springs = 0;
     for (auto &child : children) {
         auto &columns = child->as<ColumnsLayout>();
-        natural += columns.width() - (columns.springFactor - 1) * columns.springLength();
+        natural += columns.naturalWidth();
         springs += columns.springLength();
     }
     if (springs <= 0) {
@@ -188,6 +188,11 @@ void SystemLayout::draw(DrawContext &dc) const
     for (auto &tie : ties) {
         drawTie(dc, *ctx, tie);
     }
+}
+
+float ColumnsLayout::naturalWidth() const
+{
+    return width() - (springFactor - 1) * springLength();
 }
 
 float ColumnsLayout::springLength() const

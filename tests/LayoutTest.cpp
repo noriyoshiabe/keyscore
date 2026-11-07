@@ -5,7 +5,6 @@
 #include "core/LayoutContext.h"
 #include "core/LayoutInflater.h"
 #include "core/Type.h"
-#include "core/View.h"
 
 #include <gtest/gtest.h>
 
@@ -102,6 +101,20 @@ struct Relayout {
         return columns;
     }
 
+    // The number of the first measure of each line.
+    std::vector<int> lineStarts(float pageWidth = PageWidth)
+    {
+        auto layout = inflater.inflate({pageWidth, 1000});
+
+        std::vector<int> starts;
+        for (auto &page : layout->children) {
+            for (auto &system : page->children) {
+                starts.push_back(system->children[1]->as<MeasureLayout>().measureNumber);
+            }
+        }
+        return starts;
+    }
+
     std::vector<std::shared_ptr<Layout>> measures(float pageWidth = PageWidth)
     {
         auto measures = columns(pageWidth);
@@ -119,18 +132,6 @@ Document wholeNotes(std::vector<int> numbers)
     }
     document.notify();
     return document;
-}
-
-int countSystemViews(const View &view)
-{
-    if (view.is<SystemView>()) {
-        return 1;
-    }
-    int count = 0;
-    for (auto &child : view.children) {
-        count += countSystemViews(*child);
-    }
-    return count;
 }
 
 int firstMeasureOf(const SystemLayout &system)
@@ -252,15 +253,16 @@ TEST(LayoutTest, ReusesEveryMeasureWhenOnlyThePageWidthChanges)
     EXPECT_EQ(after, before);
 }
 
-TEST(LayoutTest, BreaksLinesAgainWhenTheWindowIsResized)
+TEST(LayoutTest, BreaksLinesAgainFromTheNaturalWidths)
 {
-    auto controller = test::makeController(quarterNotes(), {800, 2000});
-    auto narrow = countSystemViews(*controller->window->rootView);
+    // The measures from the cache are still stretched for the lines of the narrow page.
+    Relayout relayout(quarterNotes());
+    auto narrow = relayout.lineStarts(PageWidth);
+    auto wide = relayout.lineStarts(PageWidth * 2);
 
-    controller->window->setWindowSize({1600, 2000});
-    controller->window->layout();
-
-    EXPECT_LT(countSystemViews(*controller->window->rootView), narrow);
+    EXPECT_LT(wide.size(), narrow.size());
+    EXPECT_EQ(wide, Relayout(quarterNotes()).lineStarts(PageWidth * 2));
+    EXPECT_EQ(relayout.lineStarts(PageWidth), narrow);
 }
 
 TEST(LayoutTest, GivesEqualMeasuresTheirOwnLayouts)

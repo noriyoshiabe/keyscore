@@ -95,6 +95,7 @@ Check a bug off when it is fixed.
 - [x] Exceptions reach the Qt event loop.
   A file that does not open closes every window.
 - [x] Only the first file given on the command line opens.
+- [x] Lines break by the widths that cached measures were stretched to in their old lines.
 
 ## 8. Keyboard input
 
