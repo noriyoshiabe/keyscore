@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <memory>
-#include <ranges>
 
 void LayoutAligner::process(ColumnsLayout &columnsLayout)
 {

@@ -21,7 +21,9 @@ struct Piece {
     bool operator==(const Piece &other) const = default;
 };
 
-void PrintTo(const Piece &piece, std::ostream *os)
+// GoogleTest finds PrintTo by argument-dependent lookup inside its templates.
+// The compiler sees the call, but clangd reports the function as unused.
+[[maybe_unused]] void PrintTo(const Piece &piece, std::ostream *os)
 {
     *os << "{" << std::format("{}", piece.time) << ", " << std::format("{}", piece.base) << ", " << piece.dots << ", " << piece.tiedToNext << "}";
 }
@@ -75,7 +77,7 @@ struct FillerRest {
     bool operator==(const FillerRest &other) const = default;
 };
 
-void PrintTo(const FillerRest &rest, std::ostream *os)
+[[maybe_unused]] void PrintTo(const FillerRest &rest, std::ostream *os)
 {
     *os << "{" << std::format("{}, {}, {}", rest.time, rest.length, rest.base) << "}";
 }

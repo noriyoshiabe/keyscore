@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <functional>
 #include <initializer_list>
 #include <string>
 #include <variant>

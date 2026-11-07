@@ -10,7 +10,7 @@
 #include "MusicFont.h"
 #include "Responder.h"
 #include "State.h"
-#include "Util.h"
+#include "Type.h"
 #include "View.h"
 #include "ViewContext.h"
 #include "ViewInflater.h"

@@ -3,6 +3,7 @@
 #include "core/Controller.h"
 #include "core/Document.h"
 #include "core/MusicFont.h"
+#include "core/Type.h"
 
 #include <QImage>
 #include <QString>

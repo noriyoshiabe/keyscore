@@ -6,6 +6,7 @@
 #include "Util.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <format>

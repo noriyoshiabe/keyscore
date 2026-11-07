@@ -1,6 +1,8 @@
 #include "Layout.h"
 
+#include "Document.h"
 #include "DrawContext.h"
+#include "LayoutContext.h"
 #include "MusicFont.h"
 #include "Type.h"
 #include "Util.h"

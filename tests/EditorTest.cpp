@@ -1,4 +1,5 @@
 #include "core/Editor.h"
+#include "core/Cursor.h"
 #include "core/Document.h"
 #include "core/Type.h"
 

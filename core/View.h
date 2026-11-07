@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Document.h"
 #include "DrawContext.h"
 #include "Event.h"
 #include "Layout.h"

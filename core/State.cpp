@@ -1,6 +1,7 @@
 #include "State.h"
 
 #include "Document.h"
+#include "Type.h"
 
 #include <memory>
 

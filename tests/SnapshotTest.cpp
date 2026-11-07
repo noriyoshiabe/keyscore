@@ -1,5 +1,6 @@
 #include "TestSupport.h"
 
+#include "core/Controller.h"
 #include "core/Document.h"
 #include "core/Event.h"
 #include "core/Type.h"
@@ -9,6 +10,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <utility>
 
 namespace {
 
