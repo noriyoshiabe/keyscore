@@ -180,7 +180,7 @@ std::optional<float> StaffView::cursorX() const
     // A cursor after the end of the piece is drawn at the end of the last measure.
     auto measureNumber = std::min(ctx->document->timeTable.measureForTime(cursor.time), ctx->document->measureCount());
     auto measureLayout = staffLayout.findAncestor<MeasureLayout>();
-    if (measureLayout->measureNumber != measureNumber) {
+    if (!measureLayout || measureLayout->measureNumber != measureNumber) {
         return std::nullopt;
     }
 

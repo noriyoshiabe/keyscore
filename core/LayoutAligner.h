@@ -4,7 +4,7 @@
 
 class LayoutAligner {
 public:
-    void process(MeasureLayout &measureLayout);
+    void process(ColumnsLayout &columnsLayout);
 
 private:
     void resizeContainer(Layout &layout, float width);

@@ -98,10 +98,11 @@ TEST(SelectionTest, ClickOnThePieceInTheNextMeasureSelectsTheSameNote)
     controller->window->layout();
     auto &rootView = *controller->window->rootView;
     auto &systemView = *rootView.children[0];
-    ASSERT_EQ(systemView.children.size(), 2u);
+    ASSERT_EQ(systemView.children.size(), 3u);
 
     // The root view starts at the origin, so the coordinates of the system view are those of the root view.
-    auto center = centerOf<NoteLayout>(*systemView.children[1]);
+    // The first child of the system view is the header.
+    auto center = centerOf<NoteLayout>(*systemView.children[2]);
     ASSERT_TRUE(center);
     *center += systemView.frame.origin + systemView.offset;
     auto hit = rootView.hitTest(*center);

@@ -25,7 +25,7 @@ std::shared_ptr<View> ViewInflater::makeView(const Layout &layout)
     if (layout.is<SystemLayout>()) {
         view = std::make_shared<SystemView>();
     }
-    else if (layout.is<MeasureLayout>()) {
+    else if (layout.is<MeasureLayout>() || layout.is<SystemHeaderLayout>()) {
         view = std::make_shared<MeasureView>();
     }
     else if (layout.is<StaffLayout>()) {

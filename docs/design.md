@@ -87,6 +87,8 @@ graph LR
    Gaps are filled with rests that are not in the document and have no ID.
    The first voice of a staff is filled in every measure, and the others only in the measures where they have events.
    See `docs/decisions/0014-measure-split-in-layout-plan.md`.
+   A clef change at a barline goes to the end of the measure before, in front of the barline.
+   The clef at the start of the piece goes to no measure.
 2. `LayoutInflater` creates a `Layout` object for each element: `MeasureLayout`, `StaffLayout`, `NoteEventLayout`, `RestLayout` and others.
    It copies the time and the note value from the plan, so a layout does not depend on the plan.
    It asks `ContextResolver` for the staff position of each note.
@@ -98,7 +100,10 @@ graph LR
    The widest element sets the width of a column.
    Then the aligner moves each element to the x of its column and sizes the staves and measures.
    Steps 3 and 4 work on one measure at a time, and a measure layout does not read other measures.
-5. `SystemLayout` places the measures side by side.
+5. `SystemLayout` places a `SystemHeaderLayout` and the measures side by side.
+   The header shows the clef of each staff in effect at the start of the system, aligned in columns like a measure.
+   A header clef has the ID of the clef event in effect, so a click on it selects that clef event.
+   See `docs/decisions/0016-system-header.md`.
    All measures are in one system for now.
    The staves of a measure stand one under the other, at a fixed distance.
 6. `LayoutTieConnector` finds where each tie starts and ends, in the coordinates of the system.
@@ -106,6 +111,7 @@ graph LR
    See `docs/decisions/0015-elements-across-measures.md`.
 7. `ViewInflater` creates one `View` per `Layout`.
    Systems, measures and staves get `SystemView`, `MeasureView` and `StaffView`.
+   A system header also gets a `MeasureView`.
    Every element gets an `ElementView`.
 8. `Window::layout` runs steps 1 to 7 and places the views.
    The views place their children where the layouts say.

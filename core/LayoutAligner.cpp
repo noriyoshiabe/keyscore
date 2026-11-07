@@ -7,14 +7,14 @@
 #include <memory>
 #include <ranges>
 
-void LayoutAligner::process(MeasureLayout &measureLayout)
+void LayoutAligner::process(ColumnsLayout &columnsLayout)
 {
-    for (auto &staff : measureLayout.children) {
+    for (auto &staff : columnsLayout.children) {
         for (auto &child : staff->children) {
             auto &element = child->as<ElementLayout>();
             auto key = element.alignmentKey();
 
-            auto [it, inserted] = measureLayout.alignments.try_emplace(key);
+            auto [it, inserted] = columnsLayout.alignments.try_emplace(key);
             if (inserted) {
                 it->second = std::make_shared<Alignment>();
                 it->second->time = key.first;
@@ -35,18 +35,18 @@ void LayoutAligner::process(MeasureLayout &measureLayout)
     }
 
     float x = 0;
-    for (auto &[_, alignment] : measureLayout.alignments) {
+    for (auto &[_, alignment] : columnsLayout.alignments) {
         alignment->x = x + alignment->margin.left + alignment->spring.left;
         x = alignment->x + alignment->width + alignment->margin.right + alignment->spring.right;
     }
 
-    for (auto &staff : measureLayout.children) {
+    for (auto &staff : columnsLayout.children) {
         for (auto &element : staff->children) {
             element->bBox += Point(element->alignment->x, 0);
         }
-        resizeContainer(*staff, measureLayout.width());
+        resizeContainer(*staff, columnsLayout.width());
     }
-    resizeContainer(measureLayout, measureLayout.width());
+    resizeContainer(columnsLayout, columnsLayout.width());
 }
 
 void LayoutAligner::resizeContainer(Layout &layout, float width)

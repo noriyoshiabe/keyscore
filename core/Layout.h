@@ -117,19 +117,32 @@ public:
 
     std::string name() const override;
 
-    // Places the measures side by side and fits bBox around them.
+    // Places the header and the measures side by side and fits bBox around them.
     void arrange();
     void draw(DrawContext &dc) const override;
 };
 
-class MeasureLayout : public Layout {
+// A layout whose staves share columns of elements: a measure or a system header.
+class ColumnsLayout : public Layout {
 public:
-    int measureNumber;
     std::map<AlignmentKey, std::shared_ptr<Alignment>> alignments;
 
+    virtual float width() const;
+};
+
+class MeasureLayout : public ColumnsLayout {
+public:
+    int measureNumber;
+
+    std::string name() const override;
+};
+
+// The clef of each staff at the start of a system.
+class SystemHeaderLayout : public ColumnsLayout {
+public:
     std::string name() const override;
 
-    float width() const;
+    float width() const override;
 };
 
 class StaffLayout : public Layout {
@@ -182,7 +195,11 @@ public:
         : glyph(glyph) {}
     const Glyph &glyph;
 
-    std::shared_ptr<const ClefEvent> clefEvent;
+    // ID::zero() for the treble clef that a staff without clefs is drawn with.
+    ID id;
+    // The time of the clef event, or the start of the system for a clef in a system header.
+    Fraction time;
+    int staffPosition;
 
     std::string name() const override;
 

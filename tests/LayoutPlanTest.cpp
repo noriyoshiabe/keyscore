@@ -329,3 +329,23 @@ TEST(LayoutPlanTest, FillsLaterVoicesOnlyWhereTheyHaveEvents)
     auto &voicesInSecond = plan.measures.at(2).parts.at(0).staffs.at(0).voices;
     EXPECT_EQ(restsIn(voicesInSecond.at(1)), (std::vector<FillerRest>{{{1, 1}, {1, 2}, NoteValueBase::half}}));
 }
+
+TEST(LayoutPlanTest, PutsAClefChangeAtABarlineBeforeTheBarline)
+{
+    auto document = documentWith(4, 4);
+    auto staff = document.parts[0]->staffs[0];
+    insertNote(document, {1, 1}, Whole);
+    auto atBarline = std::make_shared<ClefEvent>(ID::generate(), Fraction(1, 1), ClefSign::F, 2);
+    auto inMeasure = std::make_shared<ClefEvent>(ID::generate(), Fraction(3, 2), ClefSign::G, -2);
+    document.setClef(staff, atBarline);
+    document.setClef(staff, inMeasure);
+
+    auto plan = LayoutPlan::build(document);
+    auto clefEventsIn = [&](int measureNumber) {
+        return plan.measures.at(measureNumber).parts.at(0).staffs.at(0).clefEvents;
+    };
+
+    // The clef of a new document at the start of the piece is only in the system header.
+    EXPECT_EQ(clefEventsIn(1), (std::vector<std::shared_ptr<const ClefEvent>>{atBarline}));
+    EXPECT_EQ(clefEventsIn(2), (std::vector<std::shared_ptr<const ClefEvent>>{inMeasure}));
+}

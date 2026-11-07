@@ -2,9 +2,9 @@
 
 #include "Layout.h"
 
-void LayoutDimensioner::process(MeasureLayout &measureLayout)
+void LayoutDimensioner::process(ColumnsLayout &columnsLayout)
 {
-    for (auto &staff : measureLayout.children) {
+    for (auto &staff : columnsLayout.children) {
         for (auto &element : staff->children) {
             element->as<ElementLayout>().measure();
         }

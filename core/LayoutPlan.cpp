@@ -168,7 +168,16 @@ void LayoutPlan::assignTimeEvents(const Document &document)
     for (auto [partIndex, part] : util::enumerate(document.parts)) {
         for (auto [staffIndex, staff] : util::enumerate(part->staffs)) {
             for (auto &[time, clefEvent] : staff->clefEvents) {
+                // A clef change at a barline is written before it, at the end of the measure before.
+                // So a measure looks the same wherever the lines break, and the system header shows the clef at the start of a line.
+                // The clef at the start of the piece is only in the system header.
                 auto measureNumber = document.timeTable.measureForTime(time);
+                if (time == document.timeTable.timeForMeasure(measureNumber)) {
+                    if (measureNumber == 1) {
+                        continue;
+                    }
+                    --measureNumber;
+                }
                 auto &staffPlan = measures[measureNumber].parts[partIndex].staffs[staffIndex];
                 staffPlan.clefEvents.push_back(clefEvent);
             }

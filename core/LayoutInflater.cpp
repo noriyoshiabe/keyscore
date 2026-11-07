@@ -22,6 +22,15 @@ constexpr float StaffDistance = 10;
 // Leave room for an up stem until the layout includes them.
 constexpr float TopMargin = 4;
 
+void addStaff(std::shared_ptr<ColumnsLayout> columns, std::shared_ptr<StaffLayout> staff, int partIndex, int staffIndex)
+{
+    staff->parent = columns;
+    staff->partIndex = partIndex;
+    staff->staffIndex = staffIndex;
+    staff->position = {0, -StaffDistance * static_cast<float>(columns->children.size())};
+    columns->children.push_back(staff);
+}
+
 }
 
 std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
@@ -38,6 +47,12 @@ std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
     system->ctx = ctx;
     system->parent = layout;
     layout->children.push_back(system);
+
+    auto header = inflateSystemHeaderLayout(Fraction::zero());
+    header->parent = system;
+    LayoutDimensioner().process(*header);
+    LayoutAligner().process(*header);
+    system->children.push_back(header);
 
     for (auto &[measureNumber, measurePlan] : plan.measures) {
         auto measureLayout = inflateMeasureLayout(measurePlan);
@@ -64,12 +79,29 @@ std::shared_ptr<MeasureLayout> LayoutInflater::inflateMeasureLayout(const Measur
 
     for (auto &[partIndex, part] : measurePlan.parts) {
         for (auto &[staffIndex, staff] : part.staffs) {
-            auto staffLayout = inflateStaffLayout(staff);
-            staffLayout->parent = layout;
-            staffLayout->partIndex = partIndex;
-            staffLayout->staffIndex = staffIndex;
-            staffLayout->position = {0, -StaffDistance * static_cast<float>(layout->children.size())};
-            layout->children.push_back(staffLayout);
+            addStaff(layout, inflateStaffLayout(staff), partIndex, staffIndex);
+        }
+    }
+
+    return layout;
+}
+
+std::shared_ptr<SystemHeaderLayout> LayoutInflater::inflateSystemHeaderLayout(Fraction time)
+{
+    auto layout = std::make_shared<SystemHeaderLayout>();
+    layout->ctx = ctx;
+
+    ContextResolver resolver(*ctx->document);
+    for (auto [partIndex, part] : util::enumerate(ctx->document->parts)) {
+        for (auto [staffIndex, staff] : util::enumerate(part->staffs)) {
+            auto staffLayout = std::make_shared<StaffLayout>();
+            staffLayout->ctx = ctx;
+
+            auto clefEventLayout = inflateClefEventLayout(resolver.clefAt(*staff, time), time);
+            clefEventLayout->parent = staffLayout;
+            staffLayout->children.push_back(clefEventLayout);
+
+            addStaff(layout, staffLayout, partIndex, staffIndex);
         }
     }
 
@@ -110,8 +142,9 @@ std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(const StaffPlan 
         layout->children.push_back(barlineLayout);
     }
 
+    // TODO: Draw a clef change smaller, with the clef change glyphs of SMuFL.
     for (auto clefEvent : staffPlan.clefEvents) {
-        auto clefEventLayout = inflateClefEventLayout(clefEvent);
+        auto clefEventLayout = inflateClefEventLayout(*clefEvent, clefEvent->time);
         clefEventLayout->parent = layout;
         layout->children.push_back(clefEventLayout);
     }
@@ -134,11 +167,13 @@ std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(const StaffPlan 
     return layout;
 }
 
-std::shared_ptr<ClefEventLayout> LayoutInflater::inflateClefEventLayout(std::shared_ptr<const ClefEvent> clefEvent)
+std::shared_ptr<ClefEventLayout> LayoutInflater::inflateClefEventLayout(const ClefEvent &clefEvent, Fraction time)
 {
-    auto layout = std::make_shared<ClefEventLayout>(ctx->glyphFor(clefEvent->sign));
+    auto layout = std::make_shared<ClefEventLayout>(ctx->glyphFor(clefEvent.sign));
     layout->ctx = ctx;
-    layout->clefEvent = clefEvent;
+    layout->id = clefEvent.id;
+    layout->time = time;
+    layout->staffPosition = clefEvent.staffPosition;
     return layout;
 }
 

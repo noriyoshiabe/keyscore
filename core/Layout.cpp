@@ -131,10 +131,10 @@ void SystemLayout::arrange()
     float x = 0;
     bBox = {};
     for (auto &child : children) {
-        auto &measure = child->as<MeasureLayout>();
-        measure.position = {x, 0};
-        x += measure.width();
-        bBox |= measure.bBox + measure.position;
+        auto &columns = child->as<ColumnsLayout>();
+        columns.position = {x, 0};
+        x += columns.width();
+        bBox |= columns.bBox + columns.position;
     }
 }
 
@@ -150,7 +150,22 @@ std::string MeasureLayout::name() const
     return "MeasureLayout";
 }
 
-float MeasureLayout::width() const
+std::string SystemHeaderLayout::name() const
+{
+    return "SystemHeaderLayout";
+}
+
+// A measure ends at its barline, and the first column of the next measure keeps its distance from it.
+// A header has no barline at its end, so it keeps the right margin of its last column.
+float SystemHeaderLayout::width() const
+{
+    if (alignments.empty()) {
+        return 0;
+    }
+    return ColumnsLayout::width() + alignments.rbegin()->second->margin.right;
+}
+
+float ColumnsLayout::width() const
 {
     if (alignments.empty()) {
         return 0;
@@ -258,12 +273,12 @@ std::string ClefEventLayout::name() const
 
 ID ClefEventLayout::modelID() const
 {
-    return clefEvent->id;
+    return id;
 }
 
 AlignmentKey ClefEventLayout::alignmentKey() const
 {
-    return {clefEvent->time, AlignmentType::ClefEvent};
+    return {time, AlignmentType::ClefEvent};
 }
 
 Margin ClefEventLayout::margin() const
@@ -273,7 +288,7 @@ Margin ClefEventLayout::margin() const
 
 void ClefEventLayout::measure()
 {
-    bBox = glyph.bBox + Point(0, ctx->yForStaffPosition(clefEvent->staffPosition));
+    bBox = glyph.bBox + Point(0, ctx->yForStaffPosition(staffPosition));
 }
 
 void ClefEventLayout::draw(DrawContext &dc) const
