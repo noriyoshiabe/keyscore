@@ -40,6 +40,7 @@ set(SOURCES
   LayoutInflater.cpp
   LayoutPlan.cpp
   LayoutTieConnector.cpp
+  LineBreaker.cpp
   MNX.cpp
   MusicFont.cpp
   Responder.cpp

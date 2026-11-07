@@ -193,7 +193,7 @@ std::optional<float> StaffView::cursorX() const
             return alignment->x - Gap;
         }
         if (key.first <= cursor.time && key.second != AlignmentType::Barline) {
-            x = alignment->x + alignment->width + alignment->margin.right + alignment->spring.right - Gap;
+            x = alignment->x + alignment->width + alignment->margin.right + alignment->spring.right * measureLayout->springFactor - Gap;
         }
     }
     return x;

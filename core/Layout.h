@@ -118,8 +118,14 @@ public:
 
     std::string name() const override;
 
+    // Stretches the springs of all measures by one factor, so that the system becomes `width` wide.
+    // A system that is too wide shrinks, down to no springs at all.
+    void justify(float width);
     // Places the header and the measures side by side and fits bBox around them.
     void arrange();
+    // Where the header ends and where the last measure ends.
+    float headerRight() const;
+    float right() const;
     void draw(DrawContext &dc) const override;
 };
 
@@ -127,8 +133,16 @@ public:
 class ColumnsLayout : public Layout {
 public:
     std::map<AlignmentKey, std::shared_ptr<Alignment>> alignments;
+    // How far the springs are stretched. 1 is their natural length.
+    float springFactor = 1;
 
     virtual float width() const;
+    // How much the width grows when springFactor grows by 1.
+    float springLength() const;
+
+    // Places the columns with the springs stretched by `factor`, moves the elements with them, and sizes the staves and itself.
+    // It can be called again with another factor.
+    void placeColumns(float factor);
 };
 
 class MeasureLayout : public ColumnsLayout {

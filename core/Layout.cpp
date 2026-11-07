@@ -5,10 +5,13 @@
 #include "Type.h"
 #include "Util.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <format>
+#include <map>
 #include <memory>
+#include <ranges>
 #include <string>
 #include <vector>
 
@@ -126,6 +129,27 @@ std::string SystemLayout::name() const
     return "SystemLayout";
 }
 
+// The width of a measure grows by springLength() for each unit of springFactor.
+// So the natural width W, at a factor of 1, becomes `width` at the factor 1 + (width - W) / S, where S is the sum of springLength().
+void SystemLayout::justify(float width)
+{
+    float natural = 0;
+    float springs = 0;
+    for (auto &child : children) {
+        auto &columns = child->as<ColumnsLayout>();
+        natural += columns.width() - (columns.springFactor - 1) * columns.springLength();
+        springs += columns.springLength();
+    }
+    if (springs <= 0) {
+        return;
+    }
+
+    auto factor = std::max(0.0f, 1 + (width - natural) / springs);
+    for (auto &child : children) {
+        child->as<ColumnsLayout>().placeColumns(factor);
+    }
+}
+
 void SystemLayout::arrange()
 {
     float x = 0;
@@ -138,11 +162,65 @@ void SystemLayout::arrange()
     }
 }
 
+float SystemLayout::headerRight() const
+{
+    auto &header = children.front()->as<ColumnsLayout>();
+    return header.position.x + header.width();
+}
+
+float SystemLayout::right() const
+{
+    auto &last = children.back()->as<ColumnsLayout>();
+    return last.position.x + last.width();
+}
+
 void SystemLayout::draw(DrawContext &dc) const
 {
     for (auto &tie : ties) {
         drawTie(dc, *ctx, tie);
     }
+}
+
+float ColumnsLayout::springLength() const
+{
+    if (alignments.empty()) {
+        return 0;
+    }
+
+    float length = 0;
+    for (auto &[_, alignment] : alignments) {
+        length += alignment->spring.left + alignment->spring.right;
+    }
+    // The space after the last column is not part of the width.
+    return length - alignments.rbegin()->second->spring.right;
+}
+
+void ColumnsLayout::placeColumns(float factor)
+{
+    springFactor = factor;
+
+    std::map<AlignmentKey, float> moves;
+    float x = 0;
+    for (auto &[key, alignment] : alignments) {
+        auto newX = x + alignment->margin.left + alignment->spring.left * factor;
+        moves[key] = newX - alignment->x;
+        alignment->x = newX;
+        x = alignment->x + alignment->width + alignment->margin.right + alignment->spring.right * factor;
+    }
+
+    auto fit = [](Layout &layout, float width) {
+        auto minYs = layout.children | std::views::transform([](auto &l) { return l->position.y + l->bBox.SW.y; });
+        auto maxYs = layout.children | std::views::transform([](auto &l) { return l->position.y + l->bBox.NE.y; });
+        layout.bBox = {{0, std::ranges::min(minYs)}, {width, std::ranges::max(maxYs)}};
+    };
+
+    for (auto &staff : children) {
+        for (auto &element : staff->children) {
+            element->bBox += Point(moves.at(element->alignment->key()), 0);
+        }
+        fit(*staff, width());
+    }
+    fit(*this, width());
 }
 
 std::string MeasureLayout::name() const

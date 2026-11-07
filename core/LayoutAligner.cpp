@@ -1,7 +1,6 @@
 #include "LayoutAligner.h"
 
 #include "Layout.h"
-#include "Type.h"
 
 #include <algorithm>
 #include <memory>
@@ -34,24 +33,5 @@ void LayoutAligner::process(ColumnsLayout &columnsLayout)
         std::ranges::stable_sort(staff->children, {}, [](const std::shared_ptr<Layout> &l) { return l->alignment->key(); });
     }
 
-    float x = 0;
-    for (auto &[_, alignment] : columnsLayout.alignments) {
-        alignment->x = x + alignment->margin.left + alignment->spring.left;
-        x = alignment->x + alignment->width + alignment->margin.right + alignment->spring.right;
-    }
-
-    for (auto &staff : columnsLayout.children) {
-        for (auto &element : staff->children) {
-            element->bBox += Point(element->alignment->x, 0);
-        }
-        resizeContainer(*staff, columnsLayout.width());
-    }
-    resizeContainer(columnsLayout, columnsLayout.width());
-}
-
-void LayoutAligner::resizeContainer(Layout &layout, float width)
-{
-    auto minYs = layout.children | std::views::transform([](auto &l) { return l->position.y + l->bBox.SW.y; });
-    auto maxYs = layout.children | std::views::transform([](auto &l) { return l->position.y + l->bBox.NE.y; });
-    layout.bBox = {{0, std::ranges::min(minYs)}, {width, std::ranges::max(maxYs)}};
+    columnsLayout.placeColumns(1);
 }

@@ -7,11 +7,13 @@
 #include "LayoutDimensioner.h"
 #include "LayoutPlan.h"
 #include "LayoutTieConnector.h"
+#include "LineBreaker.h"
 #include "Type.h"
 #include "Util.h"
 
 #include <algorithm>
 #include <cstdlib>
+#include <iterator>
 #include <memory>
 #include <vector>
 
@@ -24,6 +26,9 @@ constexpr float StaffDistance = 10;
 // FIXME: Stems and flags are drawn outside the bounding boxes, so they would be cut off at the top.
 // Leave room for an up stem until the layout includes them.
 constexpr float TopMargin = 4;
+
+// The space between the bounding boxes of two systems, which also has to hold the up stems of the lower one.
+constexpr float SystemGap = TopMargin + 2;
 
 // The staff positions of the accidentals of a key with `fifths`, from left to right, under a clef where B4 is at `b4Position`.
 // In the treble clef the sharps are F5 C5 G5 D5 A4 E5 B4, and the flats B4 E5 A4 D5 G4 C5 F4.
@@ -65,31 +70,56 @@ std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
 
     util::debugln("{}", plan);
 
-    auto layout = std::make_shared<Layout>();
-
-    auto system = std::make_shared<SystemLayout>();
-    system->ctx = ctx;
-    system->parent = layout;
-    layout->children.push_back(system);
-
-    auto header = inflateSystemHeaderLayout(Fraction::zero());
-    header->parent = system;
-    LayoutDimensioner().process(*header);
-    LayoutAligner().process(*header);
-    system->children.push_back(header);
-
+    std::vector<std::shared_ptr<MeasureLayout>> measures;
+    std::vector<std::shared_ptr<SystemHeaderLayout>> headers;
+    std::vector<float> measureWidths;
+    std::vector<float> headerWidths;
     for (auto &[measureNumber, measurePlan] : plan.measures) {
         auto measureLayout = inflateMeasureLayout(measurePlan);
-        measureLayout->parent = system;
         measureLayout->measureNumber = measureNumber;
         LayoutDimensioner().process(*measureLayout);
         LayoutAligner().process(*measureLayout);
-        system->children.push_back(measureLayout);
+        measures.push_back(measureLayout);
+        measureWidths.push_back(measureLayout->width());
+
+        auto header = inflateSystemHeaderLayout(ctx->document->timeTable.timeForMeasure(measureNumber));
+        LayoutDimensioner().process(*header);
+        LayoutAligner().process(*header);
+        headers.push_back(header);
+        headerWidths.push_back(header->width());
     }
 
-    system->arrange();
-    system->position = {0, pageSize.height - TopMargin - system->bBox.NE.y};
-    LayoutTieConnector().process(*system);
+    auto starts = LineBreaker::breakLines(measureWidths, headerWidths, pageSize.width);
+
+    auto layout = std::make_shared<Layout>();
+    std::vector<std::shared_ptr<SystemLayout>> systems;
+    float top = pageSize.height - TopMargin;
+    for (auto [line, start] : util::enumerate(starts)) {
+        auto end = line + 1 < std::ssize(starts) ? starts[line + 1] : std::ssize(measures);
+
+        auto system = std::make_shared<SystemLayout>();
+        system->ctx = ctx;
+        system->parent = layout;
+        headers[start]->parent = system;
+        system->children.push_back(headers[start]);
+        for (auto i = start; i < end; ++i) {
+            measures[i]->parent = system;
+            system->children.push_back(measures[i]);
+        }
+
+        // The last line keeps its natural spacing, as engravers do.
+        if (line + 1 < std::ssize(starts)) {
+            system->justify(pageSize.width);
+        }
+        system->arrange();
+        system->position = {0, top - system->bBox.NE.y};
+        top = system->position.y + system->bBox.SW.y - SystemGap;
+
+        layout->children.push_back(system);
+        systems.push_back(system);
+    }
+
+    LayoutTieConnector().process(systems);
 
     util::debugln("{}", layout->description());
 

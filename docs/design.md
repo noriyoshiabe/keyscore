@@ -99,25 +99,33 @@ graph LR
    Each `ElementLayout` gives its column with `alignmentKey`, and the space around it with `margin` and `spring`.
    `Spring` gives the space that a note event needs from its duration.
    The widest element sets the width of a column.
-   Then the aligner moves each element to the x of its column and sizes the staves and measures.
+   Then `ColumnsLayout::placeColumns` moves each element to the x of its column and sizes the staves and measures.
    Steps 3 and 4 work on one measure at a time, and a measure layout does not read other measures.
-5. `SystemLayout` places a `SystemHeaderLayout` and the measures side by side.
-   The header shows the clef and the key signature of each staff in effect at the start of the system, aligned in columns like a measure.
+5. `LayoutInflater` makes a `SystemHeaderLayout` for the start of each measure.
+   A header shows the clef and the key signature of each staff in effect at that time, aligned in columns like a measure.
    A header element has the ID of the event in effect, so a click on it selects that event.
    See `docs/decisions/0016-system-header.md`.
-   All measures are in one system for now.
+6. `LineBreaker` decides which measures go in each line, from the widths of the measures and the headers, and the page width.
+   It fills each line in turn with the measures that fit.
+7. Each line becomes a `SystemLayout`: the header of its first measure, then its measures.
+   `SystemLayout::justify` stretches the springs of every line but the last, so the line fills the page width.
+   `SystemLayout::arrange` places the header and the measures side by side.
    The staves of a measure stand one under the other, at a fixed distance.
-6. `LayoutTieConnector` finds where each tie starts and ends, in the coordinates of the system.
+   The systems stand one under the other, from the top of the window.
+   See `docs/decisions/0017-line-breaking.md`.
+8. `LayoutTieConnector` finds where each tie starts and ends, in the coordinates of the systems.
+   A tie over a line break becomes two halves, one in each system.
    `SystemLayout` draws the ties.
    See `docs/decisions/0015-elements-across-measures.md`.
-7. `ViewInflater` creates one `View` per `Layout`.
+9. `ViewInflater` creates one `View` per `Layout`.
    Systems, measures and staves get `SystemView`, `MeasureView` and `StaffView`.
    A system header also gets a `MeasureView`.
    Every element gets an `ElementView`.
-8. `Window::layout` runs steps 1 to 7 and places the views.
-   The views place their children where the layouts say.
-9. `Window::draw` walks the view tree.
-   Each view asks its layout to draw itself, then draws what belongs to the screen only: the selection and, in `StaffView`, the cursor.
+10. `Window::layout` runs steps 1 to 9 and places the views.
+    The window size is the page size.
+    The views place their children where the layouts say.
+11. `Window::draw` walks the view tree.
+    Each view asks its layout to draw itself, then draws what belongs to the screen only: the selection and, in `StaffView`, the cursor.
 
 The whole pipeline runs again after every document change.
 

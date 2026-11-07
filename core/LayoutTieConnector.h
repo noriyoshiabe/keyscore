@@ -2,8 +2,11 @@
 
 #include "Layout.h"
 
-// Connects the pieces of a tied note within a system. Run it after the system has placed its measures.
+#include <memory>
+#include <vector>
+
+// Connects the pieces of a tied note. Run it after the systems have placed their measures.
 class LayoutTieConnector {
 public:
-    void process(SystemLayout &system);
+    void process(const std::vector<std::shared_ptr<SystemLayout>> &systems);
 };

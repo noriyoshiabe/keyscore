@@ -176,6 +176,39 @@ TEST(SnapshotTest, KeySignatureWithFlats)
     EXPECT_TRUE(test::matchesSnapshot(*controller, "key-signature-flats"));
 }
 
+TEST(SnapshotTest, LineBreaks)
+{
+    auto document = Document::newDocument();
+    auto staff = document.parts[0]->staffs[0];
+    auto voice = staff->voices[0];
+    document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(0, 1), int16_t(2)));
+
+    // A scale up and down over twelve measures, with a half note tied over the first line break, which comes after measure 5.
+    static constexpr NoteStep Steps[] = {NoteStep::D, NoteStep::E, NoteStep::F, NoteStep::G, NoteStep::A, NoteStep::B, NoteStep::C};
+    for (int i = 0; i < 10 * 4; ++i) {
+        if (i == 20) {
+            continue;
+        }
+        auto step = i % 14 < 7 ? i % 7 : 6 - i % 7;
+        auto octave = Steps[step] == NoteStep::C ? 5 : 4;
+        if (i == 19) {
+            insertNote(document, voice, {19, 4}, {{1, 2}, NoteValueBase::half, 0}, Steps[step], octave);
+            continue;
+        }
+        insertQuarterNote(document, voice, {i, 4}, Steps[step], octave);
+    }
+
+    // The bass clef from measure 11, which starts the third line: written before the barline at the end of the second line, and in the header of the third.
+    document.setClef(staff, std::make_shared<ClefEvent>(ID::generate(), Fraction(10, 1), ClefSign::F, 2));
+    for (int i = 40; i < 12 * 4; ++i) {
+        insertQuarterNote(document, voice, {i, 4}, Steps[i % 7], 3);
+    }
+    document.notify();
+
+    auto controller = test::makeController(std::move(document), {800, 400});
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "line-breaks"));
+}
+
 class MNXSnapshotTest : public testing::TestWithParam<std::string> {};
 
 TEST_P(MNXSnapshotTest, Renders)
