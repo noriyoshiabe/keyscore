@@ -35,7 +35,8 @@ private:
     std::shared_ptr<const MusicFont> font;
     QString resourceDir;
 
-    void openNewWindow(const QString &filePath);
+    // Logs the error and returns false when the file does not open.
+    bool openNewWindow(const QString &filePath);
     void openNewWindow(Document document);
     void activateWindows();
 };

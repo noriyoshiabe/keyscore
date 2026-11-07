@@ -14,6 +14,8 @@
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QQuickWindow>
+#include <QtLogging>
+#include <exception>
 #include <format>
 #include <memory>
 #include <utility>
@@ -74,11 +76,10 @@ void DocumentManager::initialize(const QStringList &arguments)
     }
     connect(&server, &QLocalServer::newConnection, this, &DocumentManager::onNewConnection);
 
+    // With no file that opens, an empty document opens, so the app does not run without a window.
     QStringList paths = arguments;
-    if (paths.size() > 1) {
-        openNewWindow(paths.at(1));
-    }
-    else {
+    bool opened = paths.size() > 1 && openNewWindow(paths.at(1));
+    if (!opened) {
         openNewWindow(Document::newDocument());
     }
 }
@@ -114,13 +115,22 @@ void DocumentManager::onReadyRead()
     }
 }
 
-void DocumentManager::openNewWindow(const QString &filePath)
+bool DocumentManager::openNewWindow(const QString &filePath)
 {
-    auto document = Document::fromFile(filePath.toStdString(), (resourceDir + "/mnx-schema.json").toStdString());
-    if (!document) {
-        throw util::runtime_error("Document::fromMNX() failed.: {}", document.error());
+    // A file that fails to open must not close the windows that are open. See docs/decisions/0003-error-handling.md.
+    try {
+        auto document = Document::fromFile(filePath.toStdString(), (resourceDir + "/mnx-schema.json").toStdString());
+        if (!document) {
+            qCritical("Cannot open %s: %s", qUtf8Printable(filePath), document.error().c_str());
+            return false;
+        }
+        openNewWindow(std::move(document.value()));
+        return true;
     }
-    openNewWindow(std::move(document.value()));
+    catch (const std::exception &e) {
+        qCritical("Cannot open %s: %s", qUtf8Printable(filePath), e.what());
+        return false;
+    }
 }
 
 void DocumentManager::openNewWindow(Document document)

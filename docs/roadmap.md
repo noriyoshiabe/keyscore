@@ -92,6 +92,8 @@ Check a bug off when it is fixed.
 - [x] A window resize does not reach the layout.
 - [x] `PainterContext` initializes the pen differently from `DrawContext` defaults.
   Add the default pen to `tests/PainterContextTest.cpp`, and change the default width in `tests/SvgContext.h` to match.
+- [x] Exceptions reach the Qt event loop.
+  A file that does not open closes every window.
 
 ## 8. Keyboard input
 

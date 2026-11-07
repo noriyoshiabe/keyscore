@@ -5,7 +5,27 @@
 #include "QtConverter.h"
 #include "core/Event.h"
 
+#include <QtLogging>
+
+#include <exception>
+#include <functional>
 #include <memory>
+
+namespace {
+
+// An exception that reaches the Qt event loop ends the app and closes every window.
+// So each entry point from Qt logs the error and keeps going. See docs/decisions/0003-error-handling.md.
+void guard(const char *where, const std::function<void()> &func)
+{
+    try {
+        func();
+    }
+    catch (const std::exception &e) {
+        qCritical("%s failed: %s", where, e.what());
+    }
+}
+
+}
 
 MainCanvas::MainCanvas(QQuickItem *parent)
     : QQuickPaintedItem(parent)
@@ -26,7 +46,7 @@ void MainCanvas::connectObjectAdapter()
         this->update();
     });
     connect(objectAdapter.get(), &QObjectAdapter::documentUpdated, this, [this]() {
-        this->controller->window->layout();
+        guard("Layout", [&] { this->controller->window->layout(); });
         this->update();
     });
     connect(objectAdapter.get(), &QObjectAdapter::editorUpdated, this, [this]() {
@@ -36,8 +56,10 @@ void MainCanvas::connectObjectAdapter()
 
 void MainCanvas::paint(QPainter *painter)
 {
-    auto ctx = PainterContext(painter);
-    controller->window->draw(ctx);
+    guard("Drawing", [&] {
+        auto ctx = PainterContext(painter);
+        controller->window->draw(ctx);
+    });
 }
 
 void MainCanvas::geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry)
@@ -49,22 +71,24 @@ void MainCanvas::geometryChange(const QRectF &newGeometry, const QRectF &oldGeom
         return;
     }
 
-    controller->window->setWindowSize(qtconv::size(newGeometry.size()));
-    controller->window->layout();
+    guard("Layout", [&] {
+        controller->window->setWindowSize(qtconv::size(newGeometry.size()));
+        controller->window->layout();
+    });
     update();
 }
 
 void MainCanvas::mousePressEvent(QMouseEvent *event)
 {
-    controller->window->dispatchMouseDown(qtconv::mouseEvent(event, MouseEventType::Down));
+    guard("Mouse input", [&] { controller->window->dispatchMouseDown(qtconv::mouseEvent(event, MouseEventType::Down)); });
 }
 
 void MainCanvas::mouseReleaseEvent(QMouseEvent *event)
 {
-    controller->window->dispatchMouseUp(qtconv::mouseEvent(event, MouseEventType::Up));
+    guard("Mouse input", [&] { controller->window->dispatchMouseUp(qtconv::mouseEvent(event, MouseEventType::Up)); });
 }
 
 void MainCanvas::keyPressEvent(QKeyEvent *event)
 {
-    controller->window->dispatchKeyDown(qtconv::keyEvent(event));
+    guard("Key input", [&] { controller->window->dispatchKeyDown(qtconv::keyEvent(event)); });
 }

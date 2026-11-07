@@ -201,6 +201,9 @@ Core functions that can fail return `std::expected`.
 See `docs/decisions/0003-error-handling.md` for the full policy.
 Every example in the MNX repository loads and renders.
 Notation that Keyscore does not support is skipped or drawn simply, without a placeholder or a warning yet.
+`MainCanvas` and `DocumentManager` catch the exceptions at each entry point from Qt and log them with `qCritical`.
+A file that does not open leaves the other windows open.
+When no file opens at startup, an empty document opens.
 
 ## Tests
 
