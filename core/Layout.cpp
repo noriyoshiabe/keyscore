@@ -603,6 +603,8 @@ AlignmentKey NoteLayout::alignmentKey() const
 
 void NoteLayout::measure()
 {
+    // TODO: Include the stem and the flag, so that a flag does not run into the next note.
+    // Revisit with beams and stem directions, which change where flags go and how much space they need.
     bBox = glyph.bBox + Point(0, ctx->yForStaffPosition(staffPosition));
     bBox.NE.x += dotsWidth(*ctx, duration().dots);
 }
