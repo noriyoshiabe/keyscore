@@ -61,6 +61,7 @@ graph TD
 - `Document::notify` sends the recorded `ChangeSet` to the observers and clears it.
   A command calls it once after all of its changes.
   No observer reads the `ChangeSet` yet.
+  The layout finds the changed measures by itself, as the rendering pipeline below explains.
 
 ### Context
 
@@ -131,7 +132,11 @@ graph LR
 11. `Window::draw` walks the view tree.
     Each view asks its layout to draw itself, then draws what belongs to the screen only: the selection and, in `StaffView`, the cursor.
 
-The whole pipeline runs again after every document change.
+The pipeline runs again after every document change, but it reuses the measure layouts that have not changed.
+For each measure, `LayoutInflater::measureLayoutKey` writes out everything that steps 2 to 4 build the measure layout from.
+`MeasureLayoutCache` keeps the measure layouts of the last run by these keys.
+A measure whose key was in the last run reuses that layout, and skips steps 2 to 4.
+See `docs/decisions/0019-measure-layout-cache.md`.
 
 The elements of a staff, such as clefs, barlines and note events, derive from `ElementLayout`.
 They give their model ID, alignment key, margin and spring, and measure and draw themselves.

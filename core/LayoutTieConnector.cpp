@@ -58,7 +58,7 @@ void LayoutTieConnector::process(const std::vector<std::shared_ptr<SystemLayout>
                     auto origin = measure->position + staff->position + noteEvent.origin();
 
                     auto it = starts.find(key);
-                    if (it != starts.end() && it->second.noteEvent->noteEvent == noteEvent.noteEvent) {
+                    if (it != starts.end() && it->second.noteEvent->modelID() == noteEvent.modelID()) {
                         connect(it->second, *system, noteEvent, origin);
                         starts.erase(it);
                     }

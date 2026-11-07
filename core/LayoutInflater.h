@@ -2,11 +2,13 @@
 
 #include "Document.h"
 #include "Layout.h"
+#include "LayoutCache.h"
 #include "LayoutContext.h"
 #include "LayoutPlan.h"
 #include "Type.h"
 
 #include <memory>
+#include <string>
 
 class LayoutInflater {
 public:
@@ -15,6 +17,9 @@ public:
     std::shared_ptr<Layout> inflate(Size pageSize);
 
 private:
+    MeasureLayoutCache measureLayoutCache;
+
+    std::string measureLayoutKey(const MeasurePlan &measurePlan);
     std::shared_ptr<MeasureLayout> inflateMeasureLayout(const MeasurePlan &measurePlan);
     std::shared_ptr<SystemHeaderLayout> inflateSystemHeaderLayout(Fraction time);
     std::shared_ptr<TimeSignatureLayout> inflateTimeSignatureLayout(std::shared_ptr<const TimeSignature> timeSignature);

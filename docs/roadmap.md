@@ -65,7 +65,9 @@ Git history keeps the old one.
 ## 6. Cache measure layouts
 
 - Cache measure layouts by a hash of the measure content (times relative to the measure start) and its context.
-- After a change, rebuild only the measures in the `ChangeSet`, then break lines again.
+- After a change, rebuild only the measures whose content or context has changed, then break lines again.
+  The layout finds them by their keys, and does not read the `ChangeSet`.
+  See `docs/decisions/0019-measure-layout-cache.md`.
 - Draw a key change inside a line, after the barline.
   A measure with a key change that starts a line leaves its key signature to the system header, so it needs a second width without it.
   Add the courtesy key signature at the end of the line before, and the naturals that cancel the old key.

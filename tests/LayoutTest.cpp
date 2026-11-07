@@ -73,6 +73,44 @@ std::vector<std::shared_ptr<SystemLayout>> systemsOf(Document document)
     return systems;
 }
 
+// Lays out one document again and again with the same inflater, as the window does.
+struct Relayout {
+    std::shared_ptr<Document> document;
+    LayoutInflater inflater;
+
+    explicit Relayout(Document source)
+        : document(std::make_shared<Document>(std::move(source)))
+    {
+        inflater.ctx = std::make_shared<LayoutContext>(document, test::font());
+    }
+
+    std::vector<std::shared_ptr<MeasureLayout>> measures(float pageWidth = PageWidth)
+    {
+        auto layout = inflater.inflate({pageWidth, 1000});
+
+        std::vector<std::shared_ptr<MeasureLayout>> measures;
+        for (auto &page : layout->children) {
+            for (auto &system : page->children) {
+                for (auto &child : system->children | std::views::drop(1)) {
+                    measures.push_back(std::static_pointer_cast<MeasureLayout>(child));
+                }
+            }
+        }
+        return measures;
+    }
+};
+
+// Whole notes in the measures `numbers`.
+Document wholeNotes(std::vector<int> numbers)
+{
+    auto document = Document::newDocument();
+    for (auto number : numbers) {
+        insertNote(document, Fraction(number - 1, 1), {{1, 1}, NoteValueBase::whole, 0});
+    }
+    document.notify();
+    return document;
+}
+
 int firstMeasureOf(const SystemLayout &system)
 {
     return system.children[1]->as<MeasureLayout>().measureNumber;
@@ -166,4 +204,58 @@ TEST(LayoutTest, TimesInAMeasureAreFromItsStart)
         }
     }
     EXPECT_EQ(times, (std::vector<Fraction>{{0, 4}, {1, 4}, {2, 4}, {3, 4}}));
+}
+
+TEST(LayoutTest, ReusesTheMeasuresThatDoNotChange)
+{
+    Relayout relayout(wholeNotes({1, 2, 4}));
+    auto before = relayout.measures();
+
+    insertNote(*relayout.document, Fraction(2, 1), {{1, 1}, NoteValueBase::whole, 0});
+    auto after = relayout.measures();
+
+    ASSERT_EQ(after.size(), 4u);
+    EXPECT_EQ(after[0], before[0]);
+    EXPECT_EQ(after[1], before[1]);
+    EXPECT_NE(after[2], before[2]);
+    EXPECT_EQ(after[3], before[3]);
+}
+
+TEST(LayoutTest, ReusesEveryMeasureWhenOnlyThePageWidthChanges)
+{
+    Relayout relayout(quarterNotes());
+    auto before = relayout.measures();
+    auto after = relayout.measures(PageWidth * 2);
+
+    EXPECT_EQ(after, before);
+}
+
+TEST(LayoutTest, GivesEqualMeasuresTheirOwnLayouts)
+{
+    Relayout relayout(wholeNotes({4}));
+
+    for (int run = 0; run < 2; ++run) {
+        auto measures = relayout.measures();
+        ASSERT_EQ(measures.size(), 4u);
+        EXPECT_NE(measures[0], measures[1]);
+        EXPECT_NE(measures[1], measures[2]);
+        EXPECT_NE(measures[0], measures[2]);
+    }
+}
+
+TEST(LayoutTest, RebuildsTheMeasuresThatAClefChangeReaches)
+{
+    Relayout relayout(wholeNotes({1, 2, 3, 4}));
+    auto before = relayout.measures();
+
+    auto staff = relayout.document->parts[0]->staffs[0];
+    relayout.document->setClef(staff, std::make_shared<ClefEvent>(ID::generate(), Fraction(2, 1), ClefSign::F, 2));
+    auto after = relayout.measures();
+
+    // The clef change at the barline goes to the end of measure 2, and moves the notes from measure 3 on.
+    ASSERT_EQ(after.size(), 4u);
+    EXPECT_EQ(after[0], before[0]);
+    EXPECT_NE(after[1], before[1]);
+    EXPECT_NE(after[2], before[2]);
+    EXPECT_NE(after[3], before[3]);
 }

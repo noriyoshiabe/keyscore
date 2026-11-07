@@ -13,8 +13,10 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <format>
 #include <iterator>
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace {
@@ -78,10 +80,15 @@ std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
     std::vector<float> measureWidths;
     std::vector<float> headerWidths;
     for (auto &[measureNumber, measurePlan] : plan.measures) {
-        auto measureLayout = inflateMeasureLayout(measurePlan);
+        auto key = measureLayoutKey(measurePlan);
+        auto measureLayout = measureLayoutCache.take(key);
+        if (!measureLayout) {
+            measureLayout = inflateMeasureLayout(measurePlan);
+            LayoutDimensioner().process(*measureLayout);
+            LayoutAligner().process(*measureLayout);
+        }
+        measureLayoutCache.keep(key, measureLayout);
         measureLayout->measureNumber = measureNumber;
-        LayoutDimensioner().process(*measureLayout);
-        LayoutAligner().process(*measureLayout);
         measures.push_back(measureLayout);
         measureWidths.push_back(measureLayout->width());
 
@@ -91,6 +98,8 @@ std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
         headers.push_back(header);
         headerWidths.push_back(header->width());
     }
+
+    measureLayoutCache.endRun();
 
     auto lineWidth = pageSize.width - PageMargin * 2;
     auto starts = LineBreaker::breakLines(measureWidths, headerWidths, lineWidth);
@@ -123,8 +132,14 @@ std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
         }
 
         // The last line keeps its natural spacing, as engravers do.
+        // A measure from the cache may still be stretched for the line it was in before.
         if (line + 1 < std::ssize(starts)) {
             system->justify(lineWidth);
+        }
+        else {
+            for (auto &child : system->children) {
+                child->as<ColumnsLayout>().placeColumns(1);
+            }
         }
         system->arrange();
 
@@ -144,6 +159,48 @@ std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
     util::debugln("{}", layout->description());
 
     return layout;
+}
+
+// Everything that inflateMeasureLayout copies into the layout, with the times from the start of the measure.
+// The context at the start of the measure is in it as the staff positions that it gives the notes.
+// A measure layout is reused whenever this key is the same, so it must change whenever the layout would.
+// See docs/decisions/0019-measure-layout-cache.md.
+std::string LayoutInflater::measureLayoutKey(const MeasurePlan &measurePlan)
+{
+    auto start = measurePlan.start;
+    ContextResolver resolver(*ctx->document);
+
+    std::string key;
+    auto out = std::back_inserter(key);
+    std::format_to(out, "measure {}\n", measurePlan.end - start);
+    for (auto &[partIndex, part] : measurePlan.parts) {
+        for (auto &[staffIndex, staff] : part.staffs) {
+            std::format_to(out, "staff {} {}\n", partIndex, staffIndex);
+            if (staff.timeSignature) {
+                std::format_to(out, "time {} {}/{}\n", staff.timeSignature->id, staff.timeSignature->count, staff.timeSignature->unit);
+            }
+            if (staff.barline) {
+                std::format_to(out, "barline {} {}\n", staff.barline->id, staff.barline->barline);
+            }
+            for (auto &clefEvent : staff.clefEvents) {
+                std::format_to(out, "clef {} {} {} {}\n", clefEvent->id, clefEvent->sign, clefEvent->staffPosition, clefEvent->time - start);
+            }
+            for (auto &[voiceIndex, voice] : staff.voices) {
+                std::format_to(out, "voice {}\n", voiceIndex);
+                for (auto &note : voice.notes) {
+                    std::format_to(out, "note {} {} {} {} {} {}", note.noteEvent->id, note.time - start, note.duration.time, note.duration.base, note.duration.dots, note.tiedToNext);
+                    for (auto &n : note.noteEvent->notes) {
+                        std::format_to(out, " {} {}", n->id, resolver.staffPosition(*staff.staff, note.time, n->pitch));
+                    }
+                    std::format_to(out, "\n");
+                }
+                for (auto &rest : voice.rests) {
+                    std::format_to(out, "rest {} {} {} {} {}\n", rest.id, rest.time - start, rest.duration.time, rest.duration.base, rest.duration.dots);
+                }
+            }
+        }
+    }
+    return key;
 }
 
 std::shared_ptr<MeasureLayout> LayoutInflater::inflateMeasureLayout(const MeasurePlan &measurePlan)
