@@ -123,11 +123,18 @@ void LayoutPlan::allocateSlots(const Document &document)
 void LayoutPlan::assignMeasureEvents(const Document &document)
 {
     std::map<int, std::shared_ptr<const TimeSignature>> timeSignatures;
+    std::map<int, std::shared_ptr<const KeySignature>> keySignatures;
     std::map<int, std::shared_ptr<const Barline>> barlines;
 
     for (auto &[time, timeSignature] : document.timeTable.timeSignatures) {
         auto measureNumber = document.timeTable.measureForTime(time);
         timeSignatures[measureNumber] = timeSignature;
+    }
+
+    for (auto &[time, keySignature] : document.keySignatures) {
+        if (Fraction::zero() < time) {
+            keySignatures[document.timeTable.measureForTime(time)] = keySignature;
+        }
     }
 
     for (auto &[time, barline] : document.barlines) {
@@ -140,6 +147,14 @@ void LayoutPlan::assignMeasureEvents(const Document &document)
             for (auto &[_, part] : measure.parts) {
                 for (auto &[_, staff] : part.staffs) {
                     staff.timeSignature = timeSignatures[measureNumber];
+                }
+            }
+        }
+
+        if (keySignatures.contains(measureNumber)) {
+            for (auto &[_, part] : measure.parts) {
+                for (auto &[_, staff] : part.staffs) {
+                    staff.keySignature = keySignatures[measureNumber];
                 }
             }
         }

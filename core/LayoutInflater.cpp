@@ -56,6 +56,19 @@ std::vector<int> keySignatureStaffPositions(int fifths, int b4Position)
     return positions;
 }
 
+// Where B4 is on `staff` at `time`, which places the accidentals of a key signature.
+int b4Position(const ContextResolver &resolver, const Staff &staff, Fraction time)
+{
+    return resolver.staffPosition(staff, time, {0, 4, NoteStep::B});
+}
+
+bool hasKeyChange(const MeasurePlan &measurePlan)
+{
+    return std::ranges::any_of(measurePlan.parts, [](auto &part) {
+        return std::ranges::any_of(part.second.staffs, [](auto &staff) { return staff.second.keySignature != nullptr; });
+    });
+}
+
 void addStaff(std::shared_ptr<ColumnsLayout> columns, std::shared_ptr<StaffLayout> staff, int partIndex, int staffIndex)
 {
     staff->parent = columns;
@@ -75,22 +88,31 @@ std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
 
     util::debugln("{}", plan);
 
-    std::vector<std::shared_ptr<MeasureLayout>> measures;
-    std::vector<std::shared_ptr<SystemHeaderLayout>> headers;
-    std::vector<float> measureWidths;
-    std::vector<float> headerWidths;
-    for (auto &[measureNumber, measurePlan] : plan.measures) {
-        auto key = measureLayoutKey(measurePlan);
+    auto measureLayoutFor = [&](const MeasurePlan &measurePlan, bool atLineStart) {
+        auto key = measureLayoutKey(measurePlan, atLineStart);
         auto measureLayout = measureLayoutCache.take(key);
         if (!measureLayout) {
-            measureLayout = inflateMeasureLayout(measurePlan);
+            measureLayout = inflateMeasureLayout(measurePlan, atLineStart);
             LayoutDimensioner().process(*measureLayout);
             LayoutAligner().process(*measureLayout);
         }
         measureLayoutCache.keep(key, measureLayout);
+        return measureLayout;
+    };
+
+    // A measure with a key change has a second layout for the start of a line, where the system header shows the new key.
+    // Every other measure uses one layout in both places.
+    std::vector<std::shared_ptr<MeasureLayout>> measures;
+    std::vector<std::shared_ptr<MeasureLayout>> measuresAtLineStart;
+    std::vector<std::shared_ptr<SystemHeaderLayout>> headers;
+    std::vector<LineBreaker::Measure> widths;
+    for (auto &[measureNumber, measurePlan] : plan.measures) {
+        auto measureLayout = measureLayoutFor(measurePlan, false);
+        auto measureLayoutAtLineStart = hasKeyChange(measurePlan) ? measureLayoutFor(measurePlan, true) : measureLayout;
         measureLayout->measureNumber = measureNumber;
+        measureLayoutAtLineStart->measureNumber = measureNumber;
         measures.push_back(measureLayout);
-        measureWidths.push_back(measureLayout->width());
+        measuresAtLineStart.push_back(measureLayoutAtLineStart);
 
         auto headerKey = systemHeaderLayoutKey(measurePlan.start);
         auto header = systemHeaderLayoutCache.take(headerKey);
@@ -101,14 +123,15 @@ std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
         }
         systemHeaderLayoutCache.keep(headerKey, header);
         headers.push_back(header);
-        headerWidths.push_back(header->width());
+
+        widths.push_back({measureLayout->width(), measureLayoutAtLineStart->width(), header->width()});
     }
 
     measureLayoutCache.endRun();
     systemHeaderLayoutCache.endRun();
 
     auto lineWidth = pageSize.width - PageMargin * 2;
-    auto starts = LineBreaker::breakLines(measureWidths, headerWidths, lineWidth);
+    auto starts = LineBreaker::breakLines(widths, lineWidth);
 
     auto layout = std::make_shared<Layout>();
     std::shared_ptr<PageLayout> page;
@@ -133,8 +156,9 @@ std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
         headers[start]->parent = system;
         system->children.push_back(headers[start]);
         for (auto i = start; i < end; ++i) {
-            measures[i]->parent = system;
-            system->children.push_back(measures[i]);
+            auto &measure = i == start ? measuresAtLineStart[i] : measures[i];
+            measure->parent = system;
+            system->children.push_back(measure);
         }
 
         // The last line keeps its natural spacing, as engravers do.
@@ -171,7 +195,7 @@ std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
 // The context at the start of the measure is in it as the staff positions that it gives the notes.
 // A measure layout is reused whenever this key is the same, so it must change whenever the layout would.
 // See docs/decisions/0019-measure-layout-cache.md.
-std::string LayoutInflater::measureLayoutKey(const MeasurePlan &measurePlan)
+std::string LayoutInflater::measureLayoutKey(const MeasurePlan &measurePlan, bool atLineStart)
 {
     auto start = measurePlan.start;
     ContextResolver resolver(*ctx->document);
@@ -184,6 +208,14 @@ std::string LayoutInflater::measureLayoutKey(const MeasurePlan &measurePlan)
             std::format_to(out, "staff {} {}\n", partIndex, staffIndex);
             if (staff.timeSignature) {
                 std::format_to(out, "time {} {}/{}\n", staff.timeSignature->id, staff.timeSignature->count, staff.timeSignature->unit);
+            }
+            if (staff.keySignature) {
+                if (atLineStart) {
+                    std::format_to(out, "key in the header\n");
+                }
+                else {
+                    std::format_to(out, "key {} {} {} {}\n", staff.keySignature->id, staff.keySignature->fifths, staff.keySignature->time - start, b4Position(resolver, *staff.staff, staff.keySignature->time));
+                }
             }
             if (staff.barline) {
                 std::format_to(out, "barline {} {}\n", staff.barline->id, staff.barline->barline);
@@ -223,21 +255,21 @@ std::string LayoutInflater::systemHeaderLayoutKey(Fraction time)
             std::format_to(out, "staff {} {}\n", partIndex, staffIndex);
             std::format_to(out, "clef {} {} {}\n", clefEvent.id, clefEvent.sign, clefEvent.staffPosition);
             if (keySignature.fifths != 0) {
-                std::format_to(out, "key {} {} {}\n", keySignature.id, keySignature.fifths, resolver.staffPosition(*staff, time, {0, 4, NoteStep::B}));
+                std::format_to(out, "key {} {} {}\n", keySignature.id, keySignature.fifths, b4Position(resolver, *staff, time));
             }
         }
     }
     return key;
 }
 
-std::shared_ptr<MeasureLayout> LayoutInflater::inflateMeasureLayout(const MeasurePlan &measurePlan)
+std::shared_ptr<MeasureLayout> LayoutInflater::inflateMeasureLayout(const MeasurePlan &measurePlan, bool atLineStart)
 {
     auto layout = std::make_shared<MeasureLayout>();
     layout->ctx = ctx;
 
     for (auto &[partIndex, part] : measurePlan.parts) {
         for (auto &[staffIndex, staff] : part.staffs) {
-            addStaff(layout, inflateStaffLayout(staff, measurePlan), partIndex, staffIndex);
+            addStaff(layout, inflateStaffLayout(staff, measurePlan, atLineStart), partIndex, staffIndex);
         }
     }
 
@@ -261,12 +293,7 @@ std::shared_ptr<SystemHeaderLayout> LayoutInflater::inflateSystemHeaderLayout(Fr
 
             auto keySignature = resolver.keySignatureAt(time);
             if (keySignature.fifths != 0) {
-                auto b4Position = resolver.staffPosition(*staff, time, {0, 4, NoteStep::B});
-                auto keySignatureLayout = std::make_shared<KeySignatureLayout>(ctx->glyphForKeySignature(keySignature.fifths));
-                keySignatureLayout->ctx = ctx;
-                keySignatureLayout->id = keySignature.id;
-                keySignatureLayout->time = Fraction::zero();
-                keySignatureLayout->staffPositions = keySignatureStaffPositions(keySignature.fifths, b4Position);
+                auto keySignatureLayout = inflateKeySignatureLayout(keySignature, b4Position(resolver, *staff, time), Fraction::zero());
                 keySignatureLayout->parent = staffLayout;
                 staffLayout->children.push_back(keySignatureLayout);
             }
@@ -275,6 +302,16 @@ std::shared_ptr<SystemHeaderLayout> LayoutInflater::inflateSystemHeaderLayout(Fr
         }
     }
 
+    return layout;
+}
+
+std::shared_ptr<KeySignatureLayout> LayoutInflater::inflateKeySignatureLayout(const KeySignature &keySignature, int b4Position, Fraction time)
+{
+    auto layout = std::make_shared<KeySignatureLayout>(ctx->glyphForKeySignature(keySignature.fifths));
+    layout->ctx = ctx;
+    layout->id = keySignature.id;
+    layout->time = time;
+    layout->staffPositions = keySignatureStaffPositions(keySignature.fifths, b4Position);
     return layout;
 }
 
@@ -296,7 +333,7 @@ std::shared_ptr<BarlineLayout> LayoutInflater::inflateBarlineLayout(std::shared_
     return layout;
 }
 
-std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(const StaffPlan &staffPlan, const MeasurePlan &measurePlan)
+std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(const StaffPlan &staffPlan, const MeasurePlan &measurePlan, bool atLineStart)
 {
     auto start = measurePlan.start;
 
@@ -307,6 +344,17 @@ std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(const StaffPlan 
         auto timeSignatureLayout = inflateTimeSignatureLayout(staffPlan.timeSignature);
         timeSignatureLayout->parent = layout;
         layout->children.push_back(timeSignatureLayout);
+    }
+
+    // A key change is written after the barline, at the start of its measure.
+    // At the start of a line the system header shows it instead.
+    // TODO: Draw a change to C major with naturals.
+    if (staffPlan.keySignature && staffPlan.keySignature->fifths != 0 && !atLineStart) {
+        auto time = staffPlan.keySignature->time;
+        auto b4 = b4Position(ContextResolver(*ctx->document), *staffPlan.staff, time);
+        auto keySignatureLayout = inflateKeySignatureLayout(*staffPlan.keySignature, b4, time - start);
+        keySignatureLayout->parent = layout;
+        layout->children.push_back(keySignatureLayout);
     }
 
     if (staffPlan.barline) {

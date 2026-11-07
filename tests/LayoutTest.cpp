@@ -279,3 +279,26 @@ TEST(LayoutTest, ReusesTheSystemHeaders)
     ASSERT_TRUE(before[0]->is<SystemHeaderLayout>());
     EXPECT_EQ(after[0], before[0]);
 }
+
+TEST(LayoutTest, LeavesAKeyChangeAtTheLineStartToTheHeader)
+{
+    auto document = quarterNotes();
+    for (auto measure : {3, 5}) {
+        document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(measure - 1, 1), int16_t(2)));
+    }
+    auto systems = systemsOf(std::move(document));
+
+    // Measure 5 starts the second line, and measure 3 is inside the first.
+    ASSERT_EQ(firstMeasureOf(*systems[1]), 5);
+
+    auto hasKeySignature = [](const Layout &columns) {
+        return std::ranges::any_of(columns.children[0]->children, [](auto &element) { return element->template is<KeySignatureLayout>(); });
+    };
+    for (auto &system : systems) {
+        for (auto &child : system->children | std::views::drop(1)) {
+            auto number = child->as<MeasureLayout>().measureNumber;
+            EXPECT_EQ(hasKeySignature(*child), number == 3) << "measure " << number;
+        }
+    }
+    EXPECT_TRUE(hasKeySignature(*systems[1]->children[0]));
+}

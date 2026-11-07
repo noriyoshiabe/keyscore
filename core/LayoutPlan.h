@@ -33,6 +33,8 @@ struct VoicePlan {
 struct StaffPlan {
     std::shared_ptr<const Staff> staff;
     std::shared_ptr<const TimeSignature> timeSignature;
+    // A key change in the measure. The key at the start of the piece is only in the system header.
+    std::shared_ptr<const KeySignature> keySignature;
     std::shared_ptr<const Barline> barline;
     std::vector<std::shared_ptr<const ClefEvent>> clefEvents;
     std::map<int, VoicePlan> voices;
@@ -142,6 +144,12 @@ struct std::formatter<StaffPlan> {
             b.appendln("timeSignature:");
             b.indent([&]() {
                 b.appendln("{}", *staff.timeSignature);
+            });
+        }
+        if (staff.keySignature) {
+            b.appendln("keySignature:");
+            b.indent([&]() {
+                b.appendln("{}", *staff.keySignature);
             });
         }
         if (staff.barline) {

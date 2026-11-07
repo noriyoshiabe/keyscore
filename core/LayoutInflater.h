@@ -20,13 +20,15 @@ private:
     LayoutCache<MeasureLayout> measureLayoutCache;
     LayoutCache<SystemHeaderLayout> systemHeaderLayoutCache;
 
-    std::string measureLayoutKey(const MeasurePlan &measurePlan);
+    // `atLineStart` leaves out a key change, which the system header shows at the start of a line.
+    std::string measureLayoutKey(const MeasurePlan &measurePlan, bool atLineStart);
     std::string systemHeaderLayoutKey(Fraction time);
-    std::shared_ptr<MeasureLayout> inflateMeasureLayout(const MeasurePlan &measurePlan);
+    std::shared_ptr<MeasureLayout> inflateMeasureLayout(const MeasurePlan &measurePlan, bool atLineStart);
     std::shared_ptr<SystemHeaderLayout> inflateSystemHeaderLayout(Fraction time);
+    std::shared_ptr<KeySignatureLayout> inflateKeySignatureLayout(const KeySignature &keySignature, int b4Position, Fraction time);
     std::shared_ptr<TimeSignatureLayout> inflateTimeSignatureLayout(std::shared_ptr<const TimeSignature> timeSignature);
     std::shared_ptr<BarlineLayout> inflateBarlineLayout(std::shared_ptr<const Barline> barline, Fraction time);
-    std::shared_ptr<StaffLayout> inflateStaffLayout(const StaffPlan &staffPlan, const MeasurePlan &measurePlan);
+    std::shared_ptr<StaffLayout> inflateStaffLayout(const StaffPlan &staffPlan, const MeasurePlan &measurePlan, bool atLineStart);
     std::shared_ptr<ClefEventLayout> inflateClefEventLayout(const ClefEvent &clefEvent, Fraction time);
     std::shared_ptr<NoteEventLayout> inflateNoteEventLayout(const NotePlan &notePlan, const Staff &staff, Fraction measureStart);
     std::shared_ptr<RestLayout> inflateRestLayout(const RestPlan &restPlan, Fraction measureStart);

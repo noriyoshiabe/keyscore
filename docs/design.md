@@ -47,8 +47,8 @@ graph TD
 - `TimeTable` holds time signatures and barlines.
   It converts between measure numbers and absolute time.
 - `Document::keySignatures` holds key signatures by time.
-  Only the system headers draw them.
-  A key change inside a line is not drawn yet.
+  The system headers draw the key in effect, and a measure draws a key change after its barline.
+  See `docs/decisions/0020-key-changes.md`.
 - Children point to their parent with `std::weak_ptr`.
 - All changes go through the methods of `Document`: `addStaff`, `setKeySignature`, `insertEvent`, `removeEvent`, `shiftEvents`, `setClef` and others.
   They set parent pointers and record a `ChangeSet`.
@@ -91,6 +91,7 @@ graph LR
    See `docs/decisions/0014-measure-split-in-layout-plan.md`.
    A clef change at a barline goes to the end of the measure before, in front of the barline.
    The clef at the start of the piece goes to no measure.
+   A key change goes to the measure where it starts, and the key at the start of the piece goes to no measure.
 2. `LayoutInflater` creates a `Layout` object for each element: `MeasureLayout`, `StaffLayout`, `NoteEventLayout`, `RestLayout` and others.
    It copies the time and the note value from the plan, so a layout does not depend on the plan.
    The times in a measure layout are from the start of the measure, so a measure layout does not depend on where the measure is.
@@ -110,6 +111,8 @@ graph LR
    See `docs/decisions/0016-system-header.md`.
 6. `LineBreaker` decides which measures go in each line, from the widths of the measures and the headers, and the width between the page margins.
    It fills each line in turn with the measures that fit.
+   A measure with a key change has a second layout without the key signature, for the start of a line, where the header shows the new key.
+   The breaker takes both widths.
 7. Each line becomes a `SystemLayout`: the header of its first measure, then its measures.
    `SystemLayout::justify` stretches the springs of every line but the last, so the line fills the width between the page margins.
    `SystemLayout::arrange` places the header and the measures side by side.

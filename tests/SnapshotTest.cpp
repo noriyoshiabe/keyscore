@@ -176,6 +176,26 @@ TEST(SnapshotTest, KeySignatureWithFlats)
     EXPECT_TRUE(test::matchesSnapshot(*controller, "key-signature-flats"));
 }
 
+TEST(SnapshotTest, KeyChanges)
+{
+    auto document = documentInKey(2);
+    auto treble = document.parts[0]->staffs[0]->voices[0];
+    auto bass = document.parts[0]->staffs[1]->voices[0];
+    for (int i = 0; i < 10 * 2; ++i) {
+        insertNote(document, treble, {i, 2}, {{1, 2}, NoteValueBase::half, 0}, NoteStep::A, 4);
+        insertNote(document, bass, {i, 2}, {{1, 2}, NoteValueBase::half, 0}, NoteStep::D, 3);
+    }
+
+    // Three flats in measure 3, inside the first line, one sharp in measure 7, which starts the second line, and C major in measure 9.
+    document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(2, 1), int16_t(-3)));
+    document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(6, 1), int16_t(1)));
+    document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(8, 1), int16_t(0)));
+    document.notify();
+
+    auto controller = test::makeController(std::move(document), {800, 500});
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "key-changes"));
+}
+
 TEST(SnapshotTest, LineBreaks)
 {
     auto document = Document::newDocument();
