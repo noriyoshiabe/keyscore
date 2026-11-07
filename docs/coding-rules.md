@@ -38,6 +38,7 @@
   `else` and `catch` start a new line.
 - Braced init lists have no inner spaces: `{0, 0}`.
 - clangd (`MissingIncludes: Strict`) checks that includes are complete.
+  `tools/clangd-diagnostics.py` prints its diagnostics without an editor.
   clang-format sorts them.
 
 ## Names

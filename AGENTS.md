@@ -19,6 +19,8 @@ Read these documents before you change code.
 - All tests must pass before you commit.
 - If a rendering change is intended, update the snapshots with `KEYSCORE_UPDATE_SNAPSHOTS=1`, and look at the new images in `build/tests/snapshot-output/` and the diff of the SVGs before you commit them.
 - Run `clang-format -i` on every file you change.
+- Run `tools/clangd-diagnostics.py` on every C++ file you change, and fix what it reports.
+  It shows what clangd shows in an editor, such as missing includes, which the build does not report.
 - Update the related documents in the same commit as the code.
 - When you make a design decision, add a record to `docs/decisions/` in the same commit.
 - Do not add `// PROVISIONAL:` markers unless the maintainer asks for them. Use `// TODO:` or `// FIXME:` instead.
