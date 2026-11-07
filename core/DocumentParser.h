@@ -35,6 +35,8 @@ private:
     std::expected<void, std::string> parsePartMeasure(const MNX::PartMeasure &mnxPartMeasure);
     std::expected<void, std::string> parsePositionedClef(const MNX::PositionedClef &mnxPositionedClef);
     std::expected<void, std::string> parseSequence(const MNX::Sequence &mnxSequence, size_t sequenceIndex);
+    // Moves the time on in the sequence without adding events.
+    std::expected<void, std::string> skip(const std::expected<Fraction, std::string> &duration);
     std::expected<void, std::string> parseEvent(const MNX::Event &mnxEvent);
     std::expected<void, std::string> parseNote(const MNX::Note &mnxNote);
 };

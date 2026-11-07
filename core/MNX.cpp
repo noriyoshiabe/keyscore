@@ -124,6 +124,8 @@ struct nlohmann::adl_serializer<MNX::Event> {
     }
 };
 
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MNX::NoteValueQuantity, duration, multiple)
+
 template <>
 struct nlohmann::adl_serializer<MNX::SequenceContent> {
     static void from_json(const nlohmann::json &j, auto &v)
@@ -133,6 +135,18 @@ struct nlohmann::adl_serializer<MNX::SequenceContent> {
         if (type == "event") {
             v = j.get<MNX::Event>();
         }
+        else if (type == "grace") {
+            v = MNX::Grace{};
+        }
+        else if (type == "tuplet") {
+            v = MNX::Tuplet{j.at("outer").get<MNX::NoteValueQuantity>()};
+        }
+        else if (type == "tremolo") {
+            v = MNX::MultiNoteTremolo{j.at("outer").get<MNX::NoteValueQuantity>()};
+        }
+        else if (type == "space") {
+            v = MNX::Space{j.at("duration").get<std::array<int64_t, 2>>()};
+        }
         else {
             throw std::runtime_error("Unknown content type: " + type);
         }
@@ -140,9 +154,13 @@ struct nlohmann::adl_serializer<MNX::SequenceContent> {
 
     static void to_json(nlohmann::json &j, const auto &v)
     {
-        std::visit([&j](auto &&arg) {
-            j = arg;
-        },
+        std::visit(util::overloaded{
+                       [&](const MNX::Event &event) { j = event; },
+                       [&](const MNX::Grace &) { j = {{"type", "grace"}}; },
+                       [&](const MNX::Tuplet &tuplet) { j = {{"type", "tuplet"}, {"outer", tuplet.outer}}; },
+                       [&](const MNX::MultiNoteTremolo &tremolo) { j = {{"type", "tremolo"}, {"outer", tremolo.outer}}; },
+                       [&](const MNX::Space &space) { j = {{"type", "space"}, {"duration", space.duration}}; },
+                   },
                    v);
     }
 };

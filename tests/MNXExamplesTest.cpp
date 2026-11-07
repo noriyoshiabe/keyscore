@@ -18,22 +18,16 @@ namespace {
 // Each one is a known bug. Remove an entry when the bug behind it is fixed.
 const std::set<std::string> KnownFailures = {
     "beam-hooks.json",
-    "beams-inner-grace-notes.json",
     "beams-secondary-beam-breaks-implied.json",
     "beams-secondary-beam-breaks.json",
     "beams.json",
     "clef-changes.json",
     "full-measure-rests.json",
-    "grace-note.json",
-    "grace-notes-beamed.json",
     "grand-staff.json",
-    "multi-note-tremolos.json",
     "organ-layout.json",
     "repeats-alternate-endings-advanced.json",
-    "tie-target-type.json",
     "time-signature-glyphs.json",
     "time-signatures.json",
-    "tuplets.json",
 };
 
 std::vector<std::string> exampleFiles()

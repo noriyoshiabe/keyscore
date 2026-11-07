@@ -72,6 +72,8 @@ See `docs/decisions/0007-context-resolver.md`.
 
 `MNX` in `core/MNX.h` maps the MNX JSON to C++ structs and validates it against the schema.
 `DocumentParser` converts `MNX` to `Document`.
+It skips grace notes, tuplets, multi-note tremolos and spaces, but keeps the time that they take.
+So the events after them stay in place, and the layout fills the empty time with rests.
 Saving is not implemented yet.
 
 ## Rendering pipeline

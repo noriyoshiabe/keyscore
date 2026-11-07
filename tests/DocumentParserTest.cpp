@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 
 #include <expected>
+#include <iterator>
 #include <string>
 
 namespace {
@@ -70,4 +71,45 @@ TEST(DocumentParserTest, ReadsDots)
     auto &first = events.begin()->second->duration;
     EXPECT_EQ(first.dots, 1);
     EXPECT_EQ(first.time, Fraction(3, 8));
+}
+
+TEST(DocumentParserTest, SkipsGraceNotes)
+{
+    auto document = loadExample("grace-note");
+    ASSERT_TRUE(document) << document.error();
+
+    auto &events = document->parts[0]->staffs[0]->voices[0]->events;
+    ASSERT_EQ(events.size(), 1u);
+    EXPECT_EQ(events.begin()->first, Fraction(0, 1));
+}
+
+TEST(DocumentParserTest, SkipsTupletsAndKeepsTheirTime)
+{
+    // Two tuplets of 2 eighths each, then two quarter notes.
+    auto document = loadExample("tuplets");
+    ASSERT_TRUE(document) << document.error();
+
+    auto &events = document->parts[0]->staffs[0]->voices[0]->events;
+    ASSERT_EQ(events.size(), 2u);
+    EXPECT_EQ(events.begin()->first, Fraction(1, 2));
+    EXPECT_EQ(std::next(events.begin())->first, Fraction(3, 4));
+}
+
+TEST(DocumentParserTest, SkipsTremolosAndKeepsTheirTime)
+{
+    auto document = loadExample("multi-note-tremolos");
+    ASSERT_TRUE(document) << document.error();
+
+    EXPECT_TRUE(document->parts[0]->staffs[0]->voices[0]->events.empty());
+}
+
+TEST(DocumentParserTest, SkipsSpacesAndKeepsTheirTime)
+{
+    // The second voice starts with a space of 1/4.
+    auto document = loadExample("tie-target-type");
+    ASSERT_TRUE(document) << document.error();
+
+    auto &voices = document->parts[0]->staffs[0]->voices;
+    ASSERT_EQ(voices.size(), 2u);
+    EXPECT_EQ(voices[1]->events.begin()->first, Fraction(1, 4));
 }

@@ -6,6 +6,7 @@
 #include "Util.h"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -27,6 +28,119 @@ auto between = [](auto val, auto low, auto high) {
 auto includes = [](const auto &container, const auto &value) {
     return std::ranges::any_of(container, [value](const auto &x) { return x == value; });
 };
+
+std::expected<NoteValueBase, std::string> convertNoteValueBase(std::string_view str)
+{
+    static const std::unordered_set<std::string_view> unsupported = {
+        "4096th",
+        "2048th",
+        "1024th",
+        "512th",
+        "256th",
+    };
+
+    if (unsupported.contains(str)) {
+        return std::unexpected(std::format("Unsupported NoteValueBase: {}", str));
+    }
+
+    static const std::unordered_map<std::string_view, NoteValueBase> conversion = {
+        {"128th", NoteValueBase::_128th},
+        {"64th", NoteValueBase::_64th},
+        {"32nd", NoteValueBase::_32nd},
+        {"16th", NoteValueBase::_16th},
+        {"eighth", NoteValueBase::eighth},
+        {"quarter", NoteValueBase::quarter},
+        {"half", NoteValueBase::half},
+        {"whole", NoteValueBase::whole},
+        {"breve", NoteValueBase::breve},
+        {"longa", NoteValueBase::longa},
+        {"maxima", NoteValueBase::maxima},
+        {"duplexMaxima", NoteValueBase::duplexMaxima},
+    };
+
+    auto it = conversion.find(str);
+    if (it == conversion.end()) {
+        return std::unexpected(std::format("Unknown NoteValueBase: {}", str));
+    }
+
+    return it->second;
+}
+
+std::expected<Fraction, std::string> noteValueBaseToFraction(NoteValueBase noteValueBase)
+{
+    static const std::unordered_map<NoteValueBase, Fraction> conversion = {
+        {NoteValueBase::_128th, Fraction{1, 128}},
+        {NoteValueBase::_64th, Fraction{1, 64}},
+        {NoteValueBase::_32nd, Fraction{1, 32}},
+        {NoteValueBase::_16th, Fraction{1, 16}},
+        {NoteValueBase::eighth, Fraction{1, 8}},
+        {NoteValueBase::quarter, Fraction{1, 4}},
+        {NoteValueBase::half, Fraction{1, 2}},
+        {NoteValueBase::whole, Fraction{1, 1}},
+        {NoteValueBase::breve, Fraction{2, 1}},
+        {NoteValueBase::longa, Fraction{4, 1}},
+        {NoteValueBase::maxima, Fraction{8, 1}},
+        {NoteValueBase::duplexMaxima, Fraction{16, 1}},
+    };
+
+    auto it = conversion.find(noteValueBase);
+    if (it == conversion.end()) {
+        return std::unexpected(std::format("Unexpected NoteValueBase enum: {}", static_cast<int>(noteValueBase)));
+    }
+
+    return it->second;
+}
+
+Fraction applyDots(Fraction baseNote, int dots)
+{
+    if (dots <= 0) {
+        return baseNote;
+    }
+
+    int64_t denominator = static_cast<int64_t>(1) << dots;
+    int64_t numerator = (denominator << 1) - 1;
+    Fraction dotMultiplier{numerator, denominator};
+
+    return baseNote * dotMultiplier;
+}
+
+std::expected<NoteValue, std::string> parseNoteValue(const MNX::NoteValue &mnxNoteValue)
+{
+    auto base = convertNoteValueBase(mnxNoteValue.base);
+    if (!base) {
+        return std::unexpected(base.error());
+    }
+    auto time = noteValueBaseToFraction(base.value());
+    if (!time) {
+        return std::unexpected(time.error());
+    }
+
+    int dots = mnxNoteValue.dots.value_or(0);
+    if (!between(dots, 0, 5)) {
+        return std::unexpected(std::format("dots of NoteValue is invalid.: {}", dots));
+    }
+
+    return NoteValue{applyDots(time.value(), dots), base.value(), dots};
+}
+
+std::expected<Fraction, std::string> parseFraction(const std::array<int64_t, 2> &mnxFraction)
+{
+    if (mnxFraction[1] == 0) {
+        return std::unexpected(std::format("denominator of fraction is zero.: {}/{}", mnxFraction[0], mnxFraction[1]));
+    }
+
+    return Fraction(mnxFraction[0], mnxFraction[1]);
+}
+
+std::expected<Fraction, std::string> parseNoteValueQuantity(const MNX::NoteValueQuantity &mnxQuantity)
+{
+    auto duration = parseNoteValue(mnxQuantity.duration);
+    if (!duration) {
+        return std::unexpected(duration.error());
+    }
+
+    return duration->time * Fraction(mnxQuantity.multiple, 1);
+}
 
 }
 
@@ -264,128 +378,50 @@ std::expected<void, std::string> DocumentParser::parseSequence(const MNX::Sequen
     currentTimeOnMeasure = Fraction{};
 
     for (auto mnxSequenceContent : mnxSequence.content) {
-        std::string error;
-
-        std::visit(util::overloaded{
-                       [&](MNX::Event &mnxEvent) {
-                           auto result = parseEvent(mnxEvent);
-                           if (!result) {
-                               error = result.error();
-                           }
-                       },
-                   },
-                   mnxSequenceContent);
-
-        if (!error.empty()) {
-            return std::unexpected(error);
+        // TODO: Draw a placeholder for grace notes, tuplets, tremolos and spaces, and collect a warning.
+        // See docs/decisions/0003-error-handling.md. Until then they are skipped, and the time they take stays empty.
+        auto result = std::visit(util::overloaded{
+                                     [&](const MNX::Event &mnxEvent) { return parseEvent(mnxEvent); },
+                                     // Grace notes take no time in the measure.
+                                     [&](const MNX::Grace &) { return std::expected<void, std::string>{}; },
+                                     [&](const MNX::Tuplet &mnxTuplet) { return skip(parseNoteValueQuantity(mnxTuplet.outer)); },
+                                     [&](const MNX::MultiNoteTremolo &mnxTremolo) { return skip(parseNoteValueQuantity(mnxTremolo.outer)); },
+                                     [&](const MNX::Space &mnxSpace) { return skip(parseFraction(mnxSpace.duration)); },
+                                 },
+                                 mnxSequenceContent);
+        if (!result) {
+            return std::unexpected(result.error());
         }
     }
 
     return {};
 }
 
+std::expected<void, std::string> DocumentParser::skip(const std::expected<Fraction, std::string> &duration)
+{
+    if (!duration) {
+        return std::unexpected(duration.error());
+    }
+
+    currentTimeOnMeasure += duration.value();
+
+    return {};
+}
+
 std::expected<void, std::string> DocumentParser::parseEvent(const MNX::Event &mnxEvent)
 {
-    auto convertNoteValueBase = [](std::string_view str) -> std::expected<NoteValueBase, std::string> {
-        static const std::unordered_set<std::string_view> unsupported = {
-            "4096th",
-            "2048th",
-            "1024th",
-            "512th",
-            "256th",
-        };
-
-        if (unsupported.contains(str)) {
-            return std::unexpected(std::format("Unsupported NoteValueBase: {}", str));
-        }
-
-        static const std::unordered_map<std::string_view, NoteValueBase> conversion = {
-            {"128th", NoteValueBase::_128th},
-            {"64th", NoteValueBase::_64th},
-            {"32nd", NoteValueBase::_32nd},
-            {"16th", NoteValueBase::_16th},
-            {"eighth", NoteValueBase::eighth},
-            {"quarter", NoteValueBase::quarter},
-            {"half", NoteValueBase::half},
-            {"whole", NoteValueBase::whole},
-            {"breve", NoteValueBase::breve},
-            {"longa", NoteValueBase::longa},
-            {"maxima", NoteValueBase::maxima},
-            {"duplexMaxima", NoteValueBase::duplexMaxima},
-        };
-
-        auto it = conversion.find(str);
-        if (it == conversion.end()) {
-            return std::unexpected(std::format("Unknown NoteValueBase: {}", str));
-        }
-
-        return it->second;
-    };
-
-    auto noteValueBaseToFraction = [](NoteValueBase noteValueBase) -> std::expected<Fraction, std::string> {
-        static const std::unordered_map<NoteValueBase, Fraction> conversion = {
-            {NoteValueBase::_128th, Fraction{1, 128}},
-            {NoteValueBase::_64th, Fraction{1, 64}},
-            {NoteValueBase::_32nd, Fraction{1, 32}},
-            {NoteValueBase::_16th, Fraction{1, 16}},
-            {NoteValueBase::eighth, Fraction{1, 8}},
-            {NoteValueBase::quarter, Fraction{1, 4}},
-            {NoteValueBase::half, Fraction{1, 2}},
-            {NoteValueBase::whole, Fraction{1, 1}},
-            {NoteValueBase::breve, Fraction{2, 1}},
-            {NoteValueBase::longa, Fraction{4, 1}},
-            {NoteValueBase::maxima, Fraction{8, 1}},
-            {NoteValueBase::duplexMaxima, Fraction{16, 1}},
-        };
-
-        auto it = conversion.find(noteValueBase);
-        if (it == conversion.end()) {
-            return std::unexpected(std::format("Unexpected NoteValueBase enum: {}", static_cast<int>(noteValueBase)));
-        }
-
-        return it->second;
-    };
-
-    auto applyDots = [](Fraction baseNote, int dots) -> Fraction {
-        if (dots <= 0) {
-            return baseNote;
-        }
-
-        int64_t denominator = static_cast<int64_t>(1) << dots;
-        int64_t numerator = (denominator << 1) - 1;
-        Fraction dotMultiplier{numerator, denominator};
-
-        return baseNote * dotMultiplier;
-    };
-
     currentTime = currentTimeOnMeasure + document.timeTable.timeForMeasure(currentMeasure);
 
-    auto noteValueBase = convertNoteValueBase(mnxEvent.duration.base);
-    if (!noteValueBase) {
-        return std::unexpected(noteValueBase.error());
+    auto duration = parseNoteValue(mnxEvent.duration);
+    if (!duration) {
+        return std::unexpected(duration.error());
     }
-    auto durationBase = noteValueBaseToFraction(noteValueBase.value());
-    if (!durationBase) {
-        return std::unexpected(durationBase.error());
-    }
-
-    int dots = 0;
-    if (mnxEvent.duration.dots) {
-        dots = mnxEvent.duration.dots.value();
-        if (!between(dots, 0, 5)) {
-            return std::unexpected(std::format("dots of NoteValue is invalid.: {}", dots));
-        }
-    }
-
-    auto duration = applyDots(durationBase.value(), dots);
 
     auto noteEvent = std::make_shared<NoteEvent>();
 
     noteEvent->id = ID::generate();
     noteEvent->time = currentTime;
-    noteEvent->duration.time = duration;
-    noteEvent->duration.base = noteValueBase.value();
-    noteEvent->duration.dots = dots;
+    noteEvent->duration = duration.value();
 
     currentNoteEvent = noteEvent;
 
@@ -398,7 +434,7 @@ std::expected<void, std::string> DocumentParser::parseEvent(const MNX::Event &mn
         }
     }
 
-    currentTimeOnMeasure += duration;
+    currentTimeOnMeasure += duration->time;
 
     document.insertEvent(currentVoice, noteEvent);
 

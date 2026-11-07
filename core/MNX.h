@@ -66,7 +66,27 @@ struct MNX {
         std::optional<std::vector<Note>> notes;
     };
 
-    using SequenceContent = std::variant<Event>;
+    struct NoteValueQuantity {
+        NoteValue duration;
+        int multiple;
+    };
+
+    // Keyscore reads only what it needs to skip these and keep the time of what follows.
+    struct Grace {};
+
+    struct Tuplet {
+        NoteValueQuantity outer;
+    };
+
+    struct MultiNoteTremolo {
+        NoteValueQuantity outer;
+    };
+
+    struct Space {
+        std::array<int64_t, 2> duration;
+    };
+
+    using SequenceContent = std::variant<Event, Grace, Tuplet, MultiNoteTremolo, Space>;
 
     struct Sequence {
         std::vector<SequenceContent> content;
