@@ -73,7 +73,7 @@ Git history keeps the old one.
   Add the courtesy key signature at the end of the line before, and the naturals that cancel the old key.
   See `docs/decisions/0016-system-header.md`.
 
-## 7. Bug fixes
+## 7. Bug fixes (done)
 
 Many known bugs are in code that the steps above rewrite.
 Fix the rest after that.
@@ -94,6 +94,7 @@ Check a bug off when it is fixed.
   Add the default pen to `tests/PainterContextTest.cpp`, and change the default width in `tests/SvgContext.h` to match.
 - [x] Exceptions reach the Qt event loop.
   A file that does not open closes every window.
+- [x] Only the first file given on the command line opens.
 
 ## 8. Keyboard input
 

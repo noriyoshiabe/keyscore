@@ -77,8 +77,10 @@ void DocumentManager::initialize(const QStringList &arguments)
     connect(&server, &QLocalServer::newConnection, this, &DocumentManager::onNewConnection);
 
     // With no file that opens, an empty document opens, so the app does not run without a window.
-    QStringList paths = arguments;
-    bool opened = paths.size() > 1 && openNewWindow(paths.at(1));
+    bool opened = false;
+    for (const QString &path : arguments.sliced(1)) {
+        opened = openNewWindow(path) || opened;
+    }
     if (!opened) {
         openNewWindow(Document::newDocument());
     }
