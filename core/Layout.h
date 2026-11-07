@@ -187,11 +187,9 @@ public:
 
 class TimeSignatureLayout : public ElementLayout {
 public:
-    TimeSignatureLayout(const Glyph &glyphCount, const Glyph &glyphUnit)
-        : glyphCount(glyphCount), glyphUnit(glyphUnit) {}
-
-    const Glyph &glyphCount;
-    const Glyph &glyphUnit;
+    // The digits of the count and the unit, from left to right.
+    std::vector<const Glyph *> countDigits;
+    std::vector<const Glyph *> unitDigits;
 
     std::shared_ptr<const TimeSignature> timeSignature;
 
@@ -203,6 +201,14 @@ public:
 
     void measure() override;
     void draw(DrawContext &dc) const override;
+
+private:
+    struct PlacedDigit {
+        const Glyph *glyph;
+        Point origin;
+    };
+
+    std::vector<PlacedDigit> placedDigits() const;
 };
 
 class BarlineLayout : public ElementLayout {

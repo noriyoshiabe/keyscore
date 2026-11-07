@@ -4,8 +4,9 @@
 #include "MusicFont.h"
 #include "Util.h"
 
-#include <cstdint>
 #include <format>
+#include <string>
+#include <vector>
 
 GlyphID LayoutContext::glyphIDFor(ClefSign clefSign)
 {
@@ -36,14 +37,13 @@ GlyphID LayoutContext::glyphIDFor(NoteValueBase noteValueBase)
     }
 }
 
-GlyphID LayoutContext::glyphIDForTimeSigN(int16_t number)
+GlyphID LayoutContext::glyphIDForTimeSigDigit(int digit)
 {
-    switch (number) {
-    case 4:
-        return GlyphID::timeSig4;
-    default:
-        throw util::runtime_error("Unimplemented GlyphID for number={}", number);
+    if (digit < 0 || 9 < digit) {
+        throw util::runtime_error("Not a digit of a time signature: {}", digit);
     }
+    // SMuFL puts timeSig0 to timeSig9 at U+E080 to U+E089, in order.
+    return static_cast<GlyphID>(static_cast<char32_t>(GlyphID::timeSig0) + digit);
 }
 
 GlyphID LayoutContext::glyphIDForRest(NoteValueBase noteValueBase)
@@ -80,9 +80,13 @@ const Glyph &LayoutContext::glyphFor(NoteValueBase noteValueBase)
     return font->glyphs.at(glyphIDFor(noteValueBase));
 }
 
-const Glyph &LayoutContext::glyphForTimeSigN(int16_t number)
+std::vector<const Glyph *> LayoutContext::glyphsForTimeSigNumber(int number)
 {
-    return font->glyphs.at(glyphIDForTimeSigN(number));
+    std::vector<const Glyph *> glyphs;
+    for (auto digit : std::to_string(number)) {
+        glyphs.push_back(&font->glyphs.at(glyphIDForTimeSigDigit(digit - '0')));
+    }
+    return glyphs;
 }
 
 const Glyph &LayoutContext::glyphForRest(NoteValueBase noteValueBase)

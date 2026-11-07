@@ -3,8 +3,8 @@
 #include "Document.h"
 #include "MusicFont.h"
 
-#include <cstdint>
 #include <memory>
+#include <vector>
 
 class LayoutContext {
 public:
@@ -13,12 +13,13 @@ public:
 
     GlyphID glyphIDFor(ClefSign clefSign);
     GlyphID glyphIDFor(NoteValueBase noteValueBase);
-    GlyphID glyphIDForTimeSigN(int16_t number);
+    GlyphID glyphIDForTimeSigDigit(int digit);
     GlyphID glyphIDForRest(NoteValueBase noteValueBase);
 
     const Glyph &glyphFor(ClefSign clefSign);
     const Glyph &glyphFor(NoteValueBase noteValueBase);
-    const Glyph &glyphForTimeSigN(int16_t number);
+    // The digits of `number`, from left to right.
+    std::vector<const Glyph *> glyphsForTimeSigNumber(int number);
     const Glyph &glyphForRest(NoteValueBase noteValueBase);
     // The sharp for a positive `fifths`, and the flat otherwise.
     const Glyph &glyphForKeySignature(int fifths);

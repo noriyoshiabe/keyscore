@@ -21,12 +21,7 @@ const std::set<std::string> KnownFailures = {
     "beams-secondary-beam-breaks-implied.json",
     "beams-secondary-beam-breaks.json",
     "beams.json",
-    "full-measure-rests.json",
     "grand-staff.json",
-    "organ-layout.json",
-    "repeats-alternate-endings-advanced.json",
-    "time-signature-glyphs.json",
-    "time-signatures.json",
 };
 
 std::vector<std::string> exampleFiles()

@@ -199,6 +199,29 @@ TEST(SnapshotTest, KeyChanges)
     EXPECT_TRUE(test::matchesSnapshot(*controller, "key-changes"));
 }
 
+TEST(SnapshotTest, TimeSignatures)
+{
+    auto document = Document::newDocument();
+    auto voice = document.parts[0]->staffs[0]->voices[0];
+
+    // 3/4, 2/2, 12/8 and 6/8, with a quarter note at the start of each measure.
+    // In 12/8, the count has two digits and the unit is centered under it.
+    struct Meter {
+        Fraction start;
+        int16_t count;
+        int16_t unit;
+    };
+    const Meter Meters[] = {{{0, 1}, 3, 4}, {{3, 4}, 2, 2}, {{7, 4}, 12, 8}, {{13, 4}, 6, 8}};
+    for (auto &meter : Meters) {
+        document.setTimeSignature(std::make_shared<TimeSignature>(ID::generate(), meter.start, meter.count, meter.unit));
+        insertQuarterNote(document, voice, meter.start, NoteStep::B, 4);
+    }
+    document.notify();
+
+    auto controller = test::makeController(std::move(document), {800, 200});
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "time-signatures"));
+}
+
 TEST(SnapshotTest, LineBreaks)
 {
     auto document = Document::newDocument();

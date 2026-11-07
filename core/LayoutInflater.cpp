@@ -378,8 +378,10 @@ std::shared_ptr<KeySignatureLayout> LayoutInflater::inflateKeySignatureLayout(co
 
 std::shared_ptr<TimeSignatureLayout> LayoutInflater::inflateTimeSignatureLayout(std::shared_ptr<const TimeSignature> timeSignature)
 {
-    auto layout = std::make_shared<TimeSignatureLayout>(
-        ctx->glyphForTimeSigN(timeSignature->count), ctx->glyphForTimeSigN(timeSignature->unit));
+    // TODO: Draw the common and cut time symbols when MNX asks for them with `display`.
+    auto layout = std::make_shared<TimeSignatureLayout>();
+    layout->countDigits = ctx->glyphsForTimeSigNumber(timeSignature->count);
+    layout->unitDigits = ctx->glyphsForTimeSigNumber(timeSignature->unit);
     layout->ctx = ctx;
     layout->timeSignature = timeSignature;
     return layout;

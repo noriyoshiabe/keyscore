@@ -316,13 +316,44 @@ Margin TimeSignatureLayout::margin() const
 
 void TimeSignatureLayout::measure()
 {
-    bBox = glyphCount.bBox + Point(0, 2) | glyphUnit.bBox;
+    bBox = {};
+    for (auto &digit : placedDigits()) {
+        bBox |= digit.glyph->bBox + digit.origin;
+    }
 }
 
 void TimeSignatureLayout::draw(DrawContext &dc) const
 {
-    dc.fillGlyphAt(glyphCount, {0, 2});
-    dc.fillGlyphAt(glyphUnit, {0, 0});
+    for (auto &digit : placedDigits()) {
+        dc.fillGlyphAt(*digit.glyph, digit.origin);
+    }
+}
+
+// The count stands in the upper half of the staff and the unit in the lower half.
+// The narrower of the two numbers is centered over the wider one.
+std::vector<TimeSignatureLayout::PlacedDigit> TimeSignatureLayout::placedDigits() const
+{
+    auto widthOf = [](const std::vector<const Glyph *> &digits) {
+        float width = 0;
+        for (auto *digit : digits) {
+            width += digit->advanceWidth;
+        }
+        return width;
+    };
+
+    auto width = std::max(widthOf(countDigits), widthOf(unitDigits));
+
+    std::vector<PlacedDigit> placed;
+    auto place = [&](const std::vector<const Glyph *> &digits, float y) {
+        float x = (width - widthOf(digits)) / 2;
+        for (auto *digit : digits) {
+            placed.push_back({digit, {x, y}});
+            x += digit->advanceWidth;
+        }
+    };
+    place(countDigits, 2);
+    place(unitDigits, 0);
+    return placed;
 }
 
 std::string BarlineLayout::name() const
