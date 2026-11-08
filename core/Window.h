@@ -33,7 +33,7 @@ public:
 
     void dispatchMouseDown(const MouseEvent &event);
     void dispatchMouseUp(const MouseEvent &event);
-    void dispatchKeyDown(const KeyEvent &event);
+    void dispatchKeyEvent(const KeyEvent &event);
 
     std::shared_ptr<Responder> nextResponder() override;
 

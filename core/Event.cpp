@@ -26,5 +26,5 @@ std::string MouseEvent::description() const
 
 std::string KeyEvent::description() const
 {
-    return std::format("KeyEvent(key={} modifier={} repeat={})", key, modifier, repeat);
+    return std::format("KeyEvent(type={} key={} modifier={} repeat={})", type, key, modifier, repeat);
 }

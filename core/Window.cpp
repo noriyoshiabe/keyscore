@@ -72,7 +72,7 @@ void Window::dispatchMouseUp(const MouseEvent &_event)
     }
 }
 
-void Window::dispatchKeyDown(const KeyEvent &event)
+void Window::dispatchKeyEvent(const KeyEvent &event)
 {
     // TODO first responder
 

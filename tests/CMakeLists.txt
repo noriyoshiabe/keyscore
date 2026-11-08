@@ -23,6 +23,7 @@ add_executable(keyscore-tests
     LineBreakerTest.cpp
     LayoutTest.cpp
     EditorTest.cpp
+    ControllerTest.cpp
     SelectionTest.cpp
     MNXExamplesTest.cpp
     SnapshotTest.cpp

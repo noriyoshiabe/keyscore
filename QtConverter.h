@@ -13,7 +13,7 @@ MouseButton mouseButton(QMouseEvent *qEvent);
 Point point(QPointF point);
 
 MouseEvent mouseEvent(QMouseEvent *qEvent, MouseEventType type);
-KeyEvent keyEvent(QKeyEvent *qEvent);
+KeyEvent keyEvent(QKeyEvent *qEvent, KeyEventType type);
 
 Size size(QSize size);
 Size size(QSizeF size);

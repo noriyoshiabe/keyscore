@@ -178,6 +178,11 @@ graph LR
 - `Window` dispatches events to the view under the mouse, or along the responder chain for keys.
   The chain ends at `Controller`.
 - `Controller` maps keys to `Action`s with `keyMap`, and passes them to the current `State`.
+- `Controller` also keeps the keys that are down, by key code.
+  A key-up does not go through `keyMap`.
+  It goes to `State::keyUp` with the key alone, so the modifiers at that moment do not matter.
+  Auto repeat is ignored for note keys.
+  When the canvas loses focus, the key-ups of the held keys never arrive, so `MainCanvas` calls `Controller::releaseAllKeys`.
 - `State` decides what an action means in the current mode.
   `NormalState` is the only state now.
 - A click on an `ElementView` selects its element by the model ID.

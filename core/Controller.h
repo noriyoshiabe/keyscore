@@ -16,6 +16,7 @@
 #include <functional>
 #include <memory>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -51,6 +52,10 @@ public:
 
     void addObserver(std::shared_ptr<Observer> observer);
 
+    bool isKeyDown(Key key) const;
+    // Treats every held key as released, for when the key-up events will not arrive, such as on focus loss.
+    void releaseAllKeys();
+
     bool handleEvent(const Event &event) override;
     std::function<void(Responder &, const Action &)> respondsTo(const Action &action) override;
 
@@ -58,8 +63,11 @@ private:
     Controller(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font);
 
     std::vector<std::weak_ptr<Observer>> observers;
+    std::unordered_set<Key> heldKeys;
 
     void notify();
     void changeState(std::shared_ptr<State> nextState);
     void actionClick(Responder &from, const Action &action);
+    void keyDown(const KeyEvent &event);
+    void keyUp(Key key);
 };

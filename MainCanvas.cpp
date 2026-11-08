@@ -90,5 +90,17 @@ void MainCanvas::mouseReleaseEvent(QMouseEvent *event)
 
 void MainCanvas::keyPressEvent(QKeyEvent *event)
 {
-    guard("Key input", [&] { controller->window->dispatchKeyDown(qtconv::keyEvent(event)); });
+    guard("Key input", [&] { controller->window->dispatchKeyEvent(qtconv::keyEvent(event, KeyEventType::Down)); });
+}
+
+void MainCanvas::keyReleaseEvent(QKeyEvent *event)
+{
+    guard("Key input", [&] { controller->window->dispatchKeyEvent(qtconv::keyEvent(event, KeyEventType::Up)); });
+}
+
+// The key-up events of keys held when the focus leaves never arrive.
+void MainCanvas::focusOutEvent(QFocusEvent *event)
+{
+    QQuickPaintedItem::focusOutEvent(event);
+    guard("Key input", [&] { controller->releaseAllKeys(); });
 }

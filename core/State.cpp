@@ -1,6 +1,7 @@
 #include "State.h"
 
 #include "Document.h"
+#include "Event.h"
 #include "Type.h"
 
 #include <memory>
@@ -59,5 +60,10 @@ std::shared_ptr<State> NormalState::number(int number)
         editor->noteValue({.time = {1, 8}, .base = NoteValueBase::eighth, .dots = 0});
         break;
     }
+    return nullptr;
+}
+
+std::shared_ptr<State> NormalState::keyUp(Key key)
+{
     return nullptr;
 }

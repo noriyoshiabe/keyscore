@@ -2,6 +2,7 @@
 
 #include "Document.h"
 #include "Editor.h"
+#include "Event.h"
 #include "Type.h"
 #include "Util.h"
 
@@ -24,6 +25,7 @@ public:
 
     virtual std::shared_ptr<State> note(NoteStep step) = 0;
     virtual std::shared_ptr<State> number(int number) = 0;
+    virtual std::shared_ptr<State> keyUp(Key key) = 0;
 
     template <typename T>
     std::shared_ptr<State> makeNext()
@@ -47,4 +49,5 @@ public:
 
     std::shared_ptr<State> note(NoteStep step) override;
     std::shared_ptr<State> number(int number) override;
+    std::shared_ptr<State> keyUp(Key key) override;
 };

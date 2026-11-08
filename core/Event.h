@@ -42,11 +42,22 @@ struct MouseEvent : public Event {
     std::string description() const override;
 };
 
+enum class KeyEventType {
+    Down,
+    Up,
+};
+
 enum class Key : uint16_t {
+    Num0,
     Num1,
     Num2,
+    Num3,
     Num4,
+    Num5,
+    Num6,
+    Num7,
     Num8,
+    Num9,
     A,
     B,
     C,
@@ -54,7 +65,22 @@ enum class Key : uint16_t {
     E,
     F,
     G,
+    H,
+    S,
+    T,
+    V,
     Z,
+    Period,
+    Slash,
+    Space,
+    Enter,
+    Escape,
+    Backspace,
+    Delete,
+    Left,
+    Right,
+    Up,
+    Down,
     Unknown,
 };
 
@@ -84,9 +110,10 @@ constexpr bool operator&(KeyModifier l, KeyModifier r)
 }
 
 struct KeyEvent : public Event {
-    KeyEvent(Key key, KeyModifier modifier, bool repeat)
-        : key(key), modifier(modifier), repeat(repeat) {}
+    KeyEvent(KeyEventType type, Key key, KeyModifier modifier, bool repeat)
+        : type(type), key(key), modifier(modifier), repeat(repeat) {}
 
+    KeyEventType type;
     Key key;
     KeyModifier modifier;
     bool repeat;
@@ -134,6 +161,24 @@ struct std::formatter<MouseButton> {
 };
 
 template <>
+struct std::formatter<KeyEventType> {
+    constexpr auto parse(std::format_parse_context &ctx)
+    {
+        return ctx.begin();
+    }
+    auto format(const KeyEventType type, std::format_context &ctx) const
+    {
+#define CASE(v) case KeyEventType::v: return std::format_to(ctx.out(), "{}", #v)
+        switch (type) {
+            CASE(Down);
+            CASE(Up);
+        }
+#undef CASE
+        throw std::logic_error("Unknown KeyEventType");
+    }
+};
+
+template <>
 struct std::formatter<Key> {
     constexpr auto parse(std::format_parse_context &ctx)
     {
@@ -143,10 +188,16 @@ struct std::formatter<Key> {
     {
 #define CASE(v) case Key::v: return std::format_to(ctx.out(), "{}", #v)
         switch (key) {
+            CASE(Num0);
             CASE(Num1);
             CASE(Num2);
+            CASE(Num3);
             CASE(Num4);
+            CASE(Num5);
+            CASE(Num6);
+            CASE(Num7);
             CASE(Num8);
+            CASE(Num9);
             CASE(A);
             CASE(B);
             CASE(C);
@@ -154,7 +205,22 @@ struct std::formatter<Key> {
             CASE(E);
             CASE(F);
             CASE(G);
+            CASE(H);
+            CASE(S);
+            CASE(T);
+            CASE(V);
             CASE(Z);
+            CASE(Period);
+            CASE(Slash);
+            CASE(Space);
+            CASE(Enter);
+            CASE(Escape);
+            CASE(Backspace);
+            CASE(Delete);
+            CASE(Left);
+            CASE(Right);
+            CASE(Up);
+            CASE(Down);
             CASE(Unknown);
         }
 #undef CASE

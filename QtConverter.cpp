@@ -9,10 +9,16 @@ Key key(int key)
 {
 #define CASE(qt, core) case qt: return core
     switch (key) {
+        CASE(Qt::Key_0, Key::Num0);
         CASE(Qt::Key_1, Key::Num1);
         CASE(Qt::Key_2, Key::Num2);
+        CASE(Qt::Key_3, Key::Num3);
         CASE(Qt::Key_4, Key::Num4);
+        CASE(Qt::Key_5, Key::Num5);
+        CASE(Qt::Key_6, Key::Num6);
+        CASE(Qt::Key_7, Key::Num7);
         CASE(Qt::Key_8, Key::Num8);
+        CASE(Qt::Key_9, Key::Num9);
         CASE(Qt::Key_A, Key::A);
         CASE(Qt::Key_B, Key::B);
         CASE(Qt::Key_C, Key::C);
@@ -20,7 +26,23 @@ Key key(int key)
         CASE(Qt::Key_E, Key::E);
         CASE(Qt::Key_F, Key::F);
         CASE(Qt::Key_G, Key::G);
+        CASE(Qt::Key_H, Key::H);
+        CASE(Qt::Key_S, Key::S);
+        CASE(Qt::Key_T, Key::T);
+        CASE(Qt::Key_V, Key::V);
         CASE(Qt::Key_Z, Key::Z);
+        CASE(Qt::Key_Period, Key::Period);
+        CASE(Qt::Key_Slash, Key::Slash);
+        CASE(Qt::Key_Space, Key::Space);
+        CASE(Qt::Key_Return, Key::Enter);
+        CASE(Qt::Key_Enter, Key::Enter);
+        CASE(Qt::Key_Escape, Key::Escape);
+        CASE(Qt::Key_Backspace, Key::Backspace);
+        CASE(Qt::Key_Delete, Key::Delete);
+        CASE(Qt::Key_Left, Key::Left);
+        CASE(Qt::Key_Right, Key::Right);
+        CASE(Qt::Key_Up, Key::Up);
+        CASE(Qt::Key_Down, Key::Down);
     default: return Key::Unknown;
     }
 #undef CASE
@@ -87,9 +109,9 @@ MouseEvent mouseEvent(QMouseEvent *qEvent, MouseEventType type)
     return MouseEvent(type, mouseButton(qEvent), point(qEvent->position()));
 }
 
-KeyEvent keyEvent(QKeyEvent *qEvent)
+KeyEvent keyEvent(QKeyEvent *qEvent, KeyEventType type)
 {
-    return KeyEvent(key(qEvent->key()), modifier(qEvent->modifiers()), qEvent->isAutoRepeat());
+    return KeyEvent(type, key(qEvent->key()), modifier(qEvent->modifiers()), qEvent->isAutoRepeat());
 }
 
 Size size(QSize size)

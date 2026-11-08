@@ -19,7 +19,7 @@ namespace {
 
 void type(Controller &controller, Key key)
 {
-    controller.window->dispatchKeyDown(KeyEvent(key, KeyModifier::None, false));
+    controller.window->dispatchKeyEvent(KeyEvent(KeyEventType::Down, key, KeyModifier::None, false));
 }
 
 // The center of the first view showing a T, in the coordinates of the parent of `view`.
