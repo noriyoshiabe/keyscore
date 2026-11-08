@@ -120,16 +120,18 @@ void Editor::deselect()
     notify();
 }
 
-void Editor::beginChord(NoteStep step, std::optional<int> alter)
+ID Editor::beginChord(NoteStep step, std::optional<int> alter)
 {
     openChord = std::make_shared<ChordCommand>(*this, step, alter);
     execute(openChord);
+    return openChord->firstNoteID();
 }
 
-void Editor::addToChord(NoteStep step, std::optional<int> alter)
+ID Editor::addToChord(NoteStep step, std::optional<int> alter)
 {
-    openChord->addNote(*this, step, alter);
+    auto id = openChord->addNote(*this, step, alter);
     notify();
+    return id;
 }
 
 void Editor::finishChord()
@@ -182,12 +184,8 @@ void Editor::moveOctave(int delta)
     delta = newOctave - octave();
     octaves[cursorStaff()->id] = newOctave;
 
-    if (openChord) {
-        openChord->moveOctave(*this, delta);
-        notify();
-        return;
-    }
-    if (auto chord = justEnteredChord(); chord && delta != 0) {
+    // The notes of an open chord stay, so that a chord can span octaves: C, G, Shift+Up, C gives C4, G4 and C5.
+    if (auto chord = justEnteredChord(); chord && !openChord && delta != 0) {
         std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches;
         for (auto &note : chord->notes) {
             auto pitch = note->pitch;
@@ -202,26 +200,20 @@ void Editor::moveOctave(int delta)
 
 void Editor::movePitch(int delta)
 {
-    auto resolver = ContextResolver(*document);
-
     std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches;
     for (auto &note : pitchTargets()) {
-        auto noteEvent = note->parent.lock();
-        auto voice = noteEvent ? noteEvent->parent.lock() : nullptr;
-        auto staff = voice ? voice->parent.lock() : nullptr;
-        if (!staff) {
-            throw std::logic_error("The note is not in a staff.");
-        }
-
-        auto alterInEffect = [&](NoteStep step, int octave) {
-            return resolver.alterAt(*staff, noteEvent->time, step, octave);
-        };
-        newPitches.push_back({note, spellPitch(semitones(note->pitch) + delta, delta < 0 ? -1 : 1, alterInEffect)});
+        newPitches.push_back({note, movedPitch(*document, *note, delta)});
     }
 
     if (!newPitches.empty()) {
         execute(std::make_shared<PitchCommand>(std::move(newPitches)));
     }
+}
+
+void Editor::moveChordNotes(const std::vector<ID> &noteIDs, int delta)
+{
+    openChord->moveNotes(*this, noteIDs, delta);
+    notify();
 }
 
 std::vector<std::shared_ptr<Note>> Editor::pitchTargets() const

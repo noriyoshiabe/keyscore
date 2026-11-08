@@ -109,6 +109,10 @@ A chord counts as just entered until the cursor moves for another reason.
 
 For example, B4, C5, D5 is `B`, `C`, `Shift` + `Up`, `D`.
 
+While a chord is open, `Shift` + `Up` or `Shift` + `Down` moves only the octave, and the notes already in the chord stay.
+So a chord can span octaves.
+For example, C4, G4, C5 is `C` down, `G` down, `C` up, `Shift` + `Up`, `C` down, then all keys up.
+
 The note names are under the left hand, and the right `Shift` is next to the arrow keys.
 So the right hand can move the octave while the left hand holds a chord.
 A note name pressed while `Shift` is down still gets a sharp.
@@ -126,8 +130,10 @@ It is not saved with the document.
 
 - These act on the selected notes.
   With no selection, they act on the chord before the cursor.
+- While a chord is open, they act on the notes of the chord whose keys are down.
+  For example, a natural against the key in a chord is the note name, then `Down` or `Up` while it is still down.
 - The new spelling uses no accidental if it can.
-  Otherwise it uses a sharp going up and a flat going down.
+  Otherwise it uses the natural, then a sharp going up or a flat going down.
   For example, C sharp up is D, and D down is D flat.
 - A key to change the spelling, such as C sharp to D flat, comes later.
 

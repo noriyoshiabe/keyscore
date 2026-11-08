@@ -6,9 +6,9 @@
 #include "Type.h"
 #include "Util.h"
 
+#include <map>
 #include <memory>
 #include <optional>
-#include <set>
 #include <string>
 
 // What an action means in the current mode of input.
@@ -63,11 +63,12 @@ public:
 // More note keys add to the chord, and it is finished when all of them are up.
 class ChordState : public State {
 public:
-    // The steps of the note keys of the chord that are down.
-    std::set<NoteStep> pressedSteps;
+    // The notes of the chord whose keys are down, by their steps.
+    std::map<NoteStep, ID> pressedNotes;
 
     std::shared_ptr<State> undo() override;
     std::shared_ptr<State> redo() override;
+    // Moves the notes whose keys are down, so that a note can get an accidental before the next joins the chord.
     std::shared_ptr<State> movePitch(int delta) override;
 
     std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) override;

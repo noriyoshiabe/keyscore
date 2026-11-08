@@ -41,7 +41,7 @@ private:
 
 // Enters a chord at the cursor, and moves the later events of the voice back.
 // The chord stays open while its keys are down.
-// addNote and moveOctave change it within the same undo step, and finish moves the cursor past it.
+// addNote and moveNotes change it within the same undo step, and finish moves the cursor past it.
 class ChordCommand : public Command {
 public:
     // `alter` is none to take the alter in effect.
@@ -50,9 +50,10 @@ public:
     void execute(Editor &editor) override;
     void undo(Editor &editor) override;
 
-    // Does nothing when the chord has the pitch already.
-    void addNote(Editor &editor, NoteStep step, std::optional<int> alter);
-    void moveOctave(Editor &editor, int delta);
+    // Returns the ID of the new note, or of the note in the chord that has the pitch already.
+    ID addNote(Editor &editor, NoteStep step, std::optional<int> alter);
+    ID firstNoteID() const;
+    void moveNotes(Editor &editor, const std::vector<ID> &noteIDs, int delta);
     void finish(Editor &editor);
 
     std::string description() override;

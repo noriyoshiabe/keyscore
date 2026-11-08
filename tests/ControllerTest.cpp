@@ -252,20 +252,61 @@ TEST(ControllerTest, ChordIsOneUndoStep)
     EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
 }
 
-TEST(ControllerTest, ShiftUpMovesTheOpenChord)
+TEST(ControllerTest, ShiftUpInAnOpenChordMovesOnlyTheOctave)
+{
+    auto controller = makeController();
+
+    // A chord that spans octaves: C4, G4 and C5.
+    down(*controller, Key::C);
+    down(*controller, Key::G);
+    up(*controller, Key::C);
+    type(*controller, Key::Up, KeyModifier::Shift);
+    down(*controller, Key::C);
+    up(*controller, Key::G);
+    up(*controller, Key::C);
+
+    auto &events = cursorVoice(*controller).events;
+    ASSERT_EQ(events.size(), 1u);
+    std::vector<int> octaves;
+    for (auto &pitch : chordPitches(*events.begin()->second)) {
+        octaves.push_back(pitch.octave);
+    }
+    EXPECT_EQ(octaves, (std::vector{4, 4, 5}));
+    EXPECT_EQ(controller->editor->octave(), 5);
+}
+
+TEST(ControllerTest, ShiftUpAfterTheChordMovesIt)
 {
     auto controller = makeController();
 
     down(*controller, Key::C);
     down(*controller, Key::E);
-    type(*controller, Key::Up, KeyModifier::Shift);
     up(*controller, Key::C);
     up(*controller, Key::E);
+    type(*controller, Key::Up, KeyModifier::Shift);
 
     for (auto &pitch : chordPitches(*cursorVoice(*controller).events.begin()->second)) {
         EXPECT_EQ(pitch.octave, 5);
     }
-    EXPECT_EQ(controller->editor->octave(), 5);
+}
+
+TEST(ControllerTest, UpInAnOpenChordMovesThePressedNotes)
+{
+    auto controller = makeController();
+
+    down(*controller, Key::C);
+    down(*controller, Key::E);
+    up(*controller, Key::C);
+    type(*controller, Key::Up);
+    down(*controller, Key::G);
+    up(*controller, Key::E);
+    up(*controller, Key::G);
+
+    auto pitches = chordPitches(*cursorVoice(*controller).events.begin()->second);
+    ASSERT_EQ(pitches.size(), 3u);
+    EXPECT_EQ(pitches[0].step, NoteStep::C);
+    EXPECT_EQ(pitches[1].step, NoteStep::F);
+    EXPECT_EQ(pitches[2].step, NoteStep::G);
 
     controller->editor->undo();
 

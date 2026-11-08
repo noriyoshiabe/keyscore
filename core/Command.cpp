@@ -54,24 +54,30 @@ void ChordCommand::undo(Editor &editor)
     editor.cursor = cursor;
 }
 
-void ChordCommand::addNote(Editor &editor, NoteStep step, std::optional<int> alter)
+ID ChordCommand::addNote(Editor &editor, NoteStep step, std::optional<int> alter)
 {
     auto note = makeNote(editor, step, alter);
-    auto samePitch = [&](auto &other) { return semitones(other->pitch) == semitones(note->pitch) && other->pitch.step == note->pitch.step; };
-    if (std::ranges::any_of(noteEvent->notes, samePitch)) {
-        return;
+    auto samePitch = [&](auto &other) { return other->pitch.step == note->pitch.step && semitones(other->pitch) == semitones(note->pitch); };
+    if (auto it = std::ranges::find_if(noteEvent->notes, samePitch); it != noteEvent->notes.end()) {
+        return (*it)->id;
     }
 
     editor.document->addNote(noteEvent, note);
     editor.document->notify();
+    return note->id;
 }
 
-void ChordCommand::moveOctave(Editor &editor, int delta)
+ID ChordCommand::firstNoteID() const
+{
+    return noteEvent->notes.front()->id;
+}
+
+void ChordCommand::moveNotes(Editor &editor, const std::vector<ID> &noteIDs, int delta)
 {
     for (auto &note : noteEvent->notes) {
-        auto pitch = note->pitch;
-        pitch.octave = static_cast<int16_t>(pitch.octave + delta);
-        editor.document->setPitch(note, pitch);
+        if (std::ranges::find(noteIDs, note->id) != noteIDs.end()) {
+            editor.document->setPitch(note, movedPitch(*editor.document, *note, delta));
+        }
     }
     editor.document->notify();
 }

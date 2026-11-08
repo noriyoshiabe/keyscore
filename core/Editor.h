@@ -58,13 +58,17 @@ public:
     void deselect();
 
     // `alter` is none to take the alter in effect.
-    void beginChord(NoteStep step, std::optional<int> alter = std::nullopt);
-    void addToChord(NoteStep step, std::optional<int> alter = std::nullopt);
+    // Both return the ID of the note, which is the one already in the chord for a pitch it has.
+    ID beginChord(NoteStep step, std::optional<int> alter = std::nullopt);
+    ID addToChord(NoteStep step, std::optional<int> alter = std::nullopt);
+    // Moves notes of the open chord by `delta` semitones, within its undo step.
+    void moveChordNotes(const std::vector<ID> &noteIDs, int delta);
     void finishChord();
     // A chord of one note, begun and finished at once.
     void note(NoteStep step, std::optional<int> alter = std::nullopt);
     void noteValue(NoteValue noteValue);
-    // Moves the octave of the staff, and the open chord or the chord just entered with it.
+    // Moves the octave of the staff, and the chord just entered with it.
+    // An open chord does not move. See docs/decisions/0023-arrows-in-an-open-chord.md.
     void moveOctave(int delta);
     // Moves the selected notes, or the chord before the cursor, by `delta` semitones.
     void movePitch(int delta);

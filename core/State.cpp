@@ -7,6 +7,7 @@
 
 #include <memory>
 #include <optional>
+#include <vector>
 
 namespace {
 
@@ -77,9 +78,9 @@ std::shared_ptr<State> State::keyUp(Key key)
 
 std::shared_ptr<State> NormalState::note(NoteStep step, std::optional<int> alter)
 {
-    editor->beginChord(step, alter);
+    auto id = editor->beginChord(step, alter);
     auto next = makeNext<ChordState>();
-    next->pressedSteps = {step};
+    next->pressedNotes = {{step, id}};
     return next;
 }
 
@@ -118,13 +119,17 @@ std::shared_ptr<State> ChordState::redo()
 
 std::shared_ptr<State> ChordState::movePitch(int delta)
 {
+    std::vector<ID> noteIDs;
+    for (auto &[step, id] : pressedNotes) {
+        noteIDs.push_back(id);
+    }
+    editor->moveChordNotes(noteIDs, delta);
     return nullptr;
 }
 
 std::shared_ptr<State> ChordState::note(NoteStep step, std::optional<int> alter)
 {
-    editor->addToChord(step, alter);
-    pressedSteps.insert(step);
+    pressedNotes[step] = editor->addToChord(step, alter);
     return nullptr;
 }
 
@@ -151,7 +156,7 @@ std::shared_ptr<State> ChordState::backspace()
 std::shared_ptr<State> ChordState::keyUp(Key key)
 {
     auto step = noteStepFor(key);
-    if (!step || pressedSteps.erase(*step) == 0 || !pressedSteps.empty()) {
+    if (!step || pressedNotes.erase(*step) == 0 || !pressedNotes.empty()) {
         return nullptr;
     }
     editor->finishChord();

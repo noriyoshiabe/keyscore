@@ -1,5 +1,6 @@
 #include "PitchSpelling.h"
 
+#include "ContextResolver.h"
 #include "Document.h"
 
 #include <cstdint>
@@ -78,4 +79,20 @@ Pitch spellPitch(int semitones, int direction, const std::function<int(NoteStep,
 
     // Every semitone has a spelling with an alter of -1, 0 or 1.
     return *best;
+}
+
+Pitch movedPitch(const Document &document, const Note &note, int delta)
+{
+    auto noteEvent = note.parent.lock();
+    auto voice = noteEvent ? noteEvent->parent.lock() : nullptr;
+    auto staff = voice ? voice->parent.lock() : nullptr;
+    if (!staff) {
+        throw std::logic_error("The note is not in a staff.");
+    }
+
+    auto resolver = ContextResolver(document);
+    auto alterInEffect = [&](NoteStep step, int octave) {
+        return resolver.alterAt(*staff, noteEvent->time, step, octave);
+    };
+    return spellPitch(semitones(note.pitch) + delta, delta < 0 ? -1 : 1, alterInEffect);
 }

@@ -1,6 +1,7 @@
 # 0010. Choose the octave from an octave per staff
 
 Status: accepted.
+The rule for an open chord is in 0023.
 Date: 2026-11-03.
 
 ## Context

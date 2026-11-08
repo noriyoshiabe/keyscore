@@ -211,7 +211,9 @@ graph LR
 - A `Command` changes the document through the `Document` methods and can undo the change.
   `ChordCommand` inserts a chord at the cursor and shifts the later events of the voice back.
   While the chord is open, `Editor::openChord` holds the command.
-  Notes added to it and octave moves change the chord inside the command, so a chord is one undo step.
+  Notes added to it, and moves of the notes whose keys are down, change the chord inside the command, so a chord is one undo step.
+  `Shift` + `Up` and `Down` move only the octave while a chord is open.
+  See `docs/decisions/0023-arrows-in-an-open-chord.md`.
   When the chord is finished, the cursor moves past it.
   It takes the octave from `Editor::octave`.
   The modifiers on the note name give the alter, and without them `ContextResolver` gives the one in effect.

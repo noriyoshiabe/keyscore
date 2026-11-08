@@ -11,3 +11,6 @@ int semitones(const Pitch &pitch);
 // `alterInEffect` gives the alter that a step in an octave gets without a written accidental.
 // The spelling that needs no accidental comes first, then the natural, then a sharp going up or a flat going down.
 Pitch spellPitch(int semitones, int direction, const std::function<int(NoteStep, int)> &alterInEffect);
+
+// The pitch of `note` moved by `delta` semitones, spelled for where the note is.
+Pitch movedPitch(const Document &document, const Note &note, int delta);
