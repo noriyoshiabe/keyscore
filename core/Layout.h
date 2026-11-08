@@ -119,6 +119,18 @@ struct Curve {
     Point end;
 };
 
+// A tuplet bracket above the notes, or a part of one over a line break, in the coordinates of its system.
+struct TupletBracket {
+    float left;
+    float right;
+    float y;
+    // 0 for the part after a line break, which shows no number.
+    int number;
+    // A part of a bracket over a line break has no hook at the break.
+    bool leftHook;
+    bool rightHook;
+};
+
 // A page, with its bBox from the origin to its size.
 class PageLayout : public Layout {
 public:
@@ -130,10 +142,12 @@ class SystemLayout : public Layout {
 public:
     std::vector<Curve> ties;
     std::vector<Curve> slurs;
+    std::vector<TupletBracket> tuplets;
 
     std::string name() const override;
 
     void drawSlur(DrawContext &dc, const Curve &slur) const;
+    void drawTuplet(DrawContext &dc, const TupletBracket &tuplet) const;
 
     // Stretches the springs of all measures by one factor, so that the system becomes `width` wide.
     // A system that is too wide shrinks, down to no springs at all.
@@ -316,6 +330,8 @@ public:
 
     // Where a slur meets this note event, in the coordinates of its staff.
     Point slurPoint() const;
+    // The top of the stems, or of the noteheads without them, in the coordinates of its staff.
+    float top() const;
 
 private:
     void placeAccidentals();

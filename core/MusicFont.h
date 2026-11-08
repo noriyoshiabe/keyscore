@@ -50,6 +50,16 @@ enum class GlyphID : char32_t {
     rest32nd = 0xE4E8,
     rest64th = 0xE4E9,
     rest128th = 0xE4EA,
+    tuplet0 = 0xE880,
+    tuplet1 = 0xE881,
+    tuplet2 = 0xE882,
+    tuplet3 = 0xE883,
+    tuplet4 = 0xE884,
+    tuplet5 = 0xE885,
+    tuplet6 = 0xE886,
+    tuplet7 = 0xE887,
+    tuplet8 = 0xE888,
+    tuplet9 = 0xE889,
 };
 
 struct GlyphName {
@@ -96,6 +106,16 @@ inline const GlyphName GlyphNames[] = {
     Entry(rest32nd),
     Entry(rest64th),
     Entry(rest128th),
+    Entry(tuplet0),
+    Entry(tuplet1),
+    Entry(tuplet2),
+    Entry(tuplet3),
+    Entry(tuplet4),
+    Entry(tuplet5),
+    Entry(tuplet6),
+    Entry(tuplet7),
+    Entry(tuplet8),
+    Entry(tuplet9),
 };
 
 #undef Entry
@@ -137,6 +157,7 @@ struct EngravingDefaults {
     float tieMidpointThickness;
     float slurEndpointThickness;
     float slurMidpointThickness;
+    float tupletBracketThickness;
 };
 
 struct GlyphsWithAnchors {

@@ -41,6 +41,7 @@ set(SOURCES
   LayoutPlan.cpp
   LayoutSlurConnector.cpp
   LayoutTieConnector.cpp
+  LayoutTupletConnector.cpp
   LineBreaker.cpp
   MNX.cpp
   MusicFont.cpp

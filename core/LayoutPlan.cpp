@@ -5,6 +5,7 @@
 #include "Util.h"
 
 #include <algorithm>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <ranges>
@@ -64,7 +65,7 @@ std::vector<NoteValue> noteValuesFor(Fraction length)
 // Each rest is the longest one that fits and starts at a multiple of its own length from the start of the measure,
 // so in 4/4 a gap from the second beat to the end is a quarter rest and a half rest, not a half rest and a quarter rest.
 // This is not a split by beat, which comes later, and it does not know compound meters.
-// A gap that is not a sum of these values, as in a tuplet, stays partly empty.
+// A gap that is not a sum of these values stays partly empty.
 void addRests(VoicePlan &voicePlan, Fraction begin, Fraction end, Fraction measureStart, Fraction measureEnd)
 {
     // A whole rest stands for an empty measure, whatever the time signature.
@@ -86,6 +87,46 @@ void addRests(VoicePlan &voicePlan, Fraction begin, Fraction end, Fraction measu
     }
 }
 
+}
+
+// Adds the rests for the gap [begin, end) inside a tuplet, in the note values written in the tuplet.
+// They are found as by addRests, in written time from the start of the tuplet, and then scaled to real time.
+void addTupletRests(VoicePlan &voicePlan, const TupletGroup &tuplet, Fraction begin, Fraction end)
+{
+    auto writtenPerReal = Fraction(tuplet.actual, tuplet.normal);
+    auto time = begin;
+    while (time < end) {
+        auto offset = (time - tuplet.time) * writtenPerReal;
+        auto remaining = (end - time) * writtenPerReal;
+        auto base = std::ranges::find_if(NoteValueBases, [&](auto &value) {
+            return value.first <= Fraction(1, 1) && value.first <= remaining && (offset % value.first) == Fraction::zero();
+        });
+        if (base == std::ranges::end(NoteValueBases)) {
+            return;
+        }
+        auto duration = base->first / writtenPerReal;
+        voicePlan.rests.emplace_back(ID::zero(), time, NoteValue{duration, base->second, 0});
+        time += duration;
+    }
+}
+
+// Adds the rests for the gap [begin, end) of a measure, in the values of the tuplets of the voice where the gap is inside one.
+void addGapRests(VoicePlan &voicePlan, const Voice &voice, Fraction begin, Fraction end, Fraction measureStart, Fraction measureEnd)
+{
+    auto time = begin;
+    while (time < end) {
+        auto next = voice.tuplets.upper_bound(time);
+        if (next != voice.tuplets.begin() && time < std::prev(next)->second->end()) {
+            auto &tuplet = *std::prev(next)->second;
+            auto until = std::min(end, tuplet.end());
+            addTupletRests(voicePlan, tuplet, time, until);
+            time = until;
+            continue;
+        }
+        auto until = next == voice.tuplets.end() ? end : std::min(end, next->first);
+        addRests(voicePlan, time, until, measureStart, measureEnd);
+        time = until;
+    }
 }
 
 LayoutPlan LayoutPlan::build(const Document &document)
@@ -246,9 +287,17 @@ void LayoutPlan::assignNoteEvent(const Document &document, std::shared_ptr<const
         return;
     }
 
+    // The pieces of a note in a tuplet take the note values written in the tuplet, scaled to real time.
+    auto writtenPerReal = Fraction(1, 1);
+    auto &tuplets = document.parts[partIndex]->staffs[staffIndex]->voices[voiceIndex]->tuplets;
+    if (auto it = tuplets.upper_bound(noteEvent->time); it != tuplets.begin() && noteEvent->time < std::prev(it)->second->end()) {
+        writtenPerReal = Fraction(std::prev(it)->second->actual, std::prev(it)->second->normal);
+    }
+
     while (time < end) {
         auto pieceEnd = std::min(end, measureEnd(time));
-        for (auto &value : noteValuesFor(pieceEnd - time)) {
+        for (auto value : noteValuesFor((pieceEnd - time) * writtenPerReal)) {
+            value.time /= writtenPerReal;
             addPiece(time, value);
             time += value.time;
         }
@@ -264,7 +313,7 @@ void LayoutPlan::fillGaps(const Document &document)
 
         for (auto [partIndex, part] : util::enumerate(document.parts)) {
             for (auto [staffIndex, staff] : util::enumerate(part->staffs)) {
-                for (auto [voiceIndex, _] : util::enumerate(staff->voices)) {
+                for (auto [voiceIndex, voice] : util::enumerate(staff->voices)) {
                     auto &voicePlan = measure.parts[partIndex].staffs[staffIndex].voices[voiceIndex];
 
                     std::vector<std::pair<Fraction, Fraction>> ranges;
@@ -285,12 +334,12 @@ void LayoutPlan::fillGaps(const Document &document)
                     auto time = measureStart;
                     for (auto &[begin, end] : ranges) {
                         if (time < begin) {
-                            addRests(voicePlan, time, begin, measureStart, measureEnd);
+                            addGapRests(voicePlan, *voice, time, begin, measureStart, measureEnd);
                         }
                         time = std::max(time, end);
                     }
                     if (time < measureEnd) {
-                        addRests(voicePlan, time, measureEnd, measureStart, measureEnd);
+                        addGapRests(voicePlan, *voice, time, measureEnd, measureStart, measureEnd);
                     }
                 }
             }

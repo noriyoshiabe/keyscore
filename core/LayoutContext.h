@@ -29,6 +29,8 @@ public:
     const Glyph &glyphFor(NoteValueBase noteValueBase);
     // The digits of `number`, from left to right.
     std::vector<const Glyph *> glyphsForTimeSigNumber(int number);
+    // The digits of `number`, from left to right.
+    std::vector<const Glyph *> glyphsForTupletNumber(int number);
     const Glyph &glyphForRest(NoteValueBase noteValueBase);
     // The sharp for a positive `fifths`, and the flat otherwise.
     const Glyph &glyphForKeySignature(int fifths);
@@ -45,4 +47,5 @@ public:
     float tieMidpointThickness();
     float slurEndpointThickness();
     float slurMidpointThickness();
+    float tupletBracketThickness();
 };

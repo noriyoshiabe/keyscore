@@ -103,6 +103,8 @@ graph LR
    A `NoteEvent` without notes is a rest, and becomes a `RestPlan`.
    Gaps are filled with rests that are not in the document and have no ID.
    The first voice of a staff is filled in every measure, and the others only in the measures where they have events.
+   Inside a tuplet, the pieces of a note and the rests in a gap take the note values written in the tuplet, scaled to real time.
+   So an empty part of a triplet is drawn as rests of the triplet.
    See `docs/decisions/0014-measure-split-in-layout-plan.md`.
    A clef change at a barline goes to the end of the measure before, in front of the barline.
    The clef at the start of the piece goes to no measure.
@@ -153,8 +155,10 @@ graph LR
    `LayoutSlurConnector` then finds the first piece of the start event and the last piece of the end event of each slur.
    A slur goes below the lowest notehead, as the stems are always up.
    A slur over a line break becomes two halves, as a tie does.
+   `LayoutTupletConnector` finds the note events and rests of each tuplet, and puts a bracket with its number above them.
+   A tuplet over a barline keeps one bracket, and over a line break it is written in parts, with the number in the first.
    A tie over a line break becomes two halves, one in each system.
-   `SystemLayout` draws the ties and the slurs.
+   `SystemLayout` draws the ties, the slurs and the tuplet brackets.
    See `docs/decisions/0015-elements-across-measures.md`.
 9. `ViewInflater` creates one `View` per `Layout`.
    Pages, systems, measures and staves get `PageView`, `SystemView`, `MeasureView` and `StaffView`.

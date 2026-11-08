@@ -20,6 +20,7 @@
 #include <vector>
 
 constexpr float DefaultMargin = 0.5;
+constexpr float StemLength = 3.5;
 constexpr float DefaultNoteSpacing = 4;
 constexpr float SpacingFactor = 0.6;
 constexpr float DotGap = 0.25;
@@ -190,6 +191,46 @@ void SystemLayout::draw(DrawContext &dc) const
 
     for (auto &slur : slurs) {
         drawSlur(dc, slur);
+    }
+    for (auto &tuplet : tuplets) {
+        drawTuplet(dc, tuplet);
+    }
+}
+
+// The number stands in a gap in the middle of the bracket, centered on its line.
+void SystemLayout::drawTuplet(DrawContext &dc, const TupletBracket &tuplet) const
+{
+    constexpr float HookLength = 0.6;
+    constexpr float NumberGap = 0.3;
+
+    auto digits = tuplet.number ? ctx->glyphsForTupletNumber(tuplet.number) : std::vector<const Glyph *>{};
+    float numberWidth = 0;
+    float numberHeight = 0;
+    for (auto *digit : digits) {
+        numberWidth += digit->bBox.width();
+        numberHeight = std::max(numberHeight, digit->bBox.height());
+    }
+
+    auto middle = (tuplet.left + tuplet.right) / 2;
+    auto gapLeft = digits.empty() ? middle : middle - numberWidth / 2 - NumberGap;
+    auto gapRight = digits.empty() ? middle : middle + numberWidth / 2 + NumberGap;
+
+    dc.save();
+    dc.setStrokeWidth(ctx->tupletBracketThickness());
+    dc.strokeLine({tuplet.left, tuplet.y}, {gapLeft, tuplet.y});
+    dc.strokeLine({gapRight, tuplet.y}, {tuplet.right, tuplet.y});
+    if (tuplet.leftHook) {
+        dc.strokeLine({tuplet.left, tuplet.y}, {tuplet.left, tuplet.y - HookLength});
+    }
+    if (tuplet.rightHook) {
+        dc.strokeLine({tuplet.right, tuplet.y}, {tuplet.right, tuplet.y - HookLength});
+    }
+    dc.restore();
+
+    auto x = middle - numberWidth / 2;
+    for (auto *digit : digits) {
+        dc.fillGlyphAt(*digit, {x - digit->bBox.SW.x, tuplet.y - numberHeight / 2 - digit->bBox.SW.y});
+        x += digit->bBox.width();
     }
 }
 
@@ -604,6 +645,14 @@ void NoteEventLayout::draw(DrawContext &dc) const
 {
 }
 
+// Stems are always up for now, so the highest notehead carries the top.
+float NoteEventLayout::top() const
+{
+    auto highest = std::ranges::max(children | std::views::transform([](auto &child) { return child->template as<NoteLayout>().staffPosition; }));
+    auto hasStem = duration.base < NoteValueBase::whole;
+    return std::max(bBox.NE.y, ctx->yForStaffPosition(highest) + (hasStem ? StemLength : 0));
+}
+
 // Stems are always up for now, so a slur goes below the lowest notehead.
 // TODO: Put the slur above when the stems are down.
 Point NoteEventLayout::slurPoint() const
@@ -728,7 +777,7 @@ void NoteLayout::draw(DrawContext &dc) const
     bool onLine = staffPosition % 2 == 0;
     drawDots(dc, *ctx, glyph.bBox.NE.x, onLine ? 0.5 : 0, duration().dots);
 
-    // PROVISIONAL: Stem is always up with a fixed length of 3.5 staff spaces.
+    // PROVISIONAL: Stem is always up with a fixed length of StemLength staff spaces.
     // Should follow stem direction, beams and SMuFL engraving defaults.
     std::optional<Point> stemUpSE;
     switch (duration().base) {
@@ -750,7 +799,7 @@ void NoteLayout::draw(DrawContext &dc) const
     if (stemUpSE) {
         float stemX = stemUpSE->x - ctx->stemThickness() / 2;
         float bottom = stemUpSE->y;
-        float top = bottom + 3.5;
+        float top = bottom + StemLength;
 
         // SMuFL: flags are registered so that "y=0 represents the end of a stem drawn at its normal length",
         // and the y of stemUpNW is "the amount by which an up-stem should be lengthened from its nominal unmodified length

@@ -349,3 +349,36 @@ TEST(LayoutPlanTest, PutsAClefChangeAtABarlineBeforeTheBarline)
     EXPECT_EQ(clefEventsIn(1), (std::vector<std::shared_ptr<const ClefEvent>>{atBarline}));
     EXPECT_EQ(clefEventsIn(2), (std::vector<std::shared_ptr<const ClefEvent>>{inMeasure}));
 }
+
+TEST(LayoutPlanTest, FillsGapsInATupletWithItsNoteValues)
+{
+    auto document = documentWith(4, 4);
+    auto voice = document.parts[0]->staffs[0]->voices[0];
+    document.addTuplet(voice, std::make_shared<TupletGroup>(ID::generate(), Fraction(1, 4), Fraction(1, 4), 3, 2));
+    insertNote(document, {1, 4}, {{1, 12}, NoteValueBase::eighth, 0});
+
+    auto plan = LayoutPlan::build(document);
+
+    // Two eighths of the triplet after its first note, then the usual rests.
+    EXPECT_EQ(restsIn(voiceIn(plan, 1)), (std::vector<FillerRest>{
+                                             {{0, 1}, {1, 4}, NoteValueBase::quarter},
+                                             {{1, 3}, {1, 12}, NoteValueBase::eighth},
+                                             {{5, 12}, {1, 12}, NoteValueBase::eighth},
+                                             {{1, 2}, {1, 2}, NoteValueBase::half},
+                                         }));
+}
+
+TEST(LayoutPlanTest, SplitsANoteInATupletIntoNoteValuesOfTheTuplet)
+{
+    auto document = documentWith(4, 4);
+    auto voice = document.parts[0]->staffs[0]->voices[0];
+    document.addTuplet(voice, std::make_shared<TupletGroup>(ID::generate(), Fraction(7, 8), Fraction(1, 4), 3, 2));
+    insertNote(document, {23, 24}, {{1, 12}, NoteValueBase::eighth, 0});
+
+    auto plan = LayoutPlan::build(document);
+
+    // An eighth of a triplet over the barline: two 16ths of the triplet, tied.
+    EXPECT_EQ(piecesIn(plan, 1), (std::vector<Piece>{{{23, 24}, NoteValueBase::_16th, 0, true}}));
+    EXPECT_EQ(piecesIn(plan, 2), (std::vector<Piece>{{{1, 1}, NoteValueBase::_16th, 0, false}}));
+    EXPECT_EQ(voiceIn(plan, 2).notes[0].duration.time, Fraction(1, 24));
+}

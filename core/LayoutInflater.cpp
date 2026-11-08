@@ -8,6 +8,7 @@
 #include "LayoutPlan.h"
 #include "LayoutSlurConnector.h"
 #include "LayoutTieConnector.h"
+#include "LayoutTupletConnector.h"
 #include "LineBreaker.h"
 #include "Type.h"
 #include "Util.h"
@@ -248,6 +249,7 @@ std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
 
     LayoutTieConnector().process(systems);
     LayoutSlurConnector().process(*ctx->document, systems);
+    LayoutTupletConnector().process(*ctx->document, systems);
 
     util::debugln("{}", layout->description());
 

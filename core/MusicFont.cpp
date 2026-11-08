@@ -231,6 +231,7 @@ std::expected<void, std::string> assignEngravingDefaults(json &engravingDefaults
     Assign(tieMidpointThickness);
     Assign(slurEndpointThickness);
     Assign(slurMidpointThickness);
+    Assign(tupletBracketThickness);
 
 #undef Assign
 

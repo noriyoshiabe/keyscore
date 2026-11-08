@@ -253,6 +253,37 @@ TEST(SnapshotTest, Slurs)
     EXPECT_TRUE(test::matchesSnapshot(*controller, "slurs"));
 }
 
+TEST(SnapshotTest, Tuplets)
+{
+    auto document = Document::newDocument();
+    auto voice = document.parts[0]->staffs[0]->voices[0];
+    auto tuplet = [&](Fraction time, Fraction duration, int actual, int normal) {
+        document.addTuplet(voice, std::make_shared<TupletGroup>(ID::generate(), time, duration, actual, normal));
+    };
+    const NoteValue EighthOfTriplet = {{1, 12}, NoteValueBase::eighth, 0};
+
+    // Three eighths of a triplet, and a quarter and an eighth of another.
+    tuplet({0, 1}, {1, 4}, 3, 2);
+    insertNote(document, voice, {0, 1}, EighthOfTriplet, NoteStep::C, 5);
+    insertNote(document, voice, {1, 12}, EighthOfTriplet, NoteStep::D, 5);
+    insertNote(document, voice, {1, 6}, EighthOfTriplet, NoteStep::E, 5);
+    tuplet({1, 4}, {1, 4}, 3, 2);
+    insertNote(document, voice, {1, 4}, {{1, 6}, NoteValueBase::quarter, 0}, NoteStep::F, 5);
+    insertNote(document, voice, {5, 12}, EighthOfTriplet, NoteStep::G, 5);
+    // A triplet with one note, whose empty rest is drawn as rests of the triplet.
+    tuplet({1, 2}, {1, 4}, 3, 2);
+    insertNote(document, voice, {1, 2}, EighthOfTriplet, NoteStep::A, 4);
+    // A quintuplet of 16ths over the barline.
+    tuplet({7, 8}, {1, 4}, 5, 4);
+    for (int i = 0; i < 5; ++i) {
+        insertNote(document, voice, Fraction(7, 8) + Fraction(i, 20), {{1, 20}, NoteValueBase::_16th, 0}, NoteStep::B, 4);
+    }
+    document.notify();
+
+    auto controller = test::makeController(std::move(document), {800, 200});
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "tuplets"));
+}
+
 TEST(SnapshotTest, EmptyDocument)
 {
     auto controller = test::makeController(Document::newDocument(), {800, 200});
@@ -408,7 +439,7 @@ TEST_P(MNXSnapshotTest, Renders)
 // The snapshots record the current output, including known bugs.
 // Update them when a fix changes the output.
 INSTANTIATE_TEST_SUITE_P(W3C, MNXSnapshotTest,
-                         testing::Values("hello-world", "two-bar-c-major-scale", "dotted-notes", "accidentals", "three-note-chord-and-half-rest", "multiple-voices"),
+                         testing::Values("hello-world", "two-bar-c-major-scale", "dotted-notes", "accidentals", "three-note-chord-and-half-rest", "multiple-voices", "tuplets"),
                          [](const testing::TestParamInfo<std::string> &info) {
                              auto name = info.param;
                              for (auto &c : name) {

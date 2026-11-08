@@ -118,6 +118,16 @@ std::vector<const Glyph *> LayoutContext::glyphsForTimeSigNumber(int number)
     return glyphs;
 }
 
+std::vector<const Glyph *> LayoutContext::glyphsForTupletNumber(int number)
+{
+    // SMuFL puts tuplet0 to tuplet9 at U+E880 to U+E889, in order.
+    std::vector<const Glyph *> glyphs;
+    for (auto digit : std::to_string(number)) {
+        glyphs.push_back(&font->glyphs.at(static_cast<GlyphID>(static_cast<char32_t>(GlyphID::tuplet0) + (digit - '0'))));
+    }
+    return glyphs;
+}
+
 const Glyph &LayoutContext::glyphForRest(NoteValueBase noteValueBase)
 {
     return font->glyphs.at(glyphIDForRest(noteValueBase));
@@ -200,4 +210,9 @@ float LayoutContext::slurEndpointThickness()
 float LayoutContext::slurMidpointThickness()
 {
     return font->engravingDefaults.slurMidpointThickness;
+}
+
+float LayoutContext::tupletBracketThickness()
+{
+    return font->engravingDefaults.tupletBracketThickness;
 }
