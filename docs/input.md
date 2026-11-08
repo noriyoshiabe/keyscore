@@ -154,7 +154,7 @@ It is not saved with the document.
 | Keys | Action |
 | --- | --- |
 | `Left` / `Right` | To the previous or next event boundary in the voice. In a gap, a barline also counts as a boundary. |
-| `Ctrl` + `Left` / `Right` | To the start of the previous or next measure. |
+| `Ctrl` + `Left` / `Right` | To the start of the measure, or of the previous one when the cursor is at a start / to the start of the next measure. |
 | `Ctrl` + `Up` / `Down` | To the staff above or below, in score order, at the same time. |
 | `V` | To the next voice of the staff: 1, 2, 3, 4, then 1. |
 
@@ -165,6 +165,7 @@ The planned keys extend the selection with `Shift` + `Left` / `Right`, `Shift` +
 `Shift` with `Left` or `Right` extends the selection, and `Shift` with `Up` or `Down` moves the octave.
 `Alt` with `Up` or `Down` has no meaning yet.
 
+- The cursor does not go past the end of the piece.
 - A voice is created when the first note is entered into it.
 - When the staff changes, the voice is the same number if it exists, otherwise voice 1.
 

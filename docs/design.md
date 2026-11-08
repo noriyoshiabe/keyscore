@@ -240,6 +240,10 @@ graph LR
   `Editor::enteredChord` remembers the chord that `ChordCommand` entered, with the cursor right after it.
   While the cursor is still there, `moveOctave` moves that chord with the octave.
   See `docs/decisions/0010-octave-per-staff.md`.
+- `Left` and `Right` move the cursor to the next start or end of an event in its voice, or to a barline in a gap.
+  `Ctrl` + `Left` and `Right` move it by measure, to the start of the measure it is in first.
+  The cursor does not go past the end of the piece.
+  Moving the cursor is not a command and cannot be undone.
 - `PitchCommand` changes the pitches of notes with `Document::setPitch`.
   `Editor::movePitch` uses it to move the selected notes, or the chord before the cursor, by a semitone.
   `spellPitch` in `core/PitchSpelling.h` spells the new pitch.

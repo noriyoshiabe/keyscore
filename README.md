@@ -65,6 +65,8 @@ Current keys:
 | `Up` / `Down` | Move the selected notes, or the note before the cursor, by a semitone |
 | `1` `2` `4` `8` `1 6` `3 2` `6 4` `1 2 8` | Type a note value: whole to 128th. Dots follow, as in `4 .` for a dotted quarter. A note name or `Enter` confirms it. |
 | `Backspace` / `Esc` | While typing a note value, remove the last key / cancel |
+| `Left` / `Right` | Move the cursor to the previous / next event boundary in the voice |
+| `Ctrl+Left` / `Ctrl+Right` | Move the cursor to the start of the measure / of the next measure |
 | `Ctrl+Z` | Undo |
 | `Ctrl+Shift+Z` | Redo |
 

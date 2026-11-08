@@ -29,6 +29,8 @@ public:
     virtual std::shared_ptr<State> select(ID id);
     virtual std::shared_ptr<State> deselect();
 
+    virtual std::shared_ptr<State> moveCursorByEvent(int direction);
+    virtual std::shared_ptr<State> moveCursorByMeasure(int direction);
     virtual std::shared_ptr<State> moveOctave(int delta);
     virtual std::shared_ptr<State> movePitch(int delta);
     virtual std::shared_ptr<State> toggleHold();
@@ -78,6 +80,9 @@ public:
     // Moves the notes whose keys are down, so that a note can get an accidental before the next joins the chord.
     std::shared_ptr<State> movePitch(int delta) override;
     std::shared_ptr<State> toggleHold() override;
+    // The cursor stays at the open chord.
+    std::shared_ptr<State> moveCursorByEvent(int direction) override;
+    std::shared_ptr<State> moveCursorByMeasure(int direction) override;
 
     std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) override;
     std::shared_ptr<State> rest() override;

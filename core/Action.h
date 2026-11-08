@@ -72,6 +72,11 @@ constexpr Action ActionHold = "Hold"_Action;
 constexpr Action ActionTie = "Tie"_Action;
 constexpr Action ActionSlur = "Slur"_Action;
 
+constexpr Action ActionPreviousEvent = "PreviousEvent"_Action;
+constexpr Action ActionNextEvent = "NextEvent"_Action;
+constexpr Action ActionPreviousMeasure = "PreviousMeasure"_Action;
+constexpr Action ActionNextMeasure = "NextMeasure"_Action;
+
 constexpr Action ActionPitchUp = "PitchUp"_Action;
 constexpr Action ActionPitchDown = "PitchDown"_Action;
 constexpr Action ActionOctaveUp = "OctaveUp"_Action;

@@ -59,6 +59,18 @@ std::shared_ptr<State> State::deselect()
     return nullptr;
 }
 
+std::shared_ptr<State> State::moveCursorByEvent(int direction)
+{
+    editor->moveCursorByEvent(direction);
+    return nullptr;
+}
+
+std::shared_ptr<State> State::moveCursorByMeasure(int direction)
+{
+    editor->moveCursorByMeasure(direction);
+    return nullptr;
+}
+
 std::shared_ptr<State> State::moveOctave(int delta)
 {
     editor->moveOctave(delta);
@@ -172,6 +184,16 @@ std::shared_ptr<State> ChordState::tie()
 }
 
 std::shared_ptr<State> ChordState::typeNoteValue(char key)
+{
+    return nullptr;
+}
+
+std::shared_ptr<State> ChordState::moveCursorByEvent(int direction)
+{
+    return nullptr;
+}
+
+std::shared_ptr<State> ChordState::moveCursorByMeasure(int direction)
 {
     return nullptr;
 }

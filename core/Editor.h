@@ -81,6 +81,11 @@ public:
     // A chord of one note, begun and finished at once.
     void note(NoteStep step, std::optional<int> alter = std::nullopt);
     void noteValue(NoteValue noteValue);
+    // `direction` is 1 to the right and -1 to the left.
+    // An event moves the cursor to the next start or end of an event in the voice, or to a barline in a gap.
+    void moveCursorByEvent(int direction);
+    // A measure moves the cursor to the start of the next measure, or of this one when the cursor is inside it.
+    void moveCursorByMeasure(int direction);
     // Moves the octave of the staff, and the chord just entered with it.
     // An open chord does not move. See docs/decisions/0023-arrows-in-an-open-chord.md.
     void moveOctave(int delta);
@@ -101,4 +106,6 @@ private:
     void execute(std::shared_ptr<Command> command);
     void changePitches(std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches);
     std::vector<std::shared_ptr<Note>> pitchTargets() const;
+    // The end of the piece, where the cursor can go to enter a note after everything.
+    Fraction endTime() const;
 };

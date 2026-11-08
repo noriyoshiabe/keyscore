@@ -11,6 +11,7 @@
 #include <iterator>
 #include <memory>
 #include <optional>
+#include <set>
 #include <stack>
 #include <stdexcept>
 #include <utility>
@@ -222,6 +223,53 @@ std::shared_ptr<NoteEvent> Editor::justEnteredChord() const
     return nullptr;
 }
 
+void Editor::moveCursorByEvent(int direction)
+{
+    auto end = endTime();
+    std::set<Fraction> stops = {Fraction::zero(), end};
+
+    auto &events = cursorVoice()->events;
+    for (auto &[time, event] : events) {
+        stops.insert(time);
+        stops.insert(time + event->duration.time);
+    }
+
+    auto &timeTable = document->timeTable;
+    for (int measure = 2; timeTable.timeForMeasure(measure) < end; ++measure) {
+        auto barline = timeTable.timeForMeasure(measure);
+        auto after = events.lower_bound(barline);
+        auto inEvent = after != events.begin() && barline < std::prev(after)->first + std::prev(after)->second->duration.time;
+        if (!inEvent) {
+            stops.insert(barline);
+        }
+    }
+
+    if (0 < direction) {
+        if (auto it = stops.upper_bound(cursor.time); it != stops.end()) {
+            cursor.time = *it;
+        }
+    }
+    else if (auto it = stops.lower_bound(cursor.time); it != stops.begin()) {
+        cursor.time = *std::prev(it);
+    }
+    notify();
+}
+
+void Editor::moveCursorByMeasure(int direction)
+{
+    auto &timeTable = document->timeTable;
+    auto measure = timeTable.measureForTime(cursor.time);
+    auto start = timeTable.timeForMeasure(measure);
+
+    if (0 < direction) {
+        cursor.time = std::min(timeTable.timeForMeasure(measure + 1), endTime());
+    }
+    else {
+        cursor.time = start < cursor.time ? start : timeTable.timeForMeasure(measure - 1);
+    }
+    notify();
+}
+
 void Editor::moveOctave(int delta)
 {
     auto newOctave = std::clamp(octave() + delta, MinOctave, MaxOctave);
@@ -303,6 +351,22 @@ std::vector<std::shared_ptr<Note>> Editor::pitchTargets() const
         notes = chord->notes;
     }
     return notes;
+}
+
+Fraction Editor::endTime() const
+{
+    auto end = document->timeTable.timeForMeasure(document->measureCount() + 1);
+    for (auto &part : document->parts) {
+        for (auto &staff : part->staffs) {
+            for (auto &voice : staff->voices) {
+                if (!voice->events.empty()) {
+                    auto &last = voice->events.rbegin()->second;
+                    end = std::max(end, last->time + last->duration.time);
+                }
+            }
+        }
+    }
+    return end;
 }
 
 std::shared_ptr<NoteEvent> Editor::chordBeforeCursor() const

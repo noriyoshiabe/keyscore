@@ -70,6 +70,11 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::T), ActionTie});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::S), ActionSlur});
 
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Left), ActionPreviousEvent});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Right), ActionNextEvent});
+    keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::Left), ActionPreviousMeasure});
+    keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::Right), ActionNextMeasure});
+
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Up), ActionPitchUp});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Down), ActionPitchDown});
     keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::Up), ActionOctaveUp});
@@ -268,6 +273,18 @@ void Controller::keyDown(const KeyEvent &keyEvent)
         break;
     case ActionSlur:
         nextState = state->toggleSlur();
+        break;
+    case ActionPreviousEvent:
+        nextState = state->moveCursorByEvent(-1);
+        break;
+    case ActionNextEvent:
+        nextState = state->moveCursorByEvent(1);
+        break;
+    case ActionPreviousMeasure:
+        nextState = state->moveCursorByMeasure(-1);
+        break;
+    case ActionNextMeasure:
+        nextState = state->moveCursorByMeasure(1);
         break;
     case ActionPitchUp:
         nextState = state->movePitch(1);
