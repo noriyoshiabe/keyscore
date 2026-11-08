@@ -32,6 +32,11 @@ public:
     void execute(Editor &editor) override;
     void undo(Editor &editor) override;
 
+    // Whether `newPitches` are for the same notes, in the same order.
+    bool changesSameNotes(const std::vector<std::pair<std::shared_ptr<Note>, Pitch>> &newPitches) const;
+    // Changes the pitches again, within this undo step.
+    void changeAgain(Editor &editor, std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches);
+
     std::string description() override;
 
 private:

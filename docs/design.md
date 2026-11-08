@@ -225,6 +225,7 @@ graph LR
 - `PitchCommand` changes the pitches of notes with `Document::setPitch`.
   `Editor::movePitch` uses it to move the selected notes, or the chord before the cursor, by a semitone.
   `spellPitch` in `core/PitchSpelling.h` spells the new pitch.
+  Moves of the same notes one after another, such as from a held arrow key, join one `PitchCommand`, so one undo takes them all back.
 
 No key moves the cursor to another part, staff or voice yet.
 See `docs/decisions/0008-cursor.md`.

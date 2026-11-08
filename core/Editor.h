@@ -10,6 +10,7 @@
 #include <stack>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 class Editor : public std::enable_shared_from_this<Editor> {
@@ -81,6 +82,10 @@ private:
     std::stack<std::shared_ptr<Command>> redoStack;
 
     void notify();
+    // The last command when it moved pitches, so that the next move of the same notes joins its undo step.
+    std::shared_ptr<PitchCommand> lastPitchMove;
+
     void execute(std::shared_ptr<Command> command);
+    void changePitches(std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches);
     std::vector<std::shared_ptr<Note>> pitchTargets() const;
 };

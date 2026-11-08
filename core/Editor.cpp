@@ -57,6 +57,7 @@ void Editor::notify()
 
 void Editor::execute(std::shared_ptr<Command> command)
 {
+    lastPitchMove.reset();
     redoStack = {};
     command->execute(*this);
     undoStack.push(command);
@@ -82,6 +83,7 @@ void Editor::undo()
         return;
     }
 
+    lastPitchMove.reset();
     auto command = undoStack.top();
     undoStack.pop();
     command->undo(*this);
@@ -97,6 +99,7 @@ void Editor::redo()
         return;
     }
 
+    lastPitchMove.reset();
     auto command = redoStack.top();
     redoStack.pop();
     command->redo(*this);
@@ -107,6 +110,7 @@ void Editor::redo()
 
 void Editor::select(ID targetID)
 {
+    lastPitchMove.reset();
     if (selectedIDs.contains(targetID)) {
         return;
     }
@@ -116,6 +120,7 @@ void Editor::select(ID targetID)
 
 void Editor::deselect()
 {
+    lastPitchMove.reset();
     selectedIDs = {};
     notify();
 }
@@ -192,7 +197,7 @@ void Editor::moveOctave(int delta)
             pitch.octave = static_cast<int16_t>(pitch.octave + delta);
             newPitches.push_back({note, pitch});
         }
-        execute(std::make_shared<PitchCommand>(std::move(newPitches)));
+        changePitches(std::move(newPitches));
         return;
     }
     notify();
@@ -206,8 +211,22 @@ void Editor::movePitch(int delta)
     }
 
     if (!newPitches.empty()) {
-        execute(std::make_shared<PitchCommand>(std::move(newPitches)));
+        changePitches(std::move(newPitches));
     }
+}
+
+// Holding Up or Down repeats the move, and one undo should take back all of it.
+void Editor::changePitches(std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches)
+{
+    if (lastPitchMove && lastPitchMove->changesSameNotes(newPitches)) {
+        lastPitchMove->changeAgain(*this, std::move(newPitches));
+        notify();
+        return;
+    }
+
+    auto command = std::make_shared<PitchCommand>(std::move(newPitches));
+    execute(command);
+    lastPitchMove = command;
 }
 
 void Editor::moveChordNotes(const std::vector<ID> &noteIDs, int delta)

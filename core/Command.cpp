@@ -130,6 +130,17 @@ void PitchCommand::undo(Editor &editor)
     editor.document->notify();
 }
 
+bool PitchCommand::changesSameNotes(const std::vector<std::pair<std::shared_ptr<Note>, Pitch>> &newPitches) const
+{
+    return std::ranges::equal(this->newPitches, newPitches, {}, [](auto &pair) { return pair.first; }, [](auto &pair) { return pair.first; });
+}
+
+void PitchCommand::changeAgain(Editor &editor, std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches)
+{
+    this->newPitches = std::move(newPitches);
+    execute(editor);
+}
+
 std::string PitchCommand::description()
 {
     return std::format("PitchCommand(notes={})", newPitches.size());

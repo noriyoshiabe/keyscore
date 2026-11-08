@@ -236,3 +236,44 @@ TEST(EditorTest, NoteGoesToTheVoiceAtTheCursor)
     EXPECT_TRUE(otherVoice->events.empty());
     EXPECT_EQ(editor->cursor, (Cursor{.voice = 1, .time = {1, 2}}));
 }
+
+TEST(EditorTest, RepeatedPitchMovesAreOneUndoStep)
+{
+    auto editor = makeEditor();
+    editor->note(NoteStep::C);
+
+    editor->movePitch(1);
+    editor->movePitch(1);
+    editor->moveOctave(1);
+
+    auto pitch = pitches(*editor->cursorVoice())[0];
+    EXPECT_EQ(pitch.step, NoteStep::D);
+    EXPECT_EQ(pitch.octave, 5);
+
+    editor->undo();
+
+    pitch = pitches(*editor->cursorVoice())[0];
+    EXPECT_EQ(pitch.step, NoteStep::C);
+    EXPECT_EQ(pitch.octave, 4);
+
+    editor->redo();
+
+    EXPECT_EQ(pitches(*editor->cursorVoice())[0].step, NoteStep::D);
+}
+
+TEST(EditorTest, PitchMovesOfOtherNotesAreSeparateUndoSteps)
+{
+    auto editor = makeEditor();
+    editor->note(NoteStep::C);
+    editor->note(NoteStep::E);
+    auto &voice = *editor->cursorVoice();
+
+    editor->movePitch(1);
+    editor->select(voice.events.begin()->second->id);
+    editor->movePitch(1);
+    editor->undo();
+
+    auto result = pitches(voice);
+    EXPECT_EQ(result[0].alter, 0);
+    EXPECT_EQ(result[1].step, NoteStep::F);
+}
