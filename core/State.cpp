@@ -96,6 +96,12 @@ std::shared_ptr<State> NormalState::rest()
     return nullptr;
 }
 
+std::shared_ptr<State> NormalState::tie()
+{
+    editor->tie();
+    return nullptr;
+}
+
 std::shared_ptr<State> NormalState::typeNoteValue(char key)
 {
     auto next = makeNext<NoteValueState>();
@@ -149,6 +155,13 @@ std::shared_ptr<State> ChordState::rest()
 {
     editor->finishChord();
     editor->rest();
+    return makeNext<NormalState>();
+}
+
+std::shared_ptr<State> ChordState::tie()
+{
+    editor->finishChord();
+    editor->tie();
     return makeNext<NormalState>();
 }
 
@@ -221,6 +234,16 @@ std::shared_ptr<State> NoteValueState::rest()
     }
     auto normal = makeNext<NormalState>();
     normal->rest();
+    return normal;
+}
+
+std::shared_ptr<State> NoteValueState::tie()
+{
+    if (!confirmNoteValue()) {
+        return nullptr;
+    }
+    auto normal = makeNext<NormalState>();
+    normal->tie();
     return normal;
 }
 

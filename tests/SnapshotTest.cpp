@@ -188,6 +188,35 @@ TEST(SnapshotTest, Accidentals)
     EXPECT_TRUE(test::matchesSnapshot(*controller, "accidentals"));
 }
 
+TEST(SnapshotTest, TiesInTheDocument)
+{
+    auto document = Document::newDocument();
+    auto voice = document.parts[0]->staffs[0]->voices[0];
+    const NoteValue Quarter = {{1, 4}, NoteValueBase::quarter, 0};
+    const NoteValue Half = {{1, 2}, NoteValueBase::half, 0};
+    auto tie = [](const NoteEvent &noteEvent, int index) { noteEvent.notes[index]->tied = true; };
+
+    // C and G of a chord tied to the next chord, and E not.
+    insertChord(document, voice, {0, 1}, Quarter, {{0, 4, NoteStep::C}, {0, 4, NoteStep::E}, {0, 4, NoteStep::G}});
+    insertChord(document, voice, {1, 4}, Quarter, {{0, 4, NoteStep::C}, {0, 4, NoteStep::E}, {0, 4, NoteStep::G}});
+    tie(voice->events.begin()->second->as<NoteEvent>(), 0);
+    tie(voice->events.begin()->second->as<NoteEvent>(), 2);
+    // A sharp tied over the barline, which keeps no accidental after it.
+    insertChord(document, voice, {1, 2}, Half, {{1, 4, NoteStep::F}});
+    insertChord(document, voice, {1, 1}, Quarter, {{1, 4, NoteStep::F}});
+    tie(voice->events.find(Fraction(1, 2))->second->as<NoteEvent>(), 0);
+    // A tie to a rest, which has no note to reach, and a tie to another pitch.
+    insertChord(document, voice, {5, 4}, Quarter, {{0, 5, NoteStep::C}});
+    insertChord(document, voice, {7, 4}, Quarter, {{0, 5, NoteStep::C}});
+    insertChord(document, voice, {2, 1}, Quarter, {{0, 5, NoteStep::D}});
+    tie(voice->events.find(Fraction(5, 4))->second->as<NoteEvent>(), 0);
+    tie(voice->events.find(Fraction(7, 4))->second->as<NoteEvent>(), 0);
+    document.notify();
+
+    auto controller = test::makeController(std::move(document), {800, 200});
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "ties-in-the-document"));
+}
+
 TEST(SnapshotTest, EmptyDocument)
 {
     auto controller = test::makeController(Document::newDocument(), {800, 200});

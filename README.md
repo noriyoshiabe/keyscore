@@ -55,6 +55,7 @@ Current keys:
 | `C` `D` `E` `F` `G` `A` `B` | Enter a note at the cursor, in the octave of the staff. The key and the accidentals before it in the measure give the alter. |
 | Note names held together | Enter a chord. It is finished when all of the keys are up. |
 | `Space` | Enter a rest. In a chord, finish it first. |
+| `T` | Enter the chord before the cursor again, tied to it, with the current note value |
 | `H` | Turn hold on or off. In hold, a chord stays open when its keys are up. |
 | `Enter` / `Esc` | In hold, finish / cancel the open chord |
 | `Shift` / `Alt` + note name | Enter it with a sharp / a flat |

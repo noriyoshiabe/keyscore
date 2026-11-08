@@ -96,11 +96,26 @@ void addStaff(std::shared_ptr<ColumnsLayout> columns, std::shared_ptr<StaffLayou
     columns->children.push_back(staff);
 }
 
+// Whether a note of the note event before in the voice is tied to `note`.
+bool isTiedFromBefore(const NoteEvent &noteEvent, const Note &note)
+{
+    auto voice = noteEvent.parent.lock();
+    if (!voice) {
+        return false;
+    }
+    auto it = voice->events.lower_bound(noteEvent.time);
+    if (it == voice->events.begin() || !std::prev(it)->second->is<NoteEvent>()) {
+        return false;
+    }
+    return std::ranges::any_of(std::prev(it)->second->as<NoteEvent>().notes, [&](auto &before) { return before->tied && before->pitch == note.pitch; });
+}
+
 // The alter to write as an accidental before the note, or none when the key and the notes before it in the measure give it.
 std::optional<int> writtenAlter(const ContextResolver &resolver, const Staff &staff, const NotePlan &notePlan, const Note &note)
 {
-    // A piece after the first continues the note with a tie, and the accidental of the first piece holds for it.
-    if (notePlan.time != notePlan.noteEvent->time) {
+    // A tie continues the note before, so its accidental holds over the barline.
+    // That note is another piece of the same note event, or the note event before.
+    if (notePlan.time != notePlan.noteEvent->time || isTiedFromBefore(*notePlan.noteEvent, note)) {
         return std::nullopt;
     }
     if (resolver.alterAt(staff, notePlan.time, note.pitch.step, note.pitch.octave) == note.pitch.alter) {
@@ -462,6 +477,7 @@ std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(const StaffPlan 
         for (auto &restPlan : voice.rests) {
             auto restLayout = inflateRestLayout(restPlan, start);
             restLayout->parent = layout;
+            restLayout->voiceIndex = voiceIndex;
             layout->children.push_back(restLayout);
         }
     }

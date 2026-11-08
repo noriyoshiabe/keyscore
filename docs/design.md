@@ -50,6 +50,8 @@ graph TD
 - `Document::keySignatures` holds key signatures by time.
   The system headers draw the key in effect, and a measure draws a key change after its barline, with naturals that cancel the old key.
   See `docs/decisions/0020-key-changes.md`.
+- A `Note` with `tied` is tied to the note of the same pitch in the next note event of its voice.
+  See `docs/decisions/0024-ties-on-notes.md`.
 - Children point to their parent with `std::weak_ptr`.
 - All changes go through the methods of `Document`: `addStaff`, `setKeySignature`, `insertEvent`, `removeEvent`, `shiftEvents`, `setClef` and others.
   They set parent pointers and record a `ChangeSet`.
@@ -134,6 +136,9 @@ graph LR
    The page is the size of the window, so only the first page is seen.
    See `docs/decisions/0018-page-size.md`.
 8. `LayoutTieConnector` finds where each tie starts and ends, in the coordinates of the systems.
+   It walks the note events of each voice in order.
+   A tie between pieces of one note event ends on the same note of the next piece.
+   A tie in the document ends on the note of the same pitch in the next note event, and a rest or another pitch ends it without a tie.
    A tie over a line break becomes two halves, one in each system.
    `SystemLayout` draws the ties.
    See `docs/decisions/0015-elements-across-measures.md`.
@@ -218,6 +223,7 @@ graph LR
   When the chord is finished, the cursor moves past it.
   A `ChordCommand` without notes enters a rest, which is a `NoteEvent` without notes.
   `Space` in an open chord finishes it, then enters the rest.
+  `Editor::tie` enters a `ChordCommand` with the pitches of the chord before the cursor, and ties those notes to it.
   It takes the octave from `Editor::octave`.
   The modifiers on the note name give the alter, and without them `ContextResolver` gives the one in effect.
 - `Editor` keeps an octave for each staff, by the staff ID.

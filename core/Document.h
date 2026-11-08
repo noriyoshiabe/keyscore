@@ -108,11 +108,15 @@ struct Pitch {
     int16_t alter;
     int16_t octave;
     NoteStep step;
+
+    bool operator==(const Pitch &other) const = default;
 };
 
 struct Note {
     ID id;
     Pitch pitch;
+    // Tied to the note of the same pitch in the next note event of the voice.
+    bool tied = false;
     std::weak_ptr<NoteEvent> parent;
 };
 
@@ -186,6 +190,7 @@ public:
     void shiftEvents(std::shared_ptr<Voice> voice, Fraction from, Fraction duration);
     void addNote(std::shared_ptr<NoteEvent> noteEvent, std::shared_ptr<Note> note);
     void setPitch(std::shared_ptr<Note> note, Pitch pitch);
+    void setTied(std::shared_ptr<Note> note, bool tied);
 
     void addObserver(std::shared_ptr<Observer> observer);
     void notify();
@@ -431,6 +436,7 @@ struct std::formatter<Note> {
         b.indent([&]() {
             b.appendln("{}", note.pitch);
         });
+        b.appendln("tied: {}", note.tied);
         return std::format_to(ctx.out(), "{}", b.str());
     }
 };

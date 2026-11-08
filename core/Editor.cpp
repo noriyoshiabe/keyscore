@@ -168,6 +168,17 @@ void Editor::rest()
     finishChord();
 }
 
+void Editor::tie()
+{
+    auto before = chordBeforeCursor();
+    if (!before) {
+        return;
+    }
+    openChord = std::make_shared<ChordCommand>(*this, *before);
+    execute(openChord);
+    finishChord();
+}
+
 void Editor::note(NoteStep step, std::optional<int> alter)
 {
     beginChord(step, alter);
@@ -282,13 +293,22 @@ std::vector<std::shared_ptr<Note>> Editor::pitchTargets() const
         return notes;
     }
 
-    auto voice = cursorVoice();
-    auto it = voice->events.lower_bound(cursor.time);
-    if (it != voice->events.begin()) {
-        auto &event = std::prev(it)->second;
-        if (event->is<NoteEvent>()) {
-            notes = event->as<NoteEvent>().notes;
-        }
+    if (auto chord = chordBeforeCursor()) {
+        notes = chord->notes;
     }
     return notes;
+}
+
+std::shared_ptr<NoteEvent> Editor::chordBeforeCursor() const
+{
+    auto voice = cursorVoice();
+    auto it = voice->events.lower_bound(cursor.time);
+    if (it == voice->events.begin()) {
+        return nullptr;
+    }
+    auto &event = std::prev(it)->second;
+    if (!event->is<NoteEvent>() || event->as<NoteEvent>().notes.empty()) {
+        return nullptr;
+    }
+    return std::static_pointer_cast<NoteEvent>(event);
 }

@@ -34,11 +34,26 @@ ChordCommand::ChordCommand(Editor &editor, NoteStep step, std::optional<int> alt
     noteEvent->notes.push_back(makeNote(editor, step, alter));
 }
 
+ChordCommand::ChordCommand(Editor &editor, const NoteEvent &tiedFrom)
+    : ChordCommand(editor)
+{
+    for (auto &from : tiedFrom.notes) {
+        auto note = std::make_shared<Note>();
+        note->id = ID::generate();
+        note->pitch = from->pitch;
+        noteEvent->notes.push_back(note);
+        tiesFrom.push_back({from, from->tied});
+    }
+}
+
 // Redo runs this too, with the notes that were added while the chord was open.
 void ChordCommand::execute(Editor &editor)
 {
     editor.document->shiftEvents(voice, cursor.time, noteEvent->duration.time);
     editor.document->insertEvent(voice, noteEvent);
+    for (auto &[note, wasTied] : tiesFrom) {
+        editor.document->setTied(note, true);
+    }
     editor.document->notify();
 
     editor.selectedIDs = {noteEvent->id};
@@ -53,6 +68,9 @@ void ChordCommand::undo(Editor &editor)
 {
     editor.document->removeEvent(noteEvent);
     editor.document->shiftEvents(voice, cursor.time, -noteEvent->duration.time);
+    for (auto &[note, wasTied] : tiesFrom) {
+        editor.document->setTied(note, wasTied);
+    }
     editor.document->notify();
 
     editor.selectedIDs = selectedIDs;

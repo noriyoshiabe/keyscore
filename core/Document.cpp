@@ -284,6 +284,18 @@ void Document::setPitch(std::shared_ptr<Note> note, Pitch pitch)
     recordChange({noteEvent->time, noteEvent->time + noteEvent->duration.time});
 }
 
+void Document::setTied(std::shared_ptr<Note> note, bool tied)
+{
+    auto noteEvent = note->parent.lock();
+    if (!noteEvent) {
+        throw std::logic_error("The note is not in a note event.");
+    }
+
+    note->tied = tied;
+    // The tie ends at the next note event, which can be anywhere later.
+    recordChange({noteEvent->time, std::nullopt});
+}
+
 void Document::shiftEvents(std::shared_ptr<Voice> voice, Fraction from, Fraction duration)
 {
     // Take all the nodes out before putting any back, so that a moved event is never visited twice.

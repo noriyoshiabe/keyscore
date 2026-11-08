@@ -1,47 +1,53 @@
 #include "LayoutTieConnector.h"
 
+#include "Document.h"
 #include "Layout.h"
 #include "Type.h"
-#include "Util.h"
 
 #include <map>
 #include <memory>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 namespace {
 
+// A tie that waits for the next note event of its voice.
 struct TieStart {
     SystemLayout *system;
-    const NoteEventLayout *noteEvent;
-    // The origin of the note event, in the coordinates of its system.
+    const NoteLayout *note;
+    // The origin of the note, in the coordinates of its system.
     Point origin;
+    // A tie between pieces of one note ends on the same note. A tie in the document ends on the same pitch.
+    bool toNextPiece;
 };
 
-void connect(const TieStart &start, SystemLayout &endSystem, const NoteEventLayout &end, Point endOrigin)
+void connect(const TieStart &start, SystemLayout &endSystem, const NoteLayout &toNote, Point endOrigin)
 {
-    for (auto [index, child] : util::enumerate(start.noteEvent->children)) {
-        auto &fromNote = child->as<NoteLayout>();
-        auto &toNote = end.children[index]->as<NoteLayout>();
-        auto from = start.origin + fromNote.origin() + fromNote.tieStart();
-        auto to = endOrigin + toNote.origin() + toNote.tieEnd();
+    auto from = start.origin + start.note->tieStart();
+    auto to = endOrigin + toNote.tieEnd();
 
-        if (start.system == &endSystem) {
-            endSystem.ties.push_back({from, to});
-            continue;
-        }
-
-        // A tie over a line break is written in two halves: to the end of the line, and from the header of the next line.
-        start.system->ties.push_back({from, {start.system->right(), from.y}});
-        endSystem.ties.push_back({{endSystem.headerRight(), to.y}, to});
+    if (start.system == &endSystem) {
+        endSystem.ties.push_back({from, to});
+        return;
     }
+
+    // A tie over a line break is written in two halves: to the end of the line, and from the header of the next line.
+    start.system->ties.push_back({from, {start.system->right(), from.y}});
+    endSystem.ties.push_back({{endSystem.headerRight(), to.y}, to});
+}
+
+bool ends(const TieStart &start, const NoteLayout &note)
+{
+    return start.toNextPiece ? start.note->note == note.note : start.note->note->pitch == note.note->pitch;
 }
 
 }
 
 void LayoutTieConnector::process(const std::vector<std::shared_ptr<SystemLayout>> &systems)
 {
-    std::map<std::tuple<int, int, int>, TieStart> starts;
+    // The ties from the last note event of each voice, by part, staff and voice.
+    std::map<std::tuple<int, int, int>, std::vector<TieStart>> starts;
 
     for (auto &system : systems) {
         for (auto &measure : system->children) {
@@ -49,23 +55,35 @@ void LayoutTieConnector::process(const std::vector<std::shared_ptr<SystemLayout>
                 auto &staffLayout = staff->as<StaffLayout>();
 
                 for (auto &child : staff->children) {
+                    // A rest ends the ties before it, which have no note to reach.
+                    if (child->is<RestLayout>()) {
+                        starts.erase({staffLayout.partIndex, staffLayout.staffIndex, child->as<RestLayout>().voiceIndex});
+                        continue;
+                    }
                     if (!child->is<NoteEventLayout>()) {
                         continue;
                     }
 
                     auto &noteEvent = child->as<NoteEventLayout>();
-                    auto key = std::tuple(staffLayout.partIndex, staffLayout.staffIndex, noteEvent.voiceIndex);
-                    auto origin = measure->position + staff->position + noteEvent.origin();
+                    auto &voiceStarts = starts[{staffLayout.partIndex, staffLayout.staffIndex, noteEvent.voiceIndex}];
+                    auto eventOrigin = measure->position + staff->position + noteEvent.origin();
 
-                    auto it = starts.find(key);
-                    if (it != starts.end() && it->second.noteEvent->modelID() == noteEvent.modelID()) {
-                        connect(it->second, *system, noteEvent, origin);
-                        starts.erase(it);
-                    }
+                    std::vector<TieStart> nextStarts;
+                    for (auto &grandchild : noteEvent.children) {
+                        auto &note = grandchild->as<NoteLayout>();
+                        auto origin = eventOrigin + note.origin();
 
-                    if (noteEvent.tiedToNext) {
-                        starts.insert_or_assign(key, TieStart{system.get(), &noteEvent, origin});
+                        for (auto &start : voiceStarts) {
+                            if (ends(start, note)) {
+                                connect(start, *system, note, origin);
+                            }
+                        }
+
+                        if (noteEvent.tiedToNext || note.note->tied) {
+                            nextStarts.push_back({system.get(), &note, origin, noteEvent.tiedToNext});
+                        }
                     }
+                    voiceStarts = std::move(nextStarts);
                 }
             }
         }

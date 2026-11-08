@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <initializer_list>
+#include <iterator>
 #include <memory>
 #include <vector>
 
@@ -449,4 +450,56 @@ TEST(ControllerTest, TurningHoldOffFinishesAReleasedChord)
 
     EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
     EXPECT_FALSE(controller->editor->hold);
+}
+
+TEST(ControllerTest, TEntersTheChordBeforeTiedToIt)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter});
+
+    down(*controller, Key::C);
+    down(*controller, Key::E, KeyModifier::Alt);
+    up(*controller, Key::C);
+    up(*controller, Key::E);
+    type(*controller, {Key::Num8, Key::T});
+
+    auto &events = cursorVoice(*controller).events;
+    ASSERT_EQ(events.size(), 2u);
+    auto &first = events.begin()->second->as<NoteEvent>();
+    auto &second = std::next(events.begin())->second->as<NoteEvent>();
+    EXPECT_EQ(chordPitches(first), chordPitches(second));
+    EXPECT_EQ(second.duration.time, Fraction(1, 8));
+    for (auto &note : first.notes) {
+        EXPECT_TRUE(note->tied);
+    }
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(3, 8));
+
+    type(*controller, Key::Z, KeyModifier::Control);
+
+    EXPECT_EQ(events.size(), 1u);
+    for (auto &note : first.notes) {
+        EXPECT_FALSE(note->tied);
+    }
+}
+
+TEST(ControllerTest, TInAChordFinishesItThenTies)
+{
+    auto controller = makeController();
+
+    down(*controller, Key::C);
+    type(*controller, Key::T);
+    up(*controller, Key::C);
+
+    auto &events = cursorVoice(*controller).events;
+    ASSERT_EQ(events.size(), 2u);
+    EXPECT_TRUE(events.begin()->second->as<NoteEvent>().notes[0]->tied);
+}
+
+TEST(ControllerTest, TWithoutAChordBeforeDoesNothing)
+{
+    auto controller = makeController();
+
+    type(*controller, {Key::Space, Key::T});
+
+    EXPECT_EQ(cursorVoice(*controller).events.size(), 1u);
 }

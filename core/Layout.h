@@ -321,6 +321,7 @@ public:
         : glyph(glyph) {}
     const Glyph &glyph;
 
+    int voiceIndex;
     ID id;
     Fraction time;
     NoteValue duration;

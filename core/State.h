@@ -36,6 +36,7 @@ public:
     // `alter` is none to take the alter in effect.
     virtual std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) = 0;
     virtual std::shared_ptr<State> rest() = 0;
+    virtual std::shared_ptr<State> tie() = 0;
     // `key` is a digit, '.' or '/'.
     virtual std::shared_ptr<State> typeNoteValue(char key) = 0;
     virtual std::shared_ptr<State> confirm() = 0;
@@ -56,6 +57,7 @@ class NormalState : public State {
 public:
     std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) override;
     std::shared_ptr<State> rest() override;
+    std::shared_ptr<State> tie() override;
     std::shared_ptr<State> typeNoteValue(char key) override;
     std::shared_ptr<State> confirm() override;
     std::shared_ptr<State> cancel() override;
@@ -64,7 +66,7 @@ public:
 
 // Note keys are down, or hold is on, and the chord that they enter is open.
 // More note keys add to the chord, and it is finished when all of them are up, unless hold is on.
-// A rest finishes the chord, then follows it. The keys still down then belong to the finished chord.
+// A rest or a tie finishes the chord, then follows it. The keys still down then belong to the finished chord.
 class ChordState : public State {
 public:
     // The notes of the chord whose keys are down, by their steps.
@@ -78,6 +80,7 @@ public:
 
     std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) override;
     std::shared_ptr<State> rest() override;
+    std::shared_ptr<State> tie() override;
     // A note value cannot change in the middle of a chord, so the keys are ignored.
     std::shared_ptr<State> typeNoteValue(char key) override;
     // In hold, finishes the chord.
@@ -100,6 +103,7 @@ public:
 
     std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) override;
     std::shared_ptr<State> rest() override;
+    std::shared_ptr<State> tie() override;
     std::shared_ptr<State> typeNoteValue(char key) override;
     std::shared_ptr<State> confirm() override;
     std::shared_ptr<State> cancel() override;

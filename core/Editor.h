@@ -71,6 +71,8 @@ public:
     void cancelChord();
     void toggleHold();
     void rest();
+    // Enters a chord with the pitches of the chord before the cursor, tied to it.
+    void tie();
     // A chord of one note, begun and finished at once.
     void note(NoteStep step, std::optional<int> alter = std::nullopt);
     void noteValue(NoteValue noteValue);
@@ -94,4 +96,6 @@ private:
     void execute(std::shared_ptr<Command> command);
     void changePitches(std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches);
     std::vector<std::shared_ptr<Note>> pitchTargets() const;
+    // The note event right before the cursor in its voice, when it has notes.
+    std::shared_ptr<NoteEvent> chordBeforeCursor() const;
 };

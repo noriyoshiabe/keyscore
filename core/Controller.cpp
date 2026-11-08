@@ -67,6 +67,7 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
 
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Space), ActionRest});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::H), ActionHold});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::T), ActionTie});
 
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Up), ActionPitchUp});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Down), ActionPitchDown});
@@ -122,6 +123,7 @@ bool ignoresRepeat(const Action &action)
     case ActionTypeNoteValue:
     case ActionRest:
     case ActionHold:
+    case ActionTie:
         return true;
     default:
         return false;
@@ -258,6 +260,9 @@ void Controller::keyDown(const KeyEvent &keyEvent)
         break;
     case ActionHold:
         nextState = state->toggleHold();
+        break;
+    case ActionTie:
+        nextState = state->tie();
         break;
     case ActionPitchUp:
         nextState = state->movePitch(1);

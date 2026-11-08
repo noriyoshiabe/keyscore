@@ -53,6 +53,8 @@ public:
     explicit ChordCommand(Editor &editor);
     // `alter` is none to take the alter in effect.
     ChordCommand(Editor &editor, NoteStep step, std::optional<int> alter);
+    // A chord with the pitches of `tiedFrom`, which is tied to it.
+    ChordCommand(Editor &editor, const NoteEvent &tiedFrom);
 
     void execute(Editor &editor) override;
     void undo(Editor &editor) override;
@@ -71,6 +73,8 @@ private:
     std::unordered_set<ID> selectedIDs;
     Cursor cursor;
     bool finished = false;
+    // The notes before that tie to this chord, and whether they were tied before.
+    std::vector<std::pair<std::shared_ptr<Note>, bool>> tiesFrom;
 
     std::shared_ptr<Note> makeNote(Editor &editor, NoteStep step, std::optional<int> alter) const;
 };
