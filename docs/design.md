@@ -55,6 +55,10 @@ graph TD
   See `docs/decisions/0020-key-changes.md`.
 - A `Note` with `tied` is tied to the note of the same pitch in the next note event of its voice.
   See `docs/decisions/0024-ties-on-notes.md`.
+- A `Voice` holds its tuplets as `TupletGroup`s: a start, an outer length, and a ratio such as 3:2.
+  The events inside keep their real durations, such as 1/12 for an eighth of a triplet, and their written note values.
+  `shiftEvents` moves the groups with the events.
+  See `docs/decisions/0011-tuplet-groups.md`.
 - A `Voice` holds its `Slur`s, each from one note event to a later one, named by their IDs.
   See `docs/decisions/0025-slurs-in-voices.md`.
 - Children point to their parent with `std::weak_ptr`.
@@ -80,7 +84,8 @@ See `docs/decisions/0007-context-resolver.md`.
 `MNX` in `core/MNX.h` maps the MNX JSON to C++ structs and validates it against the schema.
 `DocumentParser` converts `MNX` to `Document`.
 The sequences of a measure go to voices 1 to 4 in order, and more are skipped.
-It skips grace notes, tuplets, multi-note tremolos and spaces, but keeps the time that they take.
+It reads a tuplet into a `TupletGroup` and the events inside it, with only the events of its content for now.
+It skips grace notes, multi-note tremolos and spaces, but keeps the time that they take.
 So the events after them stay in place, and the layout fills the empty time with rests.
 Saving is not implemented yet.
 

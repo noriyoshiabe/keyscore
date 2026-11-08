@@ -306,6 +306,22 @@ void Document::removeSlur(std::shared_ptr<Slur> slur)
     recordSlurChange(*slur);
 }
 
+void Document::addTuplet(std::shared_ptr<Voice> voice, std::shared_ptr<TupletGroup> tuplet)
+{
+    tuplet->parent = voice;
+    voice->tuplets.insert({tuplet->time, tuplet});
+    recordChange({tuplet->time, tuplet->end()});
+}
+
+void Document::removeTuplet(std::shared_ptr<TupletGroup> tuplet)
+{
+    auto voice = tuplet->parent.lock();
+    if (!voice || voice->tuplets.erase(tuplet->time) == 0) {
+        throw std::logic_error("The tuplet is not in its voice.");
+    }
+    recordChange({tuplet->time, tuplet->end()});
+}
+
 void Document::setSlurStart(std::shared_ptr<Slur> slur, ID start)
 {
     recordSlurChange(*slur);
@@ -355,6 +371,17 @@ void Document::shiftEvents(std::shared_ptr<Voice> voice, Fraction from, Fraction
         node.key() += duration;
         node.mapped()->time = node.key();
         voice->events.insert(std::move(node));
+    }
+
+    std::vector<decltype(voice->tuplets)::node_type> tupletNodes;
+    auto tupletIt = voice->tuplets.lower_bound(from);
+    while (tupletIt != voice->tuplets.end()) {
+        tupletNodes.push_back(voice->tuplets.extract(tupletIt++));
+    }
+    for (auto &node : tupletNodes) {
+        node.key() += duration;
+        node.mapped()->time = node.key();
+        voice->tuplets.insert(std::move(node));
     }
 
     recordChange({std::min(from, from + duration), std::nullopt});

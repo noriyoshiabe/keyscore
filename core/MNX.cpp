@@ -140,7 +140,13 @@ struct nlohmann::adl_serializer<MNX::SequenceContent> {
             v = MNX::Grace{};
         }
         else if (type == "tuplet") {
-            v = MNX::Tuplet{j.at("outer").get<MNX::NoteValueQuantity>()};
+            auto tuplet = MNX::Tuplet{j.at("inner").get<MNX::NoteValueQuantity>(), j.at("outer").get<MNX::NoteValueQuantity>(), {}};
+            for (auto &content : j.at("content")) {
+                if (content.value("type", "event") == "event") {
+                    tuplet.content.push_back(content.get<MNX::Event>());
+                }
+            }
+            v = tuplet;
         }
         else if (type == "tremolo") {
             v = MNX::MultiNoteTremolo{j.at("outer").get<MNX::NoteValueQuantity>()};
@@ -158,7 +164,7 @@ struct nlohmann::adl_serializer<MNX::SequenceContent> {
         std::visit(util::overloaded{
                        [&](const MNX::Event &event) { j = event; },
                        [&](const MNX::Grace &) { j = {{"type", "grace"}}; },
-                       [&](const MNX::Tuplet &tuplet) { j = {{"type", "tuplet"}, {"outer", tuplet.outer}}; },
+                       [&](const MNX::Tuplet &tuplet) { j = {{"type", "tuplet"}, {"inner", tuplet.inner}, {"outer", tuplet.outer}, {"content", tuplet.content}}; },
                        [&](const MNX::MultiNoteTremolo &tremolo) { j = {{"type", "tremolo"}, {"outer", tremolo.outer}}; },
                        [&](const MNX::Space &space) { j = {{"type", "space"}, {"duration", space.duration}}; },
                    },

@@ -37,6 +37,8 @@ private:
     std::expected<void, std::string> parseSequence(const MNX::Sequence &mnxSequence, size_t sequenceIndex);
     // Moves the time on in the sequence without adding events.
     std::expected<void, std::string> skip(const std::expected<Fraction, std::string> &duration);
-    std::expected<void, std::string> parseEvent(const MNX::Event &mnxEvent);
+    // `scale` turns the written duration into the real one, such as 2/3 in a triplet.
+    std::expected<void, std::string> parseEvent(const MNX::Event &mnxEvent, Fraction scale = Fraction(1, 1));
+    std::expected<void, std::string> parseTuplet(const MNX::Tuplet &mnxTuplet);
     std::expected<void, std::string> parseNote(const MNX::Note &mnxNote);
 };

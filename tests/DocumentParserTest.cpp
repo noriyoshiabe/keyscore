@@ -8,6 +8,8 @@
 #include <expected>
 #include <iterator>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace {
 
@@ -82,16 +84,30 @@ TEST(DocumentParserTest, SkipsGraceNotes)
     EXPECT_EQ(events.begin()->first, Fraction(0, 1));
 }
 
-TEST(DocumentParserTest, SkipsTupletsAndKeepsTheirTime)
+TEST(DocumentParserTest, ReadsTupletsAsGroups)
 {
-    // Two tuplets of 2 eighths each, then two quarter notes.
+    // In the first measure, two triplets of 2 eighths each: a quarter and an eighth, then three eighths.
+    // Then two quarter notes.
     auto document = loadExample("tuplets");
     ASSERT_TRUE(document) << document.error();
 
-    auto &events = document->parts[0]->staffs[0]->voices[0]->events;
-    ASSERT_EQ(events.size(), 2u);
-    EXPECT_EQ(events.begin()->first, Fraction(1, 2));
-    EXPECT_EQ(std::next(events.begin())->first, Fraction(3, 4));
+    auto &voice = *document->parts[0]->staffs[0]->voices[0];
+    std::vector<std::pair<Fraction, Fraction>> events;
+    for (auto &[time, event] : voice.events) {
+        if (time < Fraction(1, 1)) {
+            events.push_back({time, event->duration.time});
+        }
+    }
+    EXPECT_EQ(events, (std::vector<std::pair<Fraction, Fraction>>{
+                          {{0, 1}, {1, 6}}, {{1, 6}, {1, 12}}, {{1, 4}, {1, 12}}, {{1, 3}, {1, 12}}, {{5, 12}, {1, 12}}, {{1, 2}, {1, 4}}, {{3, 4}, {1, 4}}}));
+
+    ASSERT_LE(2u, voice.tuplets.size());
+    auto &second = *std::next(voice.tuplets.begin())->second;
+    EXPECT_EQ(second.time, Fraction(1, 4));
+    EXPECT_EQ(second.duration, Fraction(1, 4));
+    EXPECT_EQ(second.actual, 3);
+    EXPECT_EQ(second.normal, 2);
+    EXPECT_EQ(second.parent.lock().get(), &voice);
 }
 
 TEST(DocumentParserTest, SkipsTremolosAndKeepsTheirTime)

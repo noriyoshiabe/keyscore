@@ -142,9 +142,24 @@ struct Slur {
     std::weak_ptr<Voice> parent;
 };
 
+// A tuplet: the events in [time, time + duration) of the voice play `actual` notes in the time of `normal`, as 3 in 2.
+// The events keep their real durations, such as 1/12 for an eighth of a triplet.
+// See docs/decisions/0011-tuplet-groups.md.
+struct TupletGroup {
+    ID id;
+    Fraction time;
+    Fraction duration;
+    int actual;
+    int normal;
+    std::weak_ptr<Voice> parent;
+
+    Fraction end() const { return time + duration; }
+};
+
 struct Voice {
     ID id;
     std::multimap<Fraction, std::shared_ptr<VoiceEvent>> events;
+    std::map<Fraction, std::shared_ptr<TupletGroup>> tuplets;
     std::vector<std::shared_ptr<Slur>> slurs;
     std::weak_ptr<Staff> parent;
 };
@@ -201,12 +216,15 @@ public:
     void setClef(std::shared_ptr<Staff> staff, std::shared_ptr<ClefEvent> clefEvent);
     void insertEvent(std::shared_ptr<Voice> voice, std::shared_ptr<VoiceEvent> event);
     void removeEvent(std::shared_ptr<VoiceEvent> event);
+    // Moves the events and the tuplets of the voice at or after `from`.
     void shiftEvents(std::shared_ptr<Voice> voice, Fraction from, Fraction duration);
     void addNote(std::shared_ptr<NoteEvent> noteEvent, std::shared_ptr<Note> note);
     void setPitch(std::shared_ptr<Note> note, Pitch pitch);
     void setTied(std::shared_ptr<Note> note, bool tied);
     void addSlur(std::shared_ptr<Voice> voice, std::shared_ptr<Slur> slur);
     void removeSlur(std::shared_ptr<Slur> slur);
+    void addTuplet(std::shared_ptr<Voice> voice, std::shared_ptr<TupletGroup> tuplet);
+    void removeTuplet(std::shared_ptr<TupletGroup> tuplet);
     void setSlurStart(std::shared_ptr<Slur> slur, ID start);
     void setSlurEnd(std::shared_ptr<Slur> slur, ID end);
 

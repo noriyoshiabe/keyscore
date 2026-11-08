@@ -378,13 +378,13 @@ std::expected<void, std::string> DocumentParser::parseSequence(const MNX::Sequen
     currentTimeOnMeasure = Fraction{};
 
     for (auto mnxSequenceContent : mnxSequence.content) {
-        // TODO: Draw a placeholder for grace notes, tuplets, tremolos and spaces, and collect a warning.
+        // TODO: Draw a placeholder for grace notes, tremolos and spaces, and collect a warning.
         // See docs/decisions/0003-error-handling.md. Until then they are skipped, and the time they take stays empty.
         auto result = std::visit(util::overloaded{
                                      [&](const MNX::Event &mnxEvent) { return parseEvent(mnxEvent); },
                                      // Grace notes take no time in the measure.
                                      [&](const MNX::Grace &) { return std::expected<void, std::string>{}; },
-                                     [&](const MNX::Tuplet &mnxTuplet) { return skip(parseNoteValueQuantity(mnxTuplet.outer)); },
+                                     [&](const MNX::Tuplet &mnxTuplet) { return parseTuplet(mnxTuplet); },
                                      [&](const MNX::MultiNoteTremolo &mnxTremolo) { return skip(parseNoteValueQuantity(mnxTremolo.outer)); },
                                      [&](const MNX::Space &mnxSpace) { return skip(parseFraction(mnxSpace.duration)); },
                                  },
@@ -408,7 +408,7 @@ std::expected<void, std::string> DocumentParser::skip(const std::expected<Fracti
     return {};
 }
 
-std::expected<void, std::string> DocumentParser::parseEvent(const MNX::Event &mnxEvent)
+std::expected<void, std::string> DocumentParser::parseEvent(const MNX::Event &mnxEvent, Fraction scale)
 {
     currentTime = currentTimeOnMeasure + document.timeTable.timeForMeasure(currentMeasure);
 
@@ -422,6 +422,7 @@ std::expected<void, std::string> DocumentParser::parseEvent(const MNX::Event &mn
     noteEvent->id = ID::generate();
     noteEvent->time = currentTime;
     noteEvent->duration = duration.value();
+    noteEvent->duration.time *= scale;
 
     currentNoteEvent = noteEvent;
 
@@ -434,7 +435,7 @@ std::expected<void, std::string> DocumentParser::parseEvent(const MNX::Event &mn
         }
     }
 
-    currentTimeOnMeasure += duration->time;
+    currentTimeOnMeasure += noteEvent->duration.time;
 
     document.insertEvent(currentVoice, noteEvent);
 
@@ -490,5 +491,53 @@ std::expected<void, std::string> DocumentParser::parseNote(const MNX::Note &mnxN
 
     currentNoteEvent->notes.push_back(std::move(note));
 
+    return {};
+}
+
+std::expected<void, std::string> DocumentParser::parseTuplet(const MNX::Tuplet &mnxTuplet)
+{
+    auto inner = parseNoteValueQuantity(mnxTuplet.inner);
+    if (!inner) {
+        return std::unexpected(inner.error());
+    }
+    auto outer = parseNoteValueQuantity(mnxTuplet.outer);
+    if (!outer) {
+        return std::unexpected(outer.error());
+    }
+    if (*inner <= Fraction::zero() || *outer <= Fraction::zero()) {
+        return std::unexpected("A tuplet has no duration.");
+    }
+
+    auto tuplet = std::make_shared<TupletGroup>();
+    tuplet->id = ID::generate();
+    tuplet->time = currentTimeOnMeasure + document.timeTable.timeForMeasure(currentMeasure);
+    tuplet->duration = *outer;
+
+    // The number to show counts both sides in the shorter of their note values, so 3 eighths in 1 quarter is 3:2.
+    // Otherwise the ratio in lowest terms.
+    auto innerUnit = *inner / Fraction(mnxTuplet.inner.multiple, 1);
+    auto outerUnit = *outer / Fraction(mnxTuplet.outer.multiple, 1);
+    auto unit = std::min(innerUnit, outerUnit);
+    auto actual = *inner / unit;
+    auto normal = *outer / unit;
+    if (actual.denominator != 1 || normal.denominator != 1) {
+        auto ratio = *inner / *outer;
+        actual = Fraction(ratio.numerator, 1);
+        normal = Fraction(ratio.denominator, 1);
+    }
+    tuplet->actual = static_cast<int>(actual.numerator);
+    tuplet->normal = static_cast<int>(normal.numerator);
+
+    auto start = currentTimeOnMeasure;
+    for (auto &mnxEvent : mnxTuplet.content) {
+        auto result = parseEvent(mnxEvent, *outer / *inner);
+        if (!result) {
+            return std::unexpected(result.error());
+        }
+    }
+    // The tuplet takes its outer time, whatever its events add up to.
+    currentTimeOnMeasure = start + *outer;
+
+    document.addTuplet(currentVoice, tuplet);
     return {};
 }

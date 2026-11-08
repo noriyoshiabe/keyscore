@@ -79,8 +79,12 @@ struct MNX {
     // Keyscore reads only what it needs to skip these and keep the time of what follows.
     struct Grace {};
 
+    // `inner` plays in the time of `outer`.
+    // TODO: Read grace notes and nested tuplets inside a tuplet. Only its events are read now.
     struct Tuplet {
+        NoteValueQuantity inner;
         NoteValueQuantity outer;
+        std::vector<Event> content;
     };
 
     struct MultiNoteTremolo {

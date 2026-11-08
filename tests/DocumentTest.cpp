@@ -204,3 +204,21 @@ TEST_F(DocumentTest, AddStaffGivesItFourVoices)
         EXPECT_EQ(voice->parent.lock(), newStaff);
     }
 }
+
+TEST_F(DocumentTest, ShiftEventsMovesTupletsWithTheEvents)
+{
+    auto early = std::make_shared<TupletGroup>(ID::generate(), Fraction(0, 1), Fraction(1, 4), 3, 2);
+    auto late = std::make_shared<TupletGroup>(ID::generate(), Fraction(1, 2), Fraction(1, 4), 3, 2);
+    document.addTuplet(voice, early);
+    document.addTuplet(voice, late);
+
+    document.shiftEvents(voice, {1, 4}, {1, 8});
+
+    EXPECT_EQ(early->time, Fraction(0, 1));
+    EXPECT_EQ(late->time, Fraction(5, 8));
+    EXPECT_EQ(voice->tuplets.at(Fraction(5, 8)), late);
+
+    document.removeTuplet(late);
+
+    EXPECT_EQ(voice->tuplets.size(), 1u);
+}
