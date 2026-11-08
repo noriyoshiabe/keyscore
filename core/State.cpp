@@ -79,7 +79,7 @@ std::shared_ptr<State> NormalState::note(NoteStep step, std::optional<int> alter
 {
     editor->beginChord(step, alter);
     auto next = makeNext<ChordState>();
-    next->heldSteps = {step};
+    next->pressedSteps = {step};
     return next;
 }
 
@@ -124,7 +124,7 @@ std::shared_ptr<State> ChordState::movePitch(int delta)
 std::shared_ptr<State> ChordState::note(NoteStep step, std::optional<int> alter)
 {
     editor->addToChord(step, alter);
-    heldSteps.insert(step);
+    pressedSteps.insert(step);
     return nullptr;
 }
 
@@ -151,7 +151,7 @@ std::shared_ptr<State> ChordState::backspace()
 std::shared_ptr<State> ChordState::keyUp(Key key)
 {
     auto step = noteStepFor(key);
-    if (!step || heldSteps.erase(*step) == 0 || !heldSteps.empty()) {
+    if (!step || pressedSteps.erase(*step) == 0 || !pressedSteps.empty()) {
         return nullptr;
     }
     editor->finishChord();

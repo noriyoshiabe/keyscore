@@ -80,42 +80,34 @@ TEST(ControllerTest, RepeatedNoteKeyInsertsOneNote)
     EXPECT_EQ(cursorVoice(*controller).events.size(), 1u);
 }
 
-TEST(ControllerTest, RepeatedKeyUpKeepsTheKeyDown)
+TEST(ControllerTest, RepeatedKeyUpKeepsTheChordOpen)
 {
     auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter});
 
-    send(*controller, KeyEventType::Down, Key::C);
+    down(*controller, Key::C);
     send(*controller, KeyEventType::Up, Key::C, true);
     send(*controller, KeyEventType::Down, Key::C, true);
+    down(*controller, Key::E);
 
-    EXPECT_TRUE(controller->isKeyDown(Key::C));
-    EXPECT_EQ(cursorVoice(*controller).events.size(), 1u);
+    auto &events = cursorVoice(*controller).events;
+    ASSERT_EQ(events.size(), 1u);
+    EXPECT_EQ(chordPitches(*events.begin()->second).size(), 2u);
 
-    send(*controller, KeyEventType::Up, Key::C);
+    up(*controller, Key::C);
+    up(*controller, Key::E);
 
-    EXPECT_FALSE(controller->isKeyDown(Key::C));
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
 }
 
-TEST(ControllerTest, ReleaseAllKeysReleasesEveryHeldKey)
+TEST(ControllerTest, KeyUpOfAKeyNotPressedIsIgnored)
 {
     auto controller = makeController();
 
-    send(*controller, KeyEventType::Down, Key::C);
-    send(*controller, KeyEventType::Down, Key::E);
-    controller->releaseAllKeys();
+    down(*controller, Key::C);
+    up(*controller, Key::E);
 
-    EXPECT_FALSE(controller->isKeyDown(Key::C));
-    EXPECT_FALSE(controller->isKeyDown(Key::E));
-}
-
-TEST(ControllerTest, KeyUpWithoutKeyDownIsIgnored)
-{
-    auto controller = makeController();
-
-    send(*controller, KeyEventType::Up, Key::C);
-
-    EXPECT_FALSE(controller->isKeyDown(Key::C));
-    EXPECT_TRUE(cursorVoice(*controller).events.empty());
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(0, 1));
 }
 
 TEST(ControllerTest, NoteNameConfirmsTheTypedNoteValue)

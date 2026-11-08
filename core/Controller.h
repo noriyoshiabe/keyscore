@@ -53,7 +53,6 @@ public:
 
     void addObserver(std::shared_ptr<Observer> observer);
 
-    bool isKeyDown(Key key) const;
     // Treats every held key as released, for when the key-up events will not arrive, such as on focus loss.
     void releaseAllKeys();
 
@@ -67,11 +66,11 @@ private:
     Controller(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font);
 
     std::vector<std::weak_ptr<Observer>> observers;
-    std::unordered_set<Key> heldKeys;
+    std::unordered_set<Key> pressedKeys;
 
     void notify();
     void changeState(std::shared_ptr<State> nextState);
     void actionClick(Responder &from, const Action &action);
     void keyDown(const KeyEvent &event);
-    void keyUp(Key key);
+    void keyUp(const KeyEvent &event);
 };

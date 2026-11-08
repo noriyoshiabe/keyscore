@@ -171,14 +171,9 @@ char noteValueKey(Key key)
 
 }
 
-bool Controller::isKeyDown(Key key) const
-{
-    return heldKeys.contains(key);
-}
-
 void Controller::releaseAllKeys()
 {
-    auto keys = std::exchange(heldKeys, {});
+    auto keys = std::exchange(pressedKeys, {});
     for (auto key : keys) {
         changeState(state->keyUp(key));
     }
@@ -197,10 +192,7 @@ bool Controller::handleEvent(const Event &event)
         keyDown(keyEvent);
         return true;
     case KeyEventType::Up:
-        // X11 reports key repeat as pairs of release and press, both marked as repeat.
-        if (!keyEvent.repeat) {
-            keyUp(keyEvent.key);
-        }
+        keyUp(keyEvent);
         return true;
     }
     throw std::logic_error("Unknown KeyEventType");
@@ -209,7 +201,7 @@ bool Controller::handleEvent(const Event &event)
 void Controller::keyDown(const KeyEvent &keyEvent)
 {
     if (keyEvent.key != Key::Unknown && !keyEvent.repeat) {
-        heldKeys.insert(keyEvent.key);
+        pressedKeys.insert(keyEvent.key);
     }
 
     auto it = keyMap.find(KeyEquivalent(keyEvent.modifier, keyEvent.key));
@@ -280,13 +272,17 @@ void Controller::keyDown(const KeyEvent &keyEvent)
     notify();
 }
 
-void Controller::keyUp(Key key)
+void Controller::keyUp(const KeyEvent &keyEvent)
 {
-    // A key that went down before the focus came here has no key-up to handle.
-    if (heldKeys.erase(key) == 0) {
+    // X11 reports key repeat as pairs of release and press, both marked as repeat.
+    if (keyEvent.repeat) {
         return;
     }
-    changeState(state->keyUp(key));
+    // A key that went down before the focus came here has no key-up to handle.
+    if (pressedKeys.erase(keyEvent.key) == 0) {
+        return;
+    }
+    changeState(state->keyUp(keyEvent.key));
     notify();
 }
 

@@ -64,7 +64,7 @@ public:
 class ChordState : public State {
 public:
     // The steps of the note keys of the chord that are down.
-    std::set<NoteStep> heldSteps;
+    std::set<NoteStep> pressedSteps;
 
     std::shared_ptr<State> undo() override;
     std::shared_ptr<State> redo() override;
