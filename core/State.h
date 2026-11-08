@@ -7,30 +7,39 @@
 #include "Util.h"
 
 #include <memory>
+#include <optional>
+#include <string>
 
+// What an action means in the current mode of input.
+// Each method returns the next state, or nullptr to stay.
+// The base class does what every state does, and the states override what differs.
 class State : public util::typecast {
 public:
     virtual ~State() = default;
 
     std::shared_ptr<Editor> editor;
 
-    virtual void entry() = 0;
-    virtual void exit() = 0;
+    virtual void entry() {}
+    virtual void exit() {}
 
-    virtual std::shared_ptr<State> undo() = 0;
-    virtual std::shared_ptr<State> redo() = 0;
+    virtual std::shared_ptr<State> undo();
+    virtual std::shared_ptr<State> redo();
 
-    virtual std::shared_ptr<State> select(ID id) = 0;
-    virtual std::shared_ptr<State> deselect() = 0;
+    virtual std::shared_ptr<State> select(ID id);
+    virtual std::shared_ptr<State> deselect();
 
     virtual std::shared_ptr<State> note(NoteStep step) = 0;
-    virtual std::shared_ptr<State> number(int number) = 0;
-    virtual std::shared_ptr<State> keyUp(Key key) = 0;
+    // `key` is a digit, '.' or '/'.
+    virtual std::shared_ptr<State> typeNoteValue(char key) = 0;
+    virtual std::shared_ptr<State> confirm() = 0;
+    virtual std::shared_ptr<State> cancel() = 0;
+    virtual std::shared_ptr<State> backspace() = 0;
+    virtual std::shared_ptr<State> keyUp(Key key);
 
     template <typename T>
-    std::shared_ptr<State> makeNext()
+    std::shared_ptr<T> makeNext()
     {
-        auto state = std::make_unique<T>();
+        auto state = std::make_shared<T>();
         state->editor = editor;
         return state;
     }
@@ -38,16 +47,26 @@ public:
 
 class NormalState : public State {
 public:
-    void entry() override;
-    void exit() override;
+    std::shared_ptr<State> note(NoteStep step) override;
+    std::shared_ptr<State> typeNoteValue(char key) override;
+    std::shared_ptr<State> confirm() override;
+    std::shared_ptr<State> cancel() override;
+    std::shared_ptr<State> backspace() override;
+};
 
-    std::shared_ptr<State> undo() override;
-    std::shared_ptr<State> redo() override;
-
-    std::shared_ptr<State> select(ID id) override;
-    std::shared_ptr<State> deselect() override;
+// A note value is being typed. The note value before it stays in effect until it is confirmed.
+class NoteValueState : public State {
+public:
+    std::string keys;
+    // Set when confirming failed. The keys stay, so they can be fixed.
+    std::optional<std::string> error;
 
     std::shared_ptr<State> note(NoteStep step) override;
-    std::shared_ptr<State> number(int number) override;
-    std::shared_ptr<State> keyUp(Key key) override;
+    std::shared_ptr<State> typeNoteValue(char key) override;
+    std::shared_ptr<State> confirm() override;
+    std::shared_ptr<State> cancel() override;
+    std::shared_ptr<State> backspace() override;
+
+private:
+    bool confirmNoteValue();
 };

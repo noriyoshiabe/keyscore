@@ -2,39 +2,37 @@
 
 #include "Document.h"
 #include "Event.h"
+#include "NoteValueInput.h"
 #include "Type.h"
 
 #include <memory>
 
-void NormalState::entry()
-{
-}
-
-void NormalState::exit()
-{
-}
-
-std::shared_ptr<State> NormalState::undo()
+std::shared_ptr<State> State::undo()
 {
     editor->undo();
     return nullptr;
 }
 
-std::shared_ptr<State> NormalState::redo()
+std::shared_ptr<State> State::redo()
 {
     editor->redo();
     return nullptr;
 }
 
-std::shared_ptr<State> NormalState::select(ID id)
+std::shared_ptr<State> State::select(ID id)
 {
     editor->select(id);
     return nullptr;
 }
 
-std::shared_ptr<State> NormalState::deselect()
+std::shared_ptr<State> State::deselect()
 {
     editor->deselect();
+    return nullptr;
+}
+
+std::shared_ptr<State> State::keyUp(Key key)
+{
     return nullptr;
 }
 
@@ -44,26 +42,69 @@ std::shared_ptr<State> NormalState::note(NoteStep step)
     return nullptr;
 }
 
-std::shared_ptr<State> NormalState::number(int number)
+std::shared_ptr<State> NormalState::typeNoteValue(char key)
 {
-    switch (number) {
-    case 1:
-        editor->noteValue({.time = {1, 1}, .base = NoteValueBase::whole, .dots = 0});
-        break;
-    case 2:
-        editor->noteValue({.time = {1, 2}, .base = NoteValueBase::half, .dots = 0});
-        break;
-    case 4:
-        editor->noteValue({.time = {1, 4}, .base = NoteValueBase::quarter, .dots = 0});
-        break;
-    case 8:
-        editor->noteValue({.time = {1, 8}, .base = NoteValueBase::eighth, .dots = 0});
-        break;
-    }
+    auto next = makeNext<NoteValueState>();
+    next->keys = key;
+    return next;
+}
+
+std::shared_ptr<State> NormalState::confirm()
+{
     return nullptr;
 }
 
-std::shared_ptr<State> NormalState::keyUp(Key key)
+std::shared_ptr<State> NormalState::cancel()
 {
     return nullptr;
+}
+
+std::shared_ptr<State> NormalState::backspace()
+{
+    return nullptr;
+}
+
+std::shared_ptr<State> NoteValueState::note(NoteStep step)
+{
+    if (!confirmNoteValue()) {
+        return nullptr;
+    }
+    auto normal = makeNext<NormalState>();
+    auto next = normal->note(step);
+    return next ? next : normal;
+}
+
+std::shared_ptr<State> NoteValueState::typeNoteValue(char key)
+{
+    keys += key;
+    error.reset();
+    return nullptr;
+}
+
+std::shared_ptr<State> NoteValueState::confirm()
+{
+    return confirmNoteValue() ? makeNext<NormalState>() : nullptr;
+}
+
+std::shared_ptr<State> NoteValueState::cancel()
+{
+    return makeNext<NormalState>();
+}
+
+std::shared_ptr<State> NoteValueState::backspace()
+{
+    keys.pop_back();
+    error.reset();
+    return keys.empty() ? makeNext<NormalState>() : nullptr;
+}
+
+bool NoteValueState::confirmNoteValue()
+{
+    auto noteValue = parseNoteValue(keys);
+    if (!noteValue) {
+        error = noteValue.error();
+        return false;
+    }
+    editor->noteValue(*noteValue);
+    return true;
 }

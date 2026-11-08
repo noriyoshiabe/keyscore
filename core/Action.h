@@ -61,10 +61,11 @@ constexpr Action ActionNoteG = "NoteG"_Action;
 constexpr Action ActionNoteA = "NoteA"_Action;
 constexpr Action ActionNoteB = "NoteB"_Action;
 
-constexpr Action ActionNum1 = "Num1"_Action;
-constexpr Action ActionNum2 = "Num2"_Action;
-constexpr Action ActionNum4 = "Num4"_Action;
-constexpr Action ActionNum8 = "Num8"_Action;
+// The key of the event gives the typed character.
+constexpr Action ActionTypeNoteValue = "TypeNoteValue"_Action;
+constexpr Action ActionConfirm = "Confirm"_Action;
+constexpr Action ActionCancel = "Cancel"_Action;
+constexpr Action ActionBackspace = "Backspace"_Action;
 
 constexpr Action ActionUndo = "Undo"_Action;
 constexpr Action ActionRedo = "Redo"_Action;

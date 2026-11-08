@@ -8,6 +8,7 @@
 #include "LayoutContext.h"
 #include "LayoutInflater.h"
 #include "MusicFont.h"
+#include "NoteValueInput.h"
 #include "Responder.h"
 #include "State.h"
 #include "Type.h"
@@ -16,9 +17,11 @@
 #include "ViewInflater.h"
 #include "Window.h"
 
+#include <format>
 #include <functional>
 #include <memory>
 #include <stdexcept>
+#include <string>
 #include <utility>
 
 std::shared_ptr<Controller> Controller::create(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font)
@@ -53,10 +56,12 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::A), ActionNoteA});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::B), ActionNoteB});
 
-    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Num1), ActionNum1});
-    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Num2), ActionNum2});
-    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Num4), ActionNum4});
-    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Num8), ActionNum8});
+    for (auto key : {Key::Num0, Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6, Key::Num7, Key::Num8, Key::Num9, Key::Period, Key::Slash}) {
+        keyMap.insert({KeyEquivalent(KeyModifier::None, key), ActionTypeNoteValue});
+    }
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Enter), ActionConfirm});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Escape), ActionCancel});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Backspace), ActionBackspace});
 
     keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::Z), ActionUndo});
     keyMap.insert({KeyEquivalent(KeyModifier::Control | KeyModifier::Shift, Key::Z), ActionRedo});
@@ -89,8 +94,6 @@ void Controller::changeState(std::shared_ptr<State> nextState)
     state->entry();
 
     viewCtx->state = state;
-
-    notify();
 }
 
 namespace {
@@ -106,9 +109,42 @@ bool ignoresRepeat(const Action &action)
     case ActionNoteG:
     case ActionNoteA:
     case ActionNoteB:
+    case ActionTypeNoteValue:
         return true;
     default:
         return false;
+    }
+}
+
+char noteValueKey(Key key)
+{
+    switch (key) {
+    case Key::Num0:
+        return '0';
+    case Key::Num1:
+        return '1';
+    case Key::Num2:
+        return '2';
+    case Key::Num3:
+        return '3';
+    case Key::Num4:
+        return '4';
+    case Key::Num5:
+        return '5';
+    case Key::Num6:
+        return '6';
+    case Key::Num7:
+        return '7';
+    case Key::Num8:
+        return '8';
+    case Key::Num9:
+        return '9';
+    case Key::Period:
+        return '.';
+    case Key::Slash:
+        return '/';
+    default:
+        throw std::logic_error("The key does not type a note value");
     }
 }
 
@@ -125,6 +161,7 @@ void Controller::releaseAllKeys()
     for (auto key : keys) {
         changeState(state->keyUp(key));
     }
+    notify();
 }
 
 bool Controller::handleEvent(const Event &event)
@@ -186,17 +223,17 @@ void Controller::keyDown(const KeyEvent &keyEvent)
     case ActionNoteB:
         nextState = state->note(NoteStep::B);
         break;
-    case ActionNum1:
-        nextState = state->number(1);
+    case ActionTypeNoteValue:
+        nextState = state->typeNoteValue(noteValueKey(keyEvent.key));
         break;
-    case ActionNum2:
-        nextState = state->number(2);
+    case ActionConfirm:
+        nextState = state->confirm();
         break;
-    case ActionNum4:
-        nextState = state->number(4);
+    case ActionCancel:
+        nextState = state->cancel();
         break;
-    case ActionNum8:
-        nextState = state->number(8);
+    case ActionBackspace:
+        nextState = state->backspace();
         break;
     case ActionUndo:
         nextState = state->undo();
@@ -206,9 +243,8 @@ void Controller::keyDown(const KeyEvent &keyEvent)
         break;
     }
 
-    if (nextState) {
-        changeState(nextState);
-    }
+    changeState(nextState);
+    notify();
 }
 
 void Controller::keyUp(Key key)
@@ -218,6 +254,7 @@ void Controller::keyUp(Key key)
         return;
     }
     changeState(state->keyUp(key));
+    notify();
 }
 
 std::function<void(Responder &, const Action &)> Controller::respondsTo(const Action &action)
@@ -242,7 +279,18 @@ void Controller::actionClick(Responder &from, const Action &action)
         nextState = state->deselect();
     }
 
-    if (nextState) {
-        changeState(nextState);
+    changeState(nextState);
+    notify();
+}
+
+std::string Controller::statusText()
+{
+    auto text = std::format("Note value: {}", noteValueName(editor->selectedNoteValue));
+    if (auto typing = state->cast<NoteValueState>()) {
+        text += std::format("    Typing: {}", typing->keys);
+        if (typing->error) {
+            text += std::format(" ({})", *typing->error);
+        }
     }
+    return text;
 }

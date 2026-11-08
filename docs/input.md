@@ -45,6 +45,7 @@ A note value is typed as a sequence of keys.
 | `1` `6` | 16th |
 | `3` `2` | 32nd |
 | `6` `4` | 64th |
+| `1` `2` `8` | 128th |
 | `4` `.` | dotted quarter |
 | `4` `.` `.` | double dotted quarter |
 | `8` `/` `3` | eighth triplet: three in the time of two |

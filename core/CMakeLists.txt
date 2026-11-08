@@ -43,6 +43,7 @@ set(SOURCES
   LineBreaker.cpp
   MNX.cpp
   MusicFont.cpp
+  NoteValueInput.cpp
   Responder.cpp
   State.cpp
   Util.cpp

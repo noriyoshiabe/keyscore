@@ -5,6 +5,7 @@
 #include "QtConverter.h"
 #include "core/Event.h"
 
+#include <QString>
 #include <QtLogging>
 
 #include <exception>
@@ -44,6 +45,7 @@ void MainCanvas::connectObjectAdapter()
 
     connect(objectAdapter.get(), &QObjectAdapter::controllerUpdated, this, [this]() {
         this->update();
+        emit statusChanged();
     });
     connect(objectAdapter.get(), &QObjectAdapter::documentUpdated, this, [this]() {
         guard("Layout", [&] { this->controller->window->layout(); });
@@ -51,7 +53,19 @@ void MainCanvas::connectObjectAdapter()
     });
     connect(objectAdapter.get(), &QObjectAdapter::editorUpdated, this, [this]() {
         this->update();
+        emit statusChanged();
     });
+    emit statusChanged();
+}
+
+QString MainCanvas::status() const
+{
+    QString text;
+    // QML reads the property before DocumentManager sets the controller.
+    if (controller) {
+        guard("Status", [&] { text = QString::fromStdString(controller->statusText()); });
+    }
+    return text;
 }
 
 void MainCanvas::paint(QPainter *painter)

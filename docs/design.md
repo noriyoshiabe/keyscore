@@ -16,6 +16,7 @@ The code has two layers.
   `PainterContext` implements `DrawContext` with `QPainter`.
   `QtConverter` converts Qt key and mouse events to core events.
   `MainCanvas` is a `QQuickPaintedItem` that owns one `Controller`.
+  `DocumentWindow.qml` puts it above a status bar.
   `DocumentManager` opens files, creates windows, and forwards files to an already running instance.
 
 Third-party code is fetched by CMake.
@@ -183,8 +184,15 @@ graph LR
   It goes to `State::keyUp` with the key alone, so the modifiers at that moment do not matter.
   Auto repeat is ignored for note keys.
   When the canvas loses focus, the key-ups of the held keys never arrive, so `MainCanvas` calls `Controller::releaseAllKeys`.
+- `Controller` notifies its observers once after each input, so the status bar follows changes inside a state too.
 - `State` decides what an action means in the current mode.
-  `NormalState` is the only state now.
+  The base class does what every state does, such as undo, and each state overrides what differs.
+  `NormalState` enters notes.
+  `NoteValueState` holds the keys of a note value being typed, and the error when confirming them failed.
+  `parseNoteValue` in `core/NoteValueInput.h` reads the keys.
+- `Controller::statusText` writes the input state for the status bar.
+  `MainCanvas` gives it to QML as the `status` property, and `DocumentWindow.qml` shows it under the score.
+  See `docs/decisions/0021-status-bar-in-qml.md`.
 - A click on an `ElementView` selects its element by the model ID.
   The pieces of a split note have the same IDs, so they are selected together.
   Elements that the layout makes up, such as the rests that fill gaps, have no ID and cannot be selected.

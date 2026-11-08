@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <string>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -55,6 +56,9 @@ public:
     bool isKeyDown(Key key) const;
     // Treats every held key as released, for when the key-up events will not arrive, such as on focus loss.
     void releaseAllKeys();
+
+    // The input state for the status bar: the note value, and the keys of a note value being typed.
+    std::string statusText();
 
     bool handleEvent(const Event &event) override;
     std::function<void(Responder &, const Action &)> respondsTo(const Action &action) override;
