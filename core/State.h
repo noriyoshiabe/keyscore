@@ -31,6 +31,7 @@ public:
 
     virtual std::shared_ptr<State> moveOctave(int delta);
     virtual std::shared_ptr<State> movePitch(int delta);
+    virtual std::shared_ptr<State> toggleHold();
 
     // `alter` is none to take the alter in effect.
     virtual std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) = 0;
@@ -61,8 +62,8 @@ public:
     std::shared_ptr<State> backspace() override;
 };
 
-// Note keys are down, and the chord that they enter is open.
-// More note keys add to the chord, and it is finished when all of them are up.
+// Note keys are down, or hold is on, and the chord that they enter is open.
+// More note keys add to the chord, and it is finished when all of them are up, unless hold is on.
 // A rest finishes the chord, then follows it. The keys still down then belong to the finished chord.
 class ChordState : public State {
 public:
@@ -73,15 +74,21 @@ public:
     std::shared_ptr<State> redo() override;
     // Moves the notes whose keys are down, so that a note can get an accidental before the next joins the chord.
     std::shared_ptr<State> movePitch(int delta) override;
+    std::shared_ptr<State> toggleHold() override;
 
     std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) override;
     std::shared_ptr<State> rest() override;
     // A note value cannot change in the middle of a chord, so the keys are ignored.
     std::shared_ptr<State> typeNoteValue(char key) override;
+    // In hold, finishes the chord.
     std::shared_ptr<State> confirm() override;
+    // In hold, takes the chord out.
     std::shared_ptr<State> cancel() override;
     std::shared_ptr<State> backspace() override;
     std::shared_ptr<State> keyUp(Key key) override;
+
+private:
+    std::shared_ptr<State> finishIfReleased();
 };
 
 // A note value is being typed. The note value before it stays in effect until it is confirmed.

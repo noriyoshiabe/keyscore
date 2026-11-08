@@ -146,6 +146,21 @@ void Editor::finishChord()
     notify();
 }
 
+void Editor::cancelChord()
+{
+    // The open chord is the last command: what changes it stays inside it.
+    openChord->undo(*this);
+    undoStack.pop();
+    openChord.reset();
+    notify();
+}
+
+void Editor::toggleHold()
+{
+    hold = !hold;
+    notify();
+}
+
 void Editor::rest()
 {
     openChord = std::make_shared<ChordCommand>(*this);

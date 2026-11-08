@@ -25,6 +25,8 @@ public:
 
     std::shared_ptr<Document> document;
     std::unordered_set<ID> selectedIDs;
+    // In hold, a chord stays open when its keys are up, until it is finished on purpose.
+    bool hold = false;
 
     Cursor cursor;
     NoteValue selectedNoteValue;
@@ -65,6 +67,9 @@ public:
     // Moves notes of the open chord by `delta` semitones, within its undo step.
     void moveChordNotes(const std::vector<ID> &noteIDs, int delta);
     void finishChord();
+    // Takes the open chord out, as if it had never been entered.
+    void cancelChord();
+    void toggleHold();
     void rest();
     // A chord of one note, begun and finished at once.
     void note(NoteStep step, std::optional<int> alter = std::nullopt);

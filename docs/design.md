@@ -196,6 +196,7 @@ graph LR
   `NormalState` begins a chord with a note key.
   `ChordState` holds the note keys of the open chord that are down.
   More note keys add to the chord, and when all of them are up, the chord is finished.
+  In hold, which `Editor::hold` keeps, the chord stays open until `Enter`, and `Esc` takes it out with `Editor::cancelChord`.
   `NoteValueState` holds the keys of a note value being typed, and the error when confirming them failed.
   `parseNoteValue` in `core/NoteValueInput.h` reads the keys.
 - `Controller::statusText` writes the input state for the status bar.

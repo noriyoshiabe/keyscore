@@ -71,6 +71,12 @@ std::shared_ptr<State> State::movePitch(int delta)
     return nullptr;
 }
 
+std::shared_ptr<State> State::toggleHold()
+{
+    editor->toggleHold();
+    return nullptr;
+}
+
 std::shared_ptr<State> State::keyUp(Key key)
 {
     return nullptr;
@@ -151,14 +157,28 @@ std::shared_ptr<State> ChordState::typeNoteValue(char key)
     return nullptr;
 }
 
+std::shared_ptr<State> ChordState::toggleHold()
+{
+    editor->toggleHold();
+    return finishIfReleased();
+}
+
 std::shared_ptr<State> ChordState::confirm()
 {
-    return nullptr;
+    if (!editor->hold) {
+        return nullptr;
+    }
+    editor->finishChord();
+    return makeNext<NormalState>();
 }
 
 std::shared_ptr<State> ChordState::cancel()
 {
-    return nullptr;
+    if (!editor->hold) {
+        return nullptr;
+    }
+    editor->cancelChord();
+    return makeNext<NormalState>();
 }
 
 std::shared_ptr<State> ChordState::backspace()
@@ -169,7 +189,15 @@ std::shared_ptr<State> ChordState::backspace()
 std::shared_ptr<State> ChordState::keyUp(Key key)
 {
     auto step = noteStepFor(key);
-    if (!step || pressedNotes.erase(*step) == 0 || !pressedNotes.empty()) {
+    if (!step || pressedNotes.erase(*step) == 0) {
+        return nullptr;
+    }
+    return finishIfReleased();
+}
+
+std::shared_ptr<State> ChordState::finishIfReleased()
+{
+    if (!pressedNotes.empty() || editor->hold) {
         return nullptr;
     }
     editor->finishChord();

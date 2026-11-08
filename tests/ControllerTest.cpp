@@ -387,3 +387,66 @@ TEST(ControllerTest, ShiftUpAfterARestMovesOnlyTheOctave)
     controller->editor->undo();
     EXPECT_TRUE(cursorVoice(*controller).events.empty());
 }
+
+TEST(ControllerTest, HoldKeepsTheChordOpenUntilEnter)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter, Key::H});
+
+    type(*controller, {Key::C, Key::E});
+
+    auto &events = cursorVoice(*controller).events;
+    ASSERT_EQ(events.size(), 1u);
+    EXPECT_EQ(chordPitches(*events.begin()->second).size(), 2u);
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(0, 1));
+    EXPECT_EQ(controller->statusText(), "Note value: quarter    Octave: 4    Hold");
+
+    type(*controller, Key::Enter);
+
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
+
+    type(*controller, {Key::G, Key::Enter});
+
+    EXPECT_EQ(events.size(), 2u);
+}
+
+TEST(ControllerTest, ChordInHoldSpansOctaves)
+{
+    auto controller = makeController();
+    type(*controller, Key::H);
+
+    type(*controller, {Key::C, Key::G});
+    type(*controller, Key::Up, KeyModifier::Shift);
+    type(*controller, {Key::C, Key::C, Key::Enter});
+
+    std::vector<int> octaves;
+    for (auto &pitch : chordPitches(*cursorVoice(*controller).events.begin()->second)) {
+        octaves.push_back(pitch.octave);
+    }
+    EXPECT_EQ(octaves, (std::vector{4, 4, 5}));
+}
+
+TEST(ControllerTest, EscapeInHoldTakesTheChordOut)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter, Key::D, Key::H});
+
+    type(*controller, {Key::C, Key::E, Key::Escape});
+
+    auto &events = cursorVoice(*controller).events;
+    EXPECT_EQ(events.size(), 1u);
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
+
+    type(*controller, Key::Z, KeyModifier::Control);
+
+    EXPECT_TRUE(events.empty());
+}
+
+TEST(ControllerTest, TurningHoldOffFinishesAReleasedChord)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter, Key::H, Key::C, Key::H});
+
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
+    EXPECT_FALSE(controller->editor->hold);
+}
