@@ -217,6 +217,33 @@ TEST(SnapshotTest, TiesInTheDocument)
     EXPECT_TRUE(test::matchesSnapshot(*controller, "ties-in-the-document"));
 }
 
+TEST(SnapshotTest, Slurs)
+{
+    auto document = Document::newDocument();
+    auto voice = document.parts[0]->staffs[0]->voices[0];
+
+    // A scale up and down over six measures, so the line breaks after measure 5.
+    static constexpr NoteStep Steps[] = {NoteStep::C, NoteStep::D, NoteStep::E, NoteStep::F, NoteStep::G, NoteStep::A, NoteStep::B};
+    for (int i = 0; i < 6 * 4; ++i) {
+        auto step = i % 14 < 7 ? i % 7 : 6 - i % 7;
+        insertQuarterNote(document, voice, {i, 4}, Steps[step], 4);
+    }
+    auto idAt = [&](Fraction time) { return voice->events.find(time)->second->id; };
+    auto slur = [&](Fraction start, ID end) {
+        document.addSlur(voice, std::make_shared<Slur>(ID::generate(), idAt(start), end));
+    };
+
+    // From a low note to a high one in a measure, over a barline, over the line break, and to an event that is not there.
+    slur({0, 1}, idAt({3, 4}));
+    slur({5, 4}, idAt({2, 1}));
+    slur({19, 4}, idAt({21, 4}));
+    slur({7, 2}, ID::generate());
+    document.notify();
+
+    auto controller = test::makeController(std::move(document), {800, 400});
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "slurs"));
+}
+
 TEST(SnapshotTest, EmptyDocument)
 {
     auto controller = test::makeController(Document::newDocument(), {800, 200});

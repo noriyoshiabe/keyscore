@@ -113,8 +113,8 @@ public:
     Point origin() const;
 };
 
-// The ends of a tie, in the coordinates of its system.
-struct Tie {
+// The ends of a tie or a slur, in the coordinates of its system.
+struct Curve {
     Point start;
     Point end;
 };
@@ -128,7 +128,8 @@ public:
 // One line of the score.
 class SystemLayout : public Layout {
 public:
-    std::vector<Tie> ties;
+    std::vector<Curve> ties;
+    std::vector<Curve> slurs;
 
     std::string name() const override;
 

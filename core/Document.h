@@ -133,9 +133,19 @@ struct NoteEvent : public VoiceEvent {
     std::vector<std::shared_ptr<Note>> notes;
 };
 
+// A slur from one note event to a later one of the same voice.
+// The events are named by their IDs, so that slurs need no change when the events move.
+struct Slur {
+    ID id;
+    ID start;
+    ID end;
+    std::weak_ptr<Voice> parent;
+};
+
 struct Voice {
     ID id;
     std::multimap<Fraction, std::shared_ptr<VoiceEvent>> events;
+    std::vector<std::shared_ptr<Slur>> slurs;
     std::weak_ptr<Staff> parent;
 };
 
@@ -191,6 +201,9 @@ public:
     void addNote(std::shared_ptr<NoteEvent> noteEvent, std::shared_ptr<Note> note);
     void setPitch(std::shared_ptr<Note> note, Pitch pitch);
     void setTied(std::shared_ptr<Note> note, bool tied);
+    void addSlur(std::shared_ptr<Voice> voice, std::shared_ptr<Slur> slur);
+    void removeSlur(std::shared_ptr<Slur> slur);
+    void setSlurEnd(std::shared_ptr<Slur> slur, ID end);
 
     void addObserver(std::shared_ptr<Observer> observer);
     void notify();
@@ -202,6 +215,7 @@ private:
     std::optional<ChangeSet> changes;
 
     void recordChange(const ChangeSet &change);
+    void recordSlurChange(const Slur &slur);
 };
 
 template <>

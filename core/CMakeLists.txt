@@ -39,6 +39,7 @@ set(SOURCES
   LayoutDimensioner.cpp
   LayoutInflater.cpp
   LayoutPlan.cpp
+  LayoutSlurConnector.cpp
   LayoutTieConnector.cpp
   LineBreaker.cpp
   MNX.cpp

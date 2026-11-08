@@ -53,22 +53,19 @@ void drawDots(DrawContext &dc, const LayoutContext &ctx, float left, float y, in
     }
 }
 
-// A tie is the area between two cubic Bézier curves with the control points at 1/4 and 3/4 of the width.
+// A tie or a slur bows down by `depth` between its ends.
+// It is the area between two cubic Bézier curves with the control points at 1/4 and 3/4 of the width.
 // A control point at a distance d from the chord moves the middle of the curve by d * 3/4:
 // B(1/2) = (P0 + 3 * P1 + 3 * P2 + P3) / 8.
 // So the curves start `endpoint` apart and are `midpoint` apart in the middle when their distances differ by
 // (midpoint - endpoint) * 4/3.
-void drawTie(DrawContext &dc, LayoutContext &ctx, const Tie &tie)
+void drawCurve(DrawContext &dc, const Curve &curve, float depth, float endpoint, float midpoint)
 {
-    constexpr float Depth = 0.5;
-
-    auto [left, leftY] = tie.start;
-    auto [right, rightY] = tie.end;
+    auto [left, leftY] = curve.start;
+    auto [right, rightY] = curve.end;
     float width = right - left;
 
-    float endpoint = ctx.tieEndpointThickness();
-    float midpoint = ctx.tieMidpointThickness();
-    float outer = Depth * 4 / 3;
+    float outer = depth * 4 / 3;
     float inner = outer - (midpoint - endpoint) * 4 / 3;
 
     auto yAt = [&](float ratio) { return leftY + (rightY - leftY) * ratio; };
@@ -186,8 +183,18 @@ float SystemLayout::right() const
 
 void SystemLayout::draw(DrawContext &dc) const
 {
+    constexpr float TieDepth = 0.5;
     for (auto &tie : ties) {
-        drawTie(dc, *ctx, tie);
+        drawCurve(dc, tie, TieDepth, ctx->tieEndpointThickness(), ctx->tieMidpointThickness());
+    }
+
+    // A longer slur bows deeper, within limits that keep short slurs visible and long ones flat.
+    constexpr float SlurDepthPerWidth = 0.1;
+    constexpr float MinSlurDepth = 0.6;
+    constexpr float MaxSlurDepth = 1.5;
+    for (auto &slur : slurs) {
+        auto depth = std::clamp((slur.end.x - slur.start.x) * SlurDepthPerWidth, MinSlurDepth, MaxSlurDepth);
+        drawCurve(dc, slur, depth, ctx->slurEndpointThickness(), ctx->slurMidpointThickness());
     }
 }
 

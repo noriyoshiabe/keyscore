@@ -162,3 +162,32 @@ TEST_F(DocumentTest, NotifySendsTheUnionOfChangesOnce)
     ASSERT_EQ(observer->notified.size(), 1u);
     EXPECT_EQ(observer->notified[0], (ChangeSet{{1, 4}, Fraction(5, 4)}));
 }
+
+TEST_F(DocumentTest, SlurCoversItsEventsAndMovesItsEnd)
+{
+    auto first = makeNoteEvent({0, 1}, {1, 4});
+    auto second = makeNoteEvent({1, 4}, {1, 4});
+    auto third = makeNoteEvent({1, 2}, {1, 4});
+    for (auto &event : {first, second, third}) {
+        document.insertEvent(voice, event);
+    }
+    document.notify();
+
+    auto slur = std::make_shared<Slur>(ID::generate(), first->id, second->id);
+    document.addSlur(voice, slur);
+    document.notify();
+
+    EXPECT_EQ(slur->parent.lock(), voice);
+    EXPECT_EQ(observer->notified.back(), (ChangeSet{{0, 1}, Fraction(1, 2)}));
+
+    document.setSlurEnd(slur, third->id);
+    document.notify();
+
+    EXPECT_EQ(slur->end, third->id);
+    EXPECT_EQ(observer->notified.back(), (ChangeSet{{0, 1}, Fraction(3, 4)}));
+
+    document.removeSlur(slur);
+    document.notify();
+
+    EXPECT_TRUE(voice->slurs.empty());
+}

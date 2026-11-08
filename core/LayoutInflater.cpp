@@ -6,6 +6,7 @@
 #include "LayoutAligner.h"
 #include "LayoutDimensioner.h"
 #include "LayoutPlan.h"
+#include "LayoutSlurConnector.h"
 #include "LayoutTieConnector.h"
 #include "LineBreaker.h"
 #include "Type.h"
@@ -246,6 +247,7 @@ std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
     }
 
     LayoutTieConnector().process(systems);
+    LayoutSlurConnector().process(*ctx->document, systems);
 
     util::debugln("{}", layout->description());
 

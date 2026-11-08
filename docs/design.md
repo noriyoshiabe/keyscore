@@ -52,6 +52,8 @@ graph TD
   See `docs/decisions/0020-key-changes.md`.
 - A `Note` with `tied` is tied to the note of the same pitch in the next note event of its voice.
   See `docs/decisions/0024-ties-on-notes.md`.
+- A `Voice` holds its `Slur`s, each from one note event to a later one, named by their IDs.
+  See `docs/decisions/0025-slurs-in-voices.md`.
 - Children point to their parent with `std::weak_ptr`.
 - All changes go through the methods of `Document`: `addStaff`, `setKeySignature`, `insertEvent`, `removeEvent`, `shiftEvents`, `setClef` and others.
   They set parent pointers and record a `ChangeSet`.
@@ -139,8 +141,11 @@ graph LR
    It walks the note events of each voice in order.
    A tie between pieces of one note event ends on the same note of the next piece.
    A tie in the document ends on the note of the same pitch in the next note event, and a rest or another pitch ends it without a tie.
+   `LayoutSlurConnector` then finds the first piece of the start event and the last piece of the end event of each slur.
+   A slur goes below the lowest notehead, as the stems are always up.
+   A slur over a line break becomes two halves, as a tie does.
    A tie over a line break becomes two halves, one in each system.
-   `SystemLayout` draws the ties.
+   `SystemLayout` draws the ties and the slurs.
    See `docs/decisions/0015-elements-across-measures.md`.
 9. `ViewInflater` creates one `View` per `Layout`.
    Pages, systems, measures and staves get `PageView`, `SystemView`, `MeasureView` and `StaffView`.

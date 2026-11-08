@@ -135,6 +135,8 @@ struct EngravingDefaults {
     float stemThickness;
     float tieEndpointThickness;
     float tieMidpointThickness;
+    float slurEndpointThickness;
+    float slurMidpointThickness;
 };
 
 struct GlyphsWithAnchors {

@@ -296,6 +296,51 @@ void Document::setTied(std::shared_ptr<Note> note, bool tied)
     recordChange({noteEvent->time, std::nullopt});
 }
 
+void Document::addSlur(std::shared_ptr<Voice> voice, std::shared_ptr<Slur> slur)
+{
+    slur->parent = voice;
+    voice->slurs.push_back(slur);
+    recordSlurChange(*slur);
+}
+
+void Document::removeSlur(std::shared_ptr<Slur> slur)
+{
+    auto voice = slur->parent.lock();
+    if (!voice || std::erase(voice->slurs, slur) == 0) {
+        throw std::logic_error("The slur is not in its voice.");
+    }
+    recordSlurChange(*slur);
+}
+
+void Document::setSlurEnd(std::shared_ptr<Slur> slur, ID end)
+{
+    recordSlurChange(*slur);
+    slur->end = end;
+    recordSlurChange(*slur);
+}
+
+// The slur covers the time from its start to the end of its last event.
+// An end that is not in the voice, such as an event that an undo removed, covers the rest of the piece.
+void Document::recordSlurChange(const Slur &slur)
+{
+    auto voice = slur.parent.lock();
+    if (!voice) {
+        throw std::logic_error("The slur is not in a voice.");
+    }
+
+    auto find = [&](ID id) {
+        return std::ranges::find_if(voice->events, [&](auto &pair) { return pair.second->id == id; });
+    };
+    auto start = find(slur.start);
+    auto end = find(slur.end);
+    auto begin = start == voice->events.end() ? Fraction::zero() : start->first;
+    if (end == voice->events.end()) {
+        recordChange({begin, std::nullopt});
+        return;
+    }
+    recordChange({begin, end->first + end->second->duration.time});
+}
+
 void Document::shiftEvents(std::shared_ptr<Voice> voice, Fraction from, Fraction duration)
 {
     // Take all the nodes out before putting any back, so that a moved event is never visited twice.

@@ -191,3 +191,13 @@ float LayoutContext::tieMidpointThickness()
 {
     return font->engravingDefaults.tieMidpointThickness;
 }
+
+float LayoutContext::slurEndpointThickness()
+{
+    return font->engravingDefaults.slurEndpointThickness;
+}
+
+float LayoutContext::slurMidpointThickness()
+{
+    return font->engravingDefaults.slurMidpointThickness;
+}
