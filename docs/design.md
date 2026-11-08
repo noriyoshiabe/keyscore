@@ -253,9 +253,9 @@ graph LR
   `spellPitch` in `core/PitchSpelling.h` spells the new pitch.
   Moves of the same notes one after another, such as from a held arrow key, join one `PitchCommand`, so one undo takes them all back.
 
-No key moves the cursor to another part, staff or voice yet.
-See `docs/decisions/0008-cursor.md`.
-The planned keys are in `docs/input.md`.
+`Ctrl` + `Up` and `Down` move the cursor to the staff above or below, through all parts in score order.
+`V` and `Shift` + `V` move it around the four voices of the staff.
+The cursor keeps its time and voice number.
 
 ## Errors
 

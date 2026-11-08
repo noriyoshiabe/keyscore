@@ -56,7 +56,7 @@ public:
     // Treats every held key as released, for when the key-up events will not arrive, such as on focus loss.
     void releaseAllKeys();
 
-    // The input state for the status bar: the note value, the keys of a note value being typed, the octave, hold and slur.
+    // The input state for the status bar: the note value, the keys of a note value being typed, the octave, the voice, hold and slur.
     std::string statusText();
 
     bool handleEvent(const Event &event) override;

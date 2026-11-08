@@ -71,6 +71,18 @@ std::shared_ptr<State> State::moveCursorByMeasure(int direction)
     return nullptr;
 }
 
+std::shared_ptr<State> State::moveCursorToStaff(int direction)
+{
+    editor->moveCursorToStaff(direction);
+    return nullptr;
+}
+
+std::shared_ptr<State> State::moveCursorToVoice(int direction)
+{
+    editor->moveCursorToVoice(direction);
+    return nullptr;
+}
+
 std::shared_ptr<State> State::moveOctave(int delta)
 {
     editor->moveOctave(delta);
@@ -194,6 +206,16 @@ std::shared_ptr<State> ChordState::moveCursorByEvent(int direction)
 }
 
 std::shared_ptr<State> ChordState::moveCursorByMeasure(int direction)
+{
+    return nullptr;
+}
+
+std::shared_ptr<State> ChordState::moveCursorToStaff(int direction)
+{
+    return nullptr;
+}
+
+std::shared_ptr<State> ChordState::moveCursorToVoice(int direction)
 {
     return nullptr;
 }

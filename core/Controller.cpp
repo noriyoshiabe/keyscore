@@ -75,6 +75,11 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::Left), ActionPreviousMeasure});
     keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::Right), ActionNextMeasure});
 
+    keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::Up), ActionStaffAbove});
+    keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::Down), ActionStaffBelow});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::V), ActionNextVoice});
+    keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::V), ActionPreviousVoice});
+
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Up), ActionPitchUp});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Down), ActionPitchDown});
     keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::Up), ActionOctaveUp});
@@ -286,6 +291,18 @@ void Controller::keyDown(const KeyEvent &keyEvent)
     case ActionNextMeasure:
         nextState = state->moveCursorByMeasure(1);
         break;
+    case ActionStaffAbove:
+        nextState = state->moveCursorToStaff(-1);
+        break;
+    case ActionStaffBelow:
+        nextState = state->moveCursorToStaff(1);
+        break;
+    case ActionNextVoice:
+        nextState = state->moveCursorToVoice(1);
+        break;
+    case ActionPreviousVoice:
+        nextState = state->moveCursorToVoice(-1);
+        break;
     case ActionPitchUp:
         nextState = state->movePitch(1);
         break;
@@ -359,7 +376,7 @@ std::string Controller::statusText()
             text += std::format(" ({})", *typing->error);
         }
     }
-    text += std::format("    Octave: {}", editor->octave());
+    text += std::format("    Octave: {}    Voice: {}", editor->octave(), editor->cursor.voice + 1);
     if (editor->hold) {
         text += "    Hold";
     }

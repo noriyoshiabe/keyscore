@@ -77,6 +77,11 @@ constexpr Action ActionNextEvent = "NextEvent"_Action;
 constexpr Action ActionPreviousMeasure = "PreviousMeasure"_Action;
 constexpr Action ActionNextMeasure = "NextMeasure"_Action;
 
+constexpr Action ActionStaffAbove = "StaffAbove"_Action;
+constexpr Action ActionStaffBelow = "StaffBelow"_Action;
+constexpr Action ActionNextVoice = "NextVoice"_Action;
+constexpr Action ActionPreviousVoice = "PreviousVoice"_Action;
+
 constexpr Action ActionPitchUp = "PitchUp"_Action;
 constexpr Action ActionPitchDown = "PitchDown"_Action;
 constexpr Action ActionOctaveUp = "OctaveUp"_Action;

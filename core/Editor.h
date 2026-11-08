@@ -86,6 +86,11 @@ public:
     void moveCursorByEvent(int direction);
     // A measure moves the cursor to the start of the next measure, or of this one when the cursor is inside it.
     void moveCursorByMeasure(int direction);
+    // `direction` is 1 down and -1 up, through the staves of all parts in score order.
+    // The cursor keeps its voice and time.
+    void moveCursorToStaff(int direction);
+    // `direction` is 1 for the next voice and -1 for the one before, around the voices of the staff.
+    void moveCursorToVoice(int direction);
     // Moves the octave of the staff, and the chord just entered with it.
     // An open chord does not move. See docs/decisions/0023-arrows-in-an-open-chord.md.
     void moveOctave(int delta);

@@ -157,6 +157,7 @@ It is not saved with the document.
 | `Ctrl` + `Left` / `Right` | To the start of the measure, or of the previous one when the cursor is at a start / to the start of the next measure. |
 | `Ctrl` + `Up` / `Down` | To the staff above or below, in score order, at the same time. |
 | `V` | To the next voice of the staff: 1, 2, 3, 4, then 1. |
+| `Shift` + `V` | To the voice before: 1, 4, 3, 2, then 1. |
 
 `Shift` with `Left` and `Right` is kept for range selection.
 The planned keys extend the selection with `Shift` + `Left` / `Right`, `Shift` + `Ctrl` + `Left` / `Right`, and `Shift` + `Ctrl` + `Up` / `Down`.
@@ -166,8 +167,10 @@ The planned keys extend the selection with `Shift` + `Left` / `Right`, `Shift` +
 `Alt` with `Up` or `Down` has no meaning yet.
 
 - The cursor does not go past the end of the piece.
-- A voice is created when the first note is entered into it.
-- When the staff changes, the voice is the same number if it exists, otherwise voice 1.
+- Every staff has four voices, so the cursor can go to any of them.
+  An empty voice draws nothing.
+  See `docs/decisions/0026-four-voices-per-staff.md`.
+- When the staff changes, the voice keeps its number.
 
 ## Deleting
 

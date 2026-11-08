@@ -11,6 +11,7 @@
 #include <initializer_list>
 #include <iterator>
 #include <memory>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -131,7 +132,7 @@ TEST(ControllerTest, EnterConfirmsTheNoteValueWithoutANote)
 
     EXPECT_EQ(controller->editor->selectedNoteValue.time, Fraction(3, 8));
     EXPECT_TRUE(cursorVoice(*controller).events.empty());
-    EXPECT_EQ(controller->statusText(), "Note value: dotted quarter    Octave: 4");
+    EXPECT_EQ(controller->statusText(), "Note value: dotted quarter    Octave: 4    Voice: 1");
 }
 
 TEST(ControllerTest, OldNoteValueStaysUntilTheNewOneIsConfirmed)
@@ -142,7 +143,7 @@ TEST(ControllerTest, OldNoteValueStaysUntilTheNewOneIsConfirmed)
     type(*controller, {Key::Num1, Key::Num6});
 
     EXPECT_EQ(controller->editor->selectedNoteValue.time, Fraction(1, 8));
-    EXPECT_EQ(controller->statusText(), "Note value: eighth    Typing: 16    Octave: 4");
+    EXPECT_EQ(controller->statusText(), "Note value: eighth    Typing: 16    Octave: 4    Voice: 1");
 }
 
 TEST(ControllerTest, InvalidNoteValueKeepsTheKeysAndIgnoresTheNote)
@@ -152,7 +153,7 @@ TEST(ControllerTest, InvalidNoteValueKeepsTheKeysAndIgnoresTheNote)
     type(*controller, {Key::Num3, Key::C});
 
     EXPECT_TRUE(cursorVoice(*controller).events.empty());
-    EXPECT_EQ(controller->statusText(), "Note value: whole    Typing: 3 (3 is not a note value)    Octave: 4");
+    EXPECT_EQ(controller->statusText(), "Note value: whole    Typing: 3 (3 is not a note value)    Octave: 4    Voice: 1");
 
     type(*controller, {Key::Backspace, Key::Num2, Key::C});
 
@@ -179,7 +180,7 @@ TEST(ControllerTest, BackspaceOverTheLastKeyEndsTheTyping)
 
     type(*controller, {Key::Num8, Key::Backspace});
 
-    EXPECT_EQ(controller->statusText(), "Note value: whole    Octave: 4");
+    EXPECT_EQ(controller->statusText(), "Note value: whole    Octave: 4    Voice: 1");
 }
 
 TEST(ControllerTest, ModifiersOnNoteNamesWriteAccidentals)
@@ -325,7 +326,7 @@ TEST(ControllerTest, NoteValueKeysAreIgnoredInAChord)
     up(*controller, Key::C);
 
     EXPECT_EQ(cursorVoice(*controller).events.begin()->second->duration.time, Fraction(1, 4));
-    EXPECT_EQ(controller->statusText(), "Note value: quarter    Octave: 4");
+    EXPECT_EQ(controller->statusText(), "Note value: quarter    Octave: 4    Voice: 1");
 }
 
 TEST(ControllerTest, FocusLossFinishesTheChord)
@@ -400,7 +401,7 @@ TEST(ControllerTest, HoldKeepsTheChordOpenUntilEnter)
     ASSERT_EQ(events.size(), 1u);
     EXPECT_EQ(chordPitches(*events.begin()->second).size(), 2u);
     EXPECT_EQ(controller->editor->cursor.time, Fraction(0, 1));
-    EXPECT_EQ(controller->statusText(), "Note value: quarter    Octave: 4    Hold");
+    EXPECT_EQ(controller->statusText(), "Note value: quarter    Octave: 4    Voice: 1    Hold");
 
     type(*controller, Key::Enter);
 
@@ -514,7 +515,7 @@ TEST(ControllerTest, SlurJoinsConsecutiveChords)
     ASSERT_EQ(voice.slurs.size(), 1u);
     EXPECT_EQ(voice.slurs[0]->start, idAt({0, 1}));
     EXPECT_EQ(voice.slurs[0]->end, idAt({1, 2}));
-    EXPECT_EQ(controller->statusText(), "Note value: quarter    Octave: 4    Slur");
+    EXPECT_EQ(controller->statusText(), "Note value: quarter    Octave: 4    Voice: 1    Slur");
 
     type(*controller, Key::Z, KeyModifier::Control);
 
@@ -552,4 +553,52 @@ TEST(ControllerTest, RestBreaksTheSlur)
     type(*controller, {Key::Num4, Key::Enter, Key::S, Key::C, Key::Space, Key::D});
 
     EXPECT_TRUE(cursorVoice(*controller).slurs.empty());
+}
+
+TEST(ControllerTest, VCyclesThroughTheFourVoices)
+{
+    auto controller = makeController();
+
+    type(*controller, {Key::V, Key::V, Key::C});
+
+    auto &staff = *controller->editor->cursorStaff();
+    EXPECT_EQ(controller->editor->cursor.voice, 2);
+    EXPECT_EQ(staff.voices[2]->events.size(), 1u);
+    EXPECT_TRUE(staff.voices[0]->events.empty());
+    EXPECT_EQ(controller->statusText(), "Note value: whole    Octave: 4    Voice: 3");
+
+    type(*controller, {Key::V, Key::V});
+    EXPECT_EQ(controller->editor->cursor.voice, 0);
+
+    type(*controller, Key::V, KeyModifier::Shift);
+    EXPECT_EQ(controller->editor->cursor.voice, 3);
+}
+
+TEST(ControllerTest, CtrlUpAndDownMoveBetweenStavesInScoreOrder)
+{
+    auto document = Document::newDocument();
+    auto part = std::make_shared<Part>();
+    part->id = ID::generate();
+    document.addPart(part);
+    for (int i = 0; i < 2; ++i) {
+        auto staff = std::make_shared<Staff>();
+        staff->id = ID::generate();
+        document.addStaff(part, staff);
+    }
+    auto controller = test::makeController(std::move(document), {800, 400});
+    type(*controller, Key::V);
+
+    std::vector<std::pair<int, int>> staves;
+    for (int i = 0; i < 3; ++i) {
+        type(*controller, Key::Down, KeyModifier::Control);
+        staves.push_back({controller->editor->cursor.part, controller->editor->cursor.staff});
+    }
+    EXPECT_EQ(staves, (std::vector<std::pair<int, int>>{{1, 0}, {1, 1}, {1, 1}}));
+    EXPECT_EQ(controller->editor->cursor.voice, 1);
+
+    type(*controller, Key::Up, KeyModifier::Control);
+    type(*controller, Key::Up, KeyModifier::Control);
+
+    EXPECT_EQ(controller->editor->cursor.part, 0);
+    EXPECT_EQ(controller->editor->cursor.staff, 0);
 }

@@ -5,6 +5,7 @@
 #include "Document.h"
 #include "PitchSpelling.h"
 #include "Type.h"
+#include "Util.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -14,6 +15,7 @@
 #include <set>
 #include <stack>
 #include <stdexcept>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -267,6 +269,27 @@ void Editor::moveCursorByMeasure(int direction)
     else {
         cursor.time = start < cursor.time ? start : timeTable.timeForMeasure(measure - 1);
     }
+    notify();
+}
+
+void Editor::moveCursorToStaff(int direction)
+{
+    std::vector<std::pair<int, int>> staves;
+    for (auto [partIndex, part] : util::enumerate(document->parts)) {
+        for (auto [staffIndex, staff] : util::enumerate(part->staffs)) {
+            staves.push_back({static_cast<int>(partIndex), static_cast<int>(staffIndex)});
+        }
+    }
+
+    auto it = std::ranges::find(staves, std::pair(cursor.part, cursor.staff));
+    auto index = std::clamp(static_cast<int>(it - staves.begin()) + direction, 0, static_cast<int>(staves.size()) - 1);
+    std::tie(cursor.part, cursor.staff) = staves[index];
+    notify();
+}
+
+void Editor::moveCursorToVoice(int direction)
+{
+    cursor.voice = (cursor.voice + direction + VoiceCount) % VoiceCount;
     notify();
 }
 

@@ -67,6 +67,8 @@ Current keys:
 | `Backspace` / `Esc` | While typing a note value, remove the last key / cancel |
 | `Left` / `Right` | Move the cursor to the previous / next event boundary in the voice |
 | `Ctrl+Left` / `Ctrl+Right` | Move the cursor to the start of the measure / of the next measure |
+| `Ctrl+Up` / `Ctrl+Down` | Move the cursor to the staff above / below |
+| `V` / `Shift+V` | Move the cursor to the next / previous voice of the staff |
 | `Ctrl+Z` | Undo |
 | `Ctrl+Shift+Z` | Redo |
 
