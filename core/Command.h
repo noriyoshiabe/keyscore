@@ -24,6 +24,36 @@ public:
     virtual std::string description() = 0;
 };
 
+// Deletes a note event, and moves the later events of the voice forward.
+// Ties to it are removed, and slurs that start or end on it are shortened, or removed when nothing is left under them.
+class DeleteEventCommand : public Command {
+public:
+    DeleteEventCommand(Editor &editor, std::shared_ptr<VoiceEvent> event);
+
+    void execute(Editor &editor) override;
+    void undo(Editor &editor) override;
+
+    std::string description() override;
+
+private:
+    struct SlurChange {
+        std::shared_ptr<Slur> slur;
+        // Removed instead of shortened.
+        bool removed;
+        ID oldStart;
+        ID oldEnd;
+        ID newStart;
+        ID newEnd;
+    };
+
+    std::shared_ptr<Voice> voice;
+    std::shared_ptr<VoiceEvent> event;
+    std::unordered_set<ID> selectedIDs;
+    Cursor cursor;
+    std::vector<std::shared_ptr<Note>> tiesTo;
+    std::vector<SlurChange> slurChanges;
+};
+
 // Changes the pitches of notes, keeping the cursor and the selection.
 class PitchCommand : public Command {
 public:

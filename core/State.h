@@ -47,6 +47,7 @@ public:
     virtual std::shared_ptr<State> confirm() = 0;
     virtual std::shared_ptr<State> cancel() = 0;
     virtual std::shared_ptr<State> backspace() = 0;
+    virtual std::shared_ptr<State> deleteForward();
     virtual std::shared_ptr<State> keyUp(Key key);
 
     template <typename T>
@@ -98,6 +99,7 @@ public:
     // In hold, takes the chord out.
     std::shared_ptr<State> cancel() override;
     std::shared_ptr<State> backspace() override;
+    std::shared_ptr<State> deleteForward() override;
     std::shared_ptr<State> keyUp(Key key) override;
 
 private:

@@ -602,3 +602,96 @@ TEST(ControllerTest, CtrlUpAndDownMoveBetweenStavesInScoreOrder)
     EXPECT_EQ(controller->editor->cursor.part, 0);
     EXPECT_EQ(controller->editor->cursor.staff, 0);
 }
+
+namespace {
+
+std::vector<Fraction> eventTimes(Controller &controller)
+{
+    std::vector<Fraction> times;
+    for (auto &[time, event] : cursorVoice(controller).events) {
+        times.push_back(time);
+    }
+    return times;
+}
+
+}
+
+TEST(ControllerTest, BackspaceDeletesTheChordBeforeTheCursor)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter, Key::C, Key::D, Key::E, Key::Backspace});
+
+    EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{0, 1}, {1, 4}}));
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 2));
+
+    type(*controller, {Key::Left, Key::Backspace});
+
+    EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{0, 1}}));
+    EXPECT_EQ(cursorVoice(*controller).events.begin()->second->as<NoteEvent>().notes[0]->pitch.step, NoteStep::D);
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(0, 1));
+
+    type(*controller, Key::Z, KeyModifier::Control);
+
+    EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{0, 1}, {1, 4}}));
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
+}
+
+TEST(ControllerTest, DeleteDeletesTheChordAfterTheCursor)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter, Key::C, Key::D, Key::E, Key::Left, Key::Left, Key::Delete});
+
+    auto &events = cursorVoice(*controller).events;
+    EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{0, 1}, {1, 4}}));
+    EXPECT_EQ(std::next(events.begin())->second->as<NoteEvent>().notes[0]->pitch.step, NoteStep::E);
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
+}
+
+TEST(ControllerTest, BackspaceInAGapDoesNothing)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter, Key::C, Key::Right, Key::Backspace});
+
+    EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{0, 1}}));
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 1));
+}
+
+TEST(ControllerTest, DeletingAChordShortensItsSlurAndRemovesTiesToIt)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter, Key::S, Key::C, Key::D, Key::E});
+    auto &voice = cursorVoice(*controller);
+    auto idAt = [&](Fraction time) { return voice.events.find(time)->second->id; };
+
+    type(*controller, Key::Backspace);
+
+    ASSERT_EQ(voice.slurs.size(), 1u);
+    EXPECT_EQ(voice.slurs[0]->end, idAt({1, 4}));
+
+    type(*controller, Key::Backspace);
+
+    EXPECT_TRUE(voice.slurs.empty());
+
+    type(*controller, Key::Z, KeyModifier::Control);
+    type(*controller, Key::Z, KeyModifier::Control);
+
+    ASSERT_EQ(voice.slurs.size(), 1u);
+    EXPECT_EQ(voice.slurs[0]->start, idAt({0, 1}));
+    EXPECT_EQ(voice.slurs[0]->end, idAt({1, 2}));
+
+    // C tied to C, then D. Deleting the second C leaves the first one untied, not tied to something else.
+    type(*controller, {Key::S, Key::C, Key::T, Key::D, Key::Left, Key::Backspace});
+    auto &tiedC = voice.events.find(Fraction(3, 4))->second->as<NoteEvent>();
+    EXPECT_FALSE(tiedC.notes[0]->tied);
+
+    type(*controller, Key::Z, KeyModifier::Control);
+    EXPECT_TRUE(tiedC.notes[0]->tied);
+}
+
+TEST(ControllerTest, EscapeClearsTheSelection)
+{
+    auto controller = makeController();
+    type(*controller, {Key::C, Key::Escape});
+
+    EXPECT_TRUE(controller->editor->selectedIDs.empty());
+}

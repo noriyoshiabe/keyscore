@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <format>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <string>
@@ -187,6 +188,84 @@ std::shared_ptr<Note> ChordCommand::makeNote(Editor &editor, NoteStep step, std:
     note->pitch.octave = static_cast<int16_t>(octave);
     note->pitch.step = step;
     return note;
+}
+
+DeleteEventCommand::DeleteEventCommand(Editor &editor, std::shared_ptr<VoiceEvent> event)
+    : voice(event->parent.lock()), event(event), selectedIDs(editor.selectedIDs), cursor(editor.cursor)
+{
+    auto it = std::ranges::find_if(voice->events, [&](auto &pair) { return pair.second == event; });
+    auto before = it == voice->events.begin() ? nullptr : std::prev(it)->second;
+    auto after = std::next(it) == voice->events.end() ? nullptr : std::next(it)->second;
+
+    if (event->is<NoteEvent>() && before && before->is<NoteEvent>()) {
+        for (auto &note : before->as<NoteEvent>().notes) {
+            auto tiedHere = std::ranges::any_of(event->as<NoteEvent>().notes, [&](auto &other) { return other->pitch == note->pitch; });
+            if (note->tied && tiedHere) {
+                tiesTo.push_back(note);
+            }
+        }
+    }
+
+    for (auto &slur : voice->slurs) {
+        if (slur->start == event->id) {
+            auto removed = !after || after->id == slur->end;
+            slurChanges.push_back({slur, removed, slur->start, slur->end, after ? after->id : ID::zero(), slur->end});
+        }
+        else if (slur->end == event->id) {
+            auto removed = !before || before->id == slur->start;
+            slurChanges.push_back({slur, removed, slur->start, slur->end, slur->start, before ? before->id : ID::zero()});
+        }
+    }
+}
+
+void DeleteEventCommand::execute(Editor &editor)
+{
+    for (auto &note : tiesTo) {
+        editor.document->setTied(note, false);
+    }
+    for (auto &change : slurChanges) {
+        if (change.removed) {
+            editor.document->removeSlur(change.slur);
+        }
+        else {
+            editor.document->setSlurStart(change.slur, change.newStart);
+            editor.document->setSlurEnd(change.slur, change.newEnd);
+        }
+    }
+    editor.document->removeEvent(event);
+    editor.document->shiftEvents(voice, event->time, -event->duration.time);
+    editor.document->notify();
+
+    editor.selectedIDs.clear();
+    editor.cursor = cursor;
+    editor.cursor.time = event->time;
+}
+
+void DeleteEventCommand::undo(Editor &editor)
+{
+    editor.document->shiftEvents(voice, event->time, event->duration.time);
+    editor.document->insertEvent(voice, event);
+    for (auto &note : tiesTo) {
+        editor.document->setTied(note, true);
+    }
+    for (auto &change : slurChanges) {
+        if (change.removed) {
+            editor.document->addSlur(voice, change.slur);
+        }
+        else {
+            editor.document->setSlurStart(change.slur, change.oldStart);
+            editor.document->setSlurEnd(change.slur, change.oldEnd);
+        }
+    }
+    editor.document->notify();
+
+    editor.selectedIDs = selectedIDs;
+    editor.cursor = cursor;
+}
+
+std::string DeleteEventCommand::description()
+{
+    return std::format("DeleteEventCommand(event.id={})", event->id);
 }
 
 PitchCommand::PitchCommand(std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches)

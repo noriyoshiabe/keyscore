@@ -306,6 +306,13 @@ void Document::removeSlur(std::shared_ptr<Slur> slur)
     recordSlurChange(*slur);
 }
 
+void Document::setSlurStart(std::shared_ptr<Slur> slur, ID start)
+{
+    recordSlurChange(*slur);
+    slur->start = start;
+    recordSlurChange(*slur);
+}
+
 void Document::setSlurEnd(std::shared_ptr<Slur> slur, ID end)
 {
     recordSlurChange(*slur);

@@ -91,6 +91,10 @@ public:
     void moveCursorToStaff(int direction);
     // `direction` is 1 for the next voice and -1 for the one before, around the voices of the staff.
     void moveCursorToVoice(int direction);
+    // Deletes the chord or rest that ends at the cursor, or before it the one that starts there.
+    // The cursor goes to where it started. In a gap of the voice, they do nothing.
+    void deleteBefore();
+    void deleteAfter();
     // Moves the octave of the staff, and the chord just entered with it.
     // An open chord does not move. See docs/decisions/0023-arrows-in-an-open-chord.md.
     void moveOctave(int delta);

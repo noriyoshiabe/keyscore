@@ -64,6 +64,7 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Enter), ActionConfirm});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Escape), ActionCancel});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Backspace), ActionBackspace});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Delete), ActionDelete});
 
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Space), ActionRest});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::H), ActionHold});
@@ -266,6 +267,9 @@ void Controller::keyDown(const KeyEvent &keyEvent)
         break;
     case ActionBackspace:
         nextState = state->backspace();
+        break;
+    case ActionDelete:
+        nextState = state->deleteForward();
         break;
     case ActionRest:
         nextState = state->rest();

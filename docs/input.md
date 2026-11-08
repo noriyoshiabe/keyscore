@@ -180,7 +180,10 @@ The planned keys extend the selection with `Shift` + `Left` / `Right`, `Shift` +
 | `Delete` | Delete the chord or rest after the cursor. |
 
 - Only the current voice changes.
-- The later events move forward.
+- The later events move forward, and the cursor goes to where the deleted event started.
+- In a gap of the voice, with no event next to the cursor, nothing happens.
+- Ties to the deleted chord are removed.
+  A slur that starts or ends on it becomes shorter, or is removed when one chord would be left under it.
 - While a note value is being typed, `Backspace` removes the last typed key instead.
 
 ## Tuplets

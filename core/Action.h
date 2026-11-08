@@ -66,6 +66,7 @@ constexpr Action ActionTypeNoteValue = "TypeNoteValue"_Action;
 constexpr Action ActionConfirm = "Confirm"_Action;
 constexpr Action ActionCancel = "Cancel"_Action;
 constexpr Action ActionBackspace = "Backspace"_Action;
+constexpr Action ActionDelete = "Delete"_Action;
 
 constexpr Action ActionRest = "Rest"_Action;
 constexpr Action ActionHold = "Hold"_Action;

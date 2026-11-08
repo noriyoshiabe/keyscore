@@ -293,6 +293,36 @@ void Editor::moveCursorToVoice(int direction)
     notify();
 }
 
+void Editor::deleteBefore()
+{
+    auto &events = cursorVoice()->events;
+    auto it = events.lower_bound(cursor.time);
+    if (it == events.begin()) {
+        return;
+    }
+    auto &event = std::prev(it)->second;
+    if (cursor.time <= event->time + event->duration.time) {
+        execute(std::make_shared<DeleteEventCommand>(*this, event));
+    }
+}
+
+void Editor::deleteAfter()
+{
+    auto &events = cursorVoice()->events;
+    auto it = events.lower_bound(cursor.time);
+    if (it != events.end() && it->first == cursor.time) {
+        execute(std::make_shared<DeleteEventCommand>(*this, it->second));
+        return;
+    }
+    // The cursor can stop inside an event at the start of a measure.
+    if (it != events.begin()) {
+        auto &event = std::prev(it)->second;
+        if (cursor.time < event->time + event->duration.time) {
+            execute(std::make_shared<DeleteEventCommand>(*this, event));
+        }
+    }
+}
+
 void Editor::moveOctave(int delta)
 {
     auto newOctave = std::clamp(octave() + delta, MinOctave, MaxOctave);

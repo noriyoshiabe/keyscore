@@ -248,6 +248,10 @@ graph LR
   `Ctrl` + `Left` and `Right` move it by measure, to the start of the measure it is in first.
   The cursor does not go past the end of the piece.
   Moving the cursor is not a command and cannot be undone.
+- `DeleteEventCommand` deletes a note event and moves the later events of the voice forward.
+  `Backspace` deletes the event that ends at the cursor, and `Delete` the one that starts there, so nothing happens in a gap of the voice.
+  Ties to the deleted event are removed, so that the note before is not tied to the next one by chance.
+  A slur that starts or ends on it moves to the next or previous event, or is removed when it would cover one event.
 - `PitchCommand` changes the pitches of notes with `Document::setPitch`.
   `Editor::movePitch` uses it to move the selected notes, or the chord before the cursor, by a semitone.
   `spellPitch` in `core/PitchSpelling.h` spells the new pitch.

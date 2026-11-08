@@ -207,6 +207,7 @@ public:
     void setTied(std::shared_ptr<Note> note, bool tied);
     void addSlur(std::shared_ptr<Voice> voice, std::shared_ptr<Slur> slur);
     void removeSlur(std::shared_ptr<Slur> slur);
+    void setSlurStart(std::shared_ptr<Slur> slur, ID start);
     void setSlurEnd(std::shared_ptr<Slur> slur, ID end);
 
     void addObserver(std::shared_ptr<Observer> observer);

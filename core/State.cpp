@@ -107,6 +107,12 @@ std::shared_ptr<State> State::toggleSlur()
     return nullptr;
 }
 
+std::shared_ptr<State> State::deleteForward()
+{
+    editor->deleteAfter();
+    return nullptr;
+}
+
 std::shared_ptr<State> State::keyUp(Key key)
 {
     return nullptr;
@@ -146,11 +152,13 @@ std::shared_ptr<State> NormalState::confirm()
 
 std::shared_ptr<State> NormalState::cancel()
 {
+    editor->deselect();
     return nullptr;
 }
 
 std::shared_ptr<State> NormalState::backspace()
 {
+    editor->deleteBefore();
     return nullptr;
 }
 
@@ -245,6 +253,11 @@ std::shared_ptr<State> ChordState::cancel()
 }
 
 std::shared_ptr<State> ChordState::backspace()
+{
+    return nullptr;
+}
+
+std::shared_ptr<State> ChordState::deleteForward()
 {
     return nullptr;
 }
