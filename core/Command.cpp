@@ -8,6 +8,8 @@
 #include <format>
 #include <memory>
 #include <string>
+#include <utility>
+#include <vector>
 
 NoteCommand::NoteCommand(Editor &editor, NoteStep step)
 {
@@ -22,7 +24,7 @@ NoteCommand::NoteCommand(Editor &editor, NoteStep step)
     noteEvent->duration = editor.selectedNoteValue;
 
     auto resolver = ContextResolver(*editor.document);
-    auto octave = resolver.octaveFor(*voice, cursor.time, step);
+    auto octave = editor.octave();
 
     auto note = std::make_shared<Note>();
     note->id = ID::generate();
@@ -42,6 +44,7 @@ void NoteCommand::execute(Editor &editor)
     editor.selectedIDs = {noteEvent->id};
     editor.cursor = cursor;
     editor.cursor.time += noteEvent->duration.time;
+    editor.enteredChord = {noteEvent, editor.cursor};
 }
 
 void NoteCommand::undo(Editor &editor)
@@ -58,4 +61,33 @@ std::string NoteCommand::description()
 {
     // PROVISIONAL: Debug-only description; does not describe the note itself.
     return std::format("NoteCommand(noteEvent.id={})", noteEvent->id);
+}
+
+PitchCommand::PitchCommand(std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches)
+    : newPitches(std::move(newPitches))
+{
+    for (auto &[note, pitch] : this->newPitches) {
+        oldPitches.push_back({note, note->pitch});
+    }
+}
+
+void PitchCommand::execute(Editor &editor)
+{
+    for (auto &[note, pitch] : newPitches) {
+        editor.document->setPitch(note, pitch);
+    }
+    editor.document->notify();
+}
+
+void PitchCommand::undo(Editor &editor)
+{
+    for (auto &[note, pitch] : oldPitches) {
+        editor.document->setPitch(note, pitch);
+    }
+    editor.document->notify();
+}
+
+std::string PitchCommand::description()
+{
+    return std::format("PitchCommand(notes={})", newPitches.size());
 }

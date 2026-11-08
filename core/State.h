@@ -28,6 +28,9 @@ public:
     virtual std::shared_ptr<State> select(ID id);
     virtual std::shared_ptr<State> deselect();
 
+    virtual std::shared_ptr<State> moveOctave(int delta);
+    virtual std::shared_ptr<State> movePitch(int delta);
+
     virtual std::shared_ptr<State> note(NoteStep step) = 0;
     // `key` is a digit, '.' or '/'.
     virtual std::shared_ptr<State> typeNoteValue(char key) = 0;

@@ -115,28 +115,3 @@ TEST_F(ContextResolverTest, AccidentalInAnotherVoiceOfTheStaffHolds)
 
     EXPECT_EQ(resolver.alterAt(*staff, {1, 2}, NoteStep::B, 4), -1);
 }
-
-TEST_F(ContextResolverTest, OctaveForIsNearestToTheMiddleLineWithoutANoteBefore)
-{
-    // The middle line of a treble clef is B4. F4 is a fourth below it, and E5 a fourth above it.
-    EXPECT_EQ(resolver.octaveFor(*voice, {0, 1}, NoteStep::C), 5);
-    EXPECT_EQ(resolver.octaveFor(*voice, {0, 1}, NoteStep::F), 4);
-    EXPECT_EQ(resolver.octaveFor(*voice, {0, 1}, NoteStep::E), 5);
-
-    // The middle line of a bass clef is D3.
-    document.setClef(staff, makeClefEvent({0, 1}, ClefSign::F, 2));
-    EXPECT_EQ(resolver.octaveFor(*voice, {0, 1}, NoteStep::D), 3);
-    EXPECT_EQ(resolver.octaveFor(*voice, {0, 1}, NoteStep::G), 3);
-    EXPECT_EQ(resolver.octaveFor(*voice, {0, 1}, NoteStep::A), 2);
-}
-
-TEST_F(ContextResolverTest, OctaveForIsNearestToTheNoteBefore)
-{
-    document.insertEvent(voice, makeNoteEvent({0, 1}, {0, 4, NoteStep::C}));
-    document.insertEvent(voice, makeNoteEvent({1, 4}, {0, 5, NoteStep::A}));
-
-    EXPECT_EQ(resolver.octaveFor(*voice, {1, 4}, NoteStep::F), 4);
-    EXPECT_EQ(resolver.octaveFor(*voice, {1, 4}, NoteStep::G), 3);
-    EXPECT_EQ(resolver.octaveFor(*voice, {1, 2}, NoteStep::C), 6);
-    EXPECT_EQ(resolver.octaveFor(*voice, {1, 2}, NoteStep::E), 5);
-}

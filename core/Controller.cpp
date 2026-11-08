@@ -63,6 +63,11 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Escape), ActionCancel});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Backspace), ActionBackspace});
 
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Up), ActionPitchUp});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Down), ActionPitchDown});
+    keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::Up), ActionOctaveUp});
+    keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::Down), ActionOctaveDown});
+
     keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::Z), ActionUndo});
     keyMap.insert({KeyEquivalent(KeyModifier::Control | KeyModifier::Shift, Key::Z), ActionRedo});
 }
@@ -235,6 +240,18 @@ void Controller::keyDown(const KeyEvent &keyEvent)
     case ActionBackspace:
         nextState = state->backspace();
         break;
+    case ActionPitchUp:
+        nextState = state->movePitch(1);
+        break;
+    case ActionPitchDown:
+        nextState = state->movePitch(-1);
+        break;
+    case ActionOctaveUp:
+        nextState = state->moveOctave(1);
+        break;
+    case ActionOctaveDown:
+        nextState = state->moveOctave(-1);
+        break;
     case ActionUndo:
         nextState = state->undo();
         break;
@@ -292,5 +309,6 @@ std::string Controller::statusText()
             text += std::format(" ({})", *typing->error);
         }
     }
+    text += std::format("    Octave: {}", editor->octave());
     return text;
 }

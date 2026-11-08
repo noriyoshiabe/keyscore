@@ -1,0 +1,81 @@
+#include "PitchSpelling.h"
+
+#include "Document.h"
+
+#include <cstdint>
+#include <cstdlib>
+#include <functional>
+#include <limits>
+#include <optional>
+#include <stdexcept>
+
+namespace {
+
+constexpr NoteStep Steps[] = {NoteStep::C, NoteStep::D, NoteStep::E, NoteStep::F, NoteStep::G, NoteStep::A, NoteStep::B};
+
+int stepSemitones(NoteStep step)
+{
+    switch (step) {
+    case NoteStep::C:
+        return 0;
+    case NoteStep::D:
+        return 2;
+    case NoteStep::E:
+        return 4;
+    case NoteStep::F:
+        return 5;
+    case NoteStep::G:
+        return 7;
+    case NoteStep::A:
+        return 9;
+    case NoteStep::B:
+        return 11;
+    }
+    throw std::logic_error("Unknown NoteStep");
+}
+
+}
+
+int semitones(const Pitch &pitch)
+{
+    return pitch.octave * 12 + stepSemitones(pitch.step) + pitch.alter;
+}
+
+Pitch spellPitch(int semitones, int direction, const std::function<int(NoteStep, int)> &alterInEffect)
+{
+    std::optional<Pitch> best;
+    auto bestRank = std::numeric_limits<int>::max();
+
+    for (auto step : Steps) {
+        for (int alter = -2; alter <= 2; ++alter) {
+            // B sharp 3 sounds as C4, so the octave comes from the step and the alter, not from semitones / 12.
+            auto rest = semitones - stepSemitones(step) - alter;
+            if (rest % 12 != 0) {
+                continue;
+            }
+            auto octave = rest / 12;
+
+            int rank;
+            if (alter == alterInEffect(step, octave)) {
+                rank = 0;
+            }
+            else if (alter == 0) {
+                rank = 1;
+            }
+            else if (alter == direction) {
+                rank = 2;
+            }
+            else {
+                rank = 3 + std::abs(alter);
+            }
+
+            if (rank < bestRank) {
+                bestRank = rank;
+                best = Pitch{.alter = static_cast<int16_t>(alter), .octave = static_cast<int16_t>(octave), .step = step};
+            }
+        }
+    }
+
+    // Every semitone has a spelling with an alter of -1, 0 or 1.
+    return *best;
+}

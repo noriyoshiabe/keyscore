@@ -62,23 +62,136 @@ TEST(EditorTest, NoteInsertsAndUndoRemovesTheGap)
     EXPECT_EQ(editor->cursor.time, Fraction(1, 4));
 }
 
-TEST(EditorTest, NoteChoosesTheOctaveNearestToTheNoteBefore)
+TEST(EditorTest, NoteEntersTheOctaveOfTheStaff)
 {
     auto editor = makeEditor();
     auto &voice = *editor->cursorVoice();
 
-    for (auto step : {NoteStep::C, NoteStep::E, NoteStep::G, NoteStep::C, NoteStep::A, NoteStep::F}) {
+    for (auto step : {NoteStep::C, NoteStep::E, NoteStep::G, NoteStep::B, NoteStep::A, NoteStep::F}) {
         editor->note(step);
     }
 
-    std::vector<int> octaves;
     for (auto &pitch : pitches(voice)) {
-        octaves.push_back(pitch.octave);
+        EXPECT_EQ(pitch.octave, 4);
     }
-    EXPECT_EQ(octaves, (std::vector{5, 5, 5, 6, 5, 5}));
 }
 
-TEST(EditorTest, NoteUsesTheClefWithoutANoteBefore)
+TEST(EditorTest, MoveOctaveStaysForTheLaterNotes)
+{
+    auto editor = makeEditor();
+
+    // The example in docs/input.md: B4, C5, D5.
+    editor->note(NoteStep::B);
+    editor->note(NoteStep::C);
+    editor->moveOctave(1);
+    editor->note(NoteStep::D);
+
+    std::vector<int> octaves;
+    for (auto &pitch : pitches(*editor->cursorVoice())) {
+        octaves.push_back(pitch.octave);
+    }
+    EXPECT_EQ(octaves, (std::vector{4, 5, 5}));
+    EXPECT_EQ(editor->octave(), 5);
+}
+
+TEST(EditorTest, EachStaffHasItsOwnOctave)
+{
+    auto editor = makeEditor();
+    auto part = editor->document->parts[0];
+    auto bass = std::make_shared<Staff>();
+    bass->id = ID::generate();
+    editor->document->addStaff(part, bass);
+    editor->document->setClef(bass, std::make_shared<ClefEvent>(ID::generate(), Fraction(0, 1), ClefSign::F, 2));
+
+    editor->moveOctave(1);
+    editor->cursor.staff = 1;
+
+    EXPECT_EQ(editor->octave(), 3);
+
+    editor->cursor.staff = 0;
+
+    EXPECT_EQ(editor->octave(), 5);
+}
+
+TEST(EditorTest, MoveOctaveMovesTheChordJustEntered)
+{
+    auto editor = makeEditor();
+
+    editor->note(NoteStep::B);
+    editor->moveOctave(-1);
+
+    EXPECT_EQ(pitches(*editor->cursorVoice())[0].octave, 3);
+
+    editor->undo();
+
+    EXPECT_EQ(pitches(*editor->cursorVoice())[0].octave, 4);
+}
+
+TEST(EditorTest, MoveOctaveLeavesTheChordAfterTheCursorMoved)
+{
+    auto editor = makeEditor();
+
+    editor->note(NoteStep::B);
+    editor->cursor.time = {0, 1};
+    editor->moveOctave(1);
+
+    EXPECT_EQ(pitches(*editor->cursorVoice())[0].octave, 4);
+}
+
+TEST(EditorTest, MovePitchMovesTheChordBeforeTheCursorBySemitones)
+{
+    auto editor = makeEditor();
+
+    editor->note(NoteStep::C);
+    editor->movePitch(1);
+
+    auto pitch = pitches(*editor->cursorVoice())[0];
+    EXPECT_EQ(pitch.step, NoteStep::C);
+    EXPECT_EQ(pitch.alter, 1);
+
+    editor->movePitch(1);
+
+    pitch = pitches(*editor->cursorVoice())[0];
+    EXPECT_EQ(pitch.step, NoteStep::D);
+    EXPECT_EQ(pitch.alter, 0);
+
+    editor->movePitch(-1);
+
+    pitch = pitches(*editor->cursorVoice())[0];
+    EXPECT_EQ(pitch.step, NoteStep::D);
+    EXPECT_EQ(pitch.alter, -1);
+}
+
+TEST(EditorTest, MovePitchDownFromTheKeyGivesANatural)
+{
+    auto editor = makeEditor();
+    editor->document->setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(0, 1), 1));
+
+    editor->note(NoteStep::F);
+    editor->movePitch(-1);
+
+    auto pitch = pitches(*editor->cursorVoice())[0];
+    EXPECT_EQ(pitch.step, NoteStep::F);
+    EXPECT_EQ(pitch.alter, 0);
+}
+
+TEST(EditorTest, MovePitchActsOnTheSelection)
+{
+    auto editor = makeEditor();
+    editor->note(NoteStep::C);
+    editor->note(NoteStep::E);
+    auto &voice = *editor->cursorVoice();
+
+    editor->select(voice.events.begin()->second->id);
+    editor->movePitch(-1);
+
+    auto result = pitches(voice);
+    EXPECT_EQ(result[0].step, NoteStep::B);
+    EXPECT_EQ(result[0].octave, 3);
+    EXPECT_EQ(result[1].step, NoteStep::E);
+}
+
+TEST(EditorTest, OctaveFollowsTheClefByDefault)
 {
     auto editor = makeEditor();
     auto staff = editor->cursorStaff();

@@ -266,6 +266,17 @@ void Document::removeEvent(std::shared_ptr<VoiceEvent> event)
     recordChange({event->time, event->time + event->duration.time});
 }
 
+void Document::setPitch(std::shared_ptr<Note> note, Pitch pitch)
+{
+    auto noteEvent = note->parent.lock();
+    if (!noteEvent) {
+        throw std::logic_error("The note is not in a note event.");
+    }
+
+    note->pitch = pitch;
+    recordChange({noteEvent->time, noteEvent->time + noteEvent->duration.time});
+}
+
 void Document::shiftEvents(std::shared_ptr<Voice> voice, Fraction from, Fraction duration)
 {
     // Take all the nodes out before putting any back, so that a moved event is never visited twice.

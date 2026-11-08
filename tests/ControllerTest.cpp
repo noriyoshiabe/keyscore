@@ -111,7 +111,7 @@ TEST(ControllerTest, EnterConfirmsTheNoteValueWithoutANote)
 
     EXPECT_EQ(controller->editor->selectedNoteValue.time, Fraction(3, 8));
     EXPECT_TRUE(cursorVoice(*controller).events.empty());
-    EXPECT_EQ(controller->statusText(), "Note value: dotted quarter");
+    EXPECT_EQ(controller->statusText(), "Note value: dotted quarter    Octave: 4");
 }
 
 TEST(ControllerTest, OldNoteValueStaysUntilTheNewOneIsConfirmed)
@@ -122,7 +122,7 @@ TEST(ControllerTest, OldNoteValueStaysUntilTheNewOneIsConfirmed)
     type(*controller, {Key::Num1, Key::Num6});
 
     EXPECT_EQ(controller->editor->selectedNoteValue.time, Fraction(1, 8));
-    EXPECT_EQ(controller->statusText(), "Note value: eighth    Typing: 16");
+    EXPECT_EQ(controller->statusText(), "Note value: eighth    Typing: 16    Octave: 4");
 }
 
 TEST(ControllerTest, InvalidNoteValueKeepsTheKeysAndIgnoresTheNote)
@@ -132,7 +132,7 @@ TEST(ControllerTest, InvalidNoteValueKeepsTheKeysAndIgnoresTheNote)
     type(*controller, {Key::Num3, Key::C});
 
     EXPECT_TRUE(cursorVoice(*controller).events.empty());
-    EXPECT_EQ(controller->statusText(), "Note value: whole    Typing: 3 (3 is not a note value)");
+    EXPECT_EQ(controller->statusText(), "Note value: whole    Typing: 3 (3 is not a note value)    Octave: 4");
 
     type(*controller, {Key::Backspace, Key::Num2, Key::C});
 
@@ -159,5 +159,5 @@ TEST(ControllerTest, BackspaceOverTheLastKeyEndsTheTyping)
 
     type(*controller, {Key::Num8, Key::Backspace});
 
-    EXPECT_EQ(controller->statusText(), "Note value: whole");
+    EXPECT_EQ(controller->statusText(), "Note value: whole    Octave: 4");
 }

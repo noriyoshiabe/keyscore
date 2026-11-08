@@ -67,7 +67,6 @@ graph TD
 ### Context
 
 `ContextResolver` answers what is in effect at a time on a staff: the clef, the key, the time signature and the accidentals.
-It also chooses the octave for a new note.
 It reads the document on each call and keeps nothing.
 See `docs/decisions/0007-context-resolver.md`.
 
@@ -202,7 +201,15 @@ graph LR
   It runs `Command`s and keeps the undo and redo stacks.
 - A `Command` changes the document through the `Document` methods and can undo the change.
   `NoteCommand` inserts a note at the cursor and shifts the later events of the voice back.
-  It asks `ContextResolver` for the octave and the alter.
+  It takes the octave from `Editor::octave` and asks `ContextResolver` for the alter.
+- `Editor` keeps an octave for each staff, by the staff ID.
+  A staff without one uses the default of its clef.
+  `Editor::enteredChord` remembers the chord that `NoteCommand` entered, with the cursor right after it.
+  While the cursor is still there, `moveOctave` moves that chord with the octave.
+  See `docs/decisions/0010-octave-per-staff.md`.
+- `PitchCommand` changes the pitches of notes with `Document::setPitch`.
+  `Editor::movePitch` uses it to move the selected notes, or the chord before the cursor, by a semitone.
+  `spellPitch` in `core/PitchSpelling.h` spells the new pitch.
 
 No key moves the cursor to another part, staff or voice yet.
 See `docs/decisions/0008-cursor.md`.

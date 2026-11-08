@@ -28,8 +28,6 @@ public:
     int alterAt(const Staff &staff, Fraction time, NoteStep step, int octave) const;
     // 0 is the middle line, and each step up or down the staff is 1, as in MNX.
     int staffPosition(const Staff &staff, Fraction time, const Pitch &pitch) const;
-    // The octave for a new note of `step` at `time`, nearest to the note before it in `voice`.
-    int octaveFor(const Voice &voice, Fraction time, NoteStep step) const;
 
 private:
     const Document &document;

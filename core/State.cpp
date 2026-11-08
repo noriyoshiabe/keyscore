@@ -31,6 +31,18 @@ std::shared_ptr<State> State::deselect()
     return nullptr;
 }
 
+std::shared_ptr<State> State::moveOctave(int delta)
+{
+    editor->moveOctave(delta);
+    return nullptr;
+}
+
+std::shared_ptr<State> State::movePitch(int delta)
+{
+    editor->movePitch(delta);
+    return nullptr;
+}
+
 std::shared_ptr<State> State::keyUp(Key key)
 {
     return nullptr;

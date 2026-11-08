@@ -67,5 +67,10 @@ constexpr Action ActionConfirm = "Confirm"_Action;
 constexpr Action ActionCancel = "Cancel"_Action;
 constexpr Action ActionBackspace = "Backspace"_Action;
 
+constexpr Action ActionPitchUp = "PitchUp"_Action;
+constexpr Action ActionPitchDown = "PitchDown"_Action;
+constexpr Action ActionOctaveUp = "OctaveUp"_Action;
+constexpr Action ActionOctaveDown = "OctaveDown"_Action;
+
 constexpr Action ActionUndo = "Undo"_Action;
 constexpr Action ActionRedo = "Redo"_Action;

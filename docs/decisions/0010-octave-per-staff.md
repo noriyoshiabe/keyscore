@@ -18,7 +18,9 @@ In drum parts, each note name stands for an instrument, so it must always land o
 - `Shift` + `Up` or `Down` moves the octave by one, and it stays there.
   If the chord before the cursor was just entered, it moves with the octave.
 - `Up` and `Down` move the selected notes, or the chord before the cursor, by a semitone.
-  The new spelling uses no accidental if it can, otherwise a sharp going up and a flat going down.
+  The new spelling is the first of these that fits:
+  one that needs no accidental where the note is, the natural, a sharp going up or a flat going down.
+  So F sharp in G major goes down to F natural, and A in B flat major goes up to B flat.
 - The octave is not saved with the document.
 - This replaces the octave rule of `0007`.
 

@@ -130,33 +130,3 @@ int ContextResolver::staffPosition(const Staff &staff, Fraction time, const Pitc
     auto clef = clefAt(staff, time);
     return clef.staffPosition + diatonic(pitch.step, pitch.octave) - diatonicOfClef(clef.sign);
 }
-
-int ContextResolver::octaveFor(const Voice &voice, Fraction time, NoteStep step) const
-{
-    // The reference is the first note of the last note event before `time`.
-    // Without one, it is the middle line of the clef, at staff position 0.
-    std::optional<int> reference;
-    for (auto it = voice.events.lower_bound(time); it != voice.events.begin();) {
-        --it;
-        if (it->second->is<NoteEvent>() && !it->second->as<NoteEvent>().notes.empty()) {
-            auto &pitch = it->second->as<NoteEvent>().notes.front()->pitch;
-            reference = diatonic(pitch.step, pitch.octave);
-            break;
-        }
-    }
-    if (!reference) {
-        auto staff = voice.parent.lock();
-        if (!staff) {
-            throw std::logic_error("The voice is not in a staff.");
-        }
-        auto clef = clefAt(*staff, time);
-        reference = diatonicOfClef(clef.sign) - clef.staffPosition;
-    }
-
-    // Choose the octave o that minimizes |7o + s - r|, where s is the step index and r the reference.
-    // That is o = round((r - s) / 7) = floor((r - s + 3) / 7).
-    // An octave has 7 steps, an odd number, so the distances up and down are never equal.
-    auto numerator = *reference - stepIndex(step) + 3;
-    auto octave = numerator >= 0 ? numerator / 7 : (numerator - 6) / 7;
-    return std::clamp(octave, -1, 9);
-}

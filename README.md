@@ -52,7 +52,9 @@ Current keys:
 
 | Key | Action |
 | --- | --- |
-| `C` `D` `E` `F` `G` `A` `B` | Enter a note at the cursor. The octave is the one nearest to the note before. |
+| `C` `D` `E` `F` `G` `A` `B` | Enter a note at the cursor, in the octave of the staff. |
+| `Shift+Up` / `Shift+Down` | Move the octave of the staff, and the note just entered with it |
+| `Up` / `Down` | Move the selected notes, or the note before the cursor, by a semitone |
 | `1` `2` `4` `8` `1 6` `3 2` `6 4` `1 2 8` | Type a note value: whole to 128th. Dots follow, as in `4 .` for a dotted quarter. A note name or `Enter` confirms it. |
 | `Backspace` / `Esc` | While typing a note value, remove the last key / cancel |
 | `Ctrl+Z` | Undo |
