@@ -108,9 +108,7 @@ TEST_F(ContextResolverTest, AccidentalHoldsUntilTheBarline)
 
 TEST_F(ContextResolverTest, AccidentalInAnotherVoiceOfTheStaffHolds)
 {
-    auto otherVoice = std::make_shared<Voice>();
-    otherVoice->id = ID::generate();
-    document.addVoice(staff, otherVoice);
+    auto otherVoice = staff->voices[1];
     document.insertEvent(otherVoice, makeNoteEvent({0, 1}, {-1, 4, NoteStep::B}));
 
     EXPECT_EQ(resolver.alterAt(*staff, {1, 2}, NoteStep::B, 4), -1);

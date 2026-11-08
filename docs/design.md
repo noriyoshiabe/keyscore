@@ -41,6 +41,9 @@ graph TD
 - Time is a `Fraction` of a whole note.
 - A `Part` has one or more `Staff`s.
   Clefs and voices belong to a staff.
+  Every staff has four voices, numbered 1 to 4, which `Document::addStaff` creates.
+  An empty voice draws nothing.
+  See `docs/decisions/0026-four-voices-per-staff.md`.
   `DocumentParser` creates one staff per part for now.
   See `docs/decisions/0006-staff-level.md`.
 - A `Voice` stores its events by absolute time from the start of the piece, not per measure.
@@ -76,6 +79,7 @@ See `docs/decisions/0007-context-resolver.md`.
 
 `MNX` in `core/MNX.h` maps the MNX JSON to C++ structs and validates it against the schema.
 `DocumentParser` converts `MNX` to `Document`.
+The sequences of a measure go to voices 1 to 4 in order, and more are skipped.
 It skips grace notes, tuplets, multi-note tremolos and spaces, but keeps the time that they take.
 So the events after them stay in place, and the layout fills the empty time with rests.
 Saving is not implemented yet.

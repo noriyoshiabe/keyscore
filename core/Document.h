@@ -149,6 +149,10 @@ struct Voice {
     std::weak_ptr<Staff> parent;
 };
 
+// Every staff has this many voices, numbered from 1, empty or not.
+// See docs/decisions/0026-four-voices-per-staff.md.
+constexpr int VoiceCount = 4;
+
 struct Staff {
     ID id;
     std::map<Fraction, std::shared_ptr<ClefEvent>> clefEvents;
@@ -192,8 +196,8 @@ public:
     void setKeySignature(std::shared_ptr<KeySignature> keySignature);
     void setBarline(std::shared_ptr<Barline> barline);
     void addPart(std::shared_ptr<Part> part);
+    // Gives the staff its VoiceCount voices.
     void addStaff(std::shared_ptr<Part> part, std::shared_ptr<Staff> staff);
-    void addVoice(std::shared_ptr<Staff> staff, std::shared_ptr<Voice> voice);
     void setClef(std::shared_ptr<Staff> staff, std::shared_ptr<ClefEvent> clefEvent);
     void insertEvent(std::shared_ptr<Voice> voice, std::shared_ptr<VoiceEvent> event);
     void removeEvent(std::shared_ptr<VoiceEvent> event);

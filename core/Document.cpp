@@ -161,11 +161,6 @@ Document Document::newDocument()
 
     document.setClef(staff, clefEvent);
 
-    auto voice = std::make_shared<Voice>();
-    voice->id = ID::generate();
-
-    document.addVoice(staff, voice);
-
     // Nobody observes the document yet. This only drops the changes recorded while building it.
     document.notify();
 
@@ -215,14 +210,13 @@ void Document::addPart(std::shared_ptr<Part> part)
 void Document::addStaff(std::shared_ptr<Part> part, std::shared_ptr<Staff> staff)
 {
     staff->parent = part;
+    while (staff->voices.size() < VoiceCount) {
+        auto voice = std::make_shared<Voice>();
+        voice->id = ID::generate();
+        voice->parent = staff;
+        staff->voices.push_back(voice);
+    }
     part->staffs.push_back(staff);
-    recordChange({Fraction::zero(), std::nullopt});
-}
-
-void Document::addVoice(std::shared_ptr<Staff> staff, std::shared_ptr<Voice> voice)
-{
-    voice->parent = staff;
-    staff->voices.push_back(voice);
     recordChange({Fraction::zero(), std::nullopt});
 }
 

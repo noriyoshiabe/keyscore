@@ -68,9 +68,6 @@ Document documentInKey(int fifths)
     bass->id = ID::generate();
     document.addStaff(part, bass);
     document.setClef(bass, std::make_shared<ClefEvent>(ID::generate(), Fraction(0, 1), ClefSign::F, 2));
-    auto voice = std::make_shared<Voice>();
-    voice->id = ID::generate();
-    document.addVoice(bass, voice);
 
     document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(0, 1), static_cast<int16_t>(fifths)));
     document.notify();

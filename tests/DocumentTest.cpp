@@ -3,6 +3,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -190,4 +191,16 @@ TEST_F(DocumentTest, SlurCoversItsEventsAndMovesItsEnd)
     document.notify();
 
     EXPECT_TRUE(voice->slurs.empty());
+}
+
+TEST_F(DocumentTest, AddStaffGivesItFourVoices)
+{
+    auto newStaff = std::make_shared<Staff>();
+    newStaff->id = ID::generate();
+    document.addStaff(part, newStaff);
+
+    ASSERT_EQ(newStaff->voices.size(), static_cast<std::size_t>(VoiceCount));
+    for (auto &voice : newStaff->voices) {
+        EXPECT_EQ(voice->parent.lock(), newStaff);
+    }
 }

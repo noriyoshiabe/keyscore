@@ -369,12 +369,9 @@ std::expected<void, std::string> DocumentParser::parsePositionedClef(const MNX::
 std::expected<void, std::string> DocumentParser::parseSequence(const MNX::Sequence &mnxSequence, size_t sequenceIndex)
 {
     // TODO: Match the sequences of different measures by their MNX `voice` property, when they have one.
+    // TODO: Collect a warning for the sequences beyond the voices of a staff, which are skipped.
     if (currentStaff->voices.size() <= sequenceIndex) {
-        auto voice = std::make_shared<Voice>();
-
-        voice->id = ID::generate();
-
-        document.addVoice(currentStaff, voice);
+        return {};
     }
 
     currentVoice = currentStaff->voices[sequenceIndex];

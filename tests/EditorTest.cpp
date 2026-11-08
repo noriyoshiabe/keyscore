@@ -219,9 +219,7 @@ TEST(EditorTest, NoteGoesToTheVoiceAtTheCursor)
 {
     auto editor = makeEditor();
     auto staff = editor->cursorStaff();
-    auto otherVoice = std::make_shared<Voice>();
-    otherVoice->id = ID::generate();
-    editor->document->addVoice(staff, otherVoice);
+    auto otherVoice = staff->voices[1];
 
     editor->cursor.voice = 1;
     editor->cursor.time = {1, 2};

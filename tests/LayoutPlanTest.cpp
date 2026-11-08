@@ -307,9 +307,7 @@ TEST(LayoutPlanTest, FillsLaterVoicesOnlyWhereTheyHaveEvents)
 {
     auto document = documentWith(4, 4);
     auto staff = document.parts[0]->staffs[0];
-    auto secondVoice = std::make_shared<Voice>();
-    secondVoice->id = ID::generate();
-    document.addVoice(staff, secondVoice);
+    auto secondVoice = staff->voices[1];
 
     insertNote(document, {0, 1}, Whole);
     insertNote(document, {1, 1}, Whole);
