@@ -78,10 +78,13 @@ class ChordState : public State {
 public:
     // The notes of the chord whose keys are down, by their steps.
     std::map<NoteStep, ID> pressedNotes;
+    // The note added to the chord last.
+    ID lastNote;
 
     std::shared_ptr<State> undo() override;
     std::shared_ptr<State> redo() override;
     // Moves the notes whose keys are down, so that a note can get an accidental before the next joins the chord.
+    // With no key down, as in hold, it moves the note added last.
     std::shared_ptr<State> movePitch(int delta, PitchStep step) override;
     std::shared_ptr<State> toggleHold() override;
     // The cursor stays at the open chord.

@@ -236,6 +236,7 @@ graph LR
   `ChordCommand` inserts a chord at the cursor and shifts the later events of the voice back.
   While the chord is open, `Editor::openChord` holds the command.
   Notes added to it, and moves of the notes whose keys are down, change the chord inside the command, so a chord is one undo step.
+  With no key down, as in hold, the arrows move the note added last.
   When the chord is finished, the cursor moves past it.
   With a tuplet value, `ChordCommand` starts a `TupletGroup` at the cursor and moves the later events back by its length.
   Inside a group, it fills the empty part at the cursor and moves nothing, and it is not entered without room or with another ratio.

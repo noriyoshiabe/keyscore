@@ -803,3 +803,19 @@ TEST(ControllerTest, DeletingInATupletLeavesItsPlaceUntilTheLastNote)
     EXPECT_EQ(cursorVoice(*controller).tuplets.size(), 1u);
     EXPECT_EQ(eventSpans(*controller), (std::vector<std::pair<Fraction, Fraction>>{{{0, 1}, {1, 4}}, {{1, 3}, {1, 12}}, {{1, 2}, {1, 4}}}));
 }
+
+TEST(ControllerTest, ArrowsInHoldMoveTheNoteAddedLast)
+{
+    auto controller = makeController();
+    type(*controller, {Key::H, Key::C, Key::Up, Key::E});
+    type(*controller, Key::Up, KeyModifier::Control);
+    type(*controller, Key::Enter);
+
+    auto &events = cursorVoice(*controller).events;
+    ASSERT_EQ(events.size(), 1u);
+    EXPECT_EQ(chordPitches(*events.begin()->second), (std::vector<Pitch>{{1, 4, NoteStep::C}, {0, 5, NoteStep::E}}));
+
+    type(*controller, Key::Z, KeyModifier::Control);
+
+    EXPECT_TRUE(events.empty());
+}

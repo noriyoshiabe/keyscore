@@ -22,6 +22,7 @@ MuseScore and Sibelius move entered notes by an octave with `Ctrl` + `Up` and `D
 - `Up` and `Down` move the selected notes, or the chord before the cursor, by a semitone, as before.
 - `Ctrl` + `Up` and `Down` move the same notes by an octave, with the same spelling.
 - In an open chord, `Up` and `Down` and `Ctrl` + `Up` and `Down` act on the notes whose keys are down.
+  With no key down, as in hold, they act on the note added last, so a note can be fixed right after it is entered.
 - `Alt` + `Up` and `Down` move the cursor to the staff above or below.
 - So `Ctrl` with an arrow always does the same as the arrow by a larger unit: a measure instead of an event, and an octave instead of a semitone.
 - Keys to choose one note in a chord and to extend a range selection are decided with the selection.

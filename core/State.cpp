@@ -127,6 +127,7 @@ std::shared_ptr<State> NormalState::note(NoteStep step, std::optional<int> alter
     }
     auto next = makeNext<ChordState>();
     next->pressedNotes = {{step, *id}};
+    next->lastNote = *id;
     return next;
 }
 
@@ -179,9 +180,12 @@ std::shared_ptr<State> ChordState::redo()
 
 std::shared_ptr<State> ChordState::movePitch(int delta, PitchStep step)
 {
-    std::vector<ID> noteIDs;
-    for (auto &[step, id] : pressedNotes) {
-        noteIDs.push_back(id);
+    std::vector<ID> noteIDs = {lastNote};
+    if (!pressedNotes.empty()) {
+        noteIDs.clear();
+        for (auto &[pressedStep, id] : pressedNotes) {
+            noteIDs.push_back(id);
+        }
     }
     editor->moveChordNotes(noteIDs, delta, step);
     return nullptr;
@@ -189,7 +193,8 @@ std::shared_ptr<State> ChordState::movePitch(int delta, PitchStep step)
 
 std::shared_ptr<State> ChordState::note(NoteStep step, std::optional<int> alter)
 {
-    pressedNotes[step] = editor->addToChord(step, alter);
+    lastNote = editor->addToChord(step, alter);
+    pressedNotes[step] = lastNote;
     return nullptr;
 }
 

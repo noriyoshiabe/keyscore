@@ -130,6 +130,7 @@ It is not saved with the document.
 - These act on the selected notes.
   With no selection, they act on the chord before the cursor.
 - While a chord is open, they act on the notes of the chord whose keys are down.
+  With no key down, as in hold, they act on the note added last.
   For example, a natural against the key in a chord is the note name, then `Down` or `Up` while it is still down.
 - The new spelling uses no accidental if it can.
   Otherwise it uses the natural, then a sharp going up or a flat going down.
