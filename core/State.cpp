@@ -8,6 +8,32 @@
 #include <memory>
 #include <optional>
 
+namespace {
+
+std::optional<NoteStep> noteStepFor(Key key)
+{
+    switch (key) {
+    case Key::A:
+        return NoteStep::A;
+    case Key::B:
+        return NoteStep::B;
+    case Key::C:
+        return NoteStep::C;
+    case Key::D:
+        return NoteStep::D;
+    case Key::E:
+        return NoteStep::E;
+    case Key::F:
+        return NoteStep::F;
+    case Key::G:
+        return NoteStep::G;
+    default:
+        return std::nullopt;
+    }
+}
+
+}
+
 std::shared_ptr<State> State::undo()
 {
     editor->undo();
@@ -51,8 +77,10 @@ std::shared_ptr<State> State::keyUp(Key key)
 
 std::shared_ptr<State> NormalState::note(NoteStep step, std::optional<int> alter)
 {
-    editor->note(step, alter);
-    return nullptr;
+    editor->beginChord(step, alter);
+    auto next = makeNext<ChordState>();
+    next->heldSteps = {step};
+    return next;
 }
 
 std::shared_ptr<State> NormalState::typeNoteValue(char key)
@@ -75,6 +103,59 @@ std::shared_ptr<State> NormalState::cancel()
 std::shared_ptr<State> NormalState::backspace()
 {
     return nullptr;
+}
+
+std::shared_ptr<State> ChordState::undo()
+{
+    editor->undo();
+    return makeNext<NormalState>();
+}
+
+std::shared_ptr<State> ChordState::redo()
+{
+    return nullptr;
+}
+
+std::shared_ptr<State> ChordState::movePitch(int delta)
+{
+    return nullptr;
+}
+
+std::shared_ptr<State> ChordState::note(NoteStep step, std::optional<int> alter)
+{
+    editor->addToChord(step, alter);
+    heldSteps.insert(step);
+    return nullptr;
+}
+
+std::shared_ptr<State> ChordState::typeNoteValue(char key)
+{
+    return nullptr;
+}
+
+std::shared_ptr<State> ChordState::confirm()
+{
+    return nullptr;
+}
+
+std::shared_ptr<State> ChordState::cancel()
+{
+    return nullptr;
+}
+
+std::shared_ptr<State> ChordState::backspace()
+{
+    return nullptr;
+}
+
+std::shared_ptr<State> ChordState::keyUp(Key key)
+{
+    auto step = noteStepFor(key);
+    if (!step || heldSteps.erase(*step) == 0 || !heldSteps.empty()) {
+        return nullptr;
+    }
+    editor->finishChord();
+    return makeNext<NormalState>();
 }
 
 std::shared_ptr<State> NoteValueState::note(NoteStep step, std::optional<int> alter)

@@ -53,6 +53,7 @@ Current keys:
 | Key | Action |
 | --- | --- |
 | `C` `D` `E` `F` `G` `A` `B` | Enter a note at the cursor, in the octave of the staff. The key and the accidentals before it in the measure give the alter. |
+| Note names held together | Enter a chord. It is finished when all of the keys are up. |
 | `Shift` / `Alt` + note name | Enter it with a sharp / a flat |
 | `Ctrl+Shift` / `Ctrl+Alt` + note name | Enter it with a double sharp / a double flat |
 | `Shift+Up` / `Shift+Down` | Move the octave of the staff, and the note just entered with it |

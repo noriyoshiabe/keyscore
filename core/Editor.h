@@ -28,7 +28,9 @@ public:
     Cursor cursor;
     NoteValue selectedNoteValue;
 
-    // The chord that NoteCommand entered last, and the cursor right after it. See justEnteredChord.
+    // The chord being entered while its keys are down, or nullptr.
+    std::shared_ptr<ChordCommand> openChord;
+    // The chord entered last, and the cursor right after it. See justEnteredChord.
     struct EnteredChord {
         std::shared_ptr<NoteEvent> noteEvent;
         Cursor cursor;
@@ -56,9 +58,13 @@ public:
     void deselect();
 
     // `alter` is none to take the alter in effect.
+    void beginChord(NoteStep step, std::optional<int> alter = std::nullopt);
+    void addToChord(NoteStep step, std::optional<int> alter = std::nullopt);
+    void finishChord();
+    // A chord of one note, begun and finished at once.
     void note(NoteStep step, std::optional<int> alter = std::nullopt);
     void noteValue(NoteValue noteValue);
-    // Moves the octave of the staff, and the chord just entered with it.
+    // Moves the octave of the staff, and the open chord or the chord just entered with it.
     void moveOctave(int delta);
     // Moves the selected notes, or the chord before the cursor, by `delta` semitones.
     void movePitch(int delta);

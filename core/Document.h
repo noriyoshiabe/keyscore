@@ -184,6 +184,7 @@ public:
     void insertEvent(std::shared_ptr<Voice> voice, std::shared_ptr<VoiceEvent> event);
     void removeEvent(std::shared_ptr<VoiceEvent> event);
     void shiftEvents(std::shared_ptr<Voice> voice, Fraction from, Fraction duration);
+    void addNote(std::shared_ptr<NoteEvent> noteEvent, std::shared_ptr<Note> note);
     void setPitch(std::shared_ptr<Note> note, Pitch pitch);
 
     void addObserver(std::shared_ptr<Observer> observer);

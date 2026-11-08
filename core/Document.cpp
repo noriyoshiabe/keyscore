@@ -266,6 +266,13 @@ void Document::removeEvent(std::shared_ptr<VoiceEvent> event)
     recordChange({event->time, event->time + event->duration.time});
 }
 
+void Document::addNote(std::shared_ptr<NoteEvent> noteEvent, std::shared_ptr<Note> note)
+{
+    note->parent = noteEvent;
+    noteEvent->notes.push_back(note);
+    recordChange({noteEvent->time, noteEvent->time + noteEvent->duration.time});
+}
+
 void Document::setPitch(std::shared_ptr<Note> note, Pitch pitch)
 {
     auto noteEvent = note->parent.lock();

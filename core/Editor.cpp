@@ -75,6 +75,9 @@ bool Editor::canRedo()
 
 void Editor::undo()
 {
+    if (openChord) {
+        finishChord();
+    }
     if (!canUndo()) {
         return;
     }
@@ -117,10 +120,29 @@ void Editor::deselect()
     notify();
 }
 
+void Editor::beginChord(NoteStep step, std::optional<int> alter)
+{
+    openChord = std::make_shared<ChordCommand>(*this, step, alter);
+    execute(openChord);
+}
+
+void Editor::addToChord(NoteStep step, std::optional<int> alter)
+{
+    openChord->addNote(*this, step, alter);
+    notify();
+}
+
+void Editor::finishChord()
+{
+    openChord->finish(*this);
+    openChord.reset();
+    notify();
+}
+
 void Editor::note(NoteStep step, std::optional<int> alter)
 {
-    auto command = std::make_shared<NoteCommand>(*this, step, alter);
-    execute(command);
+    beginChord(step, alter);
+    finishChord();
 }
 
 void Editor::noteValue(NoteValue noteValue)
@@ -160,6 +182,11 @@ void Editor::moveOctave(int delta)
     delta = newOctave - octave();
     octaves[cursorStaff()->id] = newOctave;
 
+    if (openChord) {
+        openChord->moveOctave(*this, delta);
+        notify();
+        return;
+    }
     if (auto chord = justEnteredChord(); chord && delta != 0) {
         std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches;
         for (auto &note : chord->notes) {

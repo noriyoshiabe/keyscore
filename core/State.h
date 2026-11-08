@@ -8,6 +8,7 @@
 
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 
 // What an action means in the current mode of input.
@@ -56,6 +57,26 @@ public:
     std::shared_ptr<State> confirm() override;
     std::shared_ptr<State> cancel() override;
     std::shared_ptr<State> backspace() override;
+};
+
+// Note keys are down, and the chord that they enter is open.
+// More note keys add to the chord, and it is finished when all of them are up.
+class ChordState : public State {
+public:
+    // The steps of the note keys of the chord that are down.
+    std::set<NoteStep> heldSteps;
+
+    std::shared_ptr<State> undo() override;
+    std::shared_ptr<State> redo() override;
+    std::shared_ptr<State> movePitch(int delta) override;
+
+    std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) override;
+    // A note value cannot change in the middle of a chord, so the keys are ignored.
+    std::shared_ptr<State> typeNoteValue(char key) override;
+    std::shared_ptr<State> confirm() override;
+    std::shared_ptr<State> cancel() override;
+    std::shared_ptr<State> backspace() override;
+    std::shared_ptr<State> keyUp(Key key) override;
 };
 
 // A note value is being typed. The note value before it stays in effect until it is confirmed.

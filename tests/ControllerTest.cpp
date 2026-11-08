@@ -42,6 +42,25 @@ void type(Controller &controller, std::initializer_list<Key> keys)
     }
 }
 
+void down(Controller &controller, Key key, KeyModifier modifier = KeyModifier::None)
+{
+    send(controller, KeyEventType::Down, key, false, modifier);
+}
+
+void up(Controller &controller, Key key, KeyModifier modifier = KeyModifier::None)
+{
+    send(controller, KeyEventType::Up, key, false, modifier);
+}
+
+std::vector<Pitch> chordPitches(const VoiceEvent &event)
+{
+    std::vector<Pitch> pitches;
+    for (auto &note : event.as<NoteEvent>().notes) {
+        pitches.push_back(note->pitch);
+    }
+    return pitches;
+}
+
 const Voice &cursorVoice(Controller &controller)
 {
     return *controller.editor->cursorVoice();
@@ -186,4 +205,104 @@ TEST(ControllerTest, ModifiersOnNoteNamesWriteAccidentals)
     }
     // The last C takes the sharp before it in the measure.
     EXPECT_EQ(alters, (std::vector{1, -1, 2, -2, 1}));
+}
+
+TEST(ControllerTest, HeldNoteKeysEnterAChord)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter});
+
+    down(*controller, Key::C);
+    down(*controller, Key::E);
+    down(*controller, Key::G);
+    up(*controller, Key::C);
+    up(*controller, Key::E);
+
+    auto &events = cursorVoice(*controller).events;
+    ASSERT_EQ(events.size(), 1u);
+    EXPECT_EQ(chordPitches(*events.begin()->second).size(), 3u);
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(0, 1));
+
+    up(*controller, Key::G);
+
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
+
+    type(*controller, Key::D);
+
+    EXPECT_EQ(events.size(), 2u);
+}
+
+TEST(ControllerTest, ChordIsOneUndoStep)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter});
+
+    down(*controller, Key::C);
+    down(*controller, Key::E);
+    up(*controller, Key::E);
+    up(*controller, Key::C);
+    type(*controller, Key::D);
+    type(*controller, Key::Z, KeyModifier::Control);
+
+    auto &events = cursorVoice(*controller).events;
+    ASSERT_EQ(events.size(), 1u);
+    EXPECT_EQ(chordPitches(*events.begin()->second).size(), 2u);
+
+    type(*controller, Key::Z, KeyModifier::Control);
+
+    EXPECT_TRUE(events.empty());
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(0, 1));
+
+    type(*controller, Key::Z, KeyModifier::Control | KeyModifier::Shift);
+
+    ASSERT_EQ(events.size(), 1u);
+    EXPECT_EQ(chordPitches(*events.begin()->second).size(), 2u);
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
+}
+
+TEST(ControllerTest, ShiftUpMovesTheOpenChord)
+{
+    auto controller = makeController();
+
+    down(*controller, Key::C);
+    down(*controller, Key::E);
+    type(*controller, Key::Up, KeyModifier::Shift);
+    up(*controller, Key::C);
+    up(*controller, Key::E);
+
+    for (auto &pitch : chordPitches(*cursorVoice(*controller).events.begin()->second)) {
+        EXPECT_EQ(pitch.octave, 5);
+    }
+    EXPECT_EQ(controller->editor->octave(), 5);
+
+    controller->editor->undo();
+
+    EXPECT_TRUE(cursorVoice(*controller).events.empty());
+}
+
+TEST(ControllerTest, NoteValueKeysAreIgnoredInAChord)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter});
+
+    down(*controller, Key::C);
+    type(*controller, Key::Num8);
+    up(*controller, Key::C);
+
+    EXPECT_EQ(cursorVoice(*controller).events.begin()->second->duration.time, Fraction(1, 4));
+    EXPECT_EQ(controller->statusText(), "Note value: quarter    Octave: 4");
+}
+
+TEST(ControllerTest, FocusLossFinishesTheChord)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter});
+
+    down(*controller, Key::C);
+    down(*controller, Key::E);
+    controller->releaseAllKeys();
+
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
+    type(*controller, Key::G);
+    EXPECT_EQ(cursorVoice(*controller).events.size(), 2u);
 }

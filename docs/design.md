@@ -193,7 +193,9 @@ graph LR
 - `Controller` notifies its observers once after each input, so the status bar follows changes inside a state too.
 - `State` decides what an action means in the current mode.
   The base class does what every state does, such as undo, and each state overrides what differs.
-  `NormalState` enters notes.
+  `NormalState` begins a chord with a note key.
+  `ChordState` holds the note keys of the open chord that are down.
+  More note keys add to the chord, and when all of them are up, the chord is finished.
   `NoteValueState` holds the keys of a note value being typed, and the error when confirming them failed.
   `parseNoteValue` in `core/NoteValueInput.h` reads the keys.
 - `Controller::statusText` writes the input state for the status bar.
@@ -207,12 +209,15 @@ graph LR
   `StaffView` draws it as a blue line.
   It runs `Command`s and keeps the undo and redo stacks.
 - A `Command` changes the document through the `Document` methods and can undo the change.
-  `NoteCommand` inserts a note at the cursor and shifts the later events of the voice back.
+  `ChordCommand` inserts a chord at the cursor and shifts the later events of the voice back.
+  While the chord is open, `Editor::openChord` holds the command.
+  Notes added to it and octave moves change the chord inside the command, so a chord is one undo step.
+  When the chord is finished, the cursor moves past it.
   It takes the octave from `Editor::octave`.
   The modifiers on the note name give the alter, and without them `ContextResolver` gives the one in effect.
 - `Editor` keeps an octave for each staff, by the staff ID.
   A staff without one uses the default of its clef.
-  `Editor::enteredChord` remembers the chord that `NoteCommand` entered, with the cursor right after it.
+  `Editor::enteredChord` remembers the chord that `ChordCommand` entered, with the cursor right after it.
   While the cursor is still there, `moveOctave` moves that chord with the octave.
   See `docs/decisions/0010-octave-per-staff.md`.
 - `PitchCommand` changes the pitches of notes with `Document::setPitch`.

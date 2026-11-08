@@ -18,6 +18,7 @@ namespace {
 void type(Controller &controller, Key key, KeyModifier modifier = KeyModifier::None)
 {
     controller.window->dispatchKeyEvent(KeyEvent(KeyEventType::Down, key, modifier, false));
+    controller.window->dispatchKeyEvent(KeyEvent(KeyEventType::Up, key, modifier, false));
 }
 
 void insertNote(Document &document, std::shared_ptr<Voice> voice, Fraction time, NoteValue duration, NoteStep step, int octave)

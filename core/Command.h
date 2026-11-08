@@ -39,12 +39,21 @@ private:
     std::vector<std::pair<std::shared_ptr<Note>, Pitch>> oldPitches;
 };
 
-class NoteCommand : public Command {
+// Enters a chord at the cursor, and moves the later events of the voice back.
+// The chord stays open while its keys are down.
+// addNote and moveOctave change it within the same undo step, and finish moves the cursor past it.
+class ChordCommand : public Command {
 public:
-    NoteCommand(Editor &editor, NoteStep step, std::optional<int> alter);
+    // `alter` is none to take the alter in effect.
+    ChordCommand(Editor &editor, NoteStep step, std::optional<int> alter);
 
     void execute(Editor &editor) override;
     void undo(Editor &editor) override;
+
+    // Does nothing when the chord has the pitch already.
+    void addNote(Editor &editor, NoteStep step, std::optional<int> alter);
+    void moveOctave(Editor &editor, int delta);
+    void finish(Editor &editor);
 
     std::string description() override;
 
@@ -53,4 +62,7 @@ private:
     std::shared_ptr<NoteEvent> noteEvent;
     std::unordered_set<ID> selectedIDs;
     Cursor cursor;
+    bool finished = false;
+
+    std::shared_ptr<Note> makeNote(Editor &editor, NoteStep step, std::optional<int> alter) const;
 };
