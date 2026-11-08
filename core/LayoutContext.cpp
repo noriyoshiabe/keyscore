@@ -128,6 +128,24 @@ const Glyph &LayoutContext::glyphForKeySignature(int fifths)
     return font->glyphs.at(0 < fifths ? GlyphID::accidentalSharp : GlyphID::accidentalFlat);
 }
 
+const Glyph *LayoutContext::glyphForAccidental(int alter)
+{
+    switch (alter) {
+    case -2:
+        return &font->glyphs.at(GlyphID::accidentalDoubleFlat);
+    case -1:
+        return &font->glyphs.at(GlyphID::accidentalFlat);
+    case 0:
+        return &font->glyphs.at(GlyphID::accidentalNatural);
+    case 1:
+        return &font->glyphs.at(GlyphID::accidentalSharp);
+    case 2:
+        return &font->glyphs.at(GlyphID::accidentalDoubleSharp);
+    default:
+        return nullptr;
+    }
+}
+
 float LayoutContext::yForStaffPosition(int staffPosition)
 {
     // The staff lines are at y = -1 to 3, so the middle line, staff position 0, is at y = 1.

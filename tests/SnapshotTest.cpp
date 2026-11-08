@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <string>
 #include <utility>
@@ -30,6 +31,23 @@ void insertNote(Document &document, std::shared_ptr<Voice> voice, Fraction time,
     note->id = ID::generate();
     note->pitch = {0, static_cast<int16_t>(octave), step};
     noteEvent->notes.push_back(note);
+
+    document.insertEvent(voice, noteEvent);
+}
+
+void insertChord(Document &document, std::shared_ptr<Voice> voice, Fraction time, NoteValue duration, std::initializer_list<Pitch> pitches)
+{
+    auto noteEvent = std::make_shared<NoteEvent>();
+    noteEvent->id = ID::generate();
+    noteEvent->time = time;
+    noteEvent->duration = duration;
+
+    for (auto &pitch : pitches) {
+        auto note = std::make_shared<Note>();
+        note->id = ID::generate();
+        note->pitch = pitch;
+        noteEvent->notes.push_back(note);
+    }
 
     document.insertEvent(voice, noteEvent);
 }
@@ -144,6 +162,29 @@ TEST(SnapshotTest, TiedNotes)
 
     auto controller = test::makeController(std::move(document), {800, 200});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "tied-notes"));
+}
+
+TEST(SnapshotTest, Accidentals)
+{
+    auto document = Document::newDocument();
+    auto voice = document.parts[0]->staffs[0]->voices[0];
+    const NoteValue Quarter = {{1, 4}, NoteValueBase::quarter, 0};
+
+    // A sharp, then a natural that cancels it, then the same pitch with no accidental.
+    insertChord(document, voice, {0, 1}, Quarter, {{1, 4, NoteStep::F}});
+    insertChord(document, voice, {1, 4}, Quarter, {{0, 4, NoteStep::F}});
+    insertChord(document, voice, {1, 2}, Quarter, {{0, 4, NoteStep::F}});
+    // A double sharp, and a double flat on a ledger line.
+    insertChord(document, voice, {3, 4}, {{1, 8}, NoteValueBase::eighth, 0}, {{2, 5, NoteStep::F}});
+    insertChord(document, voice, {7, 8}, {{1, 8}, NoteValueBase::eighth, 0}, {{-2, 3, NoteStep::B}});
+    // A chord whose accidentals are closer than a seventh, so they stand in two columns.
+    insertChord(document, voice, {1, 1}, Quarter, {{1, 4, NoteStep::C}, {-1, 4, NoteStep::E}, {1, 4, NoteStep::G}, {0, 5, NoteStep::C}});
+    // A sharp tied over the barline, which keeps no accidental after it.
+    insertChord(document, voice, {7, 4}, {{1, 2}, NoteValueBase::half, 0}, {{1, 4, NoteStep::G}});
+    document.notify();
+
+    auto controller = test::makeController(std::move(document), {800, 200});
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "accidentals"));
 }
 
 TEST(SnapshotTest, EmptyDocument)

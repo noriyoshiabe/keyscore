@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <format>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -96,7 +97,7 @@ std::string Layout::attributes() const
     std::vector<std::string> attrs;
     attrs.push_back(std::format("SW=\"{},{}\" NE=\"{},{}\"", bBox.SW.x, bBox.SW.y, bBox.NE.x, bBox.NE.y));
     if (alignment) {
-        attrs.push_back(std::format("x=\"{}\" width=\"{}\"", alignment->x, alignment->width));
+        attrs.push_back(std::format("x=\"{}\" width=\"{}\" leading=\"{}\"", alignment->x, alignment->width, alignment->leading));
     }
     return util::join(attrs, " ");
 }
@@ -124,7 +125,7 @@ std::string Layout::description() const
 
 Point ElementLayout::origin() const
 {
-    return {bBox.SW.x, bBox.SW.y + baseline()};
+    return {bBox.SW.x + leftBearing(), bBox.SW.y + baseline()};
 }
 
 std::string PageLayout::name() const
@@ -519,8 +520,66 @@ Spring NoteEventLayout::spring() const
     return springOfVoiceEvent(duration);
 }
 
+float NoteEventLayout::leftBearing() const
+{
+    float bearing = 0;
+    for (auto &child : children) {
+        bearing = std::max(bearing, child->as<NoteLayout>().leftBearing());
+    }
+    return bearing;
+}
+
+// Accidentals whose notes are closer than a seventh would touch, so they go into columns further to the left.
+// Each accidental takes the rightmost column where it fits, from the top note down.
+// TODO: Engrave the stack as Gould describes in "Behind Bars", alternating the outer notes.
+void NoteEventLayout::placeAccidentals()
+{
+    constexpr float NoteGap = 0.2;
+    constexpr float ColumnGap = 0.1;
+    constexpr int MinDistance = 6;
+
+    std::vector<NoteLayout *> notes;
+    for (auto &child : children) {
+        auto &note = child->as<NoteLayout>();
+        if (note.accidental) {
+            notes.push_back(&note);
+        }
+    }
+    std::ranges::sort(notes, std::greater{}, &NoteLayout::staffPosition);
+
+    struct Column {
+        std::vector<NoteLayout *> notes;
+        float width = 0;
+    };
+    std::vector<Column> columns;
+    for (auto *note : notes) {
+        auto fits = [&](const Column &column) {
+            return std::ranges::all_of(column.notes, [&](auto *other) { return MinDistance <= std::abs(other->staffPosition - note->staffPosition); });
+        };
+        auto it = std::ranges::find_if(columns, fits);
+        if (it == columns.end()) {
+            it = columns.insert(columns.end(), Column{});
+        }
+        it->notes.push_back(note);
+        it->width = std::max(it->width, note->accidental->bBox.width());
+    }
+
+    // Each column is right-aligned, so its accidentals stand close to the notes.
+    // The ledger lines of a chord reach out from the noteheads, and the accidentals stay clear of them.
+    auto hasLedgerLines = std::ranges::any_of(children, [](auto &child) { return 6 <= std::abs(child->template as<NoteLayout>().staffPosition); });
+    float right = -NoteGap - (hasLedgerLines ? ctx->legerLineExtension() : 0);
+    for (auto &column : columns) {
+        for (auto *note : column.notes) {
+            note->accidentalX = right - note->accidental->bBox.NE.x;
+        }
+        right -= column.width + ColumnGap;
+    }
+}
+
 void NoteEventLayout::measure()
 {
+    placeAccidentals();
+
     bBox = {};
     for (auto &child : children) {
         auto &note = child->as<NoteLayout>();
@@ -601,12 +660,21 @@ AlignmentKey NoteLayout::alignmentKey() const
     return parent.lock()->as<NoteEventLayout>().alignmentKey();
 }
 
+float NoteLayout::leftBearing() const
+{
+    return accidental ? -(accidentalX + accidental->bBox.SW.x) : 0;
+}
+
 void NoteLayout::measure()
 {
     // TODO: Include the stem and the flag, so that a flag does not run into the next note.
     // Revisit with beams and stem directions, which change where flags go and how much space they need.
-    bBox = glyph.bBox + Point(0, ctx->yForStaffPosition(staffPosition));
+    auto y = ctx->yForStaffPosition(staffPosition);
+    bBox = glyph.bBox + Point(0, y);
     bBox.NE.x += dotsWidth(*ctx, duration().dots);
+    if (accidental) {
+        bBox |= accidental->bBox + Point(accidentalX, y);
+    }
 }
 
 void NoteLayout::draw(DrawContext &dc) const
@@ -614,6 +682,9 @@ void NoteLayout::draw(DrawContext &dc) const
     dc.save();
 
     dc.fillGlyphAt(glyph, {0, 0});
+    if (accidental) {
+        dc.fillGlyphAt(*accidental, {accidentalX, 0});
+    }
 
     // The staff lines are at the even staff positions from -4 to 4.
     // Ledger lines continue them outward, up to the note.
@@ -676,9 +747,10 @@ void NoteLayout::draw(DrawContext &dc) const
     dc.restore();
 }
 
+// The origin is on the staff position of the note. An accidental can reach below the notehead.
 float NoteLayout::baseline() const
 {
-    return -glyph.bBox.SW.y;
+    return ctx->yForStaffPosition(staffPosition) - bBox.SW.y;
 }
 
 // TODO: Curve the upper notes of a chord upward, and follow the stem direction when it is not always up.

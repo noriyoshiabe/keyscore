@@ -32,6 +32,8 @@ public:
     const Glyph &glyphForRest(NoteValueBase noteValueBase);
     // The sharp for a positive `fifths`, and the flat otherwise.
     const Glyph &glyphForKeySignature(int fifths);
+    // nullptr for an alter beyond a double sharp or a double flat.
+    const Glyph *glyphForAccidental(int alter);
 
     float yForStaffPosition(int staffPosition);
     float thicknessForBarlineType(BarlineType barlineType);

@@ -98,12 +98,18 @@ graph LR
    It copies the time and the note value from the plan, so a layout does not depend on the plan.
    The times in a measure layout are from the start of the measure, so a measure layout does not depend on where the measure is.
    It asks `ContextResolver` for the staff position of each note.
+   A note gets an accidental when its alter differs from the one that the key and the notes before it in the measure give.
+   A piece of a note after the first, tied from it, gets none.
+   `NoteEventLayout` puts the accidentals of a chord into columns, so that close notes do not have their accidentals touch.
 3. `LayoutDimensioner` measures each element with the font metrics.
    It sets the bounding box as if the element were at x = 0.
 4. `LayoutAligner` puts the elements of all parts in a measure into shared columns (`Alignment`).
    Each `ElementLayout` gives its column with `alignmentKey`, and the space around it with `margin` and `spring`.
    `Spring` gives the space that a note event needs from its duration.
-   The widest element sets the width of a column.
+   A column aligns the origins of its elements, such as noteheads.
+   What stands left of an origin, such as an accidental, is its `leftBearing`, and the largest one sets the `leading` of the column.
+   The widest parts left and right of the origins set the width of a column.
+   See `docs/decisions/0022-align-element-origins.md`.
    Then `ColumnsLayout::placeColumns` moves each element to the x of its column and sizes the staves and measures.
    Steps 3 and 4 work on one measure at a time, and a measure layout does not read other measures.
 5. `LayoutInflater` makes a `SystemHeaderLayout` for the start of each measure.
@@ -160,6 +166,7 @@ See `docs/decisions/0002-virtual-methods-instead-of-visitor.md`.
   Its bounding box is in its own coordinates.
 - An element layout keeps its `position` at zero.
   Its bounding box is in the coordinates of its staff, or of its parent element.
+  It draws from its origin, which is `leftBearing` right of the left of the box and `baseline` above its bottom.
 
 - Layout and views use staff spaces.
   One staff space is the distance between two staff lines, and is 1/4 of the font em.

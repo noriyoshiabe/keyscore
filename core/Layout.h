@@ -39,7 +39,10 @@ struct Alignment {
     Fraction time;
     AlignmentType type;
     float x = 0;
+    // The whole width of the column, `leading` included.
     float width = 0;
+    // The width left of the origins of the elements, which the column aligns.
+    float leading = 0;
     std::vector<std::weak_ptr<const Layout>> layouts;
     Margin margin;
     Spring spring;
@@ -70,6 +73,7 @@ public:
     std::string description() const;
 
     // Draws relative to the left of the bounding box, baseline() above its bottom.
+    // An element draws leftBearing() right of that left, so that accidentals can stand left of its origin.
     virtual void draw(DrawContext &dc) const {}
     virtual float baseline() const { return -bBox.SW.y; }
 
@@ -95,8 +99,11 @@ public:
     virtual AlignmentKey alignmentKey() const = 0;
     virtual Margin margin() const { return {}; }
     virtual Spring spring() const { return {}; }
+    // The width of what stands left of the origin, such as accidentals.
+    // The column aligns the origins of its elements, so noteheads line up with or without accidentals.
+    virtual float leftBearing() const { return 0; }
 
-    // Sets bBox as if the element were at x = 0.
+    // Sets bBox as if the origin were at x = 0.
     // LayoutAligner moves it to its column afterwards.
     virtual void measure() = 0;
 
@@ -299,9 +306,13 @@ public:
     AlignmentKey alignmentKey() const override;
     Margin margin() const override;
     Spring spring() const override;
+    float leftBearing() const override;
 
     void measure() override;
     void draw(DrawContext &dc) const override;
+
+private:
+    void placeAccidentals();
 };
 
 class RestLayout : public ElementLayout {
@@ -337,11 +348,16 @@ public:
 
     std::shared_ptr<const Note> note;
     int staffPosition;
+    // The accidental written before the note, or nullptr.
+    const Glyph *accidental = nullptr;
+    // The x of the accidental from the origin of the notehead. NoteEventLayout sets it, to keep the accidentals of a chord apart.
+    float accidentalX = 0;
 
     std::string name() const override;
 
     ID modelID() const override;
     AlignmentKey alignmentKey() const override;
+    float leftBearing() const override;
     void measure() override;
     void draw(DrawContext &dc) const override;
     float baseline() const override;

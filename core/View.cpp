@@ -213,7 +213,8 @@ std::string ElementView::name() const
 void ElementView::measure()
 {
     frame.size = layout->bBox.size();
-    offset = {0, layout->baseline()};
+    auto &element = layout->as<ElementLayout>();
+    offset = {element.leftBearing(), element.baseline()};
 }
 
 ID ElementView::modelID() const

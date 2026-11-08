@@ -16,6 +16,7 @@
 #include <format>
 #include <iterator>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -93,6 +94,19 @@ void addStaff(std::shared_ptr<ColumnsLayout> columns, std::shared_ptr<StaffLayou
     staff->staffIndex = staffIndex;
     staff->position = {0, -StaffDistance * static_cast<float>(columns->children.size())};
     columns->children.push_back(staff);
+}
+
+// The alter to write as an accidental before the note, or none when the key and the notes before it in the measure give it.
+std::optional<int> writtenAlter(const ContextResolver &resolver, const Staff &staff, const NotePlan &notePlan, const Note &note)
+{
+    // A piece after the first continues the note with a tie, and the accidental of the first piece holds for it.
+    if (notePlan.time != notePlan.noteEvent->time) {
+        return std::nullopt;
+    }
+    if (resolver.alterAt(staff, notePlan.time, note.pitch.step, note.pitch.octave) == note.pitch.alter) {
+        return std::nullopt;
+    }
+    return note.pitch.alter;
 }
 
 }
@@ -261,7 +275,8 @@ std::string LayoutInflater::measureLayoutKey(const MeasurePlan &measurePlan, boo
                 for (auto &note : voice.notes) {
                     std::format_to(out, "note {} {} {} {} {} {}", note.noteEvent->id, note.time - start, note.duration.time, note.duration.base, note.duration.dots, note.tiedToNext);
                     for (auto &n : note.noteEvent->notes) {
-                        std::format_to(out, " {} {}", n->id, resolver.staffPosition(*staff.staff, note.time, n->pitch));
+                        auto alter = writtenAlter(resolver, *staff.staff, note, *n);
+                        std::format_to(out, " {} {} {}", n->id, resolver.staffPosition(*staff.staff, note.time, n->pitch), alter ? std::format("{}", *alter) : "-");
                     }
                     std::format_to(out, "\n");
                 }
@@ -497,6 +512,10 @@ std::shared_ptr<NoteLayout> LayoutInflater::inflateNoteLayout(std::shared_ptr<co
     auto layout = std::make_shared<NoteLayout>(ctx->glyphFor(notePlan.duration.base));
     layout->ctx = ctx;
     layout->note = note;
-    layout->staffPosition = ContextResolver(*ctx->document).staffPosition(staff, notePlan.time, note->pitch);
+    auto resolver = ContextResolver(*ctx->document);
+    layout->staffPosition = resolver.staffPosition(staff, notePlan.time, note->pitch);
+    if (auto alter = writtenAlter(resolver, staff, notePlan, *note)) {
+        layout->accidental = ctx->glyphForAccidental(*alter);
+    }
     return layout;
 }
