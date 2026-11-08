@@ -7,6 +7,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <initializer_list>
 #include <memory>
 #include <vector>
@@ -338,4 +339,51 @@ TEST(ControllerTest, FocusLossFinishesTheChord)
     EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
     type(*controller, Key::G);
     EXPECT_EQ(cursorVoice(*controller).events.size(), 2u);
+}
+
+TEST(ControllerTest, SpaceInsertsARest)
+{
+    auto controller = makeController();
+
+    type(*controller, {Key::Num8, Key::Space, Key::C});
+
+    auto &events = cursorVoice(*controller).events;
+    ASSERT_EQ(events.size(), 2u);
+    auto &rest = *events.begin()->second;
+    EXPECT_TRUE(rest.as<NoteEvent>().notes.empty());
+    EXPECT_EQ(rest.duration.time, Fraction(1, 8));
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
+}
+
+TEST(ControllerTest, SpaceInAChordFinishesItThenInsertsARest)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter});
+
+    down(*controller, Key::C);
+    down(*controller, Key::E);
+    type(*controller, Key::Space);
+    up(*controller, Key::C);
+    down(*controller, Key::G);
+    up(*controller, Key::E);
+    up(*controller, Key::G);
+
+    std::vector<std::size_t> sizes;
+    for (auto &[time, event] : cursorVoice(*controller).events) {
+        sizes.push_back(event->as<NoteEvent>().notes.size());
+    }
+    EXPECT_EQ(sizes, (std::vector<std::size_t>{2, 0, 1}));
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(3, 4));
+}
+
+TEST(ControllerTest, ShiftUpAfterARestMovesOnlyTheOctave)
+{
+    auto controller = makeController();
+
+    type(*controller, Key::Space);
+    type(*controller, Key::Up, KeyModifier::Shift);
+
+    EXPECT_EQ(controller->editor->octave(), 5);
+    controller->editor->undo();
+    EXPECT_TRUE(cursorVoice(*controller).events.empty());
 }

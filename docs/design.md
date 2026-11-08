@@ -215,6 +215,8 @@ graph LR
   `Shift` + `Up` and `Down` move only the octave while a chord is open.
   See `docs/decisions/0023-arrows-in-an-open-chord.md`.
   When the chord is finished, the cursor moves past it.
+  A `ChordCommand` without notes enters a rest, which is a `NoteEvent` without notes.
+  `Space` in an open chord finishes it, then enters the rest.
   It takes the octave from `Editor::octave`.
   The modifiers on the note name give the alter, and without them `ContextResolver` gives the one in effect.
 - `Editor` keeps an octave for each staff, by the staff ID.

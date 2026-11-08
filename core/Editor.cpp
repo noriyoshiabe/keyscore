@@ -146,6 +146,13 @@ void Editor::finishChord()
     notify();
 }
 
+void Editor::rest()
+{
+    openChord = std::make_shared<ChordCommand>(*this);
+    execute(openChord);
+    finishChord();
+}
+
 void Editor::note(NoteStep step, std::optional<int> alter)
 {
     beginChord(step, alter);
@@ -190,7 +197,7 @@ void Editor::moveOctave(int delta)
     octaves[cursorStaff()->id] = newOctave;
 
     // The notes of an open chord stay, so that a chord can span octaves: C, G, Shift+Up, C gives C4, G4 and C5.
-    if (auto chord = justEnteredChord(); chord && !openChord && delta != 0) {
+    if (auto chord = justEnteredChord(); chord && !openChord && !chord->notes.empty() && delta != 0) {
         std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches;
         for (auto &note : chord->notes) {
             auto pitch = note->pitch;

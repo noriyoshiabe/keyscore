@@ -65,6 +65,8 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Escape), ActionCancel});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Backspace), ActionBackspace});
 
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Space), ActionRest});
+
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Up), ActionPitchUp});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Down), ActionPitchDown});
     keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::Up), ActionOctaveUp});
@@ -105,7 +107,7 @@ void Controller::changeState(std::shared_ptr<State> nextState)
 
 namespace {
 
-// Inserting the same note again and again while a key is held is never meant.
+// Entering the same note, rest or typed key again and again while a key is held is never meant.
 bool ignoresRepeat(const Action &action)
 {
     switch (action) {
@@ -117,6 +119,7 @@ bool ignoresRepeat(const Action &action)
     case ActionNoteA:
     case ActionNoteB:
     case ActionTypeNoteValue:
+    case ActionRest:
         return true;
     default:
         return false;
@@ -247,6 +250,9 @@ void Controller::keyDown(const KeyEvent &keyEvent)
         break;
     case ActionBackspace:
         nextState = state->backspace();
+        break;
+    case ActionRest:
+        nextState = state->rest();
         break;
     case ActionPitchUp:
         nextState = state->movePitch(1);

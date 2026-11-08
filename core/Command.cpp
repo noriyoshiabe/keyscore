@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-ChordCommand::ChordCommand(Editor &editor, NoteStep step, std::optional<int> alter)
+ChordCommand::ChordCommand(Editor &editor)
 {
     selectedIDs = editor.selectedIDs;
     cursor = editor.cursor;
@@ -26,6 +26,11 @@ ChordCommand::ChordCommand(Editor &editor, NoteStep step, std::optional<int> alt
     noteEvent->id = ID::generate();
     noteEvent->time = cursor.time;
     noteEvent->duration = editor.selectedNoteValue;
+}
+
+ChordCommand::ChordCommand(Editor &editor, NoteStep step, std::optional<int> alter)
+    : ChordCommand(editor)
+{
     noteEvent->notes.push_back(makeNote(editor, step, alter));
 }
 

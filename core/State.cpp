@@ -84,6 +84,12 @@ std::shared_ptr<State> NormalState::note(NoteStep step, std::optional<int> alter
     return next;
 }
 
+std::shared_ptr<State> NormalState::rest()
+{
+    editor->rest();
+    return nullptr;
+}
+
 std::shared_ptr<State> NormalState::typeNoteValue(char key)
 {
     auto next = makeNext<NoteValueState>();
@@ -133,6 +139,13 @@ std::shared_ptr<State> ChordState::note(NoteStep step, std::optional<int> alter)
     return nullptr;
 }
 
+std::shared_ptr<State> ChordState::rest()
+{
+    editor->finishChord();
+    editor->rest();
+    return makeNext<NormalState>();
+}
+
 std::shared_ptr<State> ChordState::typeNoteValue(char key)
 {
     return nullptr;
@@ -171,6 +184,16 @@ std::shared_ptr<State> NoteValueState::note(NoteStep step, std::optional<int> al
     auto normal = makeNext<NormalState>();
     auto next = normal->note(step, alter);
     return next ? next : normal;
+}
+
+std::shared_ptr<State> NoteValueState::rest()
+{
+    if (!confirmNoteValue()) {
+        return nullptr;
+    }
+    auto normal = makeNext<NormalState>();
+    normal->rest();
+    return normal;
 }
 
 std::shared_ptr<State> NoteValueState::typeNoteValue(char key)

@@ -49,6 +49,8 @@ private:
 // addNote and moveNotes change it within the same undo step, and finish moves the cursor past it.
 class ChordCommand : public Command {
 public:
+    // A chord without notes, which is a rest.
+    explicit ChordCommand(Editor &editor);
     // `alter` is none to take the alter in effect.
     ChordCommand(Editor &editor, NoteStep step, std::optional<int> alter);
 

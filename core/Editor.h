@@ -65,6 +65,7 @@ public:
     // Moves notes of the open chord by `delta` semitones, within its undo step.
     void moveChordNotes(const std::vector<ID> &noteIDs, int delta);
     void finishChord();
+    void rest();
     // A chord of one note, begun and finished at once.
     void note(NoteStep step, std::optional<int> alter = std::nullopt);
     void noteValue(NoteValue noteValue);
