@@ -9,6 +9,7 @@
 
 #include <initializer_list>
 #include <memory>
+#include <vector>
 
 namespace {
 
@@ -17,15 +18,21 @@ std::shared_ptr<Controller> makeController()
     return test::makeController(Document::newDocument(), {800, 200});
 }
 
-void send(Controller &controller, KeyEventType type, Key key, bool repeat = false)
+void send(Controller &controller, KeyEventType type, Key key, bool repeat = false, KeyModifier modifier = KeyModifier::None)
 {
-    controller.window->dispatchKeyEvent(KeyEvent(type, key, KeyModifier::None, repeat));
+    controller.window->dispatchKeyEvent(KeyEvent(type, key, modifier, repeat));
 }
 
 void type(Controller &controller, Key key)
 {
     send(controller, KeyEventType::Down, key);
     send(controller, KeyEventType::Up, key);
+}
+
+void type(Controller &controller, Key key, KeyModifier modifier)
+{
+    send(controller, KeyEventType::Down, key, false, modifier);
+    send(controller, KeyEventType::Up, key, false, modifier);
 }
 
 void type(Controller &controller, std::initializer_list<Key> keys)
@@ -160,4 +167,23 @@ TEST(ControllerTest, BackspaceOverTheLastKeyEndsTheTyping)
     type(*controller, {Key::Num8, Key::Backspace});
 
     EXPECT_EQ(controller->statusText(), "Note value: whole    Octave: 4");
+}
+
+TEST(ControllerTest, ModifiersOnNoteNamesWriteAccidentals)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num8, Key::Enter});
+
+    type(*controller, Key::C, KeyModifier::Shift);
+    type(*controller, Key::E, KeyModifier::Alt);
+    type(*controller, Key::F, KeyModifier::Control | KeyModifier::Shift);
+    type(*controller, Key::B, KeyModifier::Control | KeyModifier::Alt);
+    type(*controller, Key::C);
+
+    std::vector<int> alters;
+    for (auto &[time, event] : cursorVoice(*controller).events) {
+        alters.push_back(event->as<NoteEvent>().notes[0]->pitch.alter);
+    }
+    // The last C takes the sharp before it in the measure.
+    EXPECT_EQ(alters, (std::vector{1, -1, 2, -2, 1}));
 }

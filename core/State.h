@@ -31,7 +31,8 @@ public:
     virtual std::shared_ptr<State> moveOctave(int delta);
     virtual std::shared_ptr<State> movePitch(int delta);
 
-    virtual std::shared_ptr<State> note(NoteStep step) = 0;
+    // `alter` is none to take the alter in effect.
+    virtual std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) = 0;
     // `key` is a digit, '.' or '/'.
     virtual std::shared_ptr<State> typeNoteValue(char key) = 0;
     virtual std::shared_ptr<State> confirm() = 0;
@@ -50,7 +51,7 @@ public:
 
 class NormalState : public State {
 public:
-    std::shared_ptr<State> note(NoteStep step) override;
+    std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) override;
     std::shared_ptr<State> typeNoteValue(char key) override;
     std::shared_ptr<State> confirm() override;
     std::shared_ptr<State> cancel() override;
@@ -64,7 +65,7 @@ public:
     // Set when confirming failed. The keys stay, so they can be fixed.
     std::optional<std::string> error;
 
-    std::shared_ptr<State> note(NoteStep step) override;
+    std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) override;
     std::shared_ptr<State> typeNoteValue(char key) override;
     std::shared_ptr<State> confirm() override;
     std::shared_ptr<State> cancel() override;

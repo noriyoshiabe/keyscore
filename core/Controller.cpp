@@ -20,6 +20,7 @@
 #include <format>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -48,13 +49,14 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     window->viewInflater = std::make_unique<ViewInflater>();
     window->viewInflater->ctx = viewCtx;
 
-    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::C), ActionNoteC});
-    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::D), ActionNoteD});
-    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::E), ActionNoteE});
-    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::F), ActionNoteF});
-    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::G), ActionNoteG});
-    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::A), ActionNoteA});
-    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::B), ActionNoteB});
+    // The modifiers give the accidental. See alterFor.
+    const std::pair<Key, Action> noteKeys[] = {
+        {Key::C, ActionNoteC}, {Key::D, ActionNoteD}, {Key::E, ActionNoteE}, {Key::F, ActionNoteF}, {Key::G, ActionNoteG}, {Key::A, ActionNoteA}, {Key::B, ActionNoteB}};
+    for (auto modifier : {KeyModifier::None, KeyModifier::Shift, KeyModifier::Alt, KeyModifier::Control | KeyModifier::Shift, KeyModifier::Control | KeyModifier::Alt}) {
+        for (auto &[key, action] : noteKeys) {
+            keyMap.insert({KeyEquivalent(modifier, key), action});
+        }
+    }
 
     for (auto key : {Key::Num0, Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6, Key::Num7, Key::Num8, Key::Num9, Key::Period, Key::Slash}) {
         keyMap.insert({KeyEquivalent(KeyModifier::None, key), ActionTypeNoteValue});
@@ -119,6 +121,20 @@ bool ignoresRepeat(const Action &action)
     default:
         return false;
     }
+}
+
+// The alter that the modifiers on a note name write, or none to take the one in effect.
+// See docs/input.md.
+std::optional<int> alterFor(KeyModifier modifier)
+{
+    auto control = modifier & KeyModifier::Control;
+    if (modifier & KeyModifier::Shift) {
+        return control ? 2 : 1;
+    }
+    if (modifier & KeyModifier::Alt) {
+        return control ? -2 : -1;
+    }
+    return std::nullopt;
 }
 
 char noteValueKey(Key key)
@@ -208,25 +224,25 @@ void Controller::keyDown(const KeyEvent &keyEvent)
 
     switch (it->second) {
     case ActionNoteC:
-        nextState = state->note(NoteStep::C);
+        nextState = state->note(NoteStep::C, alterFor(keyEvent.modifier));
         break;
     case ActionNoteD:
-        nextState = state->note(NoteStep::D);
+        nextState = state->note(NoteStep::D, alterFor(keyEvent.modifier));
         break;
     case ActionNoteE:
-        nextState = state->note(NoteStep::E);
+        nextState = state->note(NoteStep::E, alterFor(keyEvent.modifier));
         break;
     case ActionNoteF:
-        nextState = state->note(NoteStep::F);
+        nextState = state->note(NoteStep::F, alterFor(keyEvent.modifier));
         break;
     case ActionNoteG:
-        nextState = state->note(NoteStep::G);
+        nextState = state->note(NoteStep::G, alterFor(keyEvent.modifier));
         break;
     case ActionNoteA:
-        nextState = state->note(NoteStep::A);
+        nextState = state->note(NoteStep::A, alterFor(keyEvent.modifier));
         break;
     case ActionNoteB:
-        nextState = state->note(NoteStep::B);
+        nextState = state->note(NoteStep::B, alterFor(keyEvent.modifier));
         break;
     case ActionTypeNoteValue:
         nextState = state->typeNoteValue(noteValueKey(keyEvent.key));

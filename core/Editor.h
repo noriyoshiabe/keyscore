@@ -55,7 +55,8 @@ public:
     void select(ID targetID);
     void deselect();
 
-    void note(NoteStep step);
+    // `alter` is none to take the alter in effect.
+    void note(NoteStep step, std::optional<int> alter = std::nullopt);
     void noteValue(NoteValue noteValue);
     // Moves the octave of the staff, and the chord just entered with it.
     void moveOctave(int delta);

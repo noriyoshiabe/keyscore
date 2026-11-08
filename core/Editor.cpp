@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <iterator>
 #include <memory>
+#include <optional>
 #include <stack>
 #include <stdexcept>
 #include <utility>
@@ -116,9 +117,9 @@ void Editor::deselect()
     notify();
 }
 
-void Editor::note(NoteStep step)
+void Editor::note(NoteStep step, std::optional<int> alter)
 {
-    auto command = std::make_shared<NoteCommand>(*this, step);
+    auto command = std::make_shared<NoteCommand>(*this, step, alter);
     execute(command);
 }
 

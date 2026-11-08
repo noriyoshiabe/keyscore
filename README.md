@@ -52,7 +52,9 @@ Current keys:
 
 | Key | Action |
 | --- | --- |
-| `C` `D` `E` `F` `G` `A` `B` | Enter a note at the cursor, in the octave of the staff. |
+| `C` `D` `E` `F` `G` `A` `B` | Enter a note at the cursor, in the octave of the staff. The key and the accidentals before it in the measure give the alter. |
+| `Shift` / `Alt` + note name | Enter it with a sharp / a flat |
+| `Ctrl+Shift` / `Ctrl+Alt` + note name | Enter it with a double sharp / a double flat |
 | `Shift+Up` / `Shift+Down` | Move the octave of the staff, and the note just entered with it |
 | `Up` / `Down` | Move the selected notes, or the note before the cursor, by a semitone |
 | `1` `2` `4` `8` `1 6` `3 2` `6 4` `1 2 8` | Type a note value: whole to 128th. Dots follow, as in `4 .` for a dotted quarter. A note name or `Enter` confirms it. |
@@ -60,7 +62,7 @@ Current keys:
 | `Ctrl+Z` | Undo |
 | `Ctrl+Shift+Z` | Redo |
 
-`Ctrl` is the Command key on macOS.
+`Ctrl` is the Command key and `Alt` is the Option key on macOS.
 
 ## Test
 

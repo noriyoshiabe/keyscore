@@ -5,13 +5,15 @@
 #include "Editor.h"
 #include "Type.h"
 
+#include <cstdint>
 #include <format>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
 
-NoteCommand::NoteCommand(Editor &editor, NoteStep step)
+NoteCommand::NoteCommand(Editor &editor, NoteStep step, std::optional<int> alter)
 {
     selectedIDs = editor.selectedIDs;
     cursor = editor.cursor;
@@ -28,7 +30,7 @@ NoteCommand::NoteCommand(Editor &editor, NoteStep step)
 
     auto note = std::make_shared<Note>();
     note->id = ID::generate();
-    note->pitch.alter = resolver.alterAt(*editor.cursorStaff(), cursor.time, step, octave);
+    note->pitch.alter = static_cast<int16_t>(alter.value_or(resolver.alterAt(*editor.cursorStaff(), cursor.time, step, octave)));
     note->pitch.octave = octave;
     note->pitch.step = step;
 

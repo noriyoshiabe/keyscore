@@ -5,6 +5,7 @@
 #include "Type.h"
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_set>
 #include <utility>
@@ -40,7 +41,7 @@ private:
 
 class NoteCommand : public Command {
 public:
-    NoteCommand(Editor &editor, NoteStep step);
+    NoteCommand(Editor &editor, NoteStep step, std::optional<int> alter);
 
     void execute(Editor &editor) override;
     void undo(Editor &editor) override;

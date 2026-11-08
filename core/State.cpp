@@ -6,6 +6,7 @@
 #include "Type.h"
 
 #include <memory>
+#include <optional>
 
 std::shared_ptr<State> State::undo()
 {
@@ -48,9 +49,9 @@ std::shared_ptr<State> State::keyUp(Key key)
     return nullptr;
 }
 
-std::shared_ptr<State> NormalState::note(NoteStep step)
+std::shared_ptr<State> NormalState::note(NoteStep step, std::optional<int> alter)
 {
-    editor->note(step);
+    editor->note(step, alter);
     return nullptr;
 }
 
@@ -76,13 +77,13 @@ std::shared_ptr<State> NormalState::backspace()
     return nullptr;
 }
 
-std::shared_ptr<State> NoteValueState::note(NoteStep step)
+std::shared_ptr<State> NoteValueState::note(NoteStep step, std::optional<int> alter)
 {
     if (!confirmNoteValue()) {
         return nullptr;
     }
     auto normal = makeNext<NormalState>();
-    auto next = normal->note(step);
+    auto next = normal->note(step, alter);
     return next ? next : normal;
 }
 

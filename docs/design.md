@@ -208,7 +208,8 @@ graph LR
   It runs `Command`s and keeps the undo and redo stacks.
 - A `Command` changes the document through the `Document` methods and can undo the change.
   `NoteCommand` inserts a note at the cursor and shifts the later events of the voice back.
-  It takes the octave from `Editor::octave` and asks `ContextResolver` for the alter.
+  It takes the octave from `Editor::octave`.
+  The modifiers on the note name give the alter, and without them `ContextResolver` gives the one in effect.
 - `Editor` keeps an octave for each staff, by the staff ID.
   A staff without one uses the default of its clef.
   `Editor::enteredChord` remembers the chord that `NoteCommand` entered, with the cursor right after it.
