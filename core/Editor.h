@@ -27,6 +27,8 @@ public:
     std::unordered_set<ID> selectedIDs;
     // In hold, a chord stays open when its keys are up, until it is finished on purpose.
     bool hold = false;
+    // In slur, each new chord is slurred to the chord before it.
+    bool slur = false;
 
     Cursor cursor;
     NoteValue selectedNoteValue;
@@ -49,6 +51,8 @@ public:
     // The octave that note names enter on the staff of the cursor, from C to B.
     // It is not saved with the document. See docs/decisions/0010-octave-per-staff.md.
     int octave() const;
+    // The note event right before the cursor in its voice, when it has notes.
+    std::shared_ptr<NoteEvent> chordBeforeCursor() const;
     // The chord entered last, while the cursor is still right after it. nullptr after the cursor moves for another reason.
     std::shared_ptr<NoteEvent> justEnteredChord() const;
 
@@ -70,6 +74,7 @@ public:
     // Takes the open chord out, as if it had never been entered.
     void cancelChord();
     void toggleHold();
+    void toggleSlur();
     void rest();
     // Enters a chord with the pitches of the chord before the cursor, tied to it.
     void tie();
@@ -96,6 +101,4 @@ private:
     void execute(std::shared_ptr<Command> command);
     void changePitches(std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches);
     std::vector<std::shared_ptr<Note>> pitchTargets() const;
-    // The note event right before the cursor in its voice, when it has notes.
-    std::shared_ptr<NoteEvent> chordBeforeCursor() const;
 };

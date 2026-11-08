@@ -4,7 +4,6 @@
 #include "Layout.h"
 #include "Type.h"
 
-#include <algorithm>
 #include <memory>
 #include <unordered_map>
 #include <vector>
@@ -16,18 +15,6 @@ struct SlurEnd {
     SystemLayout *system;
     Point point;
 };
-
-// Stems are always up for now, so a slur goes below the lowest notehead.
-// TODO: Put the slur above when the stems are down.
-Point slurPoint(const NoteEventLayout &noteEvent)
-{
-    constexpr float Gap = 0.25;
-
-    auto lowest = std::ranges::min(noteEvent.children, {}, [](auto &child) { return child->template as<NoteLayout>().staffPosition; });
-    auto &note = lowest->as<NoteLayout>();
-    auto &glyph = note.glyph.bBox;
-    return noteEvent.origin() + note.origin() + Point(glyph.SW.x + glyph.width() / 2, glyph.SW.y - Gap);
-}
 
 }
 
@@ -44,7 +31,7 @@ void LayoutSlurConnector::process(const Document &document, const std::vector<st
                         continue;
                     }
                     auto &noteEvent = child->as<NoteEventLayout>();
-                    auto end = SlurEnd{system.get(), measure->position + staff->position + slurPoint(noteEvent)};
+                    auto end = SlurEnd{system.get(), measure->position + staff->position + noteEvent.slurPoint()};
                     firstPieces.try_emplace(noteEvent.modelID(), end);
                     lastPieces.insert_or_assign(noteEvent.modelID(), end);
                 }

@@ -32,6 +32,7 @@ public:
     virtual std::shared_ptr<State> moveOctave(int delta);
     virtual std::shared_ptr<State> movePitch(int delta);
     virtual std::shared_ptr<State> toggleHold();
+    virtual std::shared_ptr<State> toggleSlur();
 
     // `alter` is none to take the alter in effect.
     virtual std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) = 0;

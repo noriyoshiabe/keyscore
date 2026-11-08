@@ -68,6 +68,7 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Space), ActionRest});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::H), ActionHold});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::T), ActionTie});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::S), ActionSlur});
 
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Up), ActionPitchUp});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Down), ActionPitchDown});
@@ -124,6 +125,7 @@ bool ignoresRepeat(const Action &action)
     case ActionRest:
     case ActionHold:
     case ActionTie:
+    case ActionSlur:
         return true;
     default:
         return false;
@@ -264,6 +266,9 @@ void Controller::keyDown(const KeyEvent &keyEvent)
     case ActionTie:
         nextState = state->tie();
         break;
+    case ActionSlur:
+        nextState = state->toggleSlur();
+        break;
     case ActionPitchUp:
         nextState = state->movePitch(1);
         break;
@@ -340,6 +345,9 @@ std::string Controller::statusText()
     text += std::format("    Octave: {}", editor->octave());
     if (editor->hold) {
         text += "    Hold";
+    }
+    if (editor->slur) {
+        text += "    Slur";
     }
     return text;
 }

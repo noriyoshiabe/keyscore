@@ -75,6 +75,14 @@ private:
     bool finished = false;
     // The notes before that tie to this chord, and whether they were tied before.
     std::vector<std::pair<std::shared_ptr<Note>, bool>> tiesFrom;
+    // In slur, the chord before, which this chord is slurred or tied to when it is finished.
+    std::shared_ptr<NoteEvent> slurFrom;
+    // The slur that this chord extends, with its end before, or a new one when there is no end before.
+    std::shared_ptr<Slur> slur;
+    std::optional<ID> slurEndBefore;
+
+    void slurToChordBefore(Editor &editor);
+    void applySlur(Editor &editor);
 
     std::shared_ptr<Note> makeNote(Editor &editor, NoteStep step, std::optional<int> alter) const;
 };

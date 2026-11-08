@@ -56,6 +56,7 @@ Current keys:
 | Note names held together | Enter a chord. It is finished when all of the keys are up. |
 | `Space` | Enter a rest. In a chord, finish it first. |
 | `T` | Enter the chord before the cursor again, tied to it, with the current note value |
+| `S` | Turn slur on or off. In slur, each new chord is slurred to the one before, or tied when it has the same pitches. |
 | `H` | Turn hold on or off. In hold, a chord stays open when its keys are up. |
 | `Enter` / `Esc` | In hold, finish / cancel the open chord |
 | `Shift` / `Alt` + note name | Enter it with a sharp / a flat |

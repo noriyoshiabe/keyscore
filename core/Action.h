@@ -70,6 +70,7 @@ constexpr Action ActionBackspace = "Backspace"_Action;
 constexpr Action ActionRest = "Rest"_Action;
 constexpr Action ActionHold = "Hold"_Action;
 constexpr Action ActionTie = "Tie"_Action;
+constexpr Action ActionSlur = "Slur"_Action;
 
 constexpr Action ActionPitchUp = "PitchUp"_Action;
 constexpr Action ActionPitchDown = "PitchDown"_Action;

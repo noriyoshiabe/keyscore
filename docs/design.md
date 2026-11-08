@@ -229,6 +229,10 @@ graph LR
   A `ChordCommand` without notes enters a rest, which is a `NoteEvent` without notes.
   `Space` in an open chord finishes it, then enters the rest.
   `Editor::tie` enters a `ChordCommand` with the pitches of the chord before the cursor, and ties those notes to it.
+  In slur, which `Editor::slur` keeps, a `ChordCommand` slurs its chord to the chord before when it is finished.
+  It extends the slur that ends there, or starts one, and ties a chord with the same pitches instead.
+  These changes are in the undo step of the chord.
+  `SystemView` draws a slur in the color of the cursor from the chord before the cursor to the cursor.
   It takes the octave from `Editor::octave`.
   The modifiers on the note name give the alter, and without them `ContextResolver` gives the one in effect.
 - `Editor` keeps an octave for each staff, by the staff ID.

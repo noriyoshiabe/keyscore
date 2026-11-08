@@ -503,3 +503,53 @@ TEST(ControllerTest, TWithoutAChordBeforeDoesNothing)
 
     EXPECT_EQ(cursorVoice(*controller).events.size(), 1u);
 }
+
+TEST(ControllerTest, SlurJoinsConsecutiveChords)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter, Key::S, Key::C, Key::D, Key::E});
+
+    auto &voice = cursorVoice(*controller);
+    auto idAt = [&](Fraction time) { return voice.events.find(time)->second->id; };
+    ASSERT_EQ(voice.slurs.size(), 1u);
+    EXPECT_EQ(voice.slurs[0]->start, idAt({0, 1}));
+    EXPECT_EQ(voice.slurs[0]->end, idAt({1, 2}));
+    EXPECT_EQ(controller->statusText(), "Note value: quarter    Octave: 4    Slur");
+
+    type(*controller, Key::Z, KeyModifier::Control);
+
+    ASSERT_EQ(voice.slurs.size(), 1u);
+    EXPECT_EQ(voice.slurs[0]->end, idAt({1, 4}));
+
+    type(*controller, Key::Z, KeyModifier::Control);
+
+    EXPECT_TRUE(voice.slurs.empty());
+
+    type(*controller, Key::Z, KeyModifier::Control | KeyModifier::Shift);
+    type(*controller, Key::Z, KeyModifier::Control | KeyModifier::Shift);
+
+    ASSERT_EQ(voice.slurs.size(), 1u);
+    EXPECT_EQ(voice.slurs[0]->end, idAt({1, 2}));
+}
+
+TEST(ControllerTest, SlurTiesTheSamePitchesAndGoesOn)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter, Key::S, Key::C, Key::D, Key::D, Key::E});
+
+    auto &voice = cursorVoice(*controller);
+    auto eventAt = [&](Fraction time) { return voice.events.find(time)->second; };
+    ASSERT_EQ(voice.slurs.size(), 1u);
+    EXPECT_EQ(voice.slurs[0]->start, eventAt({0, 1})->id);
+    EXPECT_EQ(voice.slurs[0]->end, eventAt({3, 4})->id);
+    EXPECT_TRUE(eventAt({1, 4})->as<NoteEvent>().notes[0]->tied);
+    EXPECT_FALSE(eventAt({1, 2})->as<NoteEvent>().notes[0]->tied);
+}
+
+TEST(ControllerTest, RestBreaksTheSlur)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter, Key::S, Key::C, Key::Space, Key::D});
+
+    EXPECT_TRUE(cursorVoice(*controller).slurs.empty());
+}

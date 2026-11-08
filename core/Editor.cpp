@@ -161,6 +161,12 @@ void Editor::toggleHold()
     notify();
 }
 
+void Editor::toggleSlur()
+{
+    slur = !slur;
+    notify();
+}
+
 void Editor::rest()
 {
     openChord = std::make_shared<ChordCommand>(*this);

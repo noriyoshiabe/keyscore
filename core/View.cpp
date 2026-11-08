@@ -7,6 +7,7 @@
 #include "Responder.h"
 #include "Type.h"
 #include "Util.h"
+#include "ViewContext.h"
 #include "Window.h"
 
 #include <algorithm>
@@ -14,6 +15,41 @@
 #include <memory>
 #include <optional>
 #include <string>
+
+namespace {
+
+// The x of the cursor in the coordinates of `staffLayout`, or none when the cursor is not in it.
+std::optional<float> cursorX(const StaffLayout &staffLayout, const ViewContext &ctx)
+{
+    auto &cursor = ctx.editor->cursor;
+    if (staffLayout.partIndex != cursor.part || staffLayout.staffIndex != cursor.staff) {
+        return std::nullopt;
+    }
+
+    // A cursor after the end of the piece is drawn at the end of the last measure.
+    auto measureNumber = std::min(ctx.document->timeTable.measureForTime(cursor.time), ctx.document->measureCount());
+    auto measureLayout = staffLayout.findAncestor<MeasureLayout>();
+    if (!measureLayout || measureLayout->measureNumber != measureNumber) {
+        return std::nullopt;
+    }
+
+    // Just left of the note at the cursor time, or else of where the next note would start:
+    // after the last clef, time signature or note before the cursor, including its spring.
+    constexpr float Gap = 0.3;
+    auto time = cursor.time - ctx.document->timeTable.timeForMeasure(measureNumber);
+    std::optional<float> x;
+    for (auto &[key, alignment] : measureLayout->alignments) {
+        if (key.first == time && key.second == AlignmentType::NoteEvent) {
+            return alignment->x - Gap;
+        }
+        if (key.first <= time && key.second != AlignmentType::Barline) {
+            x = alignment->x + alignment->width + alignment->margin.right + alignment->spring.right * measureLayout->springFactor - Gap;
+        }
+    }
+    return x;
+}
+
+}
 
 std::string View::name() const
 {
@@ -151,6 +187,43 @@ std::string SystemView::name() const
     return "SystemView";
 }
 
+// While slur is on, a slur from the chord before the cursor to the cursor shows that the next chord joins it.
+void SystemView::draw(DrawContext &dc)
+{
+    View::draw(dc);
+
+    auto &editor = *ctx->editor;
+    auto chord = editor.slur ? editor.chordBeforeCursor() : nullptr;
+    if (!chord) {
+        return;
+    }
+
+    // TODO: Show the slur when the chord is at the end of the line before.
+    std::optional<Point> from;
+    std::optional<float> to;
+    for (auto &measure : layout->children) {
+        for (auto &staff : measure->children) {
+            auto offset = measure->position + staff->position;
+            for (auto &child : staff->children) {
+                if (child->is<NoteEventLayout>() && child->as<NoteEventLayout>().modelID() == chord->id) {
+                    from = offset + child->as<NoteEventLayout>().slurPoint();
+                }
+            }
+            if (auto x = cursorX(staff->as<StaffLayout>(), *ctx)) {
+                to = offset.x + *x;
+            }
+        }
+    }
+    if (!from || !to || *to <= from->x) {
+        return;
+    }
+
+    dc.save();
+    dc.setFillColor(Color::blue());
+    layout->as<SystemLayout>().drawSlur(dc, {*from, {*to, from->y}});
+    dc.restore();
+}
+
 std::string MeasureView::name() const
 {
     return "MeasureView";
@@ -165,44 +238,13 @@ void StaffView::draw(DrawContext &dc)
 {
     View::draw(dc);
 
-    if (auto x = cursorX()) {
+    if (auto x = cursorX(layout->as<StaffLayout>(), *ctx)) {
         dc.save();
         dc.setStrokeWidth(0.2);
         dc.setStrokeColor(Color::blue());
         dc.strokeLine({*x, -2}, {*x, 4});
         dc.restore();
     }
-}
-
-std::optional<float> StaffView::cursorX() const
-{
-    auto &staffLayout = layout->as<StaffLayout>();
-    auto &cursor = ctx->editor->cursor;
-    if (staffLayout.partIndex != cursor.part || staffLayout.staffIndex != cursor.staff) {
-        return std::nullopt;
-    }
-
-    // A cursor after the end of the piece is drawn at the end of the last measure.
-    auto measureNumber = std::min(ctx->document->timeTable.measureForTime(cursor.time), ctx->document->measureCount());
-    auto measureLayout = staffLayout.findAncestor<MeasureLayout>();
-    if (!measureLayout || measureLayout->measureNumber != measureNumber) {
-        return std::nullopt;
-    }
-
-    // Just left of the note at the cursor time, or else of where the next note would start:
-    // after the last clef, time signature or note before the cursor, including its spring.
-    constexpr float Gap = 0.3;
-    auto time = cursor.time - ctx->document->timeTable.timeForMeasure(measureNumber);
-    std::optional<float> x;
-    for (auto &[key, alignment] : measureLayout->alignments) {
-        if (key.first == time && key.second == AlignmentType::NoteEvent) {
-            return alignment->x - Gap;
-        }
-        if (key.first <= time && key.second != AlignmentType::Barline) {
-            x = alignment->x + alignment->width + alignment->margin.right + alignment->spring.right * measureLayout->springFactor - Gap;
-        }
-    }
-    return x;
 }
 
 std::string ElementView::name() const

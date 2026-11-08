@@ -97,6 +97,18 @@ TEST(SnapshotTest, KeyboardInput)
     EXPECT_TRUE(test::matchesSnapshot(*controller, "keyboard-input"));
 }
 
+TEST(SnapshotTest, SlurInput)
+{
+    auto controller = test::makeController(Document::newDocument(), {800, 200});
+
+    // C, D and E under one slur, D tied to D, and the slur to the cursor while slur is on.
+    for (auto key : {Key::Num4, Key::Enter, Key::S, Key::C, Key::D, Key::D, Key::E, Key::F}) {
+        type(*controller, key);
+    }
+
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "slur-input"));
+}
+
 TEST(SnapshotTest, UndoRestoresPreviousState)
 {
     auto controller = test::makeController(Document::newDocument(), {800, 200});

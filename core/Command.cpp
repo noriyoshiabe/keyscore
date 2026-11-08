@@ -26,6 +26,9 @@ ChordCommand::ChordCommand(Editor &editor)
     noteEvent->id = ID::generate();
     noteEvent->time = cursor.time;
     noteEvent->duration = editor.selectedNoteValue;
+    if (editor.slur) {
+        slurFrom = editor.chordBeforeCursor();
+    }
 }
 
 ChordCommand::ChordCommand(Editor &editor, NoteStep step, std::optional<int> alter)
@@ -54,6 +57,9 @@ void ChordCommand::execute(Editor &editor)
     for (auto &[note, wasTied] : tiesFrom) {
         editor.document->setTied(note, true);
     }
+    if (finished) {
+        applySlur(editor);
+    }
     editor.document->notify();
 
     editor.selectedIDs = {noteEvent->id};
@@ -70,6 +76,12 @@ void ChordCommand::undo(Editor &editor)
     editor.document->shiftEvents(voice, cursor.time, -noteEvent->duration.time);
     for (auto &[note, wasTied] : tiesFrom) {
         editor.document->setTied(note, wasTied);
+    }
+    if (slur && slurEndBefore) {
+        editor.document->setSlurEnd(slur, *slurEndBefore);
+    }
+    else if (slur) {
+        editor.document->removeSlur(slur);
     }
     editor.document->notify();
 
@@ -108,8 +120,56 @@ void ChordCommand::moveNotes(Editor &editor, const std::vector<ID> &noteIDs, int
 void ChordCommand::finish(Editor &editor)
 {
     finished = true;
+    slurToChordBefore(editor);
     editor.cursor.time += noteEvent->duration.time;
     editor.enteredChord = {noteEvent, editor.cursor};
+}
+
+// Consecutive chords in slur share one slur, and a chord with the same pitches as the one before is tied to it instead.
+// A slur that reaches the chord before goes on over such a tie.
+// It waits for the chord to be finished, when its pitches are final.
+void ChordCommand::slurToChordBefore(Editor &editor)
+{
+    if (!slurFrom || noteEvent->notes.empty() || !tiesFrom.empty()) {
+        return;
+    }
+
+    auto pitchesOf = [](const NoteEvent &event) {
+        std::vector<Pitch> pitches;
+        for (auto &note : event.notes) {
+            pitches.push_back(note->pitch);
+        }
+        std::ranges::sort(pitches, {}, [](auto &pitch) { return semitones(pitch); });
+        return pitches;
+    };
+    auto samePitches = pitchesOf(*slurFrom) == pitchesOf(*noteEvent);
+    if (samePitches) {
+        for (auto &note : slurFrom->notes) {
+            tiesFrom.push_back({note, note->tied});
+            editor.document->setTied(note, true);
+        }
+    }
+
+    auto it = std::ranges::find_if(voice->slurs, [&](auto &other) { return other->end == slurFrom->id; });
+    if (it != voice->slurs.end()) {
+        slur = *it;
+        slurEndBefore = slur->end;
+    }
+    else if (!samePitches) {
+        slur = std::make_shared<Slur>(ID::generate(), slurFrom->id, noteEvent->id);
+    }
+    applySlur(editor);
+    editor.document->notify();
+}
+
+void ChordCommand::applySlur(Editor &editor)
+{
+    if (slur && slurEndBefore) {
+        editor.document->setSlurEnd(slur, noteEvent->id);
+    }
+    else if (slur) {
+        editor.document->addSlur(voice, slur);
+    }
 }
 
 std::string ChordCommand::description()

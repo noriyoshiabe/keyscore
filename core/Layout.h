@@ -133,6 +133,8 @@ public:
 
     std::string name() const override;
 
+    void drawSlur(DrawContext &dc, const Curve &slur) const;
+
     // Stretches the springs of all measures by one factor, so that the system becomes `width` wide.
     // A system that is too wide shrinks, down to no springs at all.
     void justify(float width);
@@ -311,6 +313,9 @@ public:
 
     void measure() override;
     void draw(DrawContext &dc) const override;
+
+    // Where a slur meets this note event, in the coordinates of its staff.
+    Point slurPoint() const;
 
 private:
     void placeAccidentals();

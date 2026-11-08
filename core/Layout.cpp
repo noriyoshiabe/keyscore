@@ -188,14 +188,19 @@ void SystemLayout::draw(DrawContext &dc) const
         drawCurve(dc, tie, TieDepth, ctx->tieEndpointThickness(), ctx->tieMidpointThickness());
     }
 
+    for (auto &slur : slurs) {
+        drawSlur(dc, slur);
+    }
+}
+
+void SystemLayout::drawSlur(DrawContext &dc, const Curve &slur) const
+{
     // A longer slur bows deeper, within limits that keep short slurs visible and long ones flat.
     constexpr float SlurDepthPerWidth = 0.1;
     constexpr float MinSlurDepth = 0.6;
     constexpr float MaxSlurDepth = 1.5;
-    for (auto &slur : slurs) {
-        auto depth = std::clamp((slur.end.x - slur.start.x) * SlurDepthPerWidth, MinSlurDepth, MaxSlurDepth);
-        drawCurve(dc, slur, depth, ctx->slurEndpointThickness(), ctx->slurMidpointThickness());
-    }
+    auto depth = std::clamp((slur.end.x - slur.start.x) * SlurDepthPerWidth, MinSlurDepth, MaxSlurDepth);
+    drawCurve(dc, slur, depth, ctx->slurEndpointThickness(), ctx->slurMidpointThickness());
 }
 
 float ColumnsLayout::naturalWidth() const
@@ -597,6 +602,18 @@ void NoteEventLayout::measure()
 
 void NoteEventLayout::draw(DrawContext &dc) const
 {
+}
+
+// Stems are always up for now, so a slur goes below the lowest notehead.
+// TODO: Put the slur above when the stems are down.
+Point NoteEventLayout::slurPoint() const
+{
+    constexpr float Gap = 0.25;
+
+    auto lowest = std::ranges::min(children, {}, [](auto &child) { return child->template as<NoteLayout>().staffPosition; });
+    auto &note = lowest->as<NoteLayout>();
+    auto &box = note.glyph.bBox;
+    return origin() + note.origin() + Point(box.SW.x + box.width() / 2, box.SW.y - Gap);
 }
 
 std::string RestLayout::name() const

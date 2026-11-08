@@ -8,7 +8,6 @@
 #include "ViewContext.h"
 
 #include <memory>
-#include <optional>
 #include <string>
 #include <vector>
 
@@ -62,6 +61,8 @@ public:
 class SystemView : public View {
 public:
     std::string name() const override;
+
+    void draw(DrawContext &dc) override;
 };
 
 class MeasureView : public View {
@@ -74,9 +75,6 @@ public:
     std::string name() const override;
 
     void draw(DrawContext &dc) override;
-
-private:
-    std::optional<float> cursorX() const;
 };
 
 // Shows any ElementLayout.

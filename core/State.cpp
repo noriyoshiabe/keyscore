@@ -77,6 +77,12 @@ std::shared_ptr<State> State::toggleHold()
     return nullptr;
 }
 
+std::shared_ptr<State> State::toggleSlur()
+{
+    editor->toggleSlur();
+    return nullptr;
+}
+
 std::shared_ptr<State> State::keyUp(Key key)
 {
     return nullptr;
