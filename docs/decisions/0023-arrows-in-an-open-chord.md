@@ -1,6 +1,7 @@
 # 0023. In an open chord, the octave keys leave the chord, and Up and Down move the pressed notes
 
 Status: accepted.
+The special rule for the octave keys in an open chord is superseded by 0028, where it becomes the rule everywhere.
 Date: 2026-11-08.
 
 ## Context

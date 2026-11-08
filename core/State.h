@@ -3,6 +3,7 @@
 #include "Document.h"
 #include "Editor.h"
 #include "Event.h"
+#include "PitchSpelling.h"
 #include "Type.h"
 #include "Util.h"
 
@@ -34,7 +35,7 @@ public:
     virtual std::shared_ptr<State> moveCursorToStaff(int direction);
     virtual std::shared_ptr<State> moveCursorToVoice(int direction);
     virtual std::shared_ptr<State> moveOctave(int delta);
-    virtual std::shared_ptr<State> movePitch(int delta);
+    virtual std::shared_ptr<State> movePitch(int delta, PitchStep step);
     virtual std::shared_ptr<State> toggleHold();
     virtual std::shared_ptr<State> toggleSlur();
 
@@ -81,7 +82,7 @@ public:
     std::shared_ptr<State> undo() override;
     std::shared_ptr<State> redo() override;
     // Moves the notes whose keys are down, so that a note can get an accidental before the next joins the chord.
-    std::shared_ptr<State> movePitch(int delta) override;
+    std::shared_ptr<State> movePitch(int delta, PitchStep step) override;
     std::shared_ptr<State> toggleHold() override;
     // The cursor stays at the open chord.
     std::shared_ptr<State> moveCursorByEvent(int direction) override;

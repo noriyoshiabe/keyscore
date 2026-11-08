@@ -236,8 +236,6 @@ graph LR
   `ChordCommand` inserts a chord at the cursor and shifts the later events of the voice back.
   While the chord is open, `Editor::openChord` holds the command.
   Notes added to it, and moves of the notes whose keys are down, change the chord inside the command, so a chord is one undo step.
-  `Shift` + `Up` and `Down` move only the octave while a chord is open.
-  See `docs/decisions/0023-arrows-in-an-open-chord.md`.
   When the chord is finished, the cursor moves past it.
   With a tuplet value, `ChordCommand` starts a `TupletGroup` at the cursor and moves the later events back by its length.
   Inside a group, it fills the empty part at the cursor and moves nothing, and it is not entered without room or with another ratio.
@@ -254,9 +252,8 @@ graph LR
   The modifiers on the note name give the alter, and without them `ContextResolver` gives the one in effect.
 - `Editor` keeps an octave for each staff, by the staff ID.
   A staff without one uses the default of its clef.
-  `Editor::enteredChord` remembers the chord that `ChordCommand` entered, with the cursor right after it.
-  While the cursor is still there, `moveOctave` moves that chord with the octave.
-  See `docs/decisions/0010-octave-per-staff.md`.
+  `Editor::moveOctave` changes only this octave, and leaves the notes entered.
+  See `docs/decisions/0010-octave-per-staff.md` and `docs/decisions/0028-octave-keys.md`.
 - `Left` and `Right` move the cursor to the next start or end of an event in its voice, or to a barline in a gap.
   `Ctrl` + `Left` and `Right` move it by measure, to the start of the measure it is in first.
   The cursor does not go past the end of the piece.
@@ -266,11 +263,11 @@ graph LR
   Ties to the deleted event are removed, so that the note before is not tied to the next one by chance.
   A slur that starts or ends on it moves to the next or previous event, or is removed when it would cover one event.
 - `PitchCommand` changes the pitches of notes with `Document::setPitch`.
-  `Editor::movePitch` uses it to move the selected notes, or the chord before the cursor, by a semitone.
-  `spellPitch` in `core/PitchSpelling.h` spells the new pitch.
+  `Editor::movePitch` uses it to move the selected notes, or the chord before the cursor, by a semitone or an octave.
+  `spellPitch` in `core/PitchSpelling.h` spells the pitch after a semitone, and an octave keeps the spelling.
   Moves of the same notes one after another, such as from a held arrow key, join one `PitchCommand`, so one undo takes them all back.
 
-`Ctrl` + `Up` and `Down` move the cursor to the staff above or below, through all parts in score order.
+`Alt` + `Up` and `Down` move the cursor to the staff above or below, through all parts in score order.
 `V` and `Shift` + `V` move it around the four voices of the staff.
 The cursor keeps its time and voice number.
 

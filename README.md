@@ -61,14 +61,15 @@ Current keys:
 | `Enter` / `Esc` | In hold, finish / cancel the open chord |
 | `Shift` / `Alt` + note name | Enter it with a sharp / a flat |
 | `Ctrl+Shift` / `Ctrl+Alt` + note name | Enter it with a double sharp / a double flat |
-| `Shift+Up` / `Shift+Down` | Move the octave of the staff, and the note just entered with it |
+| `Shift+Up` / `Shift+Down` | Move the octave that the next notes are entered in |
 | `Up` / `Down` | Move the selected notes, or the note before the cursor, by a semitone |
+| `Ctrl+Up` / `Ctrl+Down` | Move the selected notes, or the note before the cursor, by an octave |
 | `1` `2` `4` `8` `1 6` `3 2` `6 4` `1 2 8` | Type a note value: whole to 128th. Dots follow, as in `4 .` for a dotted quarter, and then `/` and a tuplet number, as in `8 / 3` for an eighth triplet. A note name or `Enter` confirms it. |
 | `Backspace` / `Delete` | Delete the chord or rest before / after the cursor. While typing a note value, `Backspace` removes the last key. |
 | `Esc` | Cancel the note value being typed, or the chord in hold, or else clear the selection |
 | `Left` / `Right` | Move the cursor to the previous / next event boundary in the voice |
 | `Ctrl+Left` / `Ctrl+Right` | Move the cursor to the start of the measure / of the next measure |
-| `Ctrl+Up` / `Ctrl+Down` | Move the cursor to the staff above / below |
+| `Alt+Up` / `Alt+Down` | Move the cursor to the staff above / below |
 | `V` / `Shift+V` | Move the cursor to the next / previous voice of the staff |
 | `Ctrl+Z` | Undo |
 | `Ctrl+Shift+Z` | Redo |

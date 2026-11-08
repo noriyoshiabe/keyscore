@@ -9,6 +9,7 @@
 #include "LayoutInflater.h"
 #include "MusicFont.h"
 #include "NoteValueInput.h"
+#include "PitchSpelling.h"
 #include "Responder.h"
 #include "State.h"
 #include "Type.h"
@@ -76,13 +77,15 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::Left), ActionPreviousMeasure});
     keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::Right), ActionNextMeasure});
 
-    keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::Up), ActionStaffAbove});
-    keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::Down), ActionStaffBelow});
+    keyMap.insert({KeyEquivalent(KeyModifier::Alt, Key::Up), ActionStaffAbove});
+    keyMap.insert({KeyEquivalent(KeyModifier::Alt, Key::Down), ActionStaffBelow});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::V), ActionNextVoice});
     keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::V), ActionPreviousVoice});
 
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Up), ActionPitchUp});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Down), ActionPitchDown});
+    keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::Up), ActionPitchOctaveUp});
+    keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::Down), ActionPitchOctaveDown});
     keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::Up), ActionOctaveUp});
     keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::Down), ActionOctaveDown});
 
@@ -308,10 +311,16 @@ void Controller::keyDown(const KeyEvent &keyEvent)
         nextState = state->moveCursorToVoice(-1);
         break;
     case ActionPitchUp:
-        nextState = state->movePitch(1);
+        nextState = state->movePitch(1, PitchStep::Semitone);
         break;
     case ActionPitchDown:
-        nextState = state->movePitch(-1);
+        nextState = state->movePitch(-1, PitchStep::Semitone);
+        break;
+    case ActionPitchOctaveUp:
+        nextState = state->movePitch(1, PitchStep::Octave);
+        break;
+    case ActionPitchOctaveDown:
+        nextState = state->movePitch(-1, PitchStep::Octave);
         break;
     case ActionOctaveUp:
         nextState = state->moveOctave(1);

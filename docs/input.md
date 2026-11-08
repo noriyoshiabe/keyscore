@@ -104,13 +104,12 @@ The octave does not depend on the notes before.
 | Percussion | C4 to B4 |
 
 `Shift` + `Up` or `Shift` + `Down` moves the octave up or down, and it stays there.
-If the cursor is right after a chord that was just entered, the chord moves with it.
-A chord counts as just entered until the cursor moves for another reason.
+It only changes where the next notes go.
+The notes already entered stay, and `Ctrl` + `Up` or `Ctrl` + `Down` moves them by an octave (see "Changing the pitch").
 
-For example, B4, C5, D5 is `B`, `C`, `Shift` + `Up`, `D`.
+For example, B4, C5, D5 is `B`, `Shift` + `Up`, `C`, `D`.
 
-While a chord is open, `Shift` + `Up` or `Shift` + `Down` moves only the octave, and the notes already in the chord stay.
-So a chord can span octaves.
+The notes of an open chord stay too, so a chord can span octaves.
 For example, C4, G4, C5 is `C` down, `G` down, `C` up, `Shift` + `Up`, `C` down, then all keys up.
 
 The note names are under the left hand, and the right `Shift` is next to the arrow keys.
@@ -126,7 +125,7 @@ It is not saved with the document.
 | --- | --- |
 | `Up` | One semitone up. |
 | `Down` | One semitone down. |
-| `Shift` + `Up` / `Down` | One octave up or down. See "Octave". |
+| `Ctrl` + `Up` / `Down` | One octave up or down, with the same spelling. |
 
 - These act on the selected notes.
   With no selection, they act on the chord before the cursor.
@@ -155,16 +154,16 @@ It is not saved with the document.
 | --- | --- |
 | `Left` / `Right` | To the previous or next event boundary in the voice. In a gap, a barline also counts as a boundary. |
 | `Ctrl` + `Left` / `Right` | To the start of the measure, or of the previous one when the cursor is at a start / to the start of the next measure. |
-| `Ctrl` + `Up` / `Down` | To the staff above or below, in score order, at the same time. |
+| `Alt` + `Up` / `Down` | To the staff above or below, in score order, at the same time. |
 | `V` | To the next voice of the staff: 1, 2, 3, 4, then 1. |
 | `Shift` + `V` | To the voice before: 1, 4, 3, 2, then 1. |
 
 `Shift` with `Left` and `Right` is kept for range selection.
-The planned keys extend the selection with `Shift` + `Left` / `Right`, `Shift` + `Ctrl` + `Left` / `Right`, and `Shift` + `Ctrl` + `Up` / `Down`.
+The keys to extend the selection, and to choose one note in a chord, are decided with the selection.
 
-`Ctrl` with an arrow moves by a larger unit: a measure or a staff.
-`Shift` with `Left` or `Right` extends the selection, and `Shift` with `Up` or `Down` moves the octave.
-`Alt` with `Up` or `Down` has no meaning yet.
+`Ctrl` with an arrow does the same as the arrow by a larger unit: a measure instead of an event, and an octave instead of a semitone.
+`Alt` with `Up` or `Down` moves between staves, and `Shift` with `Up` or `Down` moves the octave of the next notes.
+See `docs/decisions/0028-octave-keys.md`.
 
 - The cursor does not go past the end of the piece.
 - Every staff has four voices, so the cursor can go to any of them.

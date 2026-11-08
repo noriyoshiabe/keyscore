@@ -1,6 +1,7 @@
 #include "core/Editor.h"
 #include "core/Cursor.h"
 #include "core/Document.h"
+#include "core/PitchSpelling.h"
 #include "core/Type.h"
 
 #include <gtest/gtest.h>
@@ -82,8 +83,8 @@ TEST(EditorTest, MoveOctaveStaysForTheLaterNotes)
 
     // The example in docs/input.md: B4, C5, D5.
     editor->note(NoteStep::B);
-    editor->note(NoteStep::C);
     editor->moveOctave(1);
+    editor->note(NoteStep::C);
     editor->note(NoteStep::D);
 
     std::vector<int> octaves;
@@ -113,27 +114,28 @@ TEST(EditorTest, EachStaffHasItsOwnOctave)
     EXPECT_EQ(editor->octave(), 5);
 }
 
-TEST(EditorTest, MoveOctaveMovesTheChordJustEntered)
+TEST(EditorTest, MoveOctaveLeavesTheNotesEntered)
 {
     auto editor = makeEditor();
 
     editor->note(NoteStep::B);
     editor->moveOctave(-1);
 
-    EXPECT_EQ(pitches(*editor->cursorVoice())[0].octave, 3);
-
-    editor->undo();
-
     EXPECT_EQ(pitches(*editor->cursorVoice())[0].octave, 4);
+    EXPECT_FALSE(editor->canRedo());
 }
 
-TEST(EditorTest, MoveOctaveLeavesTheChordAfterTheCursorMoved)
+TEST(EditorTest, MovePitchByOctaveKeepsTheSpelling)
 {
     auto editor = makeEditor();
 
-    editor->note(NoteStep::B);
-    editor->cursor.time = {0, 1};
-    editor->moveOctave(1);
+    editor->note(NoteStep::B, -1);
+    editor->movePitch(-1, PitchStep::Octave);
+
+    auto pitch = pitches(*editor->cursorVoice())[0];
+    EXPECT_EQ(pitch, (Pitch{-1, 3, NoteStep::B}));
+
+    editor->undo();
 
     EXPECT_EQ(pitches(*editor->cursorVoice())[0].octave, 4);
 }
@@ -143,19 +145,19 @@ TEST(EditorTest, MovePitchMovesTheChordBeforeTheCursorBySemitones)
     auto editor = makeEditor();
 
     editor->note(NoteStep::C);
-    editor->movePitch(1);
+    editor->movePitch(1, PitchStep::Semitone);
 
     auto pitch = pitches(*editor->cursorVoice())[0];
     EXPECT_EQ(pitch.step, NoteStep::C);
     EXPECT_EQ(pitch.alter, 1);
 
-    editor->movePitch(1);
+    editor->movePitch(1, PitchStep::Semitone);
 
     pitch = pitches(*editor->cursorVoice())[0];
     EXPECT_EQ(pitch.step, NoteStep::D);
     EXPECT_EQ(pitch.alter, 0);
 
-    editor->movePitch(-1);
+    editor->movePitch(-1, PitchStep::Semitone);
 
     pitch = pitches(*editor->cursorVoice())[0];
     EXPECT_EQ(pitch.step, NoteStep::D);
@@ -168,7 +170,7 @@ TEST(EditorTest, MovePitchDownFromTheKeyGivesANatural)
     editor->document->setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(0, 1), 1));
 
     editor->note(NoteStep::F);
-    editor->movePitch(-1);
+    editor->movePitch(-1, PitchStep::Semitone);
 
     auto pitch = pitches(*editor->cursorVoice())[0];
     EXPECT_EQ(pitch.step, NoteStep::F);
@@ -183,7 +185,7 @@ TEST(EditorTest, MovePitchActsOnTheSelection)
     auto &voice = *editor->cursorVoice();
 
     editor->select(voice.events.begin()->second->id);
-    editor->movePitch(-1);
+    editor->movePitch(-1, PitchStep::Semitone);
 
     auto result = pitches(voice);
     EXPECT_EQ(result[0].step, NoteStep::B);
@@ -240,9 +242,9 @@ TEST(EditorTest, RepeatedPitchMovesAreOneUndoStep)
     auto editor = makeEditor();
     editor->note(NoteStep::C);
 
-    editor->movePitch(1);
-    editor->movePitch(1);
-    editor->moveOctave(1);
+    editor->movePitch(1, PitchStep::Semitone);
+    editor->movePitch(1, PitchStep::Semitone);
+    editor->movePitch(1, PitchStep::Octave);
 
     auto pitch = pitches(*editor->cursorVoice())[0];
     EXPECT_EQ(pitch.step, NoteStep::D);
@@ -266,9 +268,9 @@ TEST(EditorTest, PitchMovesOfOtherNotesAreSeparateUndoSteps)
     editor->note(NoteStep::E);
     auto &voice = *editor->cursorVoice();
 
-    editor->movePitch(1);
+    editor->movePitch(1, PitchStep::Semitone);
     editor->select(voice.events.begin()->second->id);
-    editor->movePitch(1);
+    editor->movePitch(1, PitchStep::Semitone);
     editor->undo();
 
     auto result = pitches(voice);

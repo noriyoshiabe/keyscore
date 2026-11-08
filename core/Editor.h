@@ -3,6 +3,7 @@
 #include "Command.h"
 #include "Cursor.h"
 #include "Document.h"
+#include "PitchSpelling.h"
 #include "Type.h"
 
 #include <memory>
@@ -37,12 +38,6 @@ public:
 
     // The chord being entered while its keys are down, or nullptr.
     std::shared_ptr<ChordCommand> openChord;
-    // The chord entered last, and the cursor right after it. See justEnteredChord.
-    struct EnteredChord {
-        std::shared_ptr<NoteEvent> noteEvent;
-        Cursor cursor;
-    };
-    std::optional<EnteredChord> enteredChord;
 
     void addObserver(std::shared_ptr<Observer> observer);
 
@@ -55,8 +50,6 @@ public:
     int octave() const;
     // The note event right before the cursor in its voice, when it has notes.
     std::shared_ptr<NoteEvent> chordBeforeCursor() const;
-    // The chord entered last, while the cursor is still right after it. nullptr after the cursor moves for another reason.
-    std::shared_ptr<NoteEvent> justEnteredChord() const;
 
     bool canUndo();
     bool canRedo();
@@ -71,8 +64,8 @@ public:
     // None when the chord has no room at the cursor, in a tuplet. See ChordCommand::fits.
     std::optional<ID> beginChord(NoteStep step, std::optional<int> alter = std::nullopt);
     ID addToChord(NoteStep step, std::optional<int> alter = std::nullopt);
-    // Moves notes of the open chord by `delta` semitones, within its undo step.
-    void moveChordNotes(const std::vector<ID> &noteIDs, int delta);
+    // Moves notes of the open chord by `delta` steps, within its undo step.
+    void moveChordNotes(const std::vector<ID> &noteIDs, int delta, PitchStep step);
     void finishChord();
     // Takes the open chord out, as if it had never been entered.
     void cancelChord();
@@ -98,11 +91,11 @@ public:
     // The cursor goes to where it started. In a gap of the voice, they do nothing.
     void deleteBefore();
     void deleteAfter();
-    // Moves the octave of the staff, and the chord just entered with it.
-    // An open chord does not move. See docs/decisions/0023-arrows-in-an-open-chord.md.
+    // Moves the octave that the next notes are entered in. Notes already entered stay.
+    // See docs/decisions/0028-octave-keys.md.
     void moveOctave(int delta);
-    // Moves the selected notes, or the chord before the cursor, by `delta` semitones.
-    void movePitch(int delta);
+    // Moves the selected notes, or the chord before the cursor, by `delta` steps.
+    void movePitch(int delta, PitchStep step);
 
 private:
     std::vector<std::weak_ptr<Observer>> observers;

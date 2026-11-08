@@ -4,6 +4,16 @@
 
 #include <functional>
 
+// C0 to B8 is wider than the range of any instrument.
+constexpr int MinOctave = 0;
+constexpr int MaxOctave = 8;
+
+// The unit that Up and Down move entered notes by: a semitone, or an octave with Ctrl.
+enum class PitchStep {
+    Semitone,
+    Octave,
+};
+
 // The number of semitones from C0.
 int semitones(const Pitch &pitch);
 
@@ -12,5 +22,6 @@ int semitones(const Pitch &pitch);
 // The spelling that needs no accidental comes first, then the natural, then a sharp going up or a flat going down.
 Pitch spellPitch(int semitones, int direction, const std::function<int(NoteStep, int)> &alterInEffect);
 
-// The pitch of `note` moved by `delta` semitones, spelled for where the note is.
-Pitch movedPitch(const Document &document, const Note &note, int delta);
+// The pitch of `note` moved by `delta` steps.
+// A semitone move spells the pitch for where the note is, and an octave move keeps the spelling, within MinOctave and MaxOctave.
+Pitch movedPitch(const Document &document, const Note &note, int delta, PitchStep step);

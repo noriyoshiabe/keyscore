@@ -2,6 +2,7 @@
 
 #include "Cursor.h"
 #include "Document.h"
+#include "PitchSpelling.h"
 #include "Type.h"
 
 #include <memory>
@@ -102,7 +103,7 @@ public:
     // Returns the ID of the new note, or of the note in the chord that has the pitch already.
     ID addNote(Editor &editor, NoteStep step, std::optional<int> alter);
     ID firstNoteID() const;
-    void moveNotes(Editor &editor, const std::vector<ID> &noteIDs, int delta);
+    void moveNotes(Editor &editor, const std::vector<ID> &noteIDs, int delta, PitchStep step);
     void finish(Editor &editor);
 
     std::string description() override;

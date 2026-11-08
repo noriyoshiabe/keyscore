@@ -278,7 +278,22 @@ TEST(ControllerTest, ShiftUpInAnOpenChordMovesOnlyTheOctave)
     EXPECT_EQ(controller->editor->octave(), 5);
 }
 
-TEST(ControllerTest, ShiftUpAfterTheChordMovesIt)
+TEST(ControllerTest, ShiftUpMovesOnlyTheOctaveForTheNextNotes)
+{
+    auto controller = makeController();
+
+    type(*controller, {Key::C});
+    type(*controller, Key::Up, KeyModifier::Shift);
+    type(*controller, {Key::C});
+
+    std::vector<int> octaves;
+    for (auto &[time, event] : cursorVoice(*controller).events) {
+        octaves.push_back(event->as<NoteEvent>().notes[0]->pitch.octave);
+    }
+    EXPECT_EQ(octaves, (std::vector{4, 5}));
+}
+
+TEST(ControllerTest, CtrlUpMovesTheChordBeforeTheCursorByAnOctave)
 {
     auto controller = makeController();
 
@@ -286,10 +301,18 @@ TEST(ControllerTest, ShiftUpAfterTheChordMovesIt)
     down(*controller, Key::E);
     up(*controller, Key::C);
     up(*controller, Key::E);
-    type(*controller, Key::Up, KeyModifier::Shift);
+    type(*controller, Key::Up, KeyModifier::Control);
+    type(*controller, Key::Up, KeyModifier::Control);
 
     for (auto &pitch : chordPitches(*cursorVoice(*controller).events.begin()->second)) {
-        EXPECT_EQ(pitch.octave, 5);
+        EXPECT_EQ(pitch.octave, 6);
+    }
+    EXPECT_EQ(controller->editor->octave(), 4);
+
+    type(*controller, Key::Z, KeyModifier::Control);
+
+    for (auto &pitch : chordPitches(*cursorVoice(*controller).events.begin()->second)) {
+        EXPECT_EQ(pitch.octave, 4);
     }
 }
 
@@ -574,7 +597,7 @@ TEST(ControllerTest, VCyclesThroughTheFourVoices)
     EXPECT_EQ(controller->editor->cursor.voice, 3);
 }
 
-TEST(ControllerTest, CtrlUpAndDownMoveBetweenStavesInScoreOrder)
+TEST(ControllerTest, AltUpAndDownMoveBetweenStavesInScoreOrder)
 {
     auto document = Document::newDocument();
     auto part = std::make_shared<Part>();
@@ -590,14 +613,14 @@ TEST(ControllerTest, CtrlUpAndDownMoveBetweenStavesInScoreOrder)
 
     std::vector<std::pair<int, int>> staves;
     for (int i = 0; i < 3; ++i) {
-        type(*controller, Key::Down, KeyModifier::Control);
+        type(*controller, Key::Down, KeyModifier::Alt);
         staves.push_back({controller->editor->cursor.part, controller->editor->cursor.staff});
     }
     EXPECT_EQ(staves, (std::vector<std::pair<int, int>>{{1, 0}, {1, 1}, {1, 1}}));
     EXPECT_EQ(controller->editor->cursor.voice, 1);
 
-    type(*controller, Key::Up, KeyModifier::Control);
-    type(*controller, Key::Up, KeyModifier::Control);
+    type(*controller, Key::Up, KeyModifier::Alt);
+    type(*controller, Key::Up, KeyModifier::Alt);
 
     EXPECT_EQ(controller->editor->cursor.part, 0);
     EXPECT_EQ(controller->editor->cursor.staff, 0);

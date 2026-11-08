@@ -1,6 +1,7 @@
 # 0009. Modeless keyboard input with typed note values and chords by held keys
 
 Status: accepted.
+The keys of `Up` and `Down` with modifiers are superseded by 0028.
 Date: 2026-11-03.
 
 ## Context

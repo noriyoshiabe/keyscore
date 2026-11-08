@@ -3,6 +3,7 @@
 #include "ContextResolver.h"
 #include "Document.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdlib>
 #include <functional>
@@ -81,8 +82,14 @@ Pitch spellPitch(int semitones, int direction, const std::function<int(NoteStep,
     return *best;
 }
 
-Pitch movedPitch(const Document &document, const Note &note, int delta)
+Pitch movedPitch(const Document &document, const Note &note, int delta, PitchStep step)
 {
+    if (step == PitchStep::Octave) {
+        auto pitch = note.pitch;
+        pitch.octave = static_cast<int16_t>(std::clamp(pitch.octave + delta, MinOctave, MaxOctave));
+        return pitch;
+    }
+
     auto noteEvent = note.parent.lock();
     auto voice = noteEvent ? noteEvent->parent.lock() : nullptr;
     auto staff = voice ? voice->parent.lock() : nullptr;

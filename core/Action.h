@@ -85,6 +85,8 @@ constexpr Action ActionPreviousVoice = "PreviousVoice"_Action;
 
 constexpr Action ActionPitchUp = "PitchUp"_Action;
 constexpr Action ActionPitchDown = "PitchDown"_Action;
+constexpr Action ActionPitchOctaveUp = "PitchOctaveUp"_Action;
+constexpr Action ActionPitchOctaveDown = "PitchOctaveDown"_Action;
 constexpr Action ActionOctaveUp = "OctaveUp"_Action;
 constexpr Action ActionOctaveDown = "OctaveDown"_Action;
 

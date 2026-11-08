@@ -94,7 +94,6 @@ void ChordCommand::execute(Editor &editor)
     editor.cursor = cursor;
     if (finished) {
         editor.cursor.time += noteEvent->duration.time;
-        editor.enteredChord = {noteEvent, editor.cursor};
     }
 }
 
@@ -145,11 +144,11 @@ ID ChordCommand::firstNoteID() const
     return noteEvent->notes.front()->id;
 }
 
-void ChordCommand::moveNotes(Editor &editor, const std::vector<ID> &noteIDs, int delta)
+void ChordCommand::moveNotes(Editor &editor, const std::vector<ID> &noteIDs, int delta, PitchStep step)
 {
     for (auto &note : noteEvent->notes) {
         if (std::ranges::find(noteIDs, note->id) != noteIDs.end()) {
-            editor.document->setPitch(note, movedPitch(*editor.document, *note, delta));
+            editor.document->setPitch(note, movedPitch(*editor.document, *note, delta, step));
         }
     }
     editor.document->notify();
@@ -160,7 +159,6 @@ void ChordCommand::finish(Editor &editor)
     finished = true;
     slurToChordBefore(editor);
     editor.cursor.time += noteEvent->duration.time;
-    editor.enteredChord = {noteEvent, editor.cursor};
 }
 
 // Consecutive chords in slur share one slur, and a chord with the same pitches as the one before is tied to it instead.

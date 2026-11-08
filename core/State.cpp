@@ -3,6 +3,7 @@
 #include "Document.h"
 #include "Event.h"
 #include "NoteValueInput.h"
+#include "PitchSpelling.h"
 #include "Type.h"
 
 #include <memory>
@@ -89,9 +90,9 @@ std::shared_ptr<State> State::moveOctave(int delta)
     return nullptr;
 }
 
-std::shared_ptr<State> State::movePitch(int delta)
+std::shared_ptr<State> State::movePitch(int delta, PitchStep step)
 {
-    editor->movePitch(delta);
+    editor->movePitch(delta, step);
     return nullptr;
 }
 
@@ -176,13 +177,13 @@ std::shared_ptr<State> ChordState::redo()
     return nullptr;
 }
 
-std::shared_ptr<State> ChordState::movePitch(int delta)
+std::shared_ptr<State> ChordState::movePitch(int delta, PitchStep step)
 {
     std::vector<ID> noteIDs;
     for (auto &[step, id] : pressedNotes) {
         noteIDs.push_back(id);
     }
-    editor->moveChordNotes(noteIDs, delta);
+    editor->moveChordNotes(noteIDs, delta, step);
     return nullptr;
 }
 

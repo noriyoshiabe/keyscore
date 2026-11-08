@@ -8,7 +8,6 @@
 #include "Util.h"
 
 #include <algorithm>
-#include <cstdint>
 #include <iterator>
 #include <memory>
 #include <optional>
@@ -18,14 +17,6 @@
 #include <tuple>
 #include <utility>
 #include <vector>
-
-namespace {
-
-// C0 to B8 is wider than the range of any instrument.
-constexpr int MinOctave = 0;
-constexpr int MaxOctave = 8;
-
-}
 
 Editor::Editor()
 {
@@ -91,7 +82,6 @@ void Editor::undo()
     undoStack.pop();
     command->undo(*this);
     redoStack.push(command);
-    enteredChord.reset();
 
     notify();
 }
@@ -231,14 +221,6 @@ int Editor::octave() const
     throw std::logic_error("Unknown ClefSign");
 }
 
-std::shared_ptr<NoteEvent> Editor::justEnteredChord() const
-{
-    if (enteredChord && enteredChord->cursor == cursor) {
-        return enteredChord->noteEvent;
-    }
-    return nullptr;
-}
-
 void Editor::moveCursorByEvent(int direction)
 {
     auto end = endTime();
@@ -339,29 +321,15 @@ void Editor::deleteAfter()
 
 void Editor::moveOctave(int delta)
 {
-    auto newOctave = std::clamp(octave() + delta, MinOctave, MaxOctave);
-    delta = newOctave - octave();
-    octaves[cursorStaff()->id] = newOctave;
-
-    // The notes of an open chord stay, so that a chord can span octaves: C, G, Shift+Up, C gives C4, G4 and C5.
-    if (auto chord = justEnteredChord(); chord && !openChord && !chord->notes.empty() && delta != 0) {
-        std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches;
-        for (auto &note : chord->notes) {
-            auto pitch = note->pitch;
-            pitch.octave = static_cast<int16_t>(pitch.octave + delta);
-            newPitches.push_back({note, pitch});
-        }
-        changePitches(std::move(newPitches));
-        return;
-    }
+    octaves[cursorStaff()->id] = std::clamp(octave() + delta, MinOctave, MaxOctave);
     notify();
 }
 
-void Editor::movePitch(int delta)
+void Editor::movePitch(int delta, PitchStep step)
 {
     std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches;
     for (auto &note : pitchTargets()) {
-        newPitches.push_back({note, movedPitch(*document, *note, delta)});
+        newPitches.push_back({note, movedPitch(*document, *note, delta, step)});
     }
 
     if (!newPitches.empty()) {
@@ -383,9 +351,9 @@ void Editor::changePitches(std::vector<std::pair<std::shared_ptr<Note>, Pitch>> 
     lastPitchMove = command;
 }
 
-void Editor::moveChordNotes(const std::vector<ID> &noteIDs, int delta)
+void Editor::moveChordNotes(const std::vector<ID> &noteIDs, int delta, PitchStep step)
 {
-    openChord->moveNotes(*this, noteIDs, delta);
+    openChord->moveNotes(*this, noteIDs, delta, step);
     notify();
 }
 

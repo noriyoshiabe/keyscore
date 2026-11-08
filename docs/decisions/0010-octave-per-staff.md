@@ -1,7 +1,8 @@
 # 0010. Choose the octave from an octave per staff
 
 Status: accepted.
-The rule for an open chord is in 0023.
+Moving the chord just entered with the octave is superseded by 0028.
+The rule for an open chord was in 0023.
 Date: 2026-11-03.
 
 ## Context
