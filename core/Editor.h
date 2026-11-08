@@ -31,7 +31,9 @@ public:
     bool slur = false;
 
     Cursor cursor;
+    // The written note value, and the ratio when it is a tuplet value.
     NoteValue selectedNoteValue;
+    std::optional<TupletRatio> selectedTuplet;
 
     // The chord being entered while its keys are down, or nullptr.
     std::shared_ptr<ChordCommand> openChord;
@@ -66,7 +68,8 @@ public:
 
     // `alter` is none to take the alter in effect.
     // Both return the ID of the note, which is the one already in the chord for a pitch it has.
-    ID beginChord(NoteStep step, std::optional<int> alter = std::nullopt);
+    // None when the chord has no room at the cursor, in a tuplet. See ChordCommand::fits.
+    std::optional<ID> beginChord(NoteStep step, std::optional<int> alter = std::nullopt);
     ID addToChord(NoteStep step, std::optional<int> alter = std::nullopt);
     // Moves notes of the open chord by `delta` semitones, within its undo step.
     void moveChordNotes(const std::vector<ID> &noteIDs, int delta);
@@ -80,7 +83,7 @@ public:
     void tie();
     // A chord of one note, begun and finished at once.
     void note(NoteStep step, std::optional<int> alter = std::nullopt);
-    void noteValue(NoteValue noteValue);
+    void noteValue(NoteValue noteValue, std::optional<TupletRatio> tuplet = std::nullopt);
     // `direction` is 1 to the right and -1 to the left.
     // An event moves the cursor to the next start or end of an event in the voice, or to a barline in a gap.
     void moveCursorByEvent(int direction);

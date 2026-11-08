@@ -121,8 +121,11 @@ std::shared_ptr<State> State::keyUp(Key key)
 std::shared_ptr<State> NormalState::note(NoteStep step, std::optional<int> alter)
 {
     auto id = editor->beginChord(step, alter);
+    if (!id) {
+        return nullptr;
+    }
     auto next = makeNext<ChordState>();
-    next->pressedNotes = {{step, id}};
+    next->pressedNotes = {{step, *id}};
     return next;
 }
 
@@ -341,6 +344,6 @@ bool NoteValueState::confirmNoteValue()
         error = noteValue.error();
         return false;
     }
-    editor->noteValue(*noteValue);
+    editor->noteValue(noteValue->value, noteValue->tuplet);
     return true;
 }

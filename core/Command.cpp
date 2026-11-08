@@ -30,6 +30,28 @@ ChordCommand::ChordCommand(Editor &editor)
     if (editor.slur) {
         slurFrom = editor.chordBeforeCursor();
     }
+
+    // See docs/decisions/0011-tuplet-groups.md for how chords fill tuplets.
+    auto ratio = editor.selectedTuplet;
+    if (ratio) {
+        noteEvent->duration.time *= Fraction(ratio->normal, ratio->actual);
+    }
+    shift = noteEvent->duration.time;
+
+    if (auto tuplet = voice->tupletAt(cursor.time)) {
+        // A chord in a tuplet fills the part up to the next event, and moves nothing.
+        // TODO: Nest a tuplet of another ratio, or of none, in the tuplet.
+        auto next = voice->events.lower_bound(cursor.time);
+        auto limit = next == voice->events.end() ? tuplet->end() : std::min(tuplet->end(), next->first);
+        auto sameRatio = ratio && *ratio == TupletRatio{tuplet->actual, tuplet->normal};
+        hasRoom = sameRatio && cursor.time + noteEvent->duration.time <= limit;
+        shift = Fraction::zero();
+    }
+    else if (ratio) {
+        // The tuplet takes the time of the notes it replaces: three eighths of a triplet take two eighths.
+        newTuplet = std::make_shared<TupletGroup>(ID::generate(), cursor.time, editor.selectedNoteValue.time * Fraction(ratio->normal, 1), ratio->actual, ratio->normal);
+        shift = newTuplet->duration;
+    }
 }
 
 ChordCommand::ChordCommand(Editor &editor, NoteStep step, std::optional<int> alter)
@@ -53,7 +75,12 @@ ChordCommand::ChordCommand(Editor &editor, const NoteEvent &tiedFrom)
 // Redo runs this too, with the notes that were added while the chord was open.
 void ChordCommand::execute(Editor &editor)
 {
-    editor.document->shiftEvents(voice, cursor.time, noteEvent->duration.time);
+    if (shift != Fraction::zero()) {
+        editor.document->shiftEvents(voice, cursor.time, shift);
+    }
+    if (newTuplet) {
+        editor.document->addTuplet(voice, newTuplet);
+    }
     editor.document->insertEvent(voice, noteEvent);
     for (auto &[note, wasTied] : tiesFrom) {
         editor.document->setTied(note, true);
@@ -74,7 +101,12 @@ void ChordCommand::execute(Editor &editor)
 void ChordCommand::undo(Editor &editor)
 {
     editor.document->removeEvent(noteEvent);
-    editor.document->shiftEvents(voice, cursor.time, -noteEvent->duration.time);
+    if (newTuplet) {
+        editor.document->removeTuplet(newTuplet);
+    }
+    if (shift != Fraction::zero()) {
+        editor.document->shiftEvents(voice, cursor.time, -shift);
+    }
     for (auto &[note, wasTied] : tiesFrom) {
         editor.document->setTied(note, wasTied);
     }
@@ -101,6 +133,11 @@ ID ChordCommand::addNote(Editor &editor, NoteStep step, std::optional<int> alter
     editor.document->addNote(noteEvent, note);
     editor.document->notify();
     return note->id;
+}
+
+bool ChordCommand::fits() const
+{
+    return hasRoom;
 }
 
 ID ChordCommand::firstNoteID() const
@@ -197,6 +234,17 @@ DeleteEventCommand::DeleteEventCommand(Editor &editor, std::shared_ptr<VoiceEven
     auto before = it == voice->events.begin() ? nullptr : std::prev(it)->second;
     auto after = std::next(it) == voice->events.end() ? nullptr : std::next(it)->second;
 
+    shiftFrom = event->time;
+    shift = event->duration.time;
+    if (auto tuplet = voice->tupletAt(event->time)) {
+        auto alone = std::ranges::none_of(voice->events, [&](auto &pair) {
+            return pair.second != event && tuplet->time <= pair.first && pair.first < tuplet->end();
+        });
+        emptiedTuplet = alone ? tuplet : nullptr;
+        shiftFrom = tuplet->time;
+        shift = alone ? tuplet->duration : Fraction::zero();
+    }
+
     if (event->is<NoteEvent>() && before && before->is<NoteEvent>()) {
         for (auto &note : before->as<NoteEvent>().notes) {
             auto tiedHere = std::ranges::any_of(event->as<NoteEvent>().notes, [&](auto &other) { return other->pitch == note->pitch; });
@@ -233,17 +281,27 @@ void DeleteEventCommand::execute(Editor &editor)
         }
     }
     editor.document->removeEvent(event);
-    editor.document->shiftEvents(voice, event->time, -event->duration.time);
+    if (emptiedTuplet) {
+        editor.document->removeTuplet(emptiedTuplet);
+    }
+    if (shift != Fraction::zero()) {
+        editor.document->shiftEvents(voice, shiftFrom, -shift);
+    }
     editor.document->notify();
 
     editor.selectedIDs.clear();
     editor.cursor = cursor;
-    editor.cursor.time = event->time;
+    editor.cursor.time = emptiedTuplet ? emptiedTuplet->time : event->time;
 }
 
 void DeleteEventCommand::undo(Editor &editor)
 {
-    editor.document->shiftEvents(voice, event->time, event->duration.time);
+    if (shift != Fraction::zero()) {
+        editor.document->shiftEvents(voice, shiftFrom, shift);
+    }
+    if (emptiedTuplet) {
+        editor.document->addTuplet(voice, emptiedTuplet);
+    }
     editor.document->insertEvent(voice, event);
     for (auto &note : tiesTo) {
         editor.document->setTied(note, true);

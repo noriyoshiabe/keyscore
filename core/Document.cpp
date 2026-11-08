@@ -306,6 +306,15 @@ void Document::removeSlur(std::shared_ptr<Slur> slur)
     recordSlurChange(*slur);
 }
 
+std::shared_ptr<TupletGroup> Voice::tupletAt(Fraction time) const
+{
+    auto it = tuplets.upper_bound(time);
+    if (it == tuplets.begin() || std::prev(it)->second->end() <= time) {
+        return nullptr;
+    }
+    return std::prev(it)->second;
+}
+
 void Document::addTuplet(std::shared_ptr<Voice> voice, std::shared_ptr<TupletGroup> tuplet)
 {
     tuplet->parent = voice;

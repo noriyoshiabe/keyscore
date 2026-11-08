@@ -695,3 +695,88 @@ TEST(ControllerTest, EscapeClearsTheSelection)
 
     EXPECT_TRUE(controller->editor->selectedIDs.empty());
 }
+
+namespace {
+
+std::vector<std::pair<Fraction, Fraction>> eventSpans(Controller &controller)
+{
+    std::vector<std::pair<Fraction, Fraction>> spans;
+    for (auto &[time, event] : cursorVoice(controller).events) {
+        spans.push_back({time, event->duration.time});
+    }
+    return spans;
+}
+
+}
+
+TEST(ControllerTest, TupletValueStartsATupletAndFillsIt)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter, Key::C, Key::D, Key::Left});
+
+    type(*controller, {Key::Num8, Key::Slash, Key::Num3, Key::E});
+
+    // The triplet takes a quarter at once, and D moves after it.
+    auto &tuplets = cursorVoice(*controller).tuplets;
+    ASSERT_EQ(tuplets.size(), 1u);
+    EXPECT_EQ(tuplets.begin()->second->time, Fraction(1, 4));
+    EXPECT_EQ(tuplets.begin()->second->duration, Fraction(1, 4));
+    EXPECT_EQ(eventSpans(*controller), (std::vector<std::pair<Fraction, Fraction>>{{{0, 1}, {1, 4}}, {{1, 4}, {1, 12}}, {{1, 2}, {1, 4}}}));
+    EXPECT_EQ(controller->statusText(), "Note value: eighth 3:2    Octave: 4    Voice: 1");
+
+    // A 16th of a triplet fills the same tuplet, and moves nothing.
+    type(*controller, {Key::Num1, Key::Num6, Key::Slash, Key::Num3, Key::F, Key::G});
+
+    EXPECT_EQ(eventSpans(*controller), (std::vector<std::pair<Fraction, Fraction>>{
+                                           {{0, 1}, {1, 4}}, {{1, 4}, {1, 12}}, {{1, 3}, {1, 24}}, {{3, 8}, {1, 24}}, {{1, 2}, {1, 4}}}));
+    EXPECT_EQ(tuplets.size(), 1u);
+}
+
+TEST(ControllerTest, FullTupletIsFollowedByANewOne)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num8, Key::Slash, Key::Num3, Key::C, Key::D, Key::E, Key::F});
+
+    auto &tuplets = cursorVoice(*controller).tuplets;
+    ASSERT_EQ(tuplets.size(), 2u);
+    EXPECT_EQ(std::next(tuplets.begin())->first, Fraction(1, 4));
+}
+
+TEST(ControllerTest, ChordWithoutRoomInATupletIsNotEntered)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num8, Key::Slash, Key::Num3, Key::C});
+
+    // No ratio, another ratio, and a value longer than the empty part.
+    type(*controller, {Key::Num8, Key::Enter, Key::D});
+    type(*controller, {Key::Num8, Key::Slash, Key::Num5, Key::D});
+    type(*controller, {Key::Num2, Key::Slash, Key::Num3, Key::D});
+
+    EXPECT_EQ(cursorVoice(*controller).events.size(), 1u);
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 12));
+}
+
+TEST(ControllerTest, DeletingInATupletLeavesItsPlaceUntilTheLastNote)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter, Key::C, Key::F, Key::Left});
+    type(*controller, {Key::Num8, Key::Slash, Key::Num3, Key::D, Key::E});
+
+    type(*controller, {Key::Left, Key::Backspace});
+
+    // D leaves its place in the tuplet empty, and F stays.
+    EXPECT_EQ(eventSpans(*controller), (std::vector<std::pair<Fraction, Fraction>>{{{0, 1}, {1, 4}}, {{1, 3}, {1, 12}}, {{1, 2}, {1, 4}}}));
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
+
+    type(*controller, {Key::Right, Key::Delete});
+
+    // The tuplet goes with its last note, and F moves forward by the time of the tuplet.
+    EXPECT_TRUE(cursorVoice(*controller).tuplets.empty());
+    EXPECT_EQ(eventSpans(*controller), (std::vector<std::pair<Fraction, Fraction>>{{{0, 1}, {1, 4}}, {{1, 4}, {1, 4}}}));
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
+
+    type(*controller, Key::Z, KeyModifier::Control);
+
+    EXPECT_EQ(cursorVoice(*controller).tuplets.size(), 1u);
+    EXPECT_EQ(eventSpans(*controller), (std::vector<std::pair<Fraction, Fraction>>{{{0, 1}, {1, 4}}, {{1, 3}, {1, 12}}, {{1, 2}, {1, 4}}}));
+}

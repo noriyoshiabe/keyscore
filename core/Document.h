@@ -142,6 +142,14 @@ struct Slur {
     std::weak_ptr<Voice> parent;
 };
 
+// `actual` notes in the time of `normal`, as 3 in 2 for a triplet.
+struct TupletRatio {
+    int actual;
+    int normal;
+
+    bool operator==(const TupletRatio &other) const = default;
+};
+
 // A tuplet: the events in [time, time + duration) of the voice play `actual` notes in the time of `normal`, as 3 in 2.
 // The events keep their real durations, such as 1/12 for an eighth of a triplet.
 // See docs/decisions/0011-tuplet-groups.md.
@@ -162,6 +170,9 @@ struct Voice {
     std::map<Fraction, std::shared_ptr<TupletGroup>> tuplets;
     std::vector<std::shared_ptr<Slur>> slurs;
     std::weak_ptr<Staff> parent;
+
+    // The tuplet that `time` is in, from its start up to its end, or nullptr.
+    std::shared_ptr<TupletGroup> tupletAt(Fraction time) const;
 };
 
 // Every staff has this many voices, numbered from 1, empty or not.

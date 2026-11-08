@@ -25,6 +25,7 @@ public:
 };
 
 // Deletes a note event, and moves the later events of the voice forward.
+// In a tuplet, the event leaves an empty part, and the tuplet goes away with its last event, moving the later events.
 // Ties to it are removed, and slurs that start or end on it are shortened, or removed when nothing is left under them.
 class DeleteEventCommand : public Command {
 public:
@@ -52,6 +53,11 @@ private:
     Cursor cursor;
     std::vector<std::shared_ptr<Note>> tiesTo;
     std::vector<SlurChange> slurChanges;
+    // The tuplet that goes away with its last event.
+    std::shared_ptr<TupletGroup> emptiedTuplet;
+    // Where the later events move forward from, and how far.
+    Fraction shiftFrom;
+    Fraction shift;
 };
 
 // Changes the pitches of notes, keeping the cursor and the selection.
@@ -89,6 +95,10 @@ public:
     void execute(Editor &editor) override;
     void undo(Editor &editor) override;
 
+    // Whether the chord has room at the cursor.
+    // In a tuplet, a chord fills an empty part with the same ratio, and there may be none.
+    bool fits() const;
+
     // Returns the ID of the new note, or of the note in the chord that has the pitch already.
     ID addNote(Editor &editor, NoteStep step, std::optional<int> alter);
     ID firstNoteID() const;
@@ -103,6 +113,11 @@ private:
     std::unordered_set<ID> selectedIDs;
     Cursor cursor;
     bool finished = false;
+    bool hasRoom = true;
+    // How far the events from the cursor on move back for the chord.
+    Fraction shift;
+    // The tuplet that the first chord of a tuplet value starts.
+    std::shared_ptr<TupletGroup> newTuplet;
     // The notes before that tie to this chord, and whether they were tied before.
     std::vector<std::pair<std::shared_ptr<Note>, bool>> tiesFrom;
     // In slur, the chord before, which this chord is slurred or tied to when it is finished.

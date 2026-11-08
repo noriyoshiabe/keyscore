@@ -1,8 +1,8 @@
 # Keyboard input
 
-This document describes how keyboard input is meant to work.
-Most of it is not implemented yet.
-`docs/design.md` describes what is implemented now, and `docs/roadmap.md` says when the rest comes.
+This document describes how keyboard input works.
+What it says comes later is not implemented yet.
+`docs/design.md` describes how the code does it.
 The reasons are in `docs/decisions/0009-keyboard-input-model.md` to `0012-key-matching.md`.
 
 In this document, `Ctrl` means the Command key on macOS.
@@ -199,11 +199,15 @@ A tuplet note value makes a tuplet group.
 - When the group is full, the next note starts a new group.
 - If the cursor leaves a group before it is full, the rest of the group stays empty.
   The layout draws rests there.
-- Deleting all the notes in a group deletes the group.
+- A note without a ratio, or with another ratio, is not entered inside a group.
+  Neither is a note longer than the empty part of the group at the cursor.
+- Deleting a note in a group leaves its place empty, and the later events do not move.
+  Deleting the last note in a group deletes the group, and the later events move forward by its length.
 - A group can start anywhere, for example after an eighth note is inserted before it.
   If it crosses a barline, the layout draws its bracket across the barline.
 - A different ratio inside a group, such as a triplet inside a triplet, needs nested groups.
   They come later.
+- See `docs/decisions/0027-filling-tuplets.md`.
 
 ## Other keys
 

@@ -221,7 +221,7 @@ graph LR
   More note keys add to the chord, and when all of them are up, the chord is finished.
   In hold, which `Editor::hold` keeps, the chord stays open until `Enter`, and `Esc` takes it out with `Editor::cancelChord`.
   `NoteValueState` holds the keys of a note value being typed, and the error when confirming them failed.
-  `parseNoteValue` in `core/NoteValueInput.h` reads the keys.
+  `parseNoteValue` in `core/NoteValueInput.h` reads the keys, with a tuplet ratio after `/`.
 - `Controller::statusText` writes the input state for the status bar.
   `MainCanvas` gives it to QML as the `status` property, and `DocumentWindow.qml` shows it under the score.
   See `docs/decisions/0021-status-bar-in-qml.md`.
@@ -239,6 +239,10 @@ graph LR
   `Shift` + `Up` and `Down` move only the octave while a chord is open.
   See `docs/decisions/0023-arrows-in-an-open-chord.md`.
   When the chord is finished, the cursor moves past it.
+  With a tuplet value, `ChordCommand` starts a `TupletGroup` at the cursor and moves the later events back by its length.
+  Inside a group, it fills the empty part at the cursor and moves nothing, and it is not entered without room or with another ratio.
+  `DeleteEventCommand` leaves the place of a note in a group empty, and deletes the group with its last note.
+  See `docs/decisions/0027-filling-tuplets.md`.
   A `ChordCommand` without notes enters a rest, which is a `NoteEvent` without notes.
   `Space` in an open chord finishes it, then enters the rest.
   `Editor::tie` enters a `ChordCommand` with the pitches of the chord before the cursor, and ties those notes to it.

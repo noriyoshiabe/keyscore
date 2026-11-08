@@ -128,9 +128,13 @@ void Editor::deselect()
     notify();
 }
 
-ID Editor::beginChord(NoteStep step, std::optional<int> alter)
+std::optional<ID> Editor::beginChord(NoteStep step, std::optional<int> alter)
 {
-    openChord = std::make_shared<ChordCommand>(*this, step, alter);
+    auto command = std::make_shared<ChordCommand>(*this, step, alter);
+    if (!command->fits()) {
+        return std::nullopt;
+    }
+    openChord = command;
     execute(openChord);
     return openChord->firstNoteID();
 }
@@ -172,7 +176,11 @@ void Editor::toggleSlur()
 
 void Editor::rest()
 {
-    openChord = std::make_shared<ChordCommand>(*this);
+    auto command = std::make_shared<ChordCommand>(*this);
+    if (!command->fits()) {
+        return;
+    }
+    openChord = command;
     execute(openChord);
     finishChord();
 }
@@ -183,20 +191,26 @@ void Editor::tie()
     if (!before) {
         return;
     }
-    openChord = std::make_shared<ChordCommand>(*this, *before);
+    auto command = std::make_shared<ChordCommand>(*this, *before);
+    if (!command->fits()) {
+        return;
+    }
+    openChord = command;
     execute(openChord);
     finishChord();
 }
 
 void Editor::note(NoteStep step, std::optional<int> alter)
 {
-    beginChord(step, alter);
-    finishChord();
+    if (beginChord(step, alter)) {
+        finishChord();
+    }
 }
 
-void Editor::noteValue(NoteValue noteValue)
+void Editor::noteValue(NoteValue noteValue, std::optional<TupletRatio> tuplet)
 {
     selectedNoteValue = noteValue;
+    selectedTuplet = tuplet;
     notify();
 }
 

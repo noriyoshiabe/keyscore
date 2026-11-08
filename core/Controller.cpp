@@ -373,7 +373,7 @@ void Controller::actionClick(Responder &from, const Action &action)
 
 std::string Controller::statusText()
 {
-    auto text = std::format("Note value: {}", noteValueName(editor->selectedNoteValue));
+    auto text = std::format("Note value: {}", noteValueName(editor->selectedNoteValue, editor->selectedTuplet));
     if (auto typing = state->cast<NoteValueState>()) {
         text += std::format("    Typing: {}", typing->keys);
         if (typing->error) {

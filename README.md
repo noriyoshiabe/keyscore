@@ -63,7 +63,7 @@ Current keys:
 | `Ctrl+Shift` / `Ctrl+Alt` + note name | Enter it with a double sharp / a double flat |
 | `Shift+Up` / `Shift+Down` | Move the octave of the staff, and the note just entered with it |
 | `Up` / `Down` | Move the selected notes, or the note before the cursor, by a semitone |
-| `1` `2` `4` `8` `1 6` `3 2` `6 4` `1 2 8` | Type a note value: whole to 128th. Dots follow, as in `4 .` for a dotted quarter. A note name or `Enter` confirms it. |
+| `1` `2` `4` `8` `1 6` `3 2` `6 4` `1 2 8` | Type a note value: whole to 128th. Dots follow, as in `4 .` for a dotted quarter, and then `/` and a tuplet number, as in `8 / 3` for an eighth triplet. A note name or `Enter` confirms it. |
 | `Backspace` / `Delete` | Delete the chord or rest before / after the cursor. While typing a note value, `Backspace` removes the last key. |
 | `Esc` | Cancel the note value being typed, or the chord in hold, or else clear the selection |
 | `Left` / `Right` | Move the cursor to the previous / next event boundary in the voice |

@@ -115,14 +115,13 @@ void addGapRests(VoicePlan &voicePlan, const Voice &voice, Fraction begin, Fract
 {
     auto time = begin;
     while (time < end) {
-        auto next = voice.tuplets.upper_bound(time);
-        if (next != voice.tuplets.begin() && time < std::prev(next)->second->end()) {
-            auto &tuplet = *std::prev(next)->second;
-            auto until = std::min(end, tuplet.end());
-            addTupletRests(voicePlan, tuplet, time, until);
+        if (auto tuplet = voice.tupletAt(time)) {
+            auto until = std::min(end, tuplet->end());
+            addTupletRests(voicePlan, *tuplet, time, until);
             time = until;
             continue;
         }
+        auto next = voice.tuplets.upper_bound(time);
         auto until = next == voice.tuplets.end() ? end : std::min(end, next->first);
         addRests(voicePlan, time, until, measureStart, measureEnd);
         time = until;
@@ -289,9 +288,8 @@ void LayoutPlan::assignNoteEvent(const Document &document, std::shared_ptr<const
 
     // The pieces of a note in a tuplet take the note values written in the tuplet, scaled to real time.
     auto writtenPerReal = Fraction(1, 1);
-    auto &tuplets = document.parts[partIndex]->staffs[staffIndex]->voices[voiceIndex]->tuplets;
-    if (auto it = tuplets.upper_bound(noteEvent->time); it != tuplets.begin() && noteEvent->time < std::prev(it)->second->end()) {
-        writtenPerReal = Fraction(std::prev(it)->second->actual, std::prev(it)->second->normal);
+    if (auto tuplet = document.parts[partIndex]->staffs[staffIndex]->voices[voiceIndex]->tupletAt(noteEvent->time)) {
+        writtenPerReal = Fraction(tuplet->actual, tuplet->normal);
     }
 
     while (time < end) {

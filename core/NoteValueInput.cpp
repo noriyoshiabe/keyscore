@@ -43,6 +43,26 @@ std::optional<NoteValueBase> baseForDenominator(std::string_view denominator)
     return std::nullopt;
 }
 
+// A tuplet of n fits n notes into the time of the largest power of two below n: 3:2, 5:4, 6:4, 7:4, 9:8.
+// A power of two is not a tuplet number, and the largest number keeps the ratio readable.
+std::optional<TupletRatio> tupletRatioFor(std::string_view number)
+{
+    constexpr int MaxNumber = 31;
+
+    if (number.empty() || 2 < number.size() || number.find_first_not_of("0123456789") != std::string_view::npos) {
+        return std::nullopt;
+    }
+    auto actual = std::stoi(std::string(number));
+    if (actual < 3 || MaxNumber < actual || (actual & (actual - 1)) == 0) {
+        return std::nullopt;
+    }
+    auto normal = 1;
+    while (normal * 2 < actual) {
+        normal *= 2;
+    }
+    return TupletRatio{actual, normal};
+}
+
 std::string baseName(NoteValueBase base)
 {
     switch (base) {
@@ -76,37 +96,58 @@ std::string baseName(NoteValueBase base)
 
 }
 
-std::expected<NoteValue, std::string> parseNoteValue(std::string_view keys)
+std::expected<TypedNoteValue, std::string> parseNoteValue(std::string_view keys)
 {
-    auto dotsBegin = keys.find('.');
-    auto denominator = keys.substr(0, dotsBegin);
-    auto dots = dotsBegin == std::string_view::npos ? std::string_view() : keys.substr(dotsBegin);
+    auto error = std::unexpected(std::format("{} is not a note value", keys));
+
+    auto slash = keys.find('/');
+    std::optional<TupletRatio> tuplet;
+    if (slash != std::string_view::npos) {
+        tuplet = tupletRatioFor(keys.substr(slash + 1));
+        if (!tuplet) {
+            return error;
+        }
+    }
+
+    auto value = keys.substr(0, slash);
+    auto dotsBegin = value.find('.');
+    auto denominator = value.substr(0, dotsBegin);
+    auto dots = dotsBegin == std::string_view::npos ? std::string_view() : value.substr(dotsBegin);
 
     // More dots than this are not used in practice, and the limit keeps the shift below in range.
     constexpr std::size_t MaxDots = 4;
 
     auto base = baseForDenominator(denominator);
     if (!base || dots.find_first_not_of('.') != std::string_view::npos || MaxDots < dots.size()) {
-        return std::unexpected(std::format("{} is not a note value", keys));
+        return error;
     }
 
     // n dots add half of the value before each: 1 + 1/2 + ... + 1/2^n = (2^(n+1) - 1) / 2^n of the base.
     auto n = static_cast<int64_t>(dots.size());
     auto unit = Fraction(1, std::stoll(std::string(denominator)));
     auto time = unit * Fraction((int64_t(1) << (n + 1)) - 1, int64_t(1) << n);
-    return NoteValue{.time = time, .base = *base, .dots = static_cast<int>(n)};
+    return TypedNoteValue{NoteValue{.time = time, .base = *base, .dots = static_cast<int>(n)}, tuplet};
 }
 
-std::string noteValueName(const NoteValue &noteValue)
+std::string noteValueName(const NoteValue &noteValue, std::optional<TupletRatio> tuplet)
 {
+    std::string name;
     switch (noteValue.dots) {
     case 0:
-        return baseName(noteValue.base);
+        name = baseName(noteValue.base);
+        break;
     case 1:
-        return "dotted " + baseName(noteValue.base);
+        name = "dotted " + baseName(noteValue.base);
+        break;
     case 2:
-        return "double dotted " + baseName(noteValue.base);
+        name = "double dotted " + baseName(noteValue.base);
+        break;
     default:
-        return std::format("{}-dotted {}", noteValue.dots, baseName(noteValue.base));
+        name = std::format("{}-dotted {}", noteValue.dots, baseName(noteValue.base));
+        break;
     }
+    if (tuplet) {
+        name += std::format(" {}:{}", tuplet->actual, tuplet->normal);
+    }
+    return name;
 }
