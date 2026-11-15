@@ -181,9 +181,9 @@ At least a tab staff, its drawing, and fret input, so the feel can be checked by
 
 Check a bug off when it is fixed.
 
-- [ ] Stems and flags are not in the bounding box, so a flag can hit the next note.
-  The gap between systems hides it.
-  See the `FIXME` in `core/Layout.cpp` and `core/LayoutInflater.cpp`.
+- [ ] Stems and flags are drawn outside the bounding boxes.
+  A flag can hit the next note, and only the gap between systems keeps them from being cut off.
+  See the `FIXME` in `core/LayoutInflater.cpp`.
 - [ ] `ChordCommand::description` still has a `PROVISIONAL` debug text.
 - [ ] The status bar does not say why a key was refused.
   See `docs/decisions/0027-filling-tuplets.md`.
