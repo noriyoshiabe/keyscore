@@ -112,9 +112,11 @@ The reasons are in `docs/decisions/0009-keyboard-input-model.md` to `0012-key-ma
 - Cursor keys, staff and voice changes, and delete keys.
 - Tuplet groups in `Voice`, `DocumentParser` and the layout.
 
-## 9. Stem directions
+## 9. Stem directions (done)
 
 - Voices 1 and 3 have their stems up, and voices 2 and 4 down, where more than one voice of a staff has notes.
   A voice alone in its measure has its stems by the usual rule: down from the middle line up.
   See `docs/decisions/0026-four-voices-per-staff.md`.
 - Ties and slurs follow the stems: above the notes when the stems are down.
+  With more than one voice, they go on the side of the stems instead, away from the other voice.
+  See `docs/decisions/0030-stem-directions.md`.

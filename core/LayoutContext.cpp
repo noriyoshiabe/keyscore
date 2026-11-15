@@ -47,20 +47,20 @@ GlyphID LayoutContext::glyphIDFor(NoteValueBase noteValueBase)
     throw util::runtime_error("Unknown noteValueBase={}", noteValueBase);
 }
 
-std::optional<LayoutContext::Flag> LayoutContext::flagUpFor(NoteValueBase noteValueBase)
+std::optional<LayoutContext::Flag> LayoutContext::flagFor(NoteValueBase noteValueBase, bool stemUp)
 {
     auto &anchors = font->glyphsWithAnchors;
     switch (noteValueBase) {
     case NoteValueBase::eighth:
-        return Flag{GlyphID::flag8thUp, anchors.flag8thUp.stemUpNW};
+        return stemUp ? Flag{GlyphID::flag8thUp, anchors.flag8thUp.stemUpNW} : Flag{GlyphID::flag8thDown, anchors.flag8thDown.stemDownSW};
     case NoteValueBase::_16th:
-        return Flag{GlyphID::flag16thUp, anchors.flag16thUp.stemUpNW};
+        return stemUp ? Flag{GlyphID::flag16thUp, anchors.flag16thUp.stemUpNW} : Flag{GlyphID::flag16thDown, anchors.flag16thDown.stemDownSW};
     case NoteValueBase::_32nd:
-        return Flag{GlyphID::flag32ndUp, anchors.flag32ndUp.stemUpNW};
+        return stemUp ? Flag{GlyphID::flag32ndUp, anchors.flag32ndUp.stemUpNW} : Flag{GlyphID::flag32ndDown, anchors.flag32ndDown.stemDownSW};
     case NoteValueBase::_64th:
-        return Flag{GlyphID::flag64thUp, anchors.flag64thUp.stemUpNW};
+        return stemUp ? Flag{GlyphID::flag64thUp, anchors.flag64thUp.stemUpNW} : Flag{GlyphID::flag64thDown, anchors.flag64thDown.stemDownSW};
     case NoteValueBase::_128th:
-        return Flag{GlyphID::flag128thUp, anchors.flag128thUp.stemUpNW};
+        return stemUp ? Flag{GlyphID::flag128thUp, anchors.flag128thUp.stemUpNW} : Flag{GlyphID::flag128thDown, anchors.flag128thDown.stemDownSW};
     default:
         return std::nullopt;
     }

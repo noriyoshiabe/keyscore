@@ -20,21 +20,23 @@ struct TieStart {
     Point origin;
     // A tie between pieces of one note ends on the same note. A tie in the document ends on the same pitch.
     bool toNextPiece;
+    // The note event where the tie starts decides its side.
+    bool above;
 };
 
 void connect(const TieStart &start, SystemLayout &endSystem, const NoteLayout &toNote, Point endOrigin)
 {
-    auto from = start.origin + start.note->tieStart();
-    auto to = endOrigin + toNote.tieEnd();
+    auto from = start.origin + start.note->tieStart(start.above);
+    auto to = endOrigin + toNote.tieEnd(start.above);
 
     if (start.system == &endSystem) {
-        endSystem.ties.push_back({from, to});
+        endSystem.ties.push_back({from, to, start.above});
         return;
     }
 
     // A tie over a line break is written in two halves: to the end of the line, and from the header of the next line.
-    start.system->ties.push_back({from, {start.system->right(), from.y}});
-    endSystem.ties.push_back({{endSystem.headerRight(), to.y}, to});
+    start.system->ties.push_back({from, {start.system->right(), from.y}, start.above});
+    endSystem.ties.push_back({{endSystem.headerRight(), to.y}, to, start.above});
 }
 
 bool ends(const TieStart &start, const NoteLayout &note)
@@ -80,7 +82,7 @@ void LayoutTieConnector::process(const std::vector<std::shared_ptr<SystemLayout>
                         }
 
                         if (noteEvent.tiedToNext || note.note->tied) {
-                            nextStarts.push_back({system.get(), &note, origin, noteEvent.tiedToNext});
+                            nextStarts.push_back({system.get(), &note, origin, noteEvent.tiedToNext, noteEvent.curvesAbove()});
                         }
                     }
                     voiceStarts = std::move(nextStarts);

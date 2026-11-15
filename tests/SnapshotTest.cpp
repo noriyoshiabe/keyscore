@@ -253,6 +253,49 @@ TEST(SnapshotTest, Slurs)
     EXPECT_TRUE(test::matchesSnapshot(*controller, "slurs"));
 }
 
+TEST(SnapshotTest, StemDirections)
+{
+    auto document = Document::newDocument();
+    auto voice1 = document.parts[0]->staffs[0]->voices[0];
+    auto voice2 = document.parts[0]->staffs[0]->voices[1];
+    const NoteValue Eighth = {{1, 8}, NoteValueBase::eighth, 0};
+    const NoteValue Quarter = {{1, 4}, NoteValueBase::quarter, 0};
+    const NoteValue Half = {{1, 2}, NoteValueBase::half, 0};
+    auto tie = [](const std::shared_ptr<Voice> &voice, Fraction time) { voice->events.find(time)->second->as<NoteEvent>().notes[0]->tied = true; };
+    auto slur = [&](const std::shared_ptr<Voice> &voice, Fraction start, Fraction end) {
+        document.addSlur(voice, std::make_shared<Slur>(ID::generate(), voice->events.find(start)->second->id, voice->events.find(end)->second->id));
+    };
+
+    // One voice: a chord below the middle line, one above it, one as far above as below, and notes on ledger lines.
+    insertChord(document, voice1, {0, 1}, Quarter, {{0, 4, NoteStep::C}, {0, 4, NoteStep::E}, {0, 4, NoteStep::G}});
+    insertChord(document, voice1, {1, 4}, Quarter, {{0, 4, NoteStep::G}, {0, 4, NoteStep::B}, {0, 5, NoteStep::D}});
+    insertChord(document, voice1, {1, 2}, Quarter, {{0, 4, NoteStep::E}, {0, 5, NoteStep::C}});
+    insertChord(document, voice1, {3, 4}, Eighth, {{0, 6, NoteStep::C}});
+    insertChord(document, voice1, {7, 8}, Eighth, {{0, 3, NoteStep::A}});
+
+    // Two voices: voice 1 up and voice 2 down, with their ties and slurs on the side of the stems.
+    insertChord(document, voice1, {1, 1}, Half, {{0, 5, NoteStep::C}});
+    insertChord(document, voice1, {3, 2}, Quarter, {{0, 5, NoteStep::C}});
+    insertChord(document, voice1, {7, 4}, Quarter, {{0, 4, NoteStep::B}});
+    tie(voice1, {1, 1});
+    insertChord(document, voice2, {1, 1}, Quarter, {{0, 4, NoteStep::A}});
+    insertChord(document, voice2, {5, 4}, Quarter, {{0, 4, NoteStep::G}});
+    insertChord(document, voice2, {3, 2}, Half, {{0, 4, NoteStep::F}});
+    slur(voice2, {1, 1}, {3, 2});
+
+    // One voice again: a tie above stems down, and a slur over mixed stems above them.
+    insertChord(document, voice1, {2, 1}, Quarter, {{0, 5, NoteStep::C}});
+    insertChord(document, voice1, {9, 4}, Quarter, {{0, 5, NoteStep::C}});
+    insertChord(document, voice1, {5, 2}, Quarter, {{0, 4, NoteStep::A}});
+    insertChord(document, voice1, {11, 4}, Quarter, {{0, 4, NoteStep::G}});
+    tie(voice1, {2, 1});
+    slur(voice1, {9, 4}, {11, 4});
+    document.notify();
+
+    auto controller = test::makeController(std::move(document), {800, 200});
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "stem-directions"));
+}
+
 TEST(SnapshotTest, Tuplets)
 {
     auto document = Document::newDocument();

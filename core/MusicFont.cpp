@@ -259,12 +259,19 @@ std::expected<void, std::string> assignGlyphsWithAnchors(json &glyphsWithAnchors
     }
 
     Assign(noteheadBlack, stemUpSE);
+    Assign(noteheadBlack, stemDownNW);
     Assign(noteheadHalf, stemUpSE);
+    Assign(noteheadHalf, stemDownNW);
     Assign(flag8thUp, stemUpNW);
     Assign(flag16thUp, stemUpNW);
     Assign(flag32ndUp, stemUpNW);
     Assign(flag64thUp, stemUpNW);
     Assign(flag128thUp, stemUpNW);
+    Assign(flag8thDown, stemDownSW);
+    Assign(flag16thDown, stemDownSW);
+    Assign(flag32ndDown, stemDownSW);
+    Assign(flag64thDown, stemDownSW);
+    Assign(flag128thDown, stemDownSW);
 
 #undef Assign
 

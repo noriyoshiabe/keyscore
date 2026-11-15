@@ -201,12 +201,15 @@ void SystemView::draw(DrawContext &dc)
     // TODO: Show the slur when the chord is at the end of the line before.
     std::optional<Point> from;
     std::optional<float> to;
+    bool above = false;
     for (auto &measure : layout->children) {
         for (auto &staff : measure->children) {
             auto offset = measure->position + staff->position;
             for (auto &child : staff->children) {
                 if (child->is<NoteEventLayout>() && child->as<NoteEventLayout>().modelID() == chord->id) {
-                    from = offset + child->as<NoteEventLayout>().slurPoint();
+                    auto &noteEvent = child->as<NoteEventLayout>();
+                    above = noteEvent.curvesAbove();
+                    from = offset + noteEvent.slurPoint(above);
                 }
             }
             if (auto x = cursorX(staff->as<StaffLayout>(), *ctx)) {
@@ -220,7 +223,7 @@ void SystemView::draw(DrawContext &dc)
 
     dc.save();
     dc.setFillColor(Color::blue());
-    layout->as<SystemLayout>().drawSlur(dc, {*from, {*to, from->y}});
+    layout->as<SystemLayout>().drawSlur(dc, {*from, {*to, from->y}, above});
     dc.restore();
 }
 

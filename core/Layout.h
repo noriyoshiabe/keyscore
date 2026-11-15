@@ -113,10 +113,11 @@ public:
     Point origin() const;
 };
 
-// The ends of a tie or a slur, in the coordinates of its system.
+// The ends of a tie or a slur, in the coordinates of its system, and the side it bows to.
 struct Curve {
     Point start;
     Point end;
+    bool above = false;
 };
 
 // A tuplet bracket above the notes, or a part of one over a line break, in the coordinates of its system.
@@ -316,6 +317,8 @@ public:
     Fraction time;
     NoteValue duration;
     bool tiedToNext = false;
+    // Whether another voice of the staff is drawn in the measure.
+    bool multipleVoices = false;
 
     std::string name() const override;
 
@@ -328,12 +331,22 @@ public:
     void measure() override;
     void draw(DrawContext &dc) const override;
 
-    // Where a slur meets this note event, in the coordinates of its staff.
-    Point slurPoint() const;
-    // The top of the stems, or of the noteheads without them, in the coordinates of its staff.
+    // See docs/decisions/0030-stem-directions.md.
+    bool stemUp() const;
+    // Whether ties and slurs go above the notes.
+    bool curvesAbove() const;
+    // Where a slur above or below meets this note event, in the coordinates of its staff.
+    Point slurPoint(bool above) const;
+    // The ends of the stem and the noteheads, in the coordinates of its staff.
     float top() const;
+    float bottom() const;
 
 private:
+    bool hasStem() const;
+    // The y where the stem ends, before a flag lengthens it.
+    float stemEnd() const;
+    int highestStaffPosition() const;
+    int lowestStaffPosition() const;
     void placeAccidentals();
 };
 
@@ -385,9 +398,9 @@ public:
     void draw(DrawContext &dc) const override;
     float baseline() const override;
 
-    // Where a tie from this note starts and where a tie to this note ends, from the origin of the glyph.
-    Point tieStart() const;
-    Point tieEnd() const;
+    // Where a tie above or below from this note starts and where one to this note ends, from the origin of the glyph.
+    Point tieStart(bool above) const;
+    Point tieEnd(bool above) const;
 
 private:
     const NoteValue &duration() const;

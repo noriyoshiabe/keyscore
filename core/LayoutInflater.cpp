@@ -35,7 +35,7 @@ constexpr float PageGap = 2;
 // Leave room for an up stem above each system until the layout includes them.
 constexpr float StemRoom = 4;
 
-// The space between the bounding boxes of two systems, which also holds the up stems of the lower one.
+// The space between the bounding boxes of two systems, which also holds the down stems of the upper one and the up stems of the lower one.
 constexpr float SystemGap = StemRoom + 2;
 
 // The staff positions of the accidentals of a key with `fifths`, from left to right, under a clef where B4 is at `b4Position`.
@@ -470,11 +470,14 @@ std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(const StaffPlan 
         layout->children.push_back(clefEventLayout);
     }
 
+    // Voice 1 is drawn in every measure, with rests where it is empty, so any other voice with events makes more than one.
+    auto drawnVoices = std::ranges::count_if(staffPlan.voices, [](auto &pair) { return !pair.second.notes.empty() || !pair.second.rests.empty(); });
     for (auto &[voiceIndex, voice] : staffPlan.voices) {
         for (auto &notePlan : voice.notes) {
             auto noteEventLayout = inflateNoteEventLayout(notePlan, *staffPlan.staff, start);
             noteEventLayout->parent = layout;
             noteEventLayout->voiceIndex = voiceIndex;
+            noteEventLayout->multipleVoices = 1 < drawnVoices;
             layout->children.push_back(noteEventLayout);
         }
 

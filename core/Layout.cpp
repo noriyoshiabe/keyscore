@@ -54,7 +54,7 @@ void drawDots(DrawContext &dc, const LayoutContext &ctx, float left, float y, in
     }
 }
 
-// A tie or a slur bows down by `depth` between its ends.
+// A tie or a slur bows down, or up when it is above, by `depth` between its ends.
 // It is the area between two cubic Bézier curves with the control points at 1/4 and 3/4 of the width.
 // A control point at a distance d from the chord moves the middle of the curve by d * 3/4:
 // B(1/2) = (P0 + 3 * P1 + 3 * P2 + P3) / 8.
@@ -70,16 +70,18 @@ void drawCurve(DrawContext &dc, const Curve &curve, float depth, float endpoint,
     float inner = outer - (midpoint - endpoint) * 4 / 3;
 
     auto yAt = [&](float ratio) { return leftY + (rightY - leftY) * ratio; };
+    // A curve above is the one below mirrored at its chord.
+    float down = curve.above ? -1 : 1;
 
     dc.fillPath([&]() {
-        dc.moveTo({left, leftY - endpoint / 2});
-        dc.cubicTo({left + width / 4, yAt(0.25) - endpoint / 2 - outer},
-                   {left + width * 3 / 4, yAt(0.75) - endpoint / 2 - outer},
-                   {right, rightY - endpoint / 2});
-        dc.lineTo({right, rightY + endpoint / 2});
-        dc.cubicTo({left + width * 3 / 4, yAt(0.75) + endpoint / 2 - inner},
-                   {left + width / 4, yAt(0.25) + endpoint / 2 - inner},
-                   {left, leftY + endpoint / 2});
+        dc.moveTo({left, leftY - down * endpoint / 2});
+        dc.cubicTo({left + width / 4, yAt(0.25) - down * (endpoint / 2 + outer)},
+                   {left + width * 3 / 4, yAt(0.75) - down * (endpoint / 2 + outer)},
+                   {right, rightY - down * endpoint / 2});
+        dc.lineTo({right, rightY + down * endpoint / 2});
+        dc.cubicTo({left + width * 3 / 4, yAt(0.75) + down * (endpoint / 2 - inner)},
+                   {left + width / 4, yAt(0.25) + down * (endpoint / 2 - inner)},
+                   {left, leftY + down * endpoint / 2});
     });
 }
 
@@ -641,28 +643,104 @@ void NoteEventLayout::measure()
     }
 }
 
+// One stem for the whole chord, from the notehead furthest from its end.
+// It draws in the coordinates of its staff, with x from the origin of the noteheads.
+// TODO: Follow SMuFL engraving defaults and beams for the length of the stem.
 void NoteEventLayout::draw(DrawContext &dc) const
 {
+    if (!hasStem()) {
+        return;
+    }
+
+    // SMuFL: stemUpSE and stemDownNW of a notehead are where the stem meets it, as the outer corner of the stem.
+    auto &anchors = ctx->font->glyphsWithAnchors;
+    auto half = duration.base == NoteValueBase::half;
+    auto up = stemUp();
+    auto anchor = up ? (half ? anchors.noteheadHalf.stemUpSE : anchors.noteheadBlack.stemUpSE)
+                     : (half ? anchors.noteheadHalf.stemDownNW : anchors.noteheadBlack.stemDownNW);
+    auto halfThickness = ctx->stemThickness() / 2;
+    float stemX = up ? anchor.x - halfThickness : anchor.x + halfThickness;
+    float start = ctx->yForStaffPosition(up ? lowestStaffPosition() : highestStaffPosition()) + anchor.y;
+    float end = stemEnd();
+
+    // SMuFL: flags are registered so that "y=0 represents the end of a stem drawn at its normal length",
+    // and the y of stemUpNW or stemDownSW is the amount by which the stem should be lengthened
+    // "in order to ensure a good connection with a flag". The x of the anchor is the left edge of the stem.
+    // https://smufl.formats.music/latest/specification/glyphswithanchors.html
+    auto flag = ctx->flagFor(duration.base, up);
+
+    dc.save();
+    dc.setStrokeWidth(ctx->stemThickness());
+    dc.strokeLine({stemX, start}, {stemX, flag ? end + flag->stemAnchor.y : end});
+    if (flag) {
+        dc.fillGlyphAt(ctx->font->glyphs.at(flag->glyph), {stemX - halfThickness - flag->stemAnchor.x, end});
+    }
+    dc.restore();
 }
 
-// Stems are always up for now, so the highest notehead carries the top.
-float NoteEventLayout::top() const
+// More than one voice: up for voices 1 and 3, and down for 2 and 4.
+// One voice: the note furthest from the middle line decides, and a chord as far above it as below has its stem down.
+bool NoteEventLayout::stemUp() const
 {
-    auto highest = std::ranges::max(children | std::views::transform([](auto &child) { return child->template as<NoteLayout>().staffPosition; }));
-    auto hasStem = duration.base < NoteValueBase::whole;
-    return std::max(bBox.NE.y, ctx->yForStaffPosition(highest) + (hasStem ? StemLength : 0));
+    if (multipleVoices) {
+        return voiceIndex % 2 == 0;
+    }
+    return highestStaffPosition() < -lowestStaffPosition();
 }
 
-// Stems are always up for now, so a slur goes below the lowest notehead.
-// TODO: Put the slur above when the stems are down.
-Point NoteEventLayout::slurPoint() const
+// More than one voice: on the side of the stems, away from the other voice.
+// One voice: on the side of the noteheads.
+// TODO: Split the ties of a chord, the upper notes above and the lower below.
+bool NoteEventLayout::curvesAbove() const
+{
+    return multipleVoices ? stemUp() : !stemUp();
+}
+
+Point NoteEventLayout::slurPoint(bool above) const
 {
     constexpr float Gap = 0.25;
 
-    auto lowest = std::ranges::min(children, {}, [](auto &child) { return child->template as<NoteLayout>().staffPosition; });
-    auto &note = lowest->as<NoteLayout>();
+    auto staffPosition = above ? highestStaffPosition() : lowestStaffPosition();
+    auto it = std::ranges::find(children, staffPosition, [](auto &child) { return child->template as<NoteLayout>().staffPosition; });
+    auto &note = (*it)->as<NoteLayout>();
     auto &box = note.glyph.bBox;
-    return origin() + note.origin() + Point(box.SW.x + box.width() / 2, box.SW.y - Gap);
+    auto x = origin().x + note.origin().x + box.SW.x + box.width() / 2;
+    return {x, above ? top() + Gap : bottom() - Gap};
+}
+
+float NoteEventLayout::top() const
+{
+    return hasStem() && stemUp() ? std::max(bBox.NE.y, stemEnd()) : bBox.NE.y;
+}
+
+float NoteEventLayout::bottom() const
+{
+    return hasStem() && !stemUp() ? std::min(bBox.SW.y, stemEnd()) : bBox.SW.y;
+}
+
+bool NoteEventLayout::hasStem() const
+{
+    return duration.base < NoteValueBase::whole;
+}
+
+// A stem reaches at least the middle line, so that the stem of a note on ledger lines does not stand off the staff.
+float NoteEventLayout::stemEnd() const
+{
+    auto middle = ctx->yForStaffPosition(0);
+    if (stemUp()) {
+        return std::max(ctx->yForStaffPosition(highestStaffPosition()) + StemLength, middle);
+    }
+    return std::min(ctx->yForStaffPosition(lowestStaffPosition()) - StemLength, middle);
+}
+
+int NoteEventLayout::highestStaffPosition() const
+{
+    return std::ranges::max(children | std::views::transform([](auto &child) { return child->template as<NoteLayout>().staffPosition; }));
+}
+
+int NoteEventLayout::lowestStaffPosition() const
+{
+    return std::ranges::min(children | std::views::transform([](auto &child) { return child->template as<NoteLayout>().staffPosition; }));
 }
 
 std::string RestLayout::name() const
@@ -777,46 +855,6 @@ void NoteLayout::draw(DrawContext &dc) const
     bool onLine = staffPosition % 2 == 0;
     drawDots(dc, *ctx, glyph.bBox.NE.x, onLine ? 0.5 : 0, duration().dots);
 
-    // PROVISIONAL: Stem is always up with a fixed length of StemLength staff spaces.
-    // Should follow stem direction, beams and SMuFL engraving defaults.
-    std::optional<Point> stemUpSE;
-    switch (duration().base) {
-    case NoteValueBase::half:
-        stemUpSE = ctx->font->glyphsWithAnchors.noteheadHalf.stemUpSE;
-        break;
-    case NoteValueBase::quarter:
-    case NoteValueBase::eighth:
-    case NoteValueBase::_16th:
-    case NoteValueBase::_32nd:
-    case NoteValueBase::_64th:
-    case NoteValueBase::_128th:
-        stemUpSE = ctx->font->glyphsWithAnchors.noteheadBlack.stemUpSE;
-        break;
-    default:
-        break;
-    }
-
-    if (stemUpSE) {
-        float stemX = stemUpSE->x - ctx->stemThickness() / 2;
-        float bottom = stemUpSE->y;
-        float top = bottom + StemLength;
-
-        // SMuFL: flags are registered so that "y=0 represents the end of a stem drawn at its normal length",
-        // and the y of stemUpNW is "the amount by which an up-stem should be lengthened from its nominal unmodified length
-        // in order to ensure a good connection with a flag". The x of the anchor is the left edge of the stem.
-        // https://smufl.formats.music/latest/specification/glyphswithanchors.html
-        auto flag = ctx->flagUpFor(duration().base);
-        float stemEnd = flag ? top + flag->stemUpNW.y : top;
-
-        dc.setStrokeWidth(ctx->stemThickness());
-        dc.strokeLine({stemX, stemEnd}, {stemX, bottom});
-
-        if (flag) {
-            float stemLeft = stemX - ctx->stemThickness() / 2;
-            dc.fillGlyphAt(ctx->font->glyphs.at(flag->glyph), {stemLeft - flag->stemUpNW.x, top});
-        }
-    }
-
     dc.restore();
 }
 
@@ -826,18 +864,17 @@ float NoteLayout::baseline() const
     return ctx->yForStaffPosition(staffPosition) - bBox.SW.y;
 }
 
-// TODO: Curve the upper notes of a chord upward, and follow the stem direction when it is not always up.
 constexpr float TieNoteGap = 0.15;
-constexpr float TieBelow = -0.4;
+constexpr float TieFromMiddle = 0.4;
 
-Point NoteLayout::tieStart() const
+Point NoteLayout::tieStart(bool above) const
 {
-    return {glyph.bBox.NE.x + dotsWidth(*ctx, duration().dots) + TieNoteGap, TieBelow};
+    return {glyph.bBox.NE.x + dotsWidth(*ctx, duration().dots) + TieNoteGap, above ? TieFromMiddle : -TieFromMiddle};
 }
 
-Point NoteLayout::tieEnd() const
+Point NoteLayout::tieEnd(bool above) const
 {
-    return {glyph.bBox.SW.x - TieNoteGap, TieBelow};
+    return {glyph.bBox.SW.x - TieNoteGap, above ? TieFromMiddle : -TieFromMiddle};
 }
 
 const NoteValue &NoteLayout::duration() const

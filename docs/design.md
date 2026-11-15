@@ -116,6 +116,10 @@ graph LR
    A note gets an accidental when its alter differs from the one that the key and the notes before it in the measure give.
    A piece of a note after the first, tied from it, gets none.
    `NoteEventLayout` puts the accidentals of a chord into columns, so that close notes do not have their accidentals touch.
+   It tells each `NoteEventLayout` whether another voice of the staff is drawn in the measure.
+   `NoteEventLayout` decides its stem direction from that, its voice and its notes, and draws one stem and one flag for the chord.
+   Ties and slurs go on the side that `NoteEventLayout::curvesAbove` gives.
+   See `docs/decisions/0030-stem-directions.md`.
 3. `LayoutDimensioner` measures each element with the font metrics.
    It sets the bounding box as if the element were at x = 0.
 4. `LayoutAligner` puts the elements of all parts in a measure into shared columns (`Alignment`).
@@ -152,8 +156,10 @@ graph LR
    It walks the note events of each voice in order.
    A tie between pieces of one note event ends on the same note of the next piece.
    A tie in the document ends on the note of the same pitch in the next note event, and a rest or another pitch ends it without a tie.
+   A tie goes on the side of the note event where it starts.
    `LayoutSlurConnector` then finds the first piece of the start event and the last piece of the end event of each slur.
-   A slur goes below the lowest notehead, as the stems are always up.
+   A slur goes below only when every note event under it has its curves below, and above otherwise.
+   Its ends clear the noteheads, or the ends of the stems on the side of the stems.
    A slur over a line break becomes two halves, as a tie does.
    `LayoutTupletConnector` finds the note events and rests of each tuplet, and puts a bracket with its number above them.
    A tuplet over a barline keeps one bracket, and over a line break it is written in parts, with the number in the first.

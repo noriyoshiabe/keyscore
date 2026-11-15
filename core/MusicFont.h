@@ -42,6 +42,11 @@ enum class GlyphID : char32_t {
     flag32ndUp = 0xE244,
     flag64thUp = 0xE246,
     flag128thUp = 0xE248,
+    flag8thDown = 0xE241,
+    flag16thDown = 0xE243,
+    flag32ndDown = 0xE245,
+    flag64thDown = 0xE247,
+    flag128thDown = 0xE249,
     restWhole = 0xE4E3,
     restHalf = 0xE4E4,
     restQuarter = 0xE4E5,
@@ -98,6 +103,11 @@ inline const GlyphName GlyphNames[] = {
     Entry(flag32ndUp),
     Entry(flag64thUp),
     Entry(flag128thUp),
+    Entry(flag8thDown),
+    Entry(flag16thDown),
+    Entry(flag32ndDown),
+    Entry(flag64thDown),
+    Entry(flag128thDown),
     Entry(restWhole),
     Entry(restHalf),
     Entry(restQuarter),
@@ -163,9 +173,11 @@ struct EngravingDefaults {
 struct GlyphsWithAnchors {
     struct {
         Point stemUpSE;
+        Point stemDownNW;
     } noteheadBlack;
     struct {
         Point stemUpSE;
+        Point stemDownNW;
     } noteheadHalf;
     struct {
         Point stemUpNW;
@@ -182,6 +194,21 @@ struct GlyphsWithAnchors {
     struct {
         Point stemUpNW;
     } flag128thUp;
+    struct {
+        Point stemDownSW;
+    } flag8thDown;
+    struct {
+        Point stemDownSW;
+    } flag16thDown;
+    struct {
+        Point stemDownSW;
+    } flag32ndDown;
+    struct {
+        Point stemDownSW;
+    } flag64thDown;
+    struct {
+        Point stemDownSW;
+    } flag128thDown;
 };
 
 struct MusicFont {

@@ -12,7 +12,8 @@ class LayoutContext {
 public:
     struct Flag {
         GlyphID glyph;
-        Point stemUpNW;
+        // Where the flag meets the stem: stemUpNW for a flag up, and stemDownSW for a flag down.
+        Point stemAnchor;
     };
 
     std::shared_ptr<const Document> document;
@@ -22,8 +23,8 @@ public:
     GlyphID glyphIDFor(NoteValueBase noteValueBase);
     GlyphID glyphIDForTimeSigDigit(int digit);
     GlyphID glyphIDForRest(NoteValueBase noteValueBase);
-    // The flag of an up stem, and none for a quarter note or longer.
-    std::optional<Flag> flagUpFor(NoteValueBase noteValueBase);
+    // The flag of an up or a down stem, and none for a quarter note or longer.
+    std::optional<Flag> flagFor(NoteValueBase noteValueBase, bool stemUp);
 
     const Glyph &glyphFor(ClefSign clefSign);
     const Glyph &glyphFor(NoteValueBase noteValueBase);
