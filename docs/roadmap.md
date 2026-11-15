@@ -8,8 +8,13 @@ When a step is done, add `(done)` to its heading and keep the step.
 Update `docs/design.md` in the same commit.
 Do not renumber the steps.
 Other notes refer to them by number.
-When every step is done, rewrite this file for the next phase.
-Git history keeps the old one.
+Add the steps of a new phase after the old ones, and keep the old ones.
+If the file gets long, shorten each finished step to one line.
+Git history keeps the full text.
+
+## Phase 1: steps 1 to 9
+
+The core pipeline, the page layout and the keyboard input.
 
 ## 1. Document mutation API (done)
 
@@ -120,3 +125,79 @@ The reasons are in `docs/decisions/0009-keyboard-input-model.md` to `0012-key-ma
 - Ties and slurs follow the stems: above the notes when the stems are down.
   With more than one voice, they go on the side of the stems instead, away from the other voice.
   See `docs/decisions/0030-stem-directions.md`.
+
+## Phase 2: steps 10 to 16
+
+Goal: enter a short piece from the start, save it, and open it again.
+Tablature comes in this phase as a first version, so its feel can be tried early.
+
+## 10. Save to MNX
+
+- Convert a `Document` to `MNX`, and write it with the existing `dump`.
+- Add a round-trip test: read, write, and read again.
+  The two documents must be equal, and the snapshots must not change.
+  Run it on every example in `tests/MNXExamplesTest.cpp`.
+- Elements that `DocumentParser` skips, such as grace notes, are lost on save for now.
+  Note this in `docs/design.md`.
+- MNX has no tablature yet.
+  Keep the writer open to vendor data in `_x`, which step 13 will likely need.
+
+## 11. New, open and save
+
+- Commands to make a new document, open a file and save, with their keys in `docs/input.md`.
+- Ask before closing a window with unsaved changes.
+- A new document starts with one part and one staff.
+  Its clef, key and time signature are fixed for now.
+  Step 15 lets the user change them.
+
+## 12. Show every page
+
+- The window scrolls through all pages.
+- Revisit `docs/decisions/0018-page-size.md`: decide whether the page keeps the window size or takes a paper size.
+
+## 13. Tablature design
+
+Discuss in the project, then write `docs/tab.md` and decision records, as was done for `docs/input.md` before step 8.
+No code in this step.
+
+- Aim to cover what a printed band score uses.
+- The model: string and fret for each note, tunings, and whether a tab staff is tied to a standard staff or can stand alone.
+- Saving: MNX has no tablature, so decide the vendor data in `_x`.
+- Input: how to type frets, since the digit keys already type note values.
+  How strings and frets are chosen for notes entered by pitch.
+- Techniques, such as hammer-on, pull-off, slide, bend and vibrato: list them, and decide which come in step 14 and which come later.
+
+## 14. Tablature, first version
+
+Build what step 13 decides for the first version.
+At least a tab staff, its drawing, and fret input, so the feel can be checked by hand.
+
+## 15. Structure editing
+
+- Insert and change time signatures, key signatures, clefs and barlines at the cursor.
+- Decide the keys in the project first, and add them to `docs/input.md`.
+
+## 16. Bug fixes
+
+Check a bug off when it is fixed.
+
+- [ ] Stems and flags are not in the bounding box, so a flag can hit the next note.
+  The gap between systems hides it.
+  See the `FIXME` in `core/Layout.cpp` and `core/LayoutInflater.cpp`.
+- [ ] `ChordCommand::description` still has a `PROVISIONAL` debug text.
+- [ ] The status bar does not say why a key was refused.
+  See `docs/decisions/0027-filling-tuplets.md`.
+- [ ] The snapshots are only checked on macOS.
+  Check them on Windows and Linux.
+
+## Later
+
+Not in a numbered step yet.
+
+- Beams, with the split of notes by beat.
+- Techniques for tablature that step 14 leaves out.
+- Collisions between voices: notehead offsets and rest positions.
+- Range selection, copy and paste.
+- Articulations, dynamics, tempo, lyrics and grace notes.
+- Printing and PDF.
+- Playback.
