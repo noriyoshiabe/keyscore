@@ -169,8 +169,15 @@ std::shared_ptr<State> NormalState::backspace()
 
 std::shared_ptr<State> ChordState::undo()
 {
+    auto removed = editor->openChord->lastNoteID();
     editor->undo();
-    return makeNext<NormalState>();
+    if (!editor->openChord) {
+        return makeNext<NormalState>();
+    }
+
+    lastNote = editor->openChord->lastNoteID();
+    std::erase_if(pressedNotes, [&](auto &pair) { return pair.second == removed; });
+    return finishIfReleased();
 }
 
 std::shared_ptr<State> ChordState::redo()

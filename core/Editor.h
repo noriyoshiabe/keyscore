@@ -53,6 +53,7 @@ public:
 
     bool canUndo();
     bool canRedo();
+    // In an open chord, takes out the note added last, and the chord with its last note.
     void undo();
     void redo();
 

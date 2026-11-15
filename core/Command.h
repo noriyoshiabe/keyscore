@@ -5,6 +5,7 @@
 #include "PitchSpelling.h"
 #include "Type.h"
 
+#include <cstddef>
 #include <memory>
 #include <optional>
 #include <string>
@@ -83,7 +84,7 @@ private:
 
 // Enters a chord at the cursor, and moves the later events of the voice back.
 // The chord stays open while its keys are down.
-// addNote and moveNotes change it within the same undo step, and finish moves the cursor past it.
+// addNote, removeLastNote and moveNotes change it within the same undo step, and finish moves the cursor past it.
 class ChordCommand : public Command {
 public:
     // A chord without notes, which is a rest.
@@ -102,7 +103,11 @@ public:
 
     // Returns the ID of the new note, or of the note in the chord that has the pitch already.
     ID addNote(Editor &editor, NoteStep step, std::optional<int> alter);
+    // Takes out the note added last, with its moves. The chord keeps at least one note.
+    void removeLastNote(Editor &editor);
+    std::size_t noteCount() const;
     ID firstNoteID() const;
+    ID lastNoteID() const;
     void moveNotes(Editor &editor, const std::vector<ID> &noteIDs, int delta, PitchStep step);
     void finish(Editor &editor);
 

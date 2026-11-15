@@ -68,10 +68,18 @@ bool Editor::canRedo()
     return !redoStack.empty();
 }
 
+// In an open chord, undo takes out the note added last, so that a chord built note by note in hold can be fixed.
+// See docs/decisions/0029-undo-in-an-open-chord.md.
 void Editor::undo()
 {
+    if (openChord && openChord->noteCount() > 1) {
+        openChord->removeLastNote(*this);
+        notify();
+        return;
+    }
     if (openChord) {
-        finishChord();
+        cancelChord();
+        return;
     }
     if (!canUndo()) {
         return;

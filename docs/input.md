@@ -84,6 +84,9 @@ A note value is typed as a sequence of keys.
   `Enter` finishes it.
 - `Space` while a note name key is down finishes the chord, then inserts a rest.
 - A finished chord is one undo step.
+- Undo while a chord is open takes out the note added last, with its moves by `Up` and `Down`.
+  Undo on its only note takes the chord out, as `Esc` does in hold.
+  See `docs/decisions/0029-undo-in-an-open-chord.md`.
 - Key repeat is ignored.
 - When the window loses focus, all held keys count as released.
 

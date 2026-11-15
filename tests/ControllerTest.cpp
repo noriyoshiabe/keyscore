@@ -467,6 +467,72 @@ TEST(ControllerTest, EscapeInHoldTakesTheChordOut)
     EXPECT_TRUE(events.empty());
 }
 
+TEST(ControllerTest, UndoInHoldTakesOutTheNoteAddedLast)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter, Key::D, Key::H});
+
+    type(*controller, {Key::C, Key::E, Key::G});
+    type(*controller, Key::Z, KeyModifier::Control);
+
+    auto &events = cursorVoice(*controller).events;
+    ASSERT_EQ(events.size(), 2u);
+    auto &chord = *std::next(events.begin())->second;
+    auto pitches = chordPitches(chord);
+    ASSERT_EQ(pitches.size(), 2u);
+    EXPECT_EQ(pitches[0].step, NoteStep::C);
+    EXPECT_EQ(pitches[1].step, NoteStep::E);
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
+
+    // The arrows move the note added last before the one taken out.
+    type(*controller, Key::Up);
+    EXPECT_EQ(chordPitches(chord)[1].step, NoteStep::F);
+
+    type(*controller, Key::Z, KeyModifier::Control);
+    type(*controller, Key::Z, KeyModifier::Control);
+
+    EXPECT_EQ(events.size(), 1u);
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
+    EXPECT_TRUE(controller->editor->hold);
+
+    type(*controller, {Key::A, Key::Enter});
+
+    ASSERT_EQ(events.size(), 2u);
+    EXPECT_EQ(chordPitches(*std::next(events.begin())->second).size(), 1u);
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 2));
+}
+
+TEST(ControllerTest, UndoAfterEnterInHoldTakesOutTheWholeChord)
+{
+    auto controller = makeController();
+    type(*controller, Key::H);
+
+    type(*controller, {Key::C, Key::E, Key::G, Key::Enter});
+    type(*controller, Key::Z, KeyModifier::Control);
+
+    EXPECT_TRUE(cursorVoice(*controller).events.empty());
+}
+
+TEST(ControllerTest, UndoWithKeysDownTakesOutTheNoteAddedLast)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter});
+
+    down(*controller, Key::C);
+    down(*controller, Key::E);
+    type(*controller, Key::Z, KeyModifier::Control);
+    up(*controller, Key::E);
+
+    auto &events = cursorVoice(*controller).events;
+    ASSERT_EQ(events.size(), 1u);
+    EXPECT_EQ(chordPitches(*events.begin()->second).size(), 1u);
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(0, 1));
+
+    up(*controller, Key::C);
+
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
+}
+
 TEST(ControllerTest, TurningHoldOffFinishesAReleasedChord)
 {
     auto controller = makeController();

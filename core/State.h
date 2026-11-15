@@ -81,6 +81,7 @@ public:
     // The note added to the chord last.
     ID lastNote;
 
+    // Takes out the note added last. The chord is finished when the keys still down are up then.
     std::shared_ptr<State> undo() override;
     std::shared_ptr<State> redo() override;
     // Moves the notes whose keys are down, so that a note can get an accidental before the next joins the chord.

@@ -230,6 +230,7 @@ public:
     // Moves the events and the tuplets of the voice at or after `from`.
     void shiftEvents(std::shared_ptr<Voice> voice, Fraction from, Fraction duration);
     void addNote(std::shared_ptr<NoteEvent> noteEvent, std::shared_ptr<Note> note);
+    void removeNote(std::shared_ptr<Note> note);
     void setPitch(std::shared_ptr<Note> note, Pitch pitch);
     void setTied(std::shared_ptr<Note> note, bool tied);
     void addSlur(std::shared_ptr<Voice> voice, std::shared_ptr<Slur> slur);

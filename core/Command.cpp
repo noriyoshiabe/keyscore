@@ -7,6 +7,7 @@
 #include "Type.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <format>
 #include <iterator>
@@ -139,9 +140,26 @@ bool ChordCommand::fits() const
     return hasRoom;
 }
 
+// The notes of the chord are in the order they were added, so the last one is the note added last.
+void ChordCommand::removeLastNote(Editor &editor)
+{
+    editor.document->removeNote(noteEvent->notes.back());
+    editor.document->notify();
+}
+
+std::size_t ChordCommand::noteCount() const
+{
+    return noteEvent->notes.size();
+}
+
 ID ChordCommand::firstNoteID() const
 {
     return noteEvent->notes.front()->id;
+}
+
+ID ChordCommand::lastNoteID() const
+{
+    return noteEvent->notes.back()->id;
 }
 
 void ChordCommand::moveNotes(Editor &editor, const std::vector<ID> &noteIDs, int delta, PitchStep step)

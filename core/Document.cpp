@@ -267,6 +267,18 @@ void Document::addNote(std::shared_ptr<NoteEvent> noteEvent, std::shared_ptr<Not
     recordChange({noteEvent->time, noteEvent->time + noteEvent->duration.time});
 }
 
+void Document::removeNote(std::shared_ptr<Note> note)
+{
+    auto noteEvent = note->parent.lock();
+    if (!noteEvent) {
+        throw std::logic_error("The note is not in a note event.");
+    }
+
+    std::erase(noteEvent->notes, note);
+    note->parent.reset();
+    recordChange({noteEvent->time, noteEvent->time + noteEvent->duration.time});
+}
+
 void Document::setPitch(std::shared_ptr<Note> note, Pitch pitch)
 {
     auto noteEvent = note->parent.lock();
