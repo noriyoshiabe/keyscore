@@ -12,9 +12,12 @@
 
 #include <algorithm>
 #include <format>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace {
 
@@ -33,34 +36,38 @@ std::optional<float> cursorX(const StaffLayout &staffLayout, const ViewContext &
         return std::nullopt;
     }
 
-    // Just left of the note or rest at the cursor time.
+    // The cursor stands just left of the note or rest at its time, or of the barline at the end of the measure.
+    // Between them, as after an eighth rest entered in a measure that is still drawn with a whole rest,
+    // it stands by the time between the columns before and after, so that it is seen to move on every entry.
     constexpr float Gap = 0.3;
     auto time = cursor.time - ctx.document->timeTable.timeForMeasure(measureNumber);
-    std::optional<float> x;
-    std::shared_ptr<Alignment> before;
+    std::vector<std::pair<Fraction, float>> stops;
+    std::optional<float> afterStart;
     for (auto &[key, alignment] : measureLayout->alignments) {
-        if (key.first == time && key.second == AlignmentType::NoteEvent) {
-            return alignment->x - Gap;
-        }
-        if (time < key.first) {
-            // Inside a note or a rest, as after a rest entered in an empty measure, which is still drawn as a whole rest:
-            // from the right of it to the next column, by the time, so that the cursor is seen to move.
-            if (before) {
-                auto ratio = ((time - before->time) / (key.first - before->time)).toFloat();
-                auto from = before->x - before->leading + before->width + Gap;
-                return from + (alignment->x - Gap - from) * ratio;
+        if (key.second == AlignmentType::NoteEvent || key.second == AlignmentType::Barline) {
+            if (stops.empty() || stops.back().first != key.first) {
+                stops.emplace_back(key.first, alignment->x - Gap);
             }
-            break;
         }
-        if (key.second == AlignmentType::NoteEvent) {
-            before = alignment;
-        }
-        // Where the next note would start: after the last clef, time signature or note before the cursor, including its spring.
-        if (key.second != AlignmentType::Barline) {
-            x = alignment->x + alignment->width + alignment->margin.right + alignment->spring.right * measureLayout->springFactor - Gap;
+        // Where a note at the start would be: after the clef, key and time signature, with their springs.
+        else if (key.first == Fraction::zero()) {
+            afterStart = alignment->x + alignment->width + alignment->margin.right + alignment->spring.right * measureLayout->springFactor - Gap;
         }
     }
-    return x;
+
+    auto after = std::ranges::find_if(stops, [&](auto &stop) { return time <= stop.first; });
+    if (after == stops.end()) {
+        return stops.empty() ? afterStart : std::optional(stops.back().second);
+    }
+    if (after->first == time) {
+        return after->second;
+    }
+    if (after == stops.begin()) {
+        return afterStart;
+    }
+    auto &[beforeTime, beforeX] = *std::prev(after);
+    auto ratio = ((time - beforeTime) / (after->first - beforeTime)).toFloat();
+    return beforeX + (after->second - beforeX) * ratio;
 }
 
 }

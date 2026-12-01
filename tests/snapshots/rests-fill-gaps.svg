@@ -34,7 +34,7 @@
 <line x1="195.69" y1="93.92" x2="263.57" y2="93.92" stroke="#000000" stroke-width="1.30"/>
 <line x1="195.69" y1="83.92" x2="263.57" y2="83.92" stroke="#000000" stroke-width="1.30"/>
 <line x1="195.69" y1="73.92" x2="263.57" y2="73.92" stroke="#000000" stroke-width="1.30"/>
-<use href="#restWhole" transform="translate(205.69 83.92) scale(10.0000 -10.0000)" fill="#000000"/>
+<use href="#restWhole" transform="translate(223.19 83.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <line x1="262.77" y1="114.57" x2="262.77" y2="73.27" stroke="#000000" stroke-width="1.60"/>
 <line x1="263.57" y1="113.92" x2="390.67" y2="113.92" stroke="#000000" stroke-width="1.30"/>
 <line x1="263.57" y1="103.92" x2="390.67" y2="103.92" stroke="#000000" stroke-width="1.30"/>

@@ -12,6 +12,7 @@
 #include <cstdlib>
 #include <format>
 #include <functional>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <optional>
@@ -287,10 +288,29 @@ void ColumnsLayout::placeColumns(float factor)
     for (auto &staff : children) {
         for (auto &element : staff->children) {
             element->bBox += Point(moves.at(element->alignment->key()), 0);
+            if (element->is<RestLayout>() && element->as<RestLayout>().fillsMeasure) {
+                centerInMeasure(*element);
+            }
         }
         fit(*staff, width());
     }
     fit(*this, width());
+}
+
+// A whole rest for an empty measure stands in the middle, between what is before its column, such as a time signature, and the barline.
+// Its column stays where a note at the start would be, for the other staves and the cursor.
+void ColumnsLayout::centerInMeasure(Layout &element) const
+{
+    auto column = alignments.find(element.alignment->key());
+    auto left = 0.0f;
+    if (column != alignments.begin()) {
+        auto &before = *std::prev(column)->second;
+        left = before.x + before.width + before.margin.right;
+    }
+    auto barline = std::ranges::find_if(alignments, [](auto &entry) { return entry.first.second == AlignmentType::Barline; });
+    auto right = barline == alignments.end() ? width() : barline->second->x;
+    auto center = (element.bBox.SW.x + element.bBox.NE.x) / 2;
+    element.bBox += Point((left + right) / 2 - center, 0);
 }
 
 std::string MeasureLayout::name() const
@@ -750,7 +770,7 @@ std::string RestLayout::name() const
 
 ID RestLayout::modelID() const
 {
-    return id;
+    return ID::zero();
 }
 
 // Rests share the columns of the note events, so the staves stay aligned and the cursor finds them.

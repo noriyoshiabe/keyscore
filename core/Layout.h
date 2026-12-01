@@ -177,6 +177,9 @@ public:
     // Places the columns with the springs stretched by `factor`, moves the elements with them, and sizes the staves and itself.
     // It can be called again with another factor.
     void placeColumns(float factor);
+
+private:
+    void centerInMeasure(Layout &element) const;
 };
 
 class MeasureLayout : public ColumnsLayout {
@@ -357,12 +360,14 @@ public:
     const Glyph &glyph;
 
     int voiceIndex;
-    ID id;
     Fraction time;
     NoteValue duration;
+    // A whole rest for an empty measure, which stands in the middle of the measure.
+    bool fillsMeasure = false;
 
     std::string name() const override;
 
+    // Rests are not in the document, so they have no ID. See docs/decisions/0036-implicit-rests.md.
     ID modelID() const override;
     AlignmentKey alignmentKey() const override;
     Margin margin() const override;

@@ -16,9 +16,9 @@
 <line x1="56.84" y1="93.92" x2="151.92" y2="93.92" stroke="#000000" stroke-width="1.30"/>
 <line x1="56.84" y1="83.92" x2="151.92" y2="83.92" stroke="#000000" stroke-width="1.30"/>
 <line x1="56.84" y1="73.92" x2="151.92" y2="73.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="113.19" y1="123.92" x2="113.19" y2="63.92" stroke="#0066ff" stroke-width="2.00"/>
+<line x1="98.07" y1="123.92" x2="98.07" y2="63.92" stroke="#0066ff" stroke-width="2.00"/>
 <use href="#timeSig4" transform="translate(62.64 83.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#timeSig4" transform="translate(62.64 103.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<use href="#restWhole" transform="translate(94.04 83.92) scale(10.0000 -10.0000)" fill="#000000"/>
+<use href="#restWhole" transform="translate(111.54 83.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <line x1="151.12" y1="114.57" x2="151.12" y2="73.27" stroke="#000000" stroke-width="1.60"/>
 </svg>

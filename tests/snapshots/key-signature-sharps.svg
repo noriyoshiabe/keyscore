@@ -41,7 +41,7 @@
 <line x1="180.48" y1="129.00" x2="180.48" y2="69.00" stroke="#0066ff" stroke-width="2.00"/>
 <use href="#timeSig4" transform="translate(152.08 89.00) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#timeSig4" transform="translate(152.08 109.00) scale(10.0000 -10.0000)" fill="#000000"/>
-<use href="#restWhole" transform="translate(183.48 89.00) scale(10.0000 -10.0000)" fill="#000000"/>
+<use href="#restWhole" transform="translate(200.98 89.00) scale(10.0000 -10.0000)" fill="#000000"/>
 <line x1="240.56" y1="119.65" x2="240.56" y2="78.35" stroke="#000000" stroke-width="1.60"/>
 <line x1="146.28" y1="219.00" x2="241.36" y2="219.00" stroke="#000000" stroke-width="1.30"/>
 <line x1="146.28" y1="209.00" x2="241.36" y2="209.00" stroke="#000000" stroke-width="1.30"/>
@@ -50,6 +50,6 @@
 <line x1="146.28" y1="179.00" x2="241.36" y2="179.00" stroke="#000000" stroke-width="1.30"/>
 <use href="#timeSig4" transform="translate(152.08 189.00) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#timeSig4" transform="translate(152.08 209.00) scale(10.0000 -10.0000)" fill="#000000"/>
-<use href="#restWhole" transform="translate(183.48 189.00) scale(10.0000 -10.0000)" fill="#000000"/>
+<use href="#restWhole" transform="translate(200.98 189.00) scale(10.0000 -10.0000)" fill="#000000"/>
 <line x1="240.56" y1="219.65" x2="240.56" y2="178.35" stroke="#000000" stroke-width="1.60"/>
 </svg>

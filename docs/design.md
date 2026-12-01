@@ -137,6 +137,7 @@ graph LR
    A note that crosses a barline becomes several pieces of one event, with ties between them.
    A note is also split to show the beats, and into note values, by the rules in `docs/decisions/0035-rhythm-spelling-rules.md`.
    Gaps are filled with `RestPlan`s, which have no ID, because rests are not in the document.
+   A whole rest for an empty measure stands in the middle of the measure, while its column stays at the start.
    The rests show the beats too, by the same record.
    The first voice of a staff is filled in every measure, and the others only in the measures where they have events.
    Inside a tuplet, the pieces of a note and the rests in a gap take the note values written in the tuplet, scaled to real time.
@@ -272,9 +273,9 @@ graph LR
   Elements that the layout makes up, such as rests, have no ID and cannot be selected.
 - `Editor` holds the selection as element IDs, the `Cursor` and the chosen note value.
   A `Cursor` is a part, a staff and a voice, as indices, and a time.
-  `StaffView` draws it as a blue line, left of the note or rest at its time.
-  Inside a note or a rest, such as after an eighth rest entered in a measure that is still drawn with a whole rest, it stands between that column and the next one by the time.
-  So the cursor is seen to move on every entry.
+  `StaffView` draws it as a blue line, left of the column of the note or rest at its time, or of the barline at the end of the measure.
+  Between columns, such as after an eighth rest entered in a measure that is still drawn with a whole rest, it stands between the columns before and after by the time.
+  So the cursor is seen to move on every entry, by steps that do not depend on the widths of the glyphs.
   It runs `Command`s and keeps the undo and redo stacks.
 - A `Command` changes the document through the `Document` methods and can undo the change.
   `ChordCommand` inserts a chord at the cursor and shifts the later events of the voice back.

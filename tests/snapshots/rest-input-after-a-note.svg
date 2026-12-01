@@ -18,7 +18,7 @@
 <line x1="56.84" y1="93.92" x2="195.69" y2="93.92" stroke="#000000" stroke-width="1.30"/>
 <line x1="56.84" y1="83.92" x2="195.69" y2="83.92" stroke="#000000" stroke-width="1.30"/>
 <line x1="56.84" y1="73.92" x2="195.69" y2="73.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="142.72" y1="123.92" x2="142.72" y2="63.92" stroke="#0066ff" stroke-width="2.00"/>
+<line x1="134.34" y1="123.92" x2="134.34" y2="63.92" stroke="#0066ff" stroke-width="2.00"/>
 <use href="#timeSig4" transform="translate(62.64 83.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#timeSig4" transform="translate(62.64 103.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <line x1="105.24" y1="122.24" x2="105.24" y2="88.92" stroke="#000000" stroke-width="1.20"/>

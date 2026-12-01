@@ -483,6 +483,7 @@ std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(const StaffPlan 
 
         for (auto &restPlan : voice.rests) {
             auto restLayout = inflateRestLayout(restPlan, start);
+            restLayout->fillsMeasure = restPlan.time == start && restPlan.duration.time == measurePlan.end - start;
             restLayout->parent = layout;
             restLayout->voiceIndex = voiceIndex;
             layout->children.push_back(restLayout);

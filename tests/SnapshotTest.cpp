@@ -140,6 +140,45 @@ TEST(SnapshotTest, SlurInput)
     expectSameDocumentAfterSaving(*controller);
 }
 
+// The x of the cursor, the line drawn in its color.
+float cursorX(Controller &controller)
+{
+    auto svg = test::svg(controller);
+    auto line = svg.find("stroke=\"#0066ff\"");
+    auto start = svg.rfind("x1=\"", line);
+    if (line == std::string::npos || start == std::string::npos) {
+        ADD_FAILURE() << "no cursor";
+        return 0;
+    }
+    return std::stof(svg.substr(start + 4));
+}
+
+TEST(SnapshotTest, CursorMovesOnEveryEntryUpToTheEndOfTheMeasure)
+{
+    struct Case {
+        Key value;
+        Key entry;
+        int count;
+    };
+    // Eighth and 16th notes, and eighth and quarter rests, each filling one measure.
+    for (auto [value, entry, count] : {Case{Key::Num8, Key::C, 8}, Case{Key::Num1, Key::C, 16}, Case{Key::Num8, Key::Space, 8}, Case{Key::Num4, Key::Space, 4}}) {
+        auto controller = test::makeController(Document::newDocument(), {800, 200});
+        type(*controller, value);
+        if (value == Key::Num1 && entry == Key::C) {
+            type(*controller, Key::Num6);
+        }
+        type(*controller, Key::Enter);
+
+        auto x = cursorX(*controller);
+        for (int i = 0; i < count; ++i) {
+            type(*controller, entry);
+            auto next = cursorX(*controller);
+            EXPECT_LT(x, next) << "entry " << i + 1 << " of " << count;
+            x = next;
+        }
+    }
+}
+
 TEST(SnapshotTest, RestInputInAnEmptyMeasure)
 {
     auto controller = test::makeController(Document::newDocument(), {800, 200});
