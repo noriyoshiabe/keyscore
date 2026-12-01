@@ -98,6 +98,8 @@ graph LR
 
 1. `LayoutPlan::build` cuts the document into measures.
    For each measure it lists the events of each part, staff and voice, as `NotePlan`s with their own time and note value.
+   How a voice is written, in the rules below, is decided by `spellVoice` in `core/RhythmSpelling.h`, which saving will also use.
+   See `docs/decisions/0031-rhythm-spelling.md`.
    A note that crosses a barline becomes several pieces of one event, with ties between them.
    A piece that does not fit one note value becomes several tied pieces.
    A `NoteEvent` without notes is a rest, and becomes a `RestPlan`.

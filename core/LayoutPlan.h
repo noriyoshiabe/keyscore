@@ -59,8 +59,6 @@ private:
     void allocateSlots(const Document &document);
     void assignMeasureEvents(const Document &document);
     void assignTimeEvents(const Document &document);
-    void assignNoteEvent(const Document &document, std::shared_ptr<const NoteEvent> noteEvent, int partIndex, int staffIndex, int voiceIndex);
-    void fillGaps(const Document &document);
 };
 
 template <>

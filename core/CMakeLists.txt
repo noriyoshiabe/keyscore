@@ -48,6 +48,7 @@ set(SOURCES
   NoteValueInput.cpp
   PitchSpelling.cpp
   Responder.cpp
+  RhythmSpelling.cpp
   State.cpp
   Util.cpp
   View.cpp
