@@ -8,6 +8,7 @@ When a step is done, add `(done)` to its heading and keep the step.
 Update `docs/design.md` in the same commit.
 Do not renumber the steps.
 Other notes refer to them by number.
+To split a step that has not started, give the parts letters, such as `10a` and `10b`.
 Add the steps of a new phase after the old ones, and keep the old ones.
 If the file gets long, shorten each finished step to one line.
 Git history keeps the full text.
@@ -133,14 +134,51 @@ Tablature comes in this phase as a first version, so its feel can be tried early
 
 ## 10. Save to MNX
 
+Step 10 is split in two.
+10a saves the model as it is.
+10b changes the model so that a saved file opens as the same document.
+
+## 10a. Save to MNX
+
+- Move the rules that cut events into written note values and rests out of `LayoutPlan`, into `RhythmSpelling`.
+  `LayoutPlan` and the writer both use it.
+  The output must not change.
+- Read ties and slurs from MNX.
 - Convert a `Document` to `MNX`, and write it with the existing `dump`.
+  Write the pieces that `RhythmSpelling` gives, with ties between them, and the rests that fill gaps.
+- A tuplet that crosses a barline is written as one tuplet in each measure, and is read back as separate tuplets.
+  MNX cannot write a tuplet across a barline.
 - Add a round-trip test: read, write, and read again.
-  The two documents must be equal, and the snapshots must not change.
-  Run it on every example in `tests/MNXExamplesTest.cpp`.
+  The drawing must not change.
+  Run it on every example in `tests/MNXExamplesTest.cpp`, and on the documents of the snapshot tests.
+- Until 10b, a note across a barline comes back as tied notes, and the rests that fill gaps come back as rests in the document.
+  So the documents are equal only from the second save on.
+  10b makes the first read equal.
 - Elements that `DocumentParser` skips, such as grace notes, are lost on save for now.
   Note this in `docs/design.md`.
 - MNX has no tablature yet.
   Keep the writer open to vendor data in `_x`, which step 13 will likely need.
+
+## 10b. Rhythm spelling, tie chains and implicit rests
+
+Notes and rests are written by notation rules, as Dorico does.
+There is no way to force how a duration is written.
+
+- `RhythmSpelling` splits notes and rests by the beat, by the usual classical rules.
+  For example, in 4/4 a note does not cross the middle of the measure.
+  Beams are not part of this step.
+- Notes tied in every note of a chord are one event.
+  `T` makes the event before the cursor longer.
+  `Note::tied` stays for ties on some notes of a chord.
+- Rests are not stored.
+  `Space` inserts empty time, and the layout draws it as rests.
+  `Backspace`, `Delete` and the cursor keys work on the rests as drawn.
+- The document keeps its number of measures.
+  The measures that its events reach can make it longer.
+- Reading MNX joins tied notes into one event and turns rests into empty time.
+  A saved file then opens as the same document, and the round-trip test checks that the documents are equal.
+- Update `docs/input.md`, and add decision records.
+  They supersede parts of `0014` and `0024`.
 
 ## 11. New, open and save
 
