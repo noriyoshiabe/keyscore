@@ -66,16 +66,6 @@ MNX::Pitch toMNX(const Pitch &pitch)
     return {pitch.alter != 0 ? std::optional<int>(pitch.alter) : std::nullopt, pitch.octave, std::format("{}", pitch.step)};
 }
 
-// The note value `length` is written in, if it is one.
-std::optional<NoteValue> singleNoteValue(Fraction length)
-{
-    auto values = noteValuesFor(length);
-    if (values.size() != 1 || values[0].time != length) {
-        return std::nullopt;
-    }
-    return values[0];
-}
-
 // The inner and outer quantities of the part [begin, end) of a tuplet.
 // The whole tuplet counts both sides in its unit, the outer length divided by `normal`, so 6:4 stays 6:4 and does not become 3:2.
 // A part cut by a barline may not hold a whole number of units, so the unit is halved until both sides do.

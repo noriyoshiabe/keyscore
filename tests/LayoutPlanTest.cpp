@@ -169,15 +169,146 @@ TEST(LayoutPlanTest, UsesADotWhenThePieceFitsOneDottedValue)
 TEST(LayoutPlanTest, TiesTwoValuesInAMeasureWhenOneDoesNotFit)
 {
     auto document = documentWith(4, 4);
+    insertNote(document, {0, 1}, {Fraction(5, 8), NoteValueBase::half, 0});
+
+    auto plan = LayoutPlan::build(document);
+
+    EXPECT_EQ(piecesIn(plan, 1), (std::vector<Piece>{
+                                     {{0, 1}, NoteValueBase::half, 0, true},
+                                     {{1, 2}, NoteValueBase::eighth, 0, false},
+                                 }));
+}
+
+TEST(LayoutPlanTest, KeepsANoteFromABeatToABeatAcrossTheMiddle)
+{
+    auto document = documentWith(4, 4);
+    insertNote(document, {1, 4}, Half);
+
+    auto plan = LayoutPlan::build(document);
+
+    EXPECT_EQ(piecesIn(plan, 1), (std::vector<Piece>{{{1, 4}, NoteValueBase::half, 0, false}}));
+}
+
+TEST(LayoutPlanTest, SplitsANoteFromABeatThatEndsInABeatAtTheMiddle)
+{
+    auto document = documentWith(4, 4);
+    insertNote(document, {0, 1}, DottedQuarter);
+    insertNote(document, {1, 4}, DottedQuarter);
+
+    auto plan = LayoutPlan::build(document);
+
+    // The first dotted quarter crosses beat 2 only, and the second one would hide beat 3.
+    EXPECT_EQ(piecesIn(plan, 1), (std::vector<Piece>{
+                                     {{0, 1}, NoteValueBase::quarter, 1, false},
+                                     {{1, 4}, NoteValueBase::quarter, 0, true},
+                                     {{1, 2}, NoteValueBase::eighth, 0, false},
+                                 }));
+}
+
+TEST(LayoutPlanTest, SplitsANoteFromTheMiddleOfABeatAtTheNextBeat)
+{
+    auto document = documentWith(4, 4);
     insertNote(document, {3, 8}, Whole);
 
     auto plan = LayoutPlan::build(document);
 
     EXPECT_EQ(piecesIn(plan, 1), (std::vector<Piece>{
-                                     {{3, 8}, NoteValueBase::half, 0, true},
-                                     {{7, 8}, NoteValueBase::eighth, 0, true},
+                                     {{3, 8}, NoteValueBase::eighth, 0, true},
+                                     {{1, 2}, NoteValueBase::half, 0, true},
                                  }));
     EXPECT_EQ(piecesIn(plan, 2), (std::vector<Piece>{{{1, 1}, NoteValueBase::quarter, 1, false}}));
+}
+
+TEST(LayoutPlanTest, KeepsTheQuarterOfEighthQuarterEighthInHalfAMeasure)
+{
+    auto document = documentWith(4, 4);
+    insertNote(document, {1, 8}, Quarter);
+    insertNote(document, {5, 8}, Quarter);
+    // Across the middle of the measure, it is split.
+    insertNote(document, {11, 8}, Quarter);
+
+    auto plan = LayoutPlan::build(document);
+
+    EXPECT_EQ(piecesIn(plan, 1), (std::vector<Piece>{
+                                     {{1, 8}, NoteValueBase::quarter, 0, false},
+                                     {{5, 8}, NoteValueBase::quarter, 0, false},
+                                 }));
+    EXPECT_EQ(piecesIn(plan, 2), (std::vector<Piece>{
+                                     {{11, 8}, NoteValueBase::eighth, 0, true},
+                                     {{3, 2}, NoteValueBase::eighth, 0, false},
+                                 }));
+}
+
+TEST(LayoutPlanTest, ShowsTheBeatsOfACompoundMeter)
+{
+    auto document = documentWith(6, 8);
+    // A quarter from the third eighth crosses the second beat.
+    insertNote(document, {1, 4}, Quarter);
+
+    auto plan = LayoutPlan::build(document);
+
+    EXPECT_EQ(piecesIn(plan, 1), (std::vector<Piece>{
+                                     {{1, 4}, NoteValueBase::eighth, 0, true},
+                                     {{3, 8}, NoteValueBase::eighth, 0, false},
+                                 }));
+    // A quarter rest from the start of a beat, and two eighth rests for the last two eighths of a beat.
+    EXPECT_EQ(restsIn(voiceIn(plan, 1)), (std::vector<FillerRest>{
+                                             {{0, 1}, {1, 4}, NoteValueBase::quarter},
+                                             {{1, 2}, {1, 8}, NoteValueBase::eighth},
+                                             {{5, 8}, {1, 8}, NoteValueBase::eighth},
+                                         }));
+}
+
+TEST(LayoutPlanTest, FillsEachBeatOfACompoundMeterWithADottedRest)
+{
+    auto document = documentWith(12, 8);
+    insertNote(document, {9, 8}, DottedQuarter);
+
+    auto plan = LayoutPlan::build(document);
+
+    EXPECT_EQ(restsIn(voiceIn(plan, 1)), (std::vector<FillerRest>{
+                                             {{0, 1}, {3, 8}, NoteValueBase::quarter},
+                                             {{3, 8}, {3, 8}, NoteValueBase::quarter},
+                                             {{3, 4}, {3, 8}, NoteValueBase::quarter},
+                                         }));
+}
+
+TEST(LayoutPlanTest, FillsTwoBeatsOfThreeWithTwoRests)
+{
+    auto document = documentWith(3, 4);
+    insertNote(document, {1, 2}, Quarter);
+
+    auto plan = LayoutPlan::build(document);
+
+    EXPECT_EQ(restsIn(voiceIn(plan, 1)), (std::vector<FillerRest>{
+                                             {{0, 1}, {1, 4}, NoteValueBase::quarter},
+                                             {{1, 4}, {1, 4}, NoteValueBase::quarter},
+                                         }));
+}
+
+TEST(LayoutPlanTest, ShowsTheMiddleOfAMeasureWithRests)
+{
+    auto document = documentWith(4, 4);
+    insertNote(document, {0, 1}, Quarter);
+    insertNote(document, {3, 4}, Quarter);
+
+    auto plan = LayoutPlan::build(document);
+
+    EXPECT_EQ(restsIn(voiceIn(plan, 1)), (std::vector<FillerRest>{
+                                             {{1, 4}, {1, 4}, NoteValueBase::quarter},
+                                             {{1, 2}, {1, 4}, NoteValueBase::quarter},
+                                         }));
+}
+
+TEST(LayoutPlanTest, UsesADottedRestInsideABeat)
+{
+    auto document = documentWith(2, 4);
+    insertNote(document, {3, 16}, {Fraction(1, 16), NoteValueBase::_16th, 0});
+    insertNote(document, {1, 4}, Quarter);
+
+    auto plan = LayoutPlan::build(document);
+
+    EXPECT_EQ(restsIn(voiceIn(plan, 1)), (std::vector<FillerRest>{{{0, 1}, {3, 16}, NoteValueBase::eighth}}));
 }
 
 TEST(LayoutPlanTest, SplitsAtTheBarlinesOfTheTimeSignature)

@@ -124,12 +124,13 @@ graph LR
 
 1. `LayoutPlan::build` cuts the document into measures.
    For each measure it lists the events of each part, staff and voice, as `NotePlan`s with their own time and note value.
-   How a voice is written, in the rules below, is decided by `spellVoice` in `core/RhythmSpelling.h`, which saving will also use.
+   How a voice is written, in the rules below, is decided by `spellVoice` in `core/RhythmSpelling.h`, which saving also uses.
    See `docs/decisions/0031-rhythm-spelling.md`.
    A note that crosses a barline becomes several pieces of one event, with ties between them.
-   A piece that does not fit one note value becomes several tied pieces.
+   A note is also split to show the beats, and into note values, by the rules in `docs/decisions/0035-rhythm-spelling-rules.md`.
    A `NoteEvent` without notes is a rest, and becomes a `RestPlan`.
    Gaps are filled with rests that are not in the document and have no ID.
+   The rests show the beats too, by the same record.
    The first voice of a staff is filled in every measure, and the others only in the measures where they have events.
    Inside a tuplet, the pieces of a note and the rests in a gap take the note values written in the tuplet, scaled to real time.
    So an empty part of a triplet is drawn as rests of the triplet.

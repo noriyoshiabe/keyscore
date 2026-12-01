@@ -5,6 +5,7 @@
 
 #include <map>
 #include <memory>
+#include <optional>
 #include <vector>
 
 // How the events of a voice are written in measures: as which note values, tied to which, and which rests fill the gaps.
@@ -25,6 +26,9 @@ struct SpelledPiece {
 
 // The note values that add up to `length`, the longest first.
 std::vector<NoteValue> noteValuesFor(Fraction length);
+
+// The note value `length` is written in, if it is one.
+std::optional<NoteValue> singleNoteValue(Fraction length);
 
 // The pieces of the voice in each of the measures 1 to `measureCount`, in order of time.
 // Gaps are filled with rests.
