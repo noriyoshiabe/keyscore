@@ -441,6 +441,13 @@ std::expected<void, std::string> DocumentParser::parseEvent(const MNX::Event &mn
         return std::unexpected(duration.error());
     }
 
+    // Rests are not stored. Their time stays empty, and the layout draws rests there.
+    // See docs/decisions/0036-implicit-rests.md.
+    if (!mnxEvent.notes || mnxEvent.notes->empty()) {
+        currentTimeOnMeasure += duration->time * scale;
+        return {};
+    }
+
     auto noteEvent = std::make_shared<NoteEvent>();
 
     noteEvent->id = ID::generate();

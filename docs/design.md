@@ -48,6 +48,9 @@ graph TD
   See `docs/decisions/0006-staff-level.md`.
 - A `Voice` stores its events by absolute time from the start of the piece, not per measure.
   See `docs/decisions/0001-time-based-voice-storage.md`.
+- Rests are not stored.
+  The time between note events stays empty, and the layout draws rests there.
+  See `docs/decisions/0036-implicit-rests.md`.
 - An event stores how long it sounds, as a `Fraction`, and not how it is written.
   `RhythmSpelling` decides the note values and ties.
   See `docs/decisions/0033-durations-without-note-values.md`.
@@ -110,9 +113,10 @@ See `docs/decisions/0032-mnx-writer.md`.
   So the same document is always saved the same.
 - A tuplet over a barline is written as one tuplet in each measure, because MNX keeps a tuplet in one measure.
 - A tie is written only to an event that starts where the note ends, because the layout draws no tie over a rest.
-- Read back, a note over a barline is tied notes, the rests that filled gaps are rests in the document, and a tuplet over a barline is two tuplets.
+- Read back, a note over a barline is tied notes, and a tuplet over a barline is two tuplets.
   They draw the same, except for the tuplet, and they are saved the same.
-  Roadmap step 10b makes the first two read back as they were.
+  Roadmap step 10b makes the first read back as it was.
+- `DocumentParser` reads the rests of MNX as empty time.
 - What `DocumentParser` skips is lost: grace notes, tremolos, beams, articulations, dynamics, lyrics, layouts, and the voice names of sequences.
 
 ## Rendering pipeline
@@ -128,8 +132,7 @@ graph LR
    See `docs/decisions/0031-rhythm-spelling.md`.
    A note that crosses a barline becomes several pieces of one event, with ties between them.
    A note is also split to show the beats, and into note values, by the rules in `docs/decisions/0035-rhythm-spelling-rules.md`.
-   A `NoteEvent` without notes is a rest, and becomes a `RestPlan`.
-   Gaps are filled with rests that are not in the document and have no ID.
+   Gaps are filled with `RestPlan`s, which have no ID, because rests are not in the document.
    The rests show the beats too, by the same record.
    The first voice of a staff is filled in every measure, and the others only in the measures where they have events.
    Inside a tuplet, the pieces of a note and the rests in a gap take the note values written in the tuplet, scaled to real time.
@@ -262,7 +265,7 @@ graph LR
   See `docs/decisions/0021-status-bar-in-qml.md`.
 - A click on an `ElementView` selects its element by the model ID.
   The pieces of a split note have the same IDs, so they are selected together.
-  Elements that the layout makes up, such as the rests that fill gaps, have no ID and cannot be selected.
+  Elements that the layout makes up, such as rests, have no ID and cannot be selected.
 - `Editor` holds the selection as element IDs, the `Cursor` and the chosen note value.
   A `Cursor` is a part, a staff and a voice, as indices, and a time.
   `StaffView` draws it as a blue line.
@@ -278,8 +281,12 @@ graph LR
   Inside a group, it fills the empty part at the cursor and moves nothing, and it is not entered without room or with another ratio.
   `DeleteEventCommand` leaves the place of a note in a group empty, and deletes the group with its last note.
   See `docs/decisions/0027-filling-tuplets.md`.
-  A `ChordCommand` without notes enters a rest, which is a `NoteEvent` without notes.
+  `entryAtCursor` gives the length, the shift and the new group of a chord or a rest at the cursor, for both commands.
+  `RestCommand` enters a rest as empty time: it shifts the later events back, or leaves a part of a group empty, and adds the measures it reaches past the end.
   `Space` in an open chord finishes it, then enters the rest.
+  In a gap, `Editor::deleteBefore` and `deleteAfter` find the rest that the layout draws next to the cursor with `spellVoice`.
+  `RemoveTimeCommand` takes its time out and moves the later events forward, with a group that has no notes.
+  The cursor stops at these rests too.
   `Editor::tie` enters a `ChordCommand` with the pitches of the chord before the cursor, and ties those notes to it.
   In slur, which `Editor::slur` keeps, a `ChordCommand` slurs its chord to the chord before when it is finished.
   It extends the slur that ends there, or starts one, and ties a chord with the same pitches instead.

@@ -69,6 +69,15 @@ const Voice &cursorVoice(Controller &controller)
     return *controller.editor->cursorVoice();
 }
 
+std::vector<Fraction> eventTimes(Controller &controller)
+{
+    std::vector<Fraction> times;
+    for (auto &[time, event] : cursorVoice(controller).events) {
+        times.push_back(time);
+    }
+    return times;
+}
+
 }
 
 TEST(ControllerTest, RepeatedNoteKeyInsertsOneNote)
@@ -366,18 +375,60 @@ TEST(ControllerTest, FocusLossFinishesTheChord)
     EXPECT_EQ(cursorVoice(*controller).events.size(), 2u);
 }
 
-TEST(ControllerTest, SpaceInsertsARest)
+TEST(ControllerTest, SpaceInsertsARestAsEmptyTime)
 {
     auto controller = makeController();
 
     type(*controller, {Key::Num8, Key::Space, Key::C});
 
-    auto &events = cursorVoice(*controller).events;
-    ASSERT_EQ(events.size(), 2u);
-    auto &rest = *events.begin()->second;
-    EXPECT_TRUE(rest.as<NoteEvent>().notes.empty());
-    EXPECT_EQ(rest.duration, Fraction(1, 8));
+    EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{1, 8}}));
     EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
+
+    // Before a note, it moves the note back, and undo moves it forward again.
+    type(*controller, {Key::Left, Key::Left, Key::Space});
+    EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{1, 4}}));
+    type(*controller, Key::Z, KeyModifier::Control);
+    EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{1, 8}}));
+}
+
+TEST(ControllerTest, SpacePastTheEndAddsMeasures)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num1, Key::Space, Key::Space});
+
+    EXPECT_EQ(controller->document->measureCount(), 2);
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(2, 1));
+
+    type(*controller, Key::Z, KeyModifier::Control);
+
+    EXPECT_EQ(controller->document->measureCount(), 1);
+}
+
+TEST(ControllerTest, SpaceWithATupletValueStartsAnEmptyTuplet)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num8, Key::Slash, Key::Num3, Key::Space, Key::C, Key::D});
+
+    auto &voice = cursorVoice(*controller);
+    ASSERT_EQ(voice.tuplets.size(), 1u);
+    EXPECT_EQ(voice.tuplets.begin()->second->duration, Fraction(1, 4));
+    EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{1, 12}, {1, 6}}));
+}
+
+TEST(ControllerTest, BackspaceTakesOutATupletWithOnlyRests)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter, Key::C, Key::Num8, Key::Slash, Key::Num3, Key::Space});
+    type(*controller, {Key::Num4, Key::Enter, Key::Right, Key::Right, Key::D});
+    auto &voice = cursorVoice(*controller);
+    ASSERT_EQ(voice.tuplets.size(), 1u);
+    ASSERT_EQ(eventTimes(*controller), (std::vector<Fraction>{{0, 1}, {1, 2}}));
+
+    // From the end of the triplet, back over its rests.
+    type(*controller, {Key::Left, Key::Backspace});
+
+    EXPECT_TRUE(voice.tuplets.empty());
+    EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{0, 1}, {1, 4}}));
 }
 
 TEST(ControllerTest, SpaceInAChordFinishesItThenInsertsARest)
@@ -397,7 +448,8 @@ TEST(ControllerTest, SpaceInAChordFinishesItThenInsertsARest)
     for (auto &[time, event] : cursorVoice(*controller).events) {
         sizes.push_back(event->as<NoteEvent>().notes.size());
     }
-    EXPECT_EQ(sizes, (std::vector<std::size_t>{2, 0, 1}));
+    EXPECT_EQ(sizes, (std::vector<std::size_t>{2, 1}));
+    EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{0, 1}, {1, 2}}));
     EXPECT_EQ(controller->editor->cursor.time, Fraction(3, 4));
 }
 
@@ -589,7 +641,7 @@ TEST(ControllerTest, TWithoutAChordBeforeDoesNothing)
 {
     auto controller = makeController();
 
-    type(*controller, {Key::Space, Key::T});
+    type(*controller, {Key::Num4, Key::Enter, Key::C, Key::Space, Key::T});
 
     EXPECT_EQ(cursorVoice(*controller).events.size(), 1u);
 }
@@ -692,19 +744,6 @@ TEST(ControllerTest, AltUpAndDownMoveBetweenStavesInScoreOrder)
     EXPECT_EQ(controller->editor->cursor.staff, 0);
 }
 
-namespace {
-
-std::vector<Fraction> eventTimes(Controller &controller)
-{
-    std::vector<Fraction> times;
-    for (auto &[time, event] : cursorVoice(controller).events) {
-        times.push_back(time);
-    }
-    return times;
-}
-
-}
-
 TEST(ControllerTest, BackspaceDeletesTheChordBeforeTheCursor)
 {
     auto controller = makeController();
@@ -736,13 +775,35 @@ TEST(ControllerTest, DeleteDeletesTheChordAfterTheCursor)
     EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
 }
 
-TEST(ControllerTest, BackspaceInAGapDoesNothing)
+TEST(ControllerTest, BackspaceInAGapTakesOutTheRestBefore)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter, Key::C, Key::Space, Key::D, Key::Left, Key::Backspace});
+
+    EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{0, 1}, {1, 4}}));
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
+
+    type(*controller, Key::Z, KeyModifier::Control);
+
+    EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{0, 1}, {1, 2}}));
+}
+
+TEST(ControllerTest, DeleteInAGapTakesOutTheRestAfter)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter, Key::C, Key::Space, Key::D, Key::Left, Key::Left, Key::Delete});
+
+    EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{0, 1}, {1, 4}}));
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
+}
+
+TEST(ControllerTest, BackspaceAfterTheLastNoteOnlyMovesTheCursor)
 {
     auto controller = makeController();
     type(*controller, {Key::Num4, Key::Enter, Key::C, Key::Right, Key::Backspace});
 
     EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{0, 1}}));
-    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 1));
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
 }
 
 TEST(ControllerTest, DeletingAChordShortensItsSlurAndRemovesTiesToIt)

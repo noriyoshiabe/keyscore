@@ -213,7 +213,7 @@ void addNoteEvent(Pieces &pieces, const TimeTable &timeTable, const Voice &voice
     SpelledPiece *previous = nullptr;
     auto addPiece = [&](Fraction time, const NoteValue &duration) {
         auto &measurePieces = pieces[timeTable.measureForTime(time)];
-        if (previous && !noteEvent->notes.empty()) {
+        if (previous) {
             previous->tiedToNext = true;
         }
         previous = &measurePieces.emplace_back(time, duration, noteEvent);

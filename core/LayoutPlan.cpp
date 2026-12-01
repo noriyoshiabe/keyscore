@@ -128,11 +128,7 @@ void LayoutPlan::assignTimeEvents(const Document &document)
                     auto &voicePlan = measures[measureNumber].parts[partIndex].staffs[staffIndex].voices[voiceIndex];
                     for (auto &piece : measurePieces) {
                         if (!piece.noteEvent) {
-                            voicePlan.rests.emplace_back(ID::zero(), piece.time, piece.duration);
-                        }
-                        // A note event without notes is how DocumentParser stores a rest of MNX.
-                        else if (piece.noteEvent->notes.empty()) {
-                            voicePlan.rests.emplace_back(piece.noteEvent->id, piece.time, piece.duration);
+                            voicePlan.rests.emplace_back(piece.time, piece.duration);
                         }
                         else {
                             voicePlan.notes.emplace_back(piece.noteEvent, piece.time, piece.duration, piece.tiedToNext);

@@ -17,8 +17,7 @@
 struct SpelledPiece {
     Fraction time;
     NoteValue duration;
-    // nullptr for a rest that only fills a gap, which is not in the document.
-    // A note event without notes is a rest in the document.
+    // nullptr for a rest. Rests are not in the document: they fill its gaps.
     std::shared_ptr<const NoteEvent> noteEvent;
     // The next piece is of the same note event, and its notes are tied to this one.
     bool tiedToNext = false;

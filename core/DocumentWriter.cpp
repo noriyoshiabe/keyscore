@@ -252,13 +252,8 @@ MNX::Event DocumentWriter::writeEvent(const Voice &voice, const SpelledPiece &pi
     MNX::Event event;
     event.duration = toMNX(piece.duration);
 
-    if (!piece.noteEvent || piece.noteEvent->notes.empty()) {
+    if (!piece.noteEvent) {
         event.rest = MNX::Rest{};
-        if (piece.noteEvent) {
-            if (auto it = eventIDs.find({piece.noteEvent.get(), piece.time}); it != eventIDs.end()) {
-                event.id = it->second;
-            }
-        }
         return event;
     }
 

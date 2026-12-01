@@ -4,6 +4,7 @@
 #include "Cursor.h"
 #include "Document.h"
 #include "PitchSpelling.h"
+#include "RhythmSpelling.h"
 #include "Type.h"
 
 #include <memory>
@@ -88,8 +89,9 @@ public:
     void moveCursorToStaff(int direction);
     // `direction` is 1 for the next voice and -1 for the one before, around the voices of the staff.
     void moveCursorToVoice(int direction);
-    // Deletes the chord or rest that ends at the cursor, or before it the one that starts there.
-    // The cursor goes to where it started. In a gap of the voice, they do nothing.
+    // Deletes the chord that ends at the cursor, or before it the one that starts there.
+    // The cursor goes to where it started.
+    // In a gap of the voice, they take out the rest that the layout draws there, and move the later events forward.
     void deleteBefore();
     void deleteAfter();
     // Moves the octave that the next notes are entered in. Notes already entered stay.
@@ -114,4 +116,10 @@ private:
     std::vector<std::shared_ptr<Note>> pitchTargets() const;
     // The end of the piece, where the cursor can go to enter a note after everything.
     Fraction endTime() const;
+    // The rests that the layout draws in the gaps of the cursor voice, in order of time.
+    std::vector<SpelledPiece> drawnRests() const;
+    // Takes out a drawn rest, moving the later events forward.
+    // In a tuplet it only moves the cursor, unless the tuplet has no events, which goes away.
+    // With no events after it, there is nothing to move.
+    void removeRest(const SpelledPiece &rest);
 };

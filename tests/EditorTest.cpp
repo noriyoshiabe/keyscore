@@ -278,7 +278,7 @@ TEST(EditorTest, PitchMovesOfOtherNotesAreSeparateUndoSteps)
     EXPECT_EQ(result[1].step, NoteStep::F);
 }
 
-TEST(EditorTest, MoveCursorByEventStopsAtEventsAndBarlinesInGaps)
+TEST(EditorTest, MoveCursorByEventStopsAtEventsAndTheRestsInGaps)
 {
     auto editor = makeEditor();
     // A quarter, then a gap over the barline, then a half over the next barline.
@@ -289,17 +289,18 @@ TEST(EditorTest, MoveCursorByEventStopsAtEventsAndBarlinesInGaps)
     editor->cursor.time = Fraction::zero();
 
     std::vector<Fraction> stops;
-    for (int i = 0; i < 6; ++i) {
+    for (int i = 0; i < 9; ++i) {
         editor->moveCursorByEvent(1);
         stops.push_back(editor->cursor.time);
     }
+    // The rests are a quarter and a half, a half and a quarter, and a quarter and a half.
     // The barline at 2 is inside the half, and the piece ends at 3.
-    EXPECT_EQ(stops, (std::vector<Fraction>{{1, 4}, {1, 1}, {7, 4}, {9, 4}, {3, 1}, {3, 1}}));
+    EXPECT_EQ(stops, (std::vector<Fraction>{{1, 4}, {1, 2}, {1, 1}, {3, 2}, {7, 4}, {9, 4}, {5, 2}, {3, 1}, {3, 1}}));
 
     editor->moveCursorByEvent(-1);
     editor->moveCursorByEvent(-1);
 
-    EXPECT_EQ(editor->cursor.time, Fraction(7, 4));
+    EXPECT_EQ(editor->cursor.time, Fraction(9, 4));
 }
 
 TEST(EditorTest, MoveCursorByMeasure)

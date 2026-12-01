@@ -4,7 +4,6 @@
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <format>
 #include <memory>
 #include <ostream>
@@ -82,22 +81,10 @@ struct FillerRest {
     *os << "{" << std::format("{}, {}, {}", rest.time, rest.length, rest.base) << "}";
 }
 
-std::vector<RestPlan> restsOf(const VoicePlan &voice, ID id)
-{
-    std::vector<RestPlan> rests;
-    for (auto &rest : voice.rests) {
-        if (rest.id == id) {
-            rests.push_back(rest);
-        }
-    }
-    std::ranges::sort(rests, {}, &RestPlan::time);
-    return rests;
-}
-
 std::vector<FillerRest> restsIn(const VoicePlan &voice)
 {
     std::vector<FillerRest> result;
-    for (auto &rest : restsOf(voice, ID::zero())) {
+    for (auto &rest : voice.rests) {
         result.push_back({rest.time, rest.duration.time, rest.duration.base});
     }
     return result;
@@ -331,37 +318,6 @@ TEST(LayoutPlanTest, DoesNotSplitANoteThatEndsAtTheBarline)
 
     EXPECT_EQ(document.measureCount(), 1);
     EXPECT_EQ(piecesIn(plan, 1), (std::vector<Piece>{{{3, 4}, NoteValueBase::quarter, 0, false}}));
-}
-
-TEST(LayoutPlanTest, PlansAnEventWithoutNotesAsARest)
-{
-    auto document = documentWith(4, 4);
-    auto noteEvent = insertNote(document, {0, 1}, Half);
-    noteEvent->notes.clear();
-
-    auto plan = LayoutPlan::build(document);
-
-    auto &voice = voiceIn(plan, 1);
-    EXPECT_TRUE(voice.notes.empty());
-
-    auto rests = restsOf(voice, noteEvent->id);
-    ASSERT_EQ(rests.size(), 1u);
-    EXPECT_EQ(rests[0].time, Fraction(0, 1));
-    EXPECT_EQ(rests[0].duration.base, NoteValueBase::half);
-}
-
-TEST(LayoutPlanTest, SplitsARestAtTheBarlineWithoutATie)
-{
-    auto document = documentWith(4, 4);
-    auto noteEvent = insertNote(document, {3, 4}, Half);
-    noteEvent->notes.clear();
-
-    auto plan = LayoutPlan::build(document);
-
-    ASSERT_EQ(restsOf(voiceIn(plan, 1), noteEvent->id).size(), 1u);
-    auto rests = restsOf(voiceIn(plan, 2), noteEvent->id);
-    ASSERT_EQ(rests.size(), 1u);
-    EXPECT_EQ(rests[0].time, Fraction(1, 1));
 }
 
 TEST(LayoutPlanTest, FillsAnEmptyMeasureWithAWholeRest)

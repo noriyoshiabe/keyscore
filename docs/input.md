@@ -73,7 +73,7 @@ A note value is typed as a sequence of keys.
 | `Alt` + note name | One flat. |
 | `Ctrl` + `Shift` + note name | Double sharp. |
 | `Ctrl` + `Alt` + note name | Double flat. |
-| `Space` | Insert a rest. |
+| `Space` | Insert a rest: empty time of the note value. |
 | `H` | Turn hold on or off. |
 | `Enter` | In hold, finish the chord. |
 
@@ -83,6 +83,11 @@ A note value is typed as a sequence of keys.
 - In hold, the chord is not finished when the keys go up.
   `Enter` finishes it.
 - `Space` while a note name key is down finishes the chord, then inserts a rest.
+- Rests are not stored.
+  `Space` inserts empty time and moves the later events back, and the layout draws rests in it by the rules of the meter.
+  So two quarter rests in a row are drawn as one half rest where the rules allow it.
+  Past the end of the piece, `Space` adds the measures that it reaches.
+  See `docs/decisions/0036-implicit-rests.md`.
 - A finished chord is one undo step.
 - Undo while a chord is open takes out the note added last, with its moves by `Up` and `Down`.
   Undo on its only note takes the chord out, as `Esc` does in hold.
@@ -156,7 +161,7 @@ It is not saved with the document.
 
 | Keys | Action |
 | --- | --- |
-| `Left` / `Right` | To the previous or next event boundary in the voice. In a gap, a barline also counts as a boundary. |
+| `Left` / `Right` | To the previous or next event boundary in the voice. In a gap, each rest that the layout draws counts as an event. |
 | `Ctrl` + `Left` / `Right` | To the start of the measure, or of the previous one when the cursor is at a start / to the start of the next measure. |
 | `Alt` + `Up` / `Down` | To the staff above or below, in score order, at the same time. |
 | `V` | To the next voice of the staff: 1, 2, 3, 4, then 1. |
@@ -179,12 +184,13 @@ See `docs/decisions/0028-octave-keys.md`.
 
 | Keys | Action |
 | --- | --- |
-| `Backspace` | Delete the chord or rest before the cursor. |
-| `Delete` | Delete the chord or rest after the cursor. |
+| `Backspace` | Delete the chord or the drawn rest before the cursor. |
+| `Delete` | Delete the chord or the drawn rest after the cursor. |
 
 - Only the current voice changes.
 - The later events move forward, and the cursor goes to where the deleted event started.
-- In a gap of the voice, with no event next to the cursor, nothing happens.
+- In a gap, the rest that the layout draws next to the cursor is taken out, and the later events move forward by its length.
+  After the last event of the voice there is nothing to move, so `Backspace` only moves the cursor back over the rest.
 - Ties to the deleted chord are removed.
   A slur that starts or ends on it becomes shorter, or is removed when one chord would be left under it.
 - While a note value is being typed, `Backspace` removes the last typed key instead.
@@ -202,10 +208,13 @@ A tuplet note value makes a tuplet group.
 - When the group is full, the next note starts a new group.
 - If the cursor leaves a group before it is full, the rest of the group stays empty.
   The layout draws rests there.
+- `Space` with a tuplet value enters a rest in the same way: it starts a group, or leaves a part of the group empty.
+  So a group can start with a rest.
 - A note without a ratio, or with another ratio, is not entered inside a group.
   Neither is a note longer than the empty part of the group at the cursor.
 - Deleting a note in a group leaves its place empty, and the later events do not move.
   Deleting the last note in a group deletes the group, and the later events move forward by its length.
+  Deleting a rest in a group only moves the cursor, unless the group has no notes, which is then deleted the same way.
 - A group can start anywhere, for example after an eighth note is inserted before it.
   If it crosses a barline, the layout draws its bracket across the barline.
 - A different ratio inside a group, such as a triplet inside a triplet, needs nested groups.

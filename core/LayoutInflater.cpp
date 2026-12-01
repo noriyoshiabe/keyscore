@@ -300,7 +300,7 @@ std::string LayoutInflater::measureLayoutKey(const MeasurePlan &measurePlan, boo
                     std::format_to(out, "\n");
                 }
                 for (auto &rest : voice.rests) {
-                    std::format_to(out, "rest {} {} {} {} {}\n", rest.id, rest.time - start, rest.duration.time, rest.duration.base, rest.duration.dots);
+                    std::format_to(out, "rest {} {} {} {}\n", rest.time - start, rest.duration.time, rest.duration.base, rest.duration.dots);
                 }
             }
         }
@@ -524,7 +524,6 @@ std::shared_ptr<RestLayout> LayoutInflater::inflateRestLayout(const RestPlan &re
 {
     auto layout = std::make_shared<RestLayout>(ctx->glyphForRest(restPlan.duration.base));
     layout->ctx = ctx;
-    layout->id = restPlan.id;
     layout->time = restPlan.time - measureStart;
     layout->duration = restPlan.duration;
     return layout;

@@ -88,6 +88,8 @@ struct TimeTable {
     Fraction timeForMeasure(int measure) const;
     int measureForTime(Fraction time) const;
     Fraction timeInMeasure(Fraction time) const;
+    // The number of measures that reach `time`: the measure where it falls, or the one before when it is at a barline.
+    int measuresUntil(Fraction time) const;
 };
 
 struct ClefEvent {

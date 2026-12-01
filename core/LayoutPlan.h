@@ -18,9 +18,8 @@ struct NotePlan {
     bool tiedToNext = false;
 };
 
+// Rests are not in the document, so they have no ID. See docs/decisions/0036-implicit-rests.md.
 struct RestPlan {
-    // ID::zero() for a rest that only fills a gap, which is not in the document.
-    ID id;
     Fraction time;
     NoteValue duration;
 };
@@ -90,7 +89,6 @@ struct std::formatter<RestPlan> {
     auto format(const RestPlan &rest, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();
-        b.appendln("id: {}", rest.id);
         b.appendln("time: {}", rest.time);
         b.appendln("duration:");
         b.indent([&]() {

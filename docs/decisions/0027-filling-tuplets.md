@@ -1,6 +1,7 @@
 # 0027. Enter only what fits into a tuplet, and keep its length when a note is deleted
 
 Status: accepted.
+Partly superseded by 0036: rests are entered and deleted as empty time.
 Date: 2026-11-08.
 
 ## Context

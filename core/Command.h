@@ -62,6 +62,64 @@ private:
     Fraction shift;
 };
 
+// Where a chord or a rest of the selected note value goes at the cursor.
+// See docs/decisions/0011-tuplet-groups.md for how they fill tuplets.
+struct Entry {
+    // The real duration, such as 1/12 for an eighth of a triplet.
+    Fraction duration;
+    // How far the events from the cursor on move back.
+    Fraction shift;
+    // The tuplet that the first entry of a tuplet value starts.
+    std::shared_ptr<TupletGroup> newTuplet;
+    // In a tuplet, an entry fills an empty part with the same ratio, and there may be none.
+    bool hasRoom = true;
+};
+
+Entry entryAtCursor(const Editor &editor);
+
+// Enters a rest at the cursor.
+// Rests are not stored: the rest is empty time, which the layout draws as rests.
+// See docs/decisions/0036-implicit-rests.md.
+// Outside a tuplet the later events of the voice move back, and in a tuplet the part stays empty.
+// Past the end of the piece, the piece gets the measures that the rest reaches.
+class RestCommand : public Command {
+public:
+    explicit RestCommand(Editor &editor);
+
+    void execute(Editor &editor) override;
+    void undo(Editor &editor) override;
+
+    bool fits() const { return entry.hasRoom; }
+
+    std::string description() override;
+
+private:
+    std::shared_ptr<Voice> voice;
+    Cursor cursor;
+    Entry entry;
+    int measuresBefore;
+    int measuresAfter;
+};
+
+// Takes out the empty time [time, time + duration) of a voice, which the layout draws as rests, and moves the later events forward.
+// `emptyTuplet` is a tuplet without events in that time, which goes away with it.
+class RemoveTimeCommand : public Command {
+public:
+    RemoveTimeCommand(Editor &editor, Fraction time, Fraction duration, std::shared_ptr<TupletGroup> emptyTuplet = nullptr);
+
+    void execute(Editor &editor) override;
+    void undo(Editor &editor) override;
+
+    std::string description() override;
+
+private:
+    std::shared_ptr<Voice> voice;
+    Cursor cursor;
+    Fraction time;
+    Fraction duration;
+    std::shared_ptr<TupletGroup> emptyTuplet;
+};
+
 // Changes the pitches of notes, keeping the cursor and the selection.
 class PitchCommand : public Command {
 public:
@@ -87,8 +145,6 @@ private:
 // addNote, removeLastNote and moveNotes change it within the same undo step, and finish moves the cursor past it.
 class ChordCommand : public Command {
 public:
-    // A chord without notes, which is a rest.
-    explicit ChordCommand(Editor &editor);
     // `alter` is none to take the alter in effect.
     ChordCommand(Editor &editor, NoteStep step, std::optional<int> alter);
     // A chord with the pitches of `tiedFrom`, which is tied to it.
@@ -119,11 +175,7 @@ private:
     std::unordered_set<ID> selectedIDs;
     Cursor cursor;
     bool finished = false;
-    bool hasRoom = true;
-    // How far the events from the cursor on move back for the chord.
-    Fraction shift;
-    // The tuplet that the first chord of a tuplet value starts.
-    std::shared_ptr<TupletGroup> newTuplet;
+    Entry entry;
     // The notes before that tie to this chord, and whether they were tied before.
     std::vector<std::pair<std::shared_ptr<Note>, bool>> tiesFrom;
     // In slur, the chord before, which this chord is slurred or tied to when it is finished.
@@ -136,4 +188,7 @@ private:
     void applySlur(Editor &editor);
 
     std::shared_ptr<Note> makeNote(Editor &editor, NoteStep step, std::optional<int> alter) const;
+
+    // A chord without notes yet, which the other constructors fill.
+    explicit ChordCommand(Editor &editor);
 };

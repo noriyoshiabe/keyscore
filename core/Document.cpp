@@ -454,6 +454,12 @@ void Document::notify()
     });
 }
 
+int TimeTable::measuresUntil(Fraction time) const
+{
+    auto measureNumber = measureForTime(time);
+    return Fraction::zero() < timeInMeasure(time) ? measureNumber : measureNumber - 1;
+}
+
 int Document::measureCount() const
 {
     Fraction timeAtEnd;
@@ -473,10 +479,5 @@ int Document::measureCount() const
         }
     }
 
-    auto measureNumber = timeTable.measureForTime(timeAtEnd);
-    auto timeInMeasure = timeTable.timeInMeasure(timeAtEnd);
-
-    auto count = Fraction::zero() < timeInMeasure ? measureNumber : measureNumber - 1;
-
-    return std::max(minimumMeasures, count);
+    return std::max(minimumMeasures, timeTable.measuresUntil(timeAtEnd));
 }

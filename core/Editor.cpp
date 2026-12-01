@@ -4,6 +4,7 @@
 #include "ContextResolver.h"
 #include "Document.h"
 #include "PitchSpelling.h"
+#include "RhythmSpelling.h"
 #include "Type.h"
 #include "Util.h"
 
@@ -174,13 +175,10 @@ void Editor::toggleSlur()
 
 void Editor::rest()
 {
-    auto command = std::make_shared<ChordCommand>(*this);
-    if (!command->fits()) {
-        return;
+    auto command = std::make_shared<RestCommand>(*this);
+    if (command->fits()) {
+        execute(command);
     }
-    openChord = command;
-    execute(openChord);
-    finishChord();
 }
 
 void Editor::tie()
@@ -238,6 +236,11 @@ void Editor::moveCursorByEvent(int direction)
     for (auto &[time, event] : events) {
         stops.insert(time);
         stops.insert(time + event->duration);
+    }
+
+    // The cursor stops at each rest that the layout draws in a gap, so that it can be taken out.
+    for (auto &rest : drawnRests()) {
+        stops.insert(rest.time);
     }
 
     auto &timeTable = document->timeTable;
@@ -301,12 +304,18 @@ void Editor::deleteBefore()
 {
     auto &events = cursorVoice()->events;
     auto it = events.lower_bound(cursor.time);
-    if (it == events.begin()) {
-        return;
+    if (it != events.begin()) {
+        auto &event = std::prev(it)->second;
+        if (cursor.time <= event->time + event->duration) {
+            execute(std::make_shared<DeleteEventCommand>(*this, event));
+            return;
+        }
     }
-    auto &event = std::prev(it)->second;
-    if (cursor.time <= event->time + event->duration) {
-        execute(std::make_shared<DeleteEventCommand>(*this, event));
+
+    auto rests = drawnRests();
+    auto rest = std::ranges::find_if(rests, [&](auto &piece) { return piece.time + piece.duration.time == cursor.time; });
+    if (rest != rests.end()) {
+        removeRest(*rest);
     }
 }
 
@@ -323,8 +332,52 @@ void Editor::deleteAfter()
         auto &event = std::prev(it)->second;
         if (cursor.time < event->time + event->duration) {
             execute(std::make_shared<DeleteEventCommand>(*this, event));
+            return;
         }
     }
+
+    auto rests = drawnRests();
+    auto rest = std::ranges::find_if(rests, [&](auto &piece) { return piece.time == cursor.time; });
+    if (rest != rests.end()) {
+        removeRest(*rest);
+    }
+}
+
+std::vector<SpelledPiece> Editor::drawnRests() const
+{
+    std::vector<SpelledPiece> rests;
+    // The first voice is drawn in every measure, as in LayoutPlan.
+    for (auto &[_, pieces] : spellVoice(document->timeTable, *cursorVoice(), document->measureCount(), cursor.voice == 0)) {
+        std::ranges::copy_if(pieces, std::back_inserter(rests), [](auto &piece) { return !piece.noteEvent; });
+    }
+    return rests;
+}
+
+void Editor::removeRest(const SpelledPiece &rest)
+{
+    auto voice = cursorVoice();
+
+    // A rest in a tuplet keeps its place, as a deleted note does, unless the tuplet has nothing else.
+    if (auto tuplet = voice->tupletAt(rest.time)) {
+        auto first = voice->events.lower_bound(tuplet->time);
+        if (first == voice->events.end() || tuplet->end() <= first->first) {
+            execute(std::make_shared<RemoveTimeCommand>(*this, tuplet->time, tuplet->duration, tuplet));
+        }
+        else {
+            cursor.time = rest.time;
+            notify();
+        }
+        return;
+    }
+
+    auto end = rest.time + rest.duration.time;
+    auto hasLaterEvents = voice->events.lower_bound(end) != voice->events.end();
+    if (!hasLaterEvents) {
+        cursor.time = rest.time;
+        notify();
+        return;
+    }
+    execute(std::make_shared<RemoveTimeCommand>(*this, rest.time, rest.duration.time));
 }
 
 void Editor::moveOctave(int delta)
@@ -419,8 +472,9 @@ std::shared_ptr<NoteEvent> Editor::chordBeforeCursor() const
     if (it == voice->events.begin()) {
         return nullptr;
     }
+    // A chord before a rest is not the chord before the cursor.
     auto &event = std::prev(it)->second;
-    if (!event->is<NoteEvent>() || event->as<NoteEvent>().notes.empty()) {
+    if (!event->is<NoteEvent>() || event->time + event->duration != cursor.time) {
         return nullptr;
     }
     return std::static_pointer_cast<NoteEvent>(event);
