@@ -232,10 +232,14 @@ Check a bug off when it is fixed.
 
 Not in a numbered step yet.
 
-- Beams, with the split of notes by beat.
+- Beams. The split of notes by beat came in step 10b.
 - Techniques for tablature that step 14 leaves out.
 - Collisions between voices: notehead offsets and rest positions.
 - Range selection, copy and paste.
 - Articulations, dynamics, tempo, lyrics and grace notes.
 - Printing and PDF.
 - Playback.
+- Debug output that stays small for large scores.
+  Print the document, the layout plan and the layout and view trees only when asked, such as by a key in debug builds, instead of on every layout.
+  Let `util::debugln` take a category, such as layout or input, and print only the categories that an environment variable names.
+  Keep it in `core/` without Qt.
