@@ -25,7 +25,7 @@ std::shared_ptr<NoteEvent> makeNoteEvent(Fraction time, Fraction duration)
     auto noteEvent = std::make_shared<NoteEvent>();
     noteEvent->id = ID::generate();
     noteEvent->time = time;
-    noteEvent->duration.time = duration;
+    noteEvent->duration = duration;
 
     auto note = std::make_shared<Note>();
     note->id = ID::generate();

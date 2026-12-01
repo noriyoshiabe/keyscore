@@ -304,7 +304,7 @@ MNX::Event DocumentWriter::writeEvent(const Voice &voice, const SpelledPiece &pi
     // A tie to a later event, after a rest that fills a gap, is not drawn, and is not written.
     const NoteEvent *nextEvent = nullptr;
     if (auto it = voice.events.upper_bound(noteEvent.time);
-        isLast && it != voice.events.end() && it->first == noteEvent.time + noteEvent.duration.time && it->second->is<NoteEvent>()) {
+        isLast && it != voice.events.end() && it->first == noteEvent.time + noteEvent.duration && it->second->is<NoteEvent>()) {
         nextEvent = &it->second->as<NoteEvent>();
     }
 

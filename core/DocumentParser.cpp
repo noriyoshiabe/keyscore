@@ -444,8 +444,7 @@ std::expected<void, std::string> DocumentParser::parseEvent(const MNX::Event &mn
 
     noteEvent->id = ID::generate();
     noteEvent->time = currentTime;
-    noteEvent->duration = duration.value();
-    noteEvent->duration.time *= scale;
+    noteEvent->duration = duration->time * scale;
 
     currentNoteEvent = noteEvent;
 
@@ -467,7 +466,7 @@ std::expected<void, std::string> DocumentParser::parseEvent(const MNX::Event &mn
         }
     }
 
-    currentTimeOnMeasure += noteEvent->duration.time;
+    currentTimeOnMeasure += noteEvent->duration;
 
     document.insertEvent(currentVoice, noteEvent);
 

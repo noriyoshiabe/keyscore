@@ -13,7 +13,7 @@ std::shared_ptr<NoteEvent> makeNoteEvent(Fraction time, Pitch pitch)
     auto noteEvent = std::make_shared<NoteEvent>();
     noteEvent->id = ID::generate();
     noteEvent->time = time;
-    noteEvent->duration = {{1, 4}, NoteValueBase::quarter, 0};
+    noteEvent->duration = Fraction(1, 4);
 
     auto note = std::make_shared<Note>();
     note->id = ID::generate();

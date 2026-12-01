@@ -248,7 +248,7 @@ void Document::insertEvent(std::shared_ptr<Voice> voice, std::shared_ptr<VoiceEv
     }
 
     voice->events.insert({event->time, event});
-    recordChange({event->time, event->time + event->duration.time});
+    recordChange({event->time, event->time + event->duration});
 }
 
 void Document::removeEvent(std::shared_ptr<VoiceEvent> event)
@@ -267,14 +267,14 @@ void Document::removeEvent(std::shared_ptr<VoiceEvent> event)
     }
 
     voice->events.erase(it);
-    recordChange({event->time, event->time + event->duration.time});
+    recordChange({event->time, event->time + event->duration});
 }
 
 void Document::addNote(std::shared_ptr<NoteEvent> noteEvent, std::shared_ptr<Note> note)
 {
     note->parent = noteEvent;
     noteEvent->notes.push_back(note);
-    recordChange({noteEvent->time, noteEvent->time + noteEvent->duration.time});
+    recordChange({noteEvent->time, noteEvent->time + noteEvent->duration});
 }
 
 void Document::removeNote(std::shared_ptr<Note> note)
@@ -286,7 +286,7 @@ void Document::removeNote(std::shared_ptr<Note> note)
 
     std::erase(noteEvent->notes, note);
     note->parent.reset();
-    recordChange({noteEvent->time, noteEvent->time + noteEvent->duration.time});
+    recordChange({noteEvent->time, noteEvent->time + noteEvent->duration});
 }
 
 void Document::setPitch(std::shared_ptr<Note> note, Pitch pitch)
@@ -297,7 +297,7 @@ void Document::setPitch(std::shared_ptr<Note> note, Pitch pitch)
     }
 
     note->pitch = pitch;
-    recordChange({noteEvent->time, noteEvent->time + noteEvent->duration.time});
+    recordChange({noteEvent->time, noteEvent->time + noteEvent->duration});
 }
 
 void Document::setTied(std::shared_ptr<Note> note, bool tied)
@@ -386,7 +386,7 @@ void Document::recordSlurChange(const Slur &slur)
         recordChange({begin, std::nullopt});
         return;
     }
-    recordChange({begin, end->first + end->second->duration.time});
+    recordChange({begin, end->first + end->second->duration});
 }
 
 void Document::shiftEvents(std::shared_ptr<Voice> voice, Fraction from, Fraction duration)
@@ -459,7 +459,7 @@ int Document::measureCount() const
             for (auto &voice : staff->voices) {
                 if (!voice->events.empty()) {
                     auto event = voice->events.rbegin()->second;
-                    timeAtEnd = std::max(timeAtEnd, event->time + event->duration.time);
+                    timeAtEnd = std::max(timeAtEnd, event->time + event->duration);
                 }
             }
         }

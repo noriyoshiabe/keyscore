@@ -23,7 +23,7 @@ std::shared_ptr<NoteEvent> insertChord(Document &document, std::shared_ptr<Voice
     auto noteEvent = std::make_shared<NoteEvent>();
     noteEvent->id = ID::generate();
     noteEvent->time = time;
-    noteEvent->duration = duration;
+    noteEvent->duration = duration.time;
     for (auto &pitch : pitches) {
         auto note = std::make_shared<Note>();
         note->id = ID::generate();

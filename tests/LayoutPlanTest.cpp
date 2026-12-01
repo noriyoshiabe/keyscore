@@ -44,7 +44,7 @@ std::shared_ptr<NoteEvent> insertNote(Document &document, Fraction time, NoteVal
     auto noteEvent = std::make_shared<NoteEvent>();
     noteEvent->id = ID::generate();
     noteEvent->time = time;
-    noteEvent->duration = duration;
+    noteEvent->duration = duration.time;
 
     auto note = std::make_shared<Note>();
     note->id = ID::generate();
@@ -315,7 +315,7 @@ TEST(LayoutPlanTest, FillsLaterVoicesOnlyWhereTheyHaveEvents)
     auto noteEvent = std::make_shared<NoteEvent>();
     noteEvent->id = ID::generate();
     noteEvent->time = {3, 2};
-    noteEvent->duration = Half;
+    noteEvent->duration = Half.time;
     auto note = std::make_shared<Note>();
     note->id = ID::generate();
     note->pitch = {0, 4, NoteStep::C};

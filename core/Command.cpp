@@ -27,7 +27,7 @@ ChordCommand::ChordCommand(Editor &editor)
     noteEvent = std::make_shared<NoteEvent>();
     noteEvent->id = ID::generate();
     noteEvent->time = cursor.time;
-    noteEvent->duration = editor.selectedNoteValue;
+    noteEvent->duration = editor.selectedNoteValue.time;
     if (editor.slur) {
         slurFrom = editor.chordBeforeCursor();
     }
@@ -35,9 +35,9 @@ ChordCommand::ChordCommand(Editor &editor)
     // See docs/decisions/0011-tuplet-groups.md for how chords fill tuplets.
     auto ratio = editor.selectedTuplet;
     if (ratio) {
-        noteEvent->duration.time *= Fraction(ratio->normal, ratio->actual);
+        noteEvent->duration *= Fraction(ratio->normal, ratio->actual);
     }
-    shift = noteEvent->duration.time;
+    shift = noteEvent->duration;
 
     if (auto tuplet = voice->tupletAt(cursor.time)) {
         // A chord in a tuplet fills the part up to the next event, and moves nothing.
@@ -45,7 +45,7 @@ ChordCommand::ChordCommand(Editor &editor)
         auto next = voice->events.lower_bound(cursor.time);
         auto limit = next == voice->events.end() ? tuplet->end() : std::min(tuplet->end(), next->first);
         auto sameRatio = ratio && *ratio == TupletRatio{tuplet->actual, tuplet->normal};
-        hasRoom = sameRatio && cursor.time + noteEvent->duration.time <= limit;
+        hasRoom = sameRatio && cursor.time + noteEvent->duration <= limit;
         shift = Fraction::zero();
     }
     else if (ratio) {
@@ -94,7 +94,7 @@ void ChordCommand::execute(Editor &editor)
     editor.selectedIDs = {noteEvent->id};
     editor.cursor = cursor;
     if (finished) {
-        editor.cursor.time += noteEvent->duration.time;
+        editor.cursor.time += noteEvent->duration;
     }
 }
 
@@ -176,7 +176,7 @@ void ChordCommand::finish(Editor &editor)
 {
     finished = true;
     slurToChordBefore(editor);
-    editor.cursor.time += noteEvent->duration.time;
+    editor.cursor.time += noteEvent->duration;
 }
 
 // Consecutive chords in slur share one slur, and a chord with the same pitches as the one before is tied to it instead.
@@ -251,7 +251,7 @@ DeleteEventCommand::DeleteEventCommand(Editor &editor, std::shared_ptr<VoiceEven
     auto after = std::next(it) == voice->events.end() ? nullptr : std::next(it)->second;
 
     shiftFrom = event->time;
-    shift = event->duration.time;
+    shift = event->duration;
     if (auto tuplet = voice->tupletAt(event->time)) {
         auto alone = std::ranges::none_of(voice->events, [&](auto &pair) {
             return pair.second != event && tuplet->time <= pair.first && pair.first < tuplet->end();

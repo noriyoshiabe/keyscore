@@ -69,9 +69,7 @@ TEST(DocumentParserTest, ReadsDots)
     ASSERT_TRUE(document) << document.error();
 
     auto &events = document->parts[0]->staffs[0]->voices[0]->events;
-    auto &first = events.begin()->second->duration;
-    EXPECT_EQ(first.dots, 1);
-    EXPECT_EQ(first.time, Fraction(3, 8));
+    EXPECT_EQ(events.begin()->second->duration, Fraction(3, 8));
 }
 
 TEST(DocumentParserTest, SkipsGraceNotes)
@@ -95,7 +93,7 @@ TEST(DocumentParserTest, ReadsTupletsAsGroups)
     std::vector<std::pair<Fraction, Fraction>> events;
     for (auto &[time, event] : voice.events) {
         if (time < Fraction(1, 1)) {
-            events.push_back({time, event->duration.time});
+            events.push_back({time, event->duration});
         }
     }
     EXPECT_EQ(events, (std::vector<std::pair<Fraction, Fraction>>{

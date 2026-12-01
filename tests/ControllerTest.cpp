@@ -121,7 +121,7 @@ TEST(ControllerTest, NoteNameConfirmsTheTypedNoteValue)
 
     auto &events = cursorVoice(*controller).events;
     ASSERT_EQ(events.size(), 1u);
-    EXPECT_EQ(events.begin()->second->duration.time, Fraction(1, 16));
+    EXPECT_EQ(events.begin()->second->duration, Fraction(1, 16));
 }
 
 TEST(ControllerTest, EnterConfirmsTheNoteValueWithoutANote)
@@ -159,7 +159,7 @@ TEST(ControllerTest, InvalidNoteValueKeepsTheKeysAndIgnoresTheNote)
 
     auto &events = cursorVoice(*controller).events;
     ASSERT_EQ(events.size(), 1u);
-    EXPECT_EQ(events.begin()->second->duration.time, Fraction(1, 2));
+    EXPECT_EQ(events.begin()->second->duration, Fraction(1, 2));
 }
 
 TEST(ControllerTest, EscapeKeepsTheOldNoteValue)
@@ -171,7 +171,7 @@ TEST(ControllerTest, EscapeKeepsTheOldNoteValue)
 
     auto &events = cursorVoice(*controller).events;
     ASSERT_EQ(events.size(), 1u);
-    EXPECT_EQ(events.begin()->second->duration.time, Fraction(1, 8));
+    EXPECT_EQ(events.begin()->second->duration, Fraction(1, 8));
 }
 
 TEST(ControllerTest, BackspaceOverTheLastKeyEndsTheTyping)
@@ -348,7 +348,7 @@ TEST(ControllerTest, NoteValueKeysAreIgnoredInAChord)
     type(*controller, Key::Num8);
     up(*controller, Key::C);
 
-    EXPECT_EQ(cursorVoice(*controller).events.begin()->second->duration.time, Fraction(1, 4));
+    EXPECT_EQ(cursorVoice(*controller).events.begin()->second->duration, Fraction(1, 4));
     EXPECT_EQ(controller->statusText(), "Note value: quarter    Octave: 4    Voice: 1");
 }
 
@@ -376,7 +376,7 @@ TEST(ControllerTest, SpaceInsertsARest)
     ASSERT_EQ(events.size(), 2u);
     auto &rest = *events.begin()->second;
     EXPECT_TRUE(rest.as<NoteEvent>().notes.empty());
-    EXPECT_EQ(rest.duration.time, Fraction(1, 8));
+    EXPECT_EQ(rest.duration, Fraction(1, 8));
     EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
 }
 
@@ -558,7 +558,7 @@ TEST(ControllerTest, TEntersTheChordBeforeTiedToIt)
     auto &first = events.begin()->second->as<NoteEvent>();
     auto &second = std::next(events.begin())->second->as<NoteEvent>();
     EXPECT_EQ(chordPitches(first), chordPitches(second));
-    EXPECT_EQ(second.duration.time, Fraction(1, 8));
+    EXPECT_EQ(second.duration, Fraction(1, 8));
     for (auto &note : first.notes) {
         EXPECT_TRUE(note->tied);
     }
@@ -791,7 +791,7 @@ std::vector<std::pair<Fraction, Fraction>> eventSpans(Controller &controller)
 {
     std::vector<std::pair<Fraction, Fraction>> spans;
     for (auto &[time, event] : cursorVoice(controller).events) {
-        spans.push_back({time, event->duration.time});
+        spans.push_back({time, event->duration});
     }
     return spans;
 }

@@ -112,13 +112,7 @@ void addNoteEvent(Pieces &pieces, const TimeTable &timeTable, const Voice &voice
     };
 
     auto time = noteEvent->time;
-    auto end = time + noteEvent->duration.time;
-
-    // An event that fits in its measure stays as it was written. A TimeTable without time signatures has no barlines.
-    if (timeTable.timeSignatures.empty() || end <= measureEnd(time)) {
-        addPiece(time, noteEvent->duration);
-        return;
-    }
+    auto end = time + noteEvent->duration;
 
     // The pieces of a note in a tuplet take the note values written in the tuplet, scaled to real time.
     auto writtenPerReal = Fraction(1, 1);
@@ -127,7 +121,8 @@ void addNoteEvent(Pieces &pieces, const TimeTable &timeTable, const Voice &voice
     }
 
     while (time < end) {
-        auto pieceEnd = std::min(end, measureEnd(time));
+        // A TimeTable without time signatures has no barlines.
+        auto pieceEnd = timeTable.timeSignatures.empty() ? end : std::min(end, measureEnd(time));
         for (auto value : noteValuesFor((pieceEnd - time) * writtenPerReal)) {
             value.time /= writtenPerReal;
             addPiece(time, value);

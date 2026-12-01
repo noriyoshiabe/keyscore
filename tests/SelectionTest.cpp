@@ -87,7 +87,7 @@ TEST(SelectionTest, ClickOnThePieceInTheNextMeasureSelectsTheSameNote)
     auto noteEvent = std::make_shared<NoteEvent>();
     noteEvent->id = ID::generate();
     noteEvent->time = {3, 4};
-    noteEvent->duration = {{1, 2}, NoteValueBase::half, 0};
+    noteEvent->duration = Fraction(1, 2);
     auto note = std::make_shared<Note>();
     note->id = ID::generate();
     note->pitch = {0, 4, NoteStep::C};

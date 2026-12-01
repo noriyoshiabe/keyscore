@@ -123,7 +123,9 @@ struct Note {
 struct VoiceEvent : public util::typecast {
     ID id;
     Fraction time;
-    NoteValue duration;
+    // How long the event sounds. How it is written, in note values and ties, is decided by RhythmSpelling.
+    // In a tuplet this is the real duration, such as 1/12 for an eighth of a triplet.
+    Fraction duration;
     std::weak_ptr<Voice> parent;
 
     virtual ~VoiceEvent() = default;
@@ -503,10 +505,7 @@ struct std::formatter<NoteEvent> {
         b.appendln("id: {}", noteEvent.id);
         b.appendln("type: NoteEvent");
         b.appendln("time: {}", noteEvent.time);
-        b.appendln("duration:");
-        b.indent([&]() {
-            b.appendln("{}", noteEvent.duration);
-        });
+        b.appendln("duration: {}", noteEvent.duration);
         b.appendln("notes:");
         b.indent([&]() {
             for (auto &note : noteEvent.notes) {

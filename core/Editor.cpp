@@ -237,14 +237,14 @@ void Editor::moveCursorByEvent(int direction)
     auto &events = cursorVoice()->events;
     for (auto &[time, event] : events) {
         stops.insert(time);
-        stops.insert(time + event->duration.time);
+        stops.insert(time + event->duration);
     }
 
     auto &timeTable = document->timeTable;
     for (int measure = 2; timeTable.timeForMeasure(measure) < end; ++measure) {
         auto barline = timeTable.timeForMeasure(measure);
         auto after = events.lower_bound(barline);
-        auto inEvent = after != events.begin() && barline < std::prev(after)->first + std::prev(after)->second->duration.time;
+        auto inEvent = after != events.begin() && barline < std::prev(after)->first + std::prev(after)->second->duration;
         if (!inEvent) {
             stops.insert(barline);
         }
@@ -305,7 +305,7 @@ void Editor::deleteBefore()
         return;
     }
     auto &event = std::prev(it)->second;
-    if (cursor.time <= event->time + event->duration.time) {
+    if (cursor.time <= event->time + event->duration) {
         execute(std::make_shared<DeleteEventCommand>(*this, event));
     }
 }
@@ -321,7 +321,7 @@ void Editor::deleteAfter()
     // The cursor can stop inside an event at the start of a measure.
     if (it != events.begin()) {
         auto &event = std::prev(it)->second;
-        if (cursor.time < event->time + event->duration.time) {
+        if (cursor.time < event->time + event->duration) {
             execute(std::make_shared<DeleteEventCommand>(*this, event));
         }
     }
@@ -404,7 +404,7 @@ Fraction Editor::endTime() const
             for (auto &voice : staff->voices) {
                 if (!voice->events.empty()) {
                     auto &last = voice->events.rbegin()->second;
-                    end = std::max(end, last->time + last->duration.time);
+                    end = std::max(end, last->time + last->duration);
                 }
             }
         }

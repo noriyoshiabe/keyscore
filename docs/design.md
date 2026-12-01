@@ -48,6 +48,9 @@ graph TD
   See `docs/decisions/0006-staff-level.md`.
 - A `Voice` stores its events by absolute time from the start of the piece, not per measure.
   See `docs/decisions/0001-time-based-voice-storage.md`.
+- An event stores how long it sounds, as a `Fraction`, and not how it is written.
+  `RhythmSpelling` decides the note values and ties.
+  See `docs/decisions/0033-durations-without-note-values.md`.
 - `TimeTable` holds time signatures and barlines.
   It converts between measure numbers and absolute time.
 - `Document::keySignatures` holds key signatures by time.
@@ -56,7 +59,7 @@ graph TD
 - A `Note` with `tied` is tied to the note of the same pitch in the next note event of its voice.
   See `docs/decisions/0024-ties-on-notes.md`.
 - A `Voice` holds its tuplets as `TupletGroup`s: a start, an outer length, and a ratio such as 3:2.
-  The events inside keep their real durations, such as 1/12 for an eighth of a triplet, and their written note values.
+  The events inside keep their real durations, such as 1/12 for an eighth of a triplet.
   `shiftEvents` moves the groups with the events.
   See `docs/decisions/0011-tuplet-groups.md`.
 - A `Voice` holds its `Slur`s, each from one note event to a later one, named by their IDs.
