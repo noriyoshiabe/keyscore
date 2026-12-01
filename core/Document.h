@@ -224,6 +224,9 @@ public:
     void setTimeSignature(std::shared_ptr<TimeSignature> timeSignature);
     void setKeySignature(std::shared_ptr<KeySignature> keySignature);
     void setBarline(std::shared_ptr<Barline> barline);
+    // The piece has at least this many measures, even when they are empty.
+    // See docs/decisions/0034-number-of-measures.md.
+    void setMinimumMeasureCount(int count);
     void addPart(std::shared_ptr<Part> part);
     // Gives the staff its VoiceCount voices.
     void addStaff(std::shared_ptr<Part> part, std::shared_ptr<Staff> staff);
@@ -246,11 +249,14 @@ public:
     void addObserver(std::shared_ptr<Observer> observer);
     void notify();
 
+    int minimumMeasureCount() const { return minimumMeasures; }
+    // The minimum, or more when the events or clefs reach further.
     int measureCount() const;
 
 private:
     std::vector<std::weak_ptr<Observer>> observers;
     std::optional<ChangeSet> changes;
+    int minimumMeasures = 1;
 
     void recordChange(const ChangeSet &change);
     void recordSlurChange(const Slur &slur);

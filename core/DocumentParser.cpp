@@ -180,6 +180,7 @@ std::expected<Document, std::string> DocumentParser::parse()
 std::expected<void, std::string> DocumentParser::parseGlobal()
 {
     currentMeasure = 1;
+    document.setMinimumMeasureCount(std::max(1, static_cast<int>(mnx.global.measures.size())));
 
     for (auto mnxMeasureGlobal : mnx.global.measures) {
         auto result = parseMeasureGlobal(mnxMeasureGlobal);

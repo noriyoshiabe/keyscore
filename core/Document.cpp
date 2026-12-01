@@ -211,6 +211,14 @@ void Document::setBarline(std::shared_ptr<Barline> barline)
     recordChange(untilNextChange(barlines, barline->time));
 }
 
+void Document::setMinimumMeasureCount(int count)
+{
+    // The measures from the first one that is added or taken away.
+    auto from = std::min(minimumMeasures, count) + 1;
+    minimumMeasures = count;
+    recordChange({timeTable.timeForMeasure(from), std::nullopt});
+}
+
 void Document::addPart(std::shared_ptr<Part> part)
 {
     parts.push_back(part);
@@ -470,5 +478,5 @@ int Document::measureCount() const
 
     auto count = Fraction::zero() < timeInMeasure ? measureNumber : measureNumber - 1;
 
-    return std::max(1, count);
+    return std::max(minimumMeasures, count);
 }

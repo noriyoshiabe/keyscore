@@ -222,3 +222,18 @@ TEST_F(DocumentTest, ShiftEventsMovesTupletsWithTheEvents)
 
     EXPECT_EQ(voice->tuplets.size(), 1u);
 }
+
+TEST_F(DocumentTest, KeepsTheMinimumNumberOfMeasures)
+{
+    EXPECT_EQ(document.measureCount(), 1);
+
+    document.setMinimumMeasureCount(4);
+    document.notify();
+    EXPECT_EQ(document.measureCount(), 4);
+    ASSERT_EQ(observer->notified.size(), 1u);
+    EXPECT_EQ(observer->notified[0], (ChangeSet{Fraction(1, 1), std::nullopt}));
+
+    // In 4/4, an event in measure 6 makes the piece longer.
+    document.insertEvent(voice, makeNoteEvent(Fraction(5, 1), Fraction(1, 4)));
+    EXPECT_EQ(document.measureCount(), 6);
+}

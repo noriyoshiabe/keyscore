@@ -121,7 +121,7 @@ MNX::GlobalData DocumentWriter::writeGlobal()
     auto &timeTable = document.timeTable;
     std::vector<MNX::MeasureGlobal> measures(measureCount);
 
-    // TODO: Keep what comes after the last event, when the document keeps its number of measures (roadmap step 10b).
+    // A time signature, a key or a barline after the last measure has nothing to stand in.
     auto measureAt = [&](Fraction time) -> MNX::MeasureGlobal * {
         auto index = timeTable.measureForTime(time) - 1;
         return index < measureCount ? &measures[index] : nullptr;

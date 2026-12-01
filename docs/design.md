@@ -53,6 +53,9 @@ graph TD
   See `docs/decisions/0033-durations-without-note-values.md`.
 - `TimeTable` holds time signatures and barlines.
   It converts between measure numbers and absolute time.
+- `Document` keeps a minimum number of measures, which a new document sets to 1 and `DocumentParser` to the measures of the file.
+  `Document::measureCount` is this minimum, or more when the events reach further.
+  See `docs/decisions/0034-number-of-measures.md`.
 - `Document::keySignatures` holds key signatures by time.
   The system headers draw the key in effect, and a measure draws a key change after its barline, with naturals that cancel the old key.
   See `docs/decisions/0020-key-changes.md`.
@@ -111,7 +114,6 @@ See `docs/decisions/0032-mnx-writer.md`.
   They draw the same, except for the tuplet, and they are saved the same.
   Roadmap step 10b makes the first two read back as they were.
 - What `DocumentParser` skips is lost: grace notes, tremolos, beams, articulations, dynamics, lyrics, layouts, and the voice names of sequences.
-  So are the time signatures, keys and clefs after the last event.
 
 ## Rendering pipeline
 

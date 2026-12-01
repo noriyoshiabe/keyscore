@@ -1,4 +1,6 @@
 #include "core/DocumentWriter.h"
+#include "TestSupport.h"
+
 #include "core/Document.h"
 #include "core/MNX.h"
 #include "core/Type.h"
@@ -183,4 +185,16 @@ TEST(DocumentWriterTest, WritesTheGlobalMeasuresAndClefs)
     auto &clefs = *mnx.parts.at(0).measures.at(1).clefs;
     EXPECT_EQ(clefs.at(0).clef.sign, "F");
     EXPECT_EQ(clefs.at(0).position->fraction, (std::array<int64_t, 2>{1, 2}));
+}
+
+TEST(DocumentWriterTest, KeepsTheEmptyMeasuresAtTheEnd)
+{
+    auto document = Document::newDocument();
+    insertChord(document, document.parts[0]->staffs[0]->voices[0], {0, 1}, Quarter, {{0, 4, NoteStep::C}});
+    document.setMinimumMeasureCount(3);
+
+    EXPECT_EQ(write(document).global.measures.size(), 3u);
+    auto reloaded = test::reloaded(document);
+    ASSERT_TRUE(reloaded) << reloaded.error();
+    EXPECT_EQ(reloaded->measureCount(), 3);
 }
