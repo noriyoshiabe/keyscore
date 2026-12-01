@@ -5,6 +5,7 @@
 #include "core/Event.h"
 #include "core/Type.h"
 
+#include <QString>
 #include <gtest/gtest.h>
 
 #include <cstdint>
@@ -74,6 +75,25 @@ Document documentInKey(int fifths)
     return document;
 }
 
+// Saving and reading back the document of the controller saves the same MNX again.
+void expectSameMNXAfterSaving(Controller &controller)
+{
+    auto reloaded = test::reloaded(*controller.document);
+    ASSERT_TRUE(reloaded) << reloaded.error();
+    EXPECT_EQ(test::mnx(*reloaded), test::mnx(*controller.document));
+}
+
+// Saving and reading back the document of the controller also draws the same snapshot.
+void expectSameAfterSaving(Controller &controller, const QString &name)
+{
+    expectSameMNXAfterSaving(controller);
+
+    auto reloaded = test::reloaded(*controller.document);
+    ASSERT_TRUE(reloaded) << reloaded.error();
+    auto reloadedController = test::makeController(std::move(*reloaded), controller.window->sizeInPixel);
+    EXPECT_TRUE(test::matchesSnapshot(*reloadedController, name));
+}
+
 }
 
 TEST(SnapshotTest, KeyboardInput)
@@ -92,6 +112,8 @@ TEST(SnapshotTest, KeyboardInput)
     type(*controller, Key::C);
 
     EXPECT_TRUE(test::matchesSnapshot(*controller, "keyboard-input"));
+    // The cursor and the selection are drawn, and a document read back has neither.
+    expectSameMNXAfterSaving(*controller);
 }
 
 TEST(SnapshotTest, SlurInput)
@@ -104,6 +126,8 @@ TEST(SnapshotTest, SlurInput)
     }
 
     EXPECT_TRUE(test::matchesSnapshot(*controller, "slur-input"));
+    // The cursor and the selection are drawn, and a document read back has neither.
+    expectSameMNXAfterSaving(*controller);
 }
 
 TEST(SnapshotTest, UndoRestoresPreviousState)
@@ -116,6 +140,8 @@ TEST(SnapshotTest, UndoRestoresPreviousState)
     type(*controller, Key::Z, KeyModifier::Control);
 
     EXPECT_TRUE(test::matchesSnapshot(*controller, "undo"));
+    // The cursor and the selection are drawn, and a document read back has neither.
+    expectSameMNXAfterSaving(*controller);
 }
 
 TEST(SnapshotTest, ClefsAndLedgerLines)
@@ -147,6 +173,7 @@ TEST(SnapshotTest, ClefsAndLedgerLines)
 
     auto controller = test::makeController(std::move(document), {800, 200});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "clefs-and-ledger-lines"));
+    expectSameAfterSaving(*controller, "clefs-and-ledger-lines");
 }
 
 TEST(SnapshotTest, TiedNotes)
@@ -172,6 +199,7 @@ TEST(SnapshotTest, TiedNotes)
 
     auto controller = test::makeController(std::move(document), {800, 200});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "tied-notes"));
+    expectSameAfterSaving(*controller, "tied-notes");
 }
 
 TEST(SnapshotTest, Accidentals)
@@ -195,6 +223,7 @@ TEST(SnapshotTest, Accidentals)
 
     auto controller = test::makeController(std::move(document), {800, 200});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "accidentals"));
+    expectSameAfterSaving(*controller, "accidentals");
 }
 
 TEST(SnapshotTest, TiesInTheDocument)
@@ -224,6 +253,7 @@ TEST(SnapshotTest, TiesInTheDocument)
 
     auto controller = test::makeController(std::move(document), {800, 200});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "ties-in-the-document"));
+    expectSameAfterSaving(*controller, "ties-in-the-document");
 }
 
 TEST(SnapshotTest, Slurs)
@@ -251,6 +281,7 @@ TEST(SnapshotTest, Slurs)
 
     auto controller = test::makeController(std::move(document), {800, 400});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "slurs"));
+    expectSameAfterSaving(*controller, "slurs");
 }
 
 TEST(SnapshotTest, StemDirections)
@@ -294,6 +325,7 @@ TEST(SnapshotTest, StemDirections)
 
     auto controller = test::makeController(std::move(document), {800, 200});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "stem-directions"));
+    expectSameAfterSaving(*controller, "stem-directions");
 }
 
 TEST(SnapshotTest, Tuplets)
@@ -325,12 +357,15 @@ TEST(SnapshotTest, Tuplets)
 
     auto controller = test::makeController(std::move(document), {800, 200});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "tuplets"));
+    // The quintuplet over the barline comes back as one tuplet in each measure, which is drawn with two brackets.
+    expectSameMNXAfterSaving(*controller);
 }
 
 TEST(SnapshotTest, EmptyDocument)
 {
     auto controller = test::makeController(Document::newDocument(), {800, 200});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "empty-document"));
+    expectSameAfterSaving(*controller, "empty-document");
 }
 
 TEST(SnapshotTest, RestsFillGaps)
@@ -345,18 +380,21 @@ TEST(SnapshotTest, RestsFillGaps)
 
     auto controller = test::makeController(std::move(document), {800, 200});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "rests-fill-gaps"));
+    expectSameAfterSaving(*controller, "rests-fill-gaps");
 }
 
 TEST(SnapshotTest, KeySignatureWithSharps)
 {
     auto controller = test::makeController(documentInKey(7), {800, 250});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "key-signature-sharps"));
+    expectSameAfterSaving(*controller, "key-signature-sharps");
 }
 
 TEST(SnapshotTest, KeySignatureWithFlats)
 {
     auto controller = test::makeController(documentInKey(-7), {800, 250});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "key-signature-flats"));
+    expectSameAfterSaving(*controller, "key-signature-flats");
 }
 
 TEST(SnapshotTest, KeyChanges)
@@ -378,6 +416,7 @@ TEST(SnapshotTest, KeyChanges)
 
     auto controller = test::makeController(std::move(document), {800, 500});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "key-changes"));
+    expectSameAfterSaving(*controller, "key-changes");
 }
 
 TEST(SnapshotTest, TimeSignatures)
@@ -401,6 +440,7 @@ TEST(SnapshotTest, TimeSignatures)
 
     auto controller = test::makeController(std::move(document), {800, 200});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "time-signatures"));
+    expectSameAfterSaving(*controller, "time-signatures");
 }
 
 TEST(SnapshotTest, NoteValues)
@@ -432,6 +472,7 @@ TEST(SnapshotTest, NoteValues)
 
     auto controller = test::makeController(std::move(document), {1000, 200});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "note-values"));
+    expectSameAfterSaving(*controller, "note-values");
 }
 
 TEST(SnapshotTest, LineBreaks)
@@ -465,6 +506,7 @@ TEST(SnapshotTest, LineBreaks)
 
     auto controller = test::makeController(std::move(document), {800, 500});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "line-breaks"));
+    expectSameAfterSaving(*controller, "line-breaks");
 }
 
 class MNXSnapshotTest : public testing::TestWithParam<std::string> {};

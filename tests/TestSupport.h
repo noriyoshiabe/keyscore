@@ -9,6 +9,7 @@
 #include <QString>
 #include <gtest/gtest.h>
 
+#include <expected>
 #include <memory>
 #include <string>
 
@@ -22,6 +23,15 @@ std::shared_ptr<const MusicFont> font();
 std::shared_ptr<Controller> makeController(Document document, Size windowSize);
 
 QImage render(Controller &controller);
+
+// The drawing as SVG text, laid out first as by render.
+std::string svg(Controller &controller);
+
+// The MNX that `document` is saved as.
+std::string mnx(const Document &document);
+
+// Saves `document` to a temporary MNX file, and reads it back.
+std::expected<Document, std::string> reloaded(const Document &document);
 
 // Compares the drawing with tests/snapshots/<name>.svg.
 // With KEYSCORE_UPDATE_SNAPSHOTS=1 the snapshot is (re)written instead.

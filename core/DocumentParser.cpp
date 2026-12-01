@@ -12,6 +12,7 @@
 #include <expected>
 #include <format>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -276,14 +277,17 @@ std::expected<void, std::string> DocumentParser::parsePart(const MNX::Part &mnxP
 
     document.addPart(part);
 
-    // TODO: Read the number of staves and the staff of each clef and sequence from MNX.
-    auto staff = std::make_shared<Staff>();
+    auto staves = mnxPart.staves.value_or(1);
+    if (!between(staves, 1, 16)) {
+        return std::unexpected(std::format("staves of Part is invalid.: {}", staves));
+    }
+    for (int i = 0; i < staves; ++i) {
+        auto staff = std::make_shared<Staff>();
+        staff->id = ID::generate();
+        document.addStaff(part, staff);
+    }
 
-    staff->id = ID::generate();
-
-    document.addStaff(part, staff);
-
-    currentStaff = staff;
+    currentPart = part;
     currentMeasure = 1;
 
     for (auto mnxPartMeasure : mnxPart.measures) {
@@ -302,6 +306,9 @@ std::expected<void, std::string> DocumentParser::parsePartMeasure(const MNX::Par
 {
     if (mnxPartMeasure.clefs) {
         for (auto mnxPositionedClef : mnxPartMeasure.clefs.value()) {
+            if (auto result = selectStaff(mnxPositionedClef.staff); !result) {
+                return std::unexpected(result.error());
+            }
             auto result = parsePositionedClef(mnxPositionedClef);
             if (!result) {
                 return std::unexpected(result.error());
@@ -309,13 +316,28 @@ std::expected<void, std::string> DocumentParser::parsePartMeasure(const MNX::Par
         }
     }
 
-    for (auto [sequenceIndex, mnxSequence] : util::enumerate(mnxPartMeasure.sequences)) {
-        auto result = parseSequence(mnxSequence, sequenceIndex);
+    // The sequences of each staff go to its voices in order.
+    std::unordered_map<int, size_t> sequenceCounts;
+    for (auto &mnxSequence : mnxPartMeasure.sequences) {
+        if (auto result = selectStaff(mnxSequence.staff); !result) {
+            return std::unexpected(result.error());
+        }
+        auto result = parseSequence(mnxSequence, sequenceCounts[mnxSequence.staff.value_or(1)]++);
         if (!result) {
             return std::unexpected(result.error());
         }
     }
 
+    return {};
+}
+
+std::expected<void, std::string> DocumentParser::selectStaff(std::optional<int> number)
+{
+    auto index = number.value_or(1) - 1;
+    if (!between(index, 0, static_cast<int>(currentPart->staffs.size()) - 1)) {
+        return std::unexpected(std::format("staff is not in the part.: {}", index + 1));
+    }
+    currentStaff = currentPart->staffs[index];
     return {};
 }
 
@@ -367,15 +389,15 @@ std::expected<void, std::string> DocumentParser::parsePositionedClef(const MNX::
     return {};
 }
 
-std::expected<void, std::string> DocumentParser::parseSequence(const MNX::Sequence &mnxSequence, size_t sequenceIndex)
+std::expected<void, std::string> DocumentParser::parseSequence(const MNX::Sequence &mnxSequence, size_t voiceIndex)
 {
     // TODO: Match the sequences of different measures by their MNX `voice` property, when they have one.
     // TODO: Collect a warning for the sequences beyond the voices of a staff, which are skipped.
-    if (currentStaff->voices.size() <= sequenceIndex) {
+    if (currentStaff->voices.size() <= voiceIndex) {
         return {};
     }
 
-    currentVoice = currentStaff->voices[sequenceIndex];
+    currentVoice = currentStaff->voices[voiceIndex];
     currentTimeOnMeasure = Fraction{};
 
     for (auto mnxSequenceContent : mnxSequence.content) {

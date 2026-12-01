@@ -1,6 +1,7 @@
 #include "Document.h"
 
 #include "DocumentParser.h"
+#include "DocumentWriter.h"
 #include "Type.h"
 
 #include <algorithm>
@@ -170,6 +171,15 @@ Document Document::newDocument()
 std::expected<Document, std::string> Document::fromFile(const std::string &filepath, const std::string &schemaPath)
 {
     return DocumentParser::parseFromFile(filepath, schemaPath);
+}
+
+std::expected<void, std::string> Document::save(const std::string &filepath) const
+{
+    auto mnx = DocumentWriter::write(*this);
+    if (!mnx) {
+        return std::unexpected(mnx.error());
+    }
+    return mnx->save(filepath);
 }
 
 namespace {

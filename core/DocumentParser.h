@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <expected>
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -23,6 +24,7 @@ private:
     Document document;
 
     int currentMeasure;
+    std::shared_ptr<Part> currentPart;
     std::shared_ptr<Staff> currentStaff;
     std::shared_ptr<Voice> currentVoice;
     std::shared_ptr<NoteEvent> currentNoteEvent;
@@ -51,7 +53,9 @@ private:
     std::expected<void, std::string> parsePart(const MNX::Part &mnxPart);
     std::expected<void, std::string> parsePartMeasure(const MNX::PartMeasure &mnxPartMeasure);
     std::expected<void, std::string> parsePositionedClef(const MNX::PositionedClef &mnxPositionedClef);
-    std::expected<void, std::string> parseSequence(const MNX::Sequence &mnxSequence, size_t sequenceIndex);
+    // Sets `currentStaff` to the staff with the MNX number, from 1, or the first one.
+    std::expected<void, std::string> selectStaff(std::optional<int> number);
+    std::expected<void, std::string> parseSequence(const MNX::Sequence &mnxSequence, size_t voiceIndex);
     // Moves the time on in the sequence without adding events.
     std::expected<void, std::string> skip(const std::expected<Fraction, std::string> &duration);
     // `scale` turns the written duration into the real one, such as 2/3 in a triplet.

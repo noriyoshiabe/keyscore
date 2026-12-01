@@ -138,7 +138,7 @@ Step 10 is split in two.
 10a saves the model as it is.
 10b changes the model so that a saved file opens as the same document.
 
-## 10a. Save to MNX
+## 10a. Save to MNX (done)
 
 - Move the rules that cut events into written note values and rests out of `LayoutPlan`, into `RhythmSpelling`.
   `LayoutPlan` and the writer both use it.

@@ -4,6 +4,7 @@
 #include "SvgContext.h"
 #include "core/Controller.h"
 #include "core/Document.h"
+#include "core/DocumentWriter.h"
 #include "core/MusicFont.h"
 #include "core/Type.h"
 
@@ -15,9 +16,11 @@
 #include <QList>
 #include <QPainter>
 #include <QString>
+#include <QTemporaryDir>
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <expected>
 #include <format>
 #include <iterator>
 #include <memory>
@@ -93,6 +96,36 @@ QImage render(Controller &controller)
     painter.end();
 
     return image;
+}
+
+std::string svg(Controller &controller)
+{
+    controller.window->layout();
+    SvgContext context(controller.window->sizeInPixel);
+    controller.window->draw(context);
+    return context.svg();
+}
+
+std::string mnx(const Document &document)
+{
+    auto written = DocumentWriter::write(document);
+    if (!written) {
+        throw std::runtime_error(written.error());
+    }
+    return written->dump();
+}
+
+std::expected<Document, std::string> reloaded(const Document &document)
+{
+    QTemporaryDir dir;
+    if (!dir.isValid()) {
+        return std::unexpected("Failed to make a temporary directory.");
+    }
+    auto path = dir.filePath("document.json").toStdString();
+    if (auto saved = document.save(path); !saved) {
+        return std::unexpected(saved.error());
+    }
+    return Document::fromFile(path, resourcePath("mnx-schema.json"));
 }
 
 ::testing::AssertionResult matchesSnapshot(Controller &controller, const QString &name)

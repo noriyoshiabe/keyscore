@@ -37,6 +37,22 @@ TEST_P(MNXExamplesTest, LoadsAndRenders)
     EXPECT_FALSE(image.isNull());
 }
 
+// Saving and reading back gives a document that draws the same and is saved the same.
+TEST_P(MNXExamplesTest, SavesAndReadsBack)
+{
+    auto path = std::string(KEYSCORE_MNX_EXAMPLES_DIR) + "/" + GetParam();
+    auto document = Document::fromFile(path, test::resourcePath("mnx-schema.json"));
+    ASSERT_TRUE(document) << document.error();
+
+    auto reloaded = test::reloaded(*document);
+    ASSERT_TRUE(reloaded) << reloaded.error();
+    EXPECT_EQ(test::mnx(*reloaded), test::mnx(*document));
+
+    auto controller = test::makeController(std::move(document.value()), {1200, 300});
+    auto reloadedController = test::makeController(std::move(reloaded.value()), {1200, 300});
+    EXPECT_EQ(test::svg(*reloadedController), test::svg(*controller));
+}
+
 INSTANTIATE_TEST_SUITE_P(W3C, MNXExamplesTest, testing::ValuesIn(exampleFiles()),
                          [](const testing::TestParamInfo<std::string> &info) {
                              auto name = info.param.substr(0, info.param.size() - 5);

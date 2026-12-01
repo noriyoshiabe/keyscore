@@ -49,6 +49,8 @@ struct MNX {
     struct PositionedClef {
         Clef clef;
         std::optional<RhythmicPosition> position;
+        // From 1. The first staff when not given.
+        std::optional<int> staff;
     };
 
     struct NoteValue {
@@ -114,8 +116,15 @@ struct MNX {
 
     using SequenceContent = std::variant<Event, Grace, Tuplet, MultiNoteTremolo, Space>;
 
+    // A rest for the whole measure, whatever its length.
+    // Keyscore reads the measure as empty, and the layout draws the rest.
+    struct FullMeasureRest {};
+
     struct Sequence {
         std::vector<SequenceContent> content;
+        std::optional<FullMeasureRest> fullMeasure;
+        // From 1. The first staff when not given.
+        std::optional<int> staff;
     };
 
     struct PartMeasure {
@@ -124,6 +133,8 @@ struct MNX {
     };
 
     struct Part {
+        // One when not given.
+        std::optional<int> staves;
         std::vector<PartMeasure> measures;
     };
 
@@ -133,4 +144,5 @@ struct MNX {
 
     static std::expected<MNX, std::string> load(const std::string &filepath, const std::string &schemaPath);
     std::string dump() const;
+    std::expected<void, std::string> save(const std::string &filepath) const;
 };

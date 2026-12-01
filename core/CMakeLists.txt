@@ -31,6 +31,7 @@ set(SOURCES
   Controller.cpp
   Document.cpp
   DocumentParser.cpp
+  DocumentWriter.cpp
   Editor.cpp
   Event.cpp
   Layout.cpp

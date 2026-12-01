@@ -44,6 +44,7 @@ struct nlohmann::adl_serializer<MNX::MeasureGlobal> {
 
     static void to_json(nlohmann::json &j, const auto &v)
     {
+        j = nlohmann::json::object();
         if (v.barline)
             j["barline"] = v.barline.value();
         if (v.key)
@@ -63,6 +64,7 @@ struct nlohmann::adl_serializer<MNX::PositionedClef> {
     {
         v.clef = j.at("clef");
         v.position = j.value("position", std::optional<MNX::RhythmicPosition>(std::nullopt));
+        v.staff = j.value("staff", std::optional<int>(std::nullopt));
     }
 
     static void to_json(nlohmann::json &j, const auto &v)
@@ -70,6 +72,8 @@ struct nlohmann::adl_serializer<MNX::PositionedClef> {
         j["clef"] = v.clef;
         if (v.position)
             j["position"] = v.position.value();
+        if (v.staff)
+            j["staff"] = v.staff.value();
     }
 };
 
@@ -225,7 +229,34 @@ struct nlohmann::adl_serializer<MNX::SequenceContent> {
     }
 };
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MNX::Sequence, content)
+template <>
+struct nlohmann::adl_serializer<MNX::FullMeasureRest> {
+    static void from_json(const nlohmann::json &, auto &) {}
+
+    static void to_json(nlohmann::json &j, const auto &)
+    {
+        j = nlohmann::json::object();
+    }
+};
+
+template <>
+struct nlohmann::adl_serializer<MNX::Sequence> {
+    static void from_json(const nlohmann::json &j, auto &v)
+    {
+        v.content = j.at("content");
+        v.fullMeasure = j.value("fullMeasure", std::optional<MNX::FullMeasureRest>(std::nullopt));
+        v.staff = j.value("staff", std::optional<int>(std::nullopt));
+    }
+
+    static void to_json(nlohmann::json &j, const auto &v)
+    {
+        j["content"] = v.content;
+        if (v.fullMeasure)
+            j["fullMeasure"] = v.fullMeasure.value();
+        if (v.staff)
+            j["staff"] = v.staff.value();
+    }
+};
 
 template <>
 struct nlohmann::adl_serializer<MNX::PartMeasure> {
@@ -243,7 +274,21 @@ struct nlohmann::adl_serializer<MNX::PartMeasure> {
     }
 };
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MNX::Part, measures)
+template <>
+struct nlohmann::adl_serializer<MNX::Part> {
+    static void from_json(const nlohmann::json &j, auto &v)
+    {
+        v.staves = j.value("staves", std::optional<int>(std::nullopt));
+        v.measures = j.at("measures");
+    }
+
+    static void to_json(nlohmann::json &j, const auto &v)
+    {
+        if (v.staves)
+            j["staves"] = v.staves.value();
+        j["measures"] = v.measures;
+    }
+};
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MNX, mnx, global, parts)
 
 namespace {
@@ -301,4 +346,18 @@ std::string MNX::dump() const
 {
     nlohmann::json j = *this;
     return j.dump(4);
+}
+
+std::expected<void, std::string> MNX::save(const std::string &filepath) const
+{
+    std::ofstream file(filepath);
+    if (!file.is_open()) {
+        return std::unexpected(std::format("Failed to open file.: {}", filepath));
+    }
+
+    file << dump() << '\n';
+    if (!file) {
+        return std::unexpected(std::format("Failed to write file.: {}", filepath));
+    }
+    return {};
 }

@@ -44,7 +44,7 @@ graph TD
   Every staff has four voices, numbered 1 to 4, which `Document::addStaff` creates.
   An empty voice draws nothing.
   See `docs/decisions/0026-four-voices-per-staff.md`.
-  `DocumentParser` creates one staff per part for now.
+  `DocumentParser` creates the staves that an MNX part gives.
   See `docs/decisions/0006-staff-level.md`.
 - A `Voice` stores its events by absolute time from the start of the piece, not per measure.
   See `docs/decisions/0001-time-based-voice-storage.md`.
@@ -82,15 +82,33 @@ It reads the document on each call and keeps nothing.
 See `docs/decisions/0007-context-resolver.md`.
 
 `MNX` in `core/MNX.h` maps the MNX JSON to C++ structs and validates it against the schema.
+### Reading and saving MNX
+
 `DocumentParser` converts `MNX` to `Document`.
-The sequences of a measure go to voices 1 to 4 in order, and more are skipped.
+The sequences of a staff in a measure go to its voices 1 to 4 in order, and more are skipped.
 It reads a tuplet into a `TupletGroup` and the events inside it, with only the events of its content for now.
 It reads a tie to the note of the same pitch in the next event of the voice as `Note::tied`, and a slur to a later event of the same voice as a `Slur`.
 The slurs of the notes of a chord to the same event become one slur.
 Other ties and slurs, such as ties that let the note ring or slurs to another voice, are skipped.
 It skips grace notes, multi-note tremolos and spaces, but keeps the time that they take.
 So the events after them stay in place, and the layout fills the empty time with rests.
-Saving is not implemented yet.
+
+`DocumentWriter` converts `Document` to `MNX`, and `Document::save` writes it with `MNX::save`.
+See `docs/decisions/0032-mnx-writer.md`.
+
+- Each voice is written in measures as `spellVoice` gives it, as the layout draws it.
+  A note over a barline is written as tied notes, and the rests that fill gaps are written as rests.
+  A rest that fills an empty measure is written as a `fullMeasure` sequence.
+- The sequences of a staff go in order of its voices, with empty sequences for the voices before.
+- The events and notes that a slur or a tie ends on get IDs, numbered in the order they are referred to.
+  So the same document is always saved the same.
+- A tuplet over a barline is written as one tuplet in each measure, because MNX keeps a tuplet in one measure.
+- A tie is written only to an event that starts where the note ends, because the layout draws no tie over a rest.
+- Read back, a note over a barline is tied notes, the rests that filled gaps are rests in the document, and a tuplet over a barline is two tuplets.
+  They draw the same, except for the tuplet, and they are saved the same.
+  Roadmap step 10b makes the first two read back as they were.
+- What `DocumentParser` skips is lost: grace notes, tremolos, beams, articulations, dynamics, lyrics, layouts, and the voice names of sequences.
+  So are the time signatures, keys and clefs after the last event.
 
 ## Rendering pipeline
 
@@ -303,3 +321,7 @@ It writes the final shapes in absolute pixels, so a change in how the views call
 The tests also write a PNG from `PainterContext` to the build directory, to check by eye.
 `tests/PainterContextTest.cpp` checks `PainterContext` by reading pixels.
 See `docs/decisions/0013-svg-snapshots.md`.
+
+Saving is checked by reading back.
+Every MNX example and every document of the snapshot tests is saved and read back.
+The document read back must be saved as the same MNX, and must draw the same, unless the editor state or a tuplet over a barline is drawn.
