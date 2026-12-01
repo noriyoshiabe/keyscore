@@ -47,6 +47,47 @@ Entry entryAtCursor(const Editor &editor)
     return entry;
 }
 
+bool canExtend(const Voice &voice, const NoteEvent &before, Fraction cursorTime, const Entry &entry)
+{
+    return entry.hasRoom && !entry.newTuplet && voice.tupletAt(before.time) == voice.tupletAt(cursorTime);
+}
+
+ExtendCommand::ExtendCommand(Editor &editor, std::shared_ptr<NoteEvent> before, Entry entry)
+    : voice(editor.cursorVoice()), before(std::move(before)), entry(std::move(entry)), selectedIDs(editor.selectedIDs), cursor(editor.cursor)
+{
+    oldDuration = this->before->duration;
+}
+
+void ExtendCommand::execute(Editor &editor)
+{
+    if (entry.shift != Fraction::zero()) {
+        editor.document->shiftEvents(voice, cursor.time, entry.shift);
+    }
+    editor.document->setDuration(before, oldDuration + entry.duration);
+    editor.document->notify();
+
+    editor.selectedIDs = {before->id};
+    editor.cursor = cursor;
+    editor.cursor.time += entry.duration;
+}
+
+void ExtendCommand::undo(Editor &editor)
+{
+    editor.document->setDuration(before, oldDuration);
+    if (entry.shift != Fraction::zero()) {
+        editor.document->shiftEvents(voice, cursor.time, -entry.shift);
+    }
+    editor.document->notify();
+
+    editor.selectedIDs = selectedIDs;
+    editor.cursor = cursor;
+}
+
+std::string ExtendCommand::description()
+{
+    return std::format("Extend the chord at {}", before->time);
+}
+
 RestCommand::RestCommand(Editor &editor)
 {
     voice = editor.cursorVoice();
@@ -175,7 +216,12 @@ void ChordCommand::execute(Editor &editor)
     if (entry.newTuplet) {
         editor.document->addTuplet(voice, entry.newTuplet);
     }
-    editor.document->insertEvent(voice, noteEvent);
+    if (extended) {
+        editor.document->setDuration(extended, extendedDurationBefore + noteEvent->duration);
+    }
+    else {
+        editor.document->insertEvent(voice, noteEvent);
+    }
     for (auto &[note, wasTied] : tiesFrom) {
         editor.document->setTied(note, true);
     }
@@ -184,7 +230,7 @@ void ChordCommand::execute(Editor &editor)
     }
     editor.document->notify();
 
-    editor.selectedIDs = {noteEvent->id};
+    editor.selectedIDs = {extended ? extended->id : noteEvent->id};
     editor.cursor = cursor;
     if (finished) {
         editor.cursor.time += noteEvent->duration;
@@ -193,7 +239,12 @@ void ChordCommand::execute(Editor &editor)
 
 void ChordCommand::undo(Editor &editor)
 {
-    editor.document->removeEvent(noteEvent);
+    if (extended) {
+        editor.document->setDuration(extended, extendedDurationBefore);
+    }
+    else {
+        editor.document->removeEvent(noteEvent);
+    }
     if (entry.newTuplet) {
         editor.document->removeTuplet(entry.newTuplet);
     }
@@ -290,6 +341,16 @@ void ChordCommand::slurToChordBefore(Editor &editor)
         return pitches;
     };
     auto samePitches = pitchesOf(*slurFrom) == pitchesOf(*noteEvent);
+    // The same pitches make the chord before longer, as one tied note. The slur that ends there stays.
+    if (samePitches && canExtend(*voice, *slurFrom, cursor.time, entry)) {
+        extended = slurFrom;
+        extendedDurationBefore = slurFrom->duration;
+        editor.document->removeEvent(noteEvent);
+        editor.document->setDuration(extended, extendedDurationBefore + noteEvent->duration);
+        editor.document->notify();
+        editor.selectedIDs = {extended->id};
+        return;
+    }
     if (samePitches) {
         for (auto &note : slurFrom->notes) {
             tiesFrom.push_back({note, note->tied});

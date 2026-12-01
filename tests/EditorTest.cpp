@@ -323,3 +323,21 @@ TEST(EditorTest, MoveCursorByMeasure)
     editor->moveCursorByMeasure(1);
     EXPECT_EQ(editor->cursor.time, Fraction(2, 1));
 }
+
+TEST(EditorTest, DeletingAChordRemovesTheTiesToIt)
+{
+    auto editor = makeEditor();
+    editor->note(NoteStep::C);
+    editor->note(NoteStep::C);
+    // A tie on some notes of a chord, or over the edge of a tuplet, is a tie between two events, as MNX can have.
+    auto &first = editor->cursorVoice()->events.begin()->second->as<NoteEvent>();
+    editor->document->setTied(first.notes[0], true);
+
+    editor->deleteBefore();
+
+    EXPECT_FALSE(first.notes[0]->tied);
+
+    editor->undo();
+
+    EXPECT_TRUE(first.notes[0]->tied);
+}

@@ -30,6 +30,10 @@ std::string svg(Controller &controller);
 // The MNX that `document` is saved as.
 std::string mnx(const Document &document);
 
+// The content of `document` as text, without IDs, to compare two documents.
+// A slur is written by the times of its events.
+std::string describe(const Document &document);
+
 // Saves `document` to a temporary MNX file, and reads it back.
 std::expected<Document, std::string> reloaded(const Document &document);
 

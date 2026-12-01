@@ -594,7 +594,7 @@ TEST(ControllerTest, TurningHoldOffFinishesAReleasedChord)
     EXPECT_FALSE(controller->editor->hold);
 }
 
-TEST(ControllerTest, TEntersTheChordBeforeTiedToIt)
+TEST(ControllerTest, TMakesTheChordBeforeLonger)
 {
     auto controller = makeController();
     type(*controller, {Key::Num4, Key::Enter});
@@ -606,35 +606,45 @@ TEST(ControllerTest, TEntersTheChordBeforeTiedToIt)
     type(*controller, {Key::Num8, Key::T});
 
     auto &events = cursorVoice(*controller).events;
-    ASSERT_EQ(events.size(), 2u);
-    auto &first = events.begin()->second->as<NoteEvent>();
-    auto &second = std::next(events.begin())->second->as<NoteEvent>();
-    EXPECT_EQ(chordPitches(first), chordPitches(second));
-    EXPECT_EQ(second.duration, Fraction(1, 8));
-    for (auto &note : first.notes) {
-        EXPECT_TRUE(note->tied);
-    }
+    ASSERT_EQ(events.size(), 1u);
+    auto &chord = events.begin()->second->as<NoteEvent>();
+    EXPECT_EQ(chord.duration, Fraction(3, 8));
+    EXPECT_EQ(chord.notes.size(), 2u);
     EXPECT_EQ(controller->editor->cursor.time, Fraction(3, 8));
 
     type(*controller, Key::Z, KeyModifier::Control);
 
-    EXPECT_EQ(events.size(), 1u);
-    for (auto &note : first.notes) {
-        EXPECT_FALSE(note->tied);
-    }
+    EXPECT_EQ(chord.duration, Fraction(1, 4));
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
 }
 
-TEST(ControllerTest, TInAChordFinishesItThenTies)
+TEST(ControllerTest, TInAChordFinishesItThenMakesItLonger)
 {
     auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter});
 
     down(*controller, Key::C);
     type(*controller, Key::T);
     up(*controller, Key::C);
 
     auto &events = cursorVoice(*controller).events;
-    ASSERT_EQ(events.size(), 2u);
-    EXPECT_TRUE(events.begin()->second->as<NoteEvent>().notes[0]->tied);
+    ASSERT_EQ(events.size(), 1u);
+    EXPECT_EQ(events.begin()->second->duration, Fraction(1, 2));
+}
+
+TEST(ControllerTest, TAfterATupletEntersATiedChord)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num8, Key::Slash, Key::Num3, Key::Enter, Key::C, Key::D, Key::E});
+    type(*controller, {Key::Num4, Key::Enter, Key::T});
+
+    // A note cannot be one event in and out of a tuplet, so E is tied to a new E.
+    auto &events = cursorVoice(*controller).events;
+    ASSERT_EQ(events.size(), 4u);
+    auto &last = std::prev(events.end())->second->as<NoteEvent>();
+    EXPECT_EQ(last.time, Fraction(1, 4));
+    EXPECT_EQ(last.notes[0]->pitch.step, NoteStep::E);
+    EXPECT_TRUE(std::prev(events.end(), 2)->second->as<NoteEvent>().notes[0]->tied);
 }
 
 TEST(ControllerTest, TWithoutAChordBeforeDoesNothing)
@@ -674,18 +684,24 @@ TEST(ControllerTest, SlurJoinsConsecutiveChords)
     EXPECT_EQ(voice.slurs[0]->end, idAt({1, 2}));
 }
 
-TEST(ControllerTest, SlurTiesTheSamePitchesAndGoesOn)
+TEST(ControllerTest, SlurMakesTheSamePitchesLongerAndGoesOn)
 {
     auto controller = makeController();
     type(*controller, {Key::Num4, Key::Enter, Key::S, Key::C, Key::D, Key::D, Key::E});
 
     auto &voice = cursorVoice(*controller);
+    EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{0, 1}, {1, 4}, {3, 4}}));
     auto eventAt = [&](Fraction time) { return voice.events.find(time)->second; };
+    EXPECT_EQ(eventAt({1, 4})->duration, Fraction(1, 2));
     ASSERT_EQ(voice.slurs.size(), 1u);
     EXPECT_EQ(voice.slurs[0]->start, eventAt({0, 1})->id);
     EXPECT_EQ(voice.slurs[0]->end, eventAt({3, 4})->id);
-    EXPECT_TRUE(eventAt({1, 4})->as<NoteEvent>().notes[0]->tied);
-    EXPECT_FALSE(eventAt({1, 2})->as<NoteEvent>().notes[0]->tied);
+
+    // Undo takes out E, then the length that the second D added.
+    type(*controller, Key::Z, KeyModifier::Control);
+    type(*controller, Key::Z, KeyModifier::Control);
+    EXPECT_EQ(eventAt({1, 4})->duration, Fraction(1, 4));
+    EXPECT_EQ(voice.slurs[0]->end, eventAt({1, 4})->id);
 }
 
 TEST(ControllerTest, RestBreaksTheSlur)
@@ -828,14 +844,6 @@ TEST(ControllerTest, DeletingAChordShortensItsSlurAndRemovesTiesToIt)
     ASSERT_EQ(voice.slurs.size(), 1u);
     EXPECT_EQ(voice.slurs[0]->start, idAt({0, 1}));
     EXPECT_EQ(voice.slurs[0]->end, idAt({1, 2}));
-
-    // C tied to C, then D. Deleting the second C leaves the first one untied, not tied to something else.
-    type(*controller, {Key::S, Key::C, Key::T, Key::D, Key::Left, Key::Backspace});
-    auto &tiedC = voice.events.find(Fraction(3, 4))->second->as<NoteEvent>();
-    EXPECT_FALSE(tiedC.notes[0]->tied);
-
-    type(*controller, Key::Z, KeyModifier::Control);
-    EXPECT_TRUE(tiedC.notes[0]->tied);
 }
 
 TEST(ControllerTest, EscapeClearsTheSelection)

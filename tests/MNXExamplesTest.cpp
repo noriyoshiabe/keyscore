@@ -37,7 +37,7 @@ TEST_P(MNXExamplesTest, LoadsAndRenders)
     EXPECT_FALSE(image.isNull());
 }
 
-// Saving and reading back gives a document that draws the same and is saved the same.
+// Saving and reading back gives the same document, which draws the same and is saved the same.
 TEST_P(MNXExamplesTest, SavesAndReadsBack)
 {
     auto path = std::string(KEYSCORE_MNX_EXAMPLES_DIR) + "/" + GetParam();
@@ -46,6 +46,7 @@ TEST_P(MNXExamplesTest, SavesAndReadsBack)
 
     auto reloaded = test::reloaded(*document);
     ASSERT_TRUE(reloaded) << reloaded.error();
+    EXPECT_EQ(test::describe(*reloaded), test::describe(*document));
     EXPECT_EQ(test::mnx(*reloaded), test::mnx(*document));
 
     auto controller = test::makeController(std::move(document.value()), {1200, 300});

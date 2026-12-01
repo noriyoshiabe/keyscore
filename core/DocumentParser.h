@@ -64,4 +64,7 @@ private:
     std::expected<void, std::string> parseNote(const MNX::Note &mnxNote);
     // Only what Keyscore can store is kept: see Note::tied and Slur.
     void connectTiesAndSlurs();
+    // Joins the note events that are tied in every note into one, as Keyscore stores them.
+    // See docs/decisions/0037-tie-chains.md.
+    void joinTieChains(const std::shared_ptr<Voice> &voice);
 };

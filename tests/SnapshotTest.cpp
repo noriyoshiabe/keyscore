@@ -83,10 +83,20 @@ void expectSameMNXAfterSaving(Controller &controller)
     EXPECT_EQ(test::mnx(*reloaded), test::mnx(*controller.document));
 }
 
+// Saving and reading back the document of the controller gives the same document.
+void expectSameDocumentAfterSaving(Controller &controller)
+{
+    expectSameMNXAfterSaving(controller);
+
+    auto reloaded = test::reloaded(*controller.document);
+    ASSERT_TRUE(reloaded) << reloaded.error();
+    EXPECT_EQ(test::describe(*reloaded), test::describe(*controller.document));
+}
+
 // Saving and reading back the document of the controller also draws the same snapshot.
 void expectSameAfterSaving(Controller &controller, const QString &name)
 {
-    expectSameMNXAfterSaving(controller);
+    expectSameDocumentAfterSaving(controller);
 
     auto reloaded = test::reloaded(*controller.document);
     ASSERT_TRUE(reloaded) << reloaded.error();
@@ -113,21 +123,21 @@ TEST(SnapshotTest, KeyboardInput)
 
     EXPECT_TRUE(test::matchesSnapshot(*controller, "keyboard-input"));
     // The cursor and the selection are drawn, and a document read back has neither.
-    expectSameMNXAfterSaving(*controller);
+    expectSameDocumentAfterSaving(*controller);
 }
 
 TEST(SnapshotTest, SlurInput)
 {
     auto controller = test::makeController(Document::newDocument(), {800, 200});
 
-    // C, D and E under one slur, D tied to D, and the slur to the cursor while slur is on.
+    // C, D and E under one slur, D twice as one half note, and the slur to the cursor while slur is on.
     for (auto key : {Key::Num4, Key::Enter, Key::S, Key::C, Key::D, Key::D, Key::E, Key::F}) {
         type(*controller, key);
     }
 
     EXPECT_TRUE(test::matchesSnapshot(*controller, "slur-input"));
     // The cursor and the selection are drawn, and a document read back has neither.
-    expectSameMNXAfterSaving(*controller);
+    expectSameDocumentAfterSaving(*controller);
 }
 
 TEST(SnapshotTest, UndoRestoresPreviousState)
@@ -141,7 +151,7 @@ TEST(SnapshotTest, UndoRestoresPreviousState)
 
     EXPECT_TRUE(test::matchesSnapshot(*controller, "undo"));
     // The cursor and the selection are drawn, and a document read back has neither.
-    expectSameMNXAfterSaving(*controller);
+    expectSameDocumentAfterSaving(*controller);
 }
 
 TEST(SnapshotTest, ClefsAndLedgerLines)
@@ -253,7 +263,8 @@ TEST(SnapshotTest, TiesInTheDocument)
 
     auto controller = test::makeController(std::move(document), {800, 200});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "ties-in-the-document"));
-    expectSameAfterSaving(*controller, "ties-in-the-document");
+    // The document has ties that are not kept: a tie in every note, which is read back as one event, and ties to a rest and to another pitch, which are not drawn or saved.
+    expectSameMNXAfterSaving(*controller);
 }
 
 TEST(SnapshotTest, Slurs)
@@ -281,7 +292,8 @@ TEST(SnapshotTest, Slurs)
 
     auto controller = test::makeController(std::move(document), {800, 400});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "slurs"));
-    expectSameAfterSaving(*controller, "slurs");
+    // The slur to an event that is not there is not drawn, so it is not saved.
+    expectSameMNXAfterSaving(*controller);
 }
 
 TEST(SnapshotTest, StemDirections)
@@ -292,7 +304,6 @@ TEST(SnapshotTest, StemDirections)
     const NoteValue Eighth = {{1, 8}, NoteValueBase::eighth, 0};
     const NoteValue Quarter = {{1, 4}, NoteValueBase::quarter, 0};
     const NoteValue Half = {{1, 2}, NoteValueBase::half, 0};
-    auto tie = [](const std::shared_ptr<Voice> &voice, Fraction time) { voice->events.find(time)->second->as<NoteEvent>().notes[0]->tied = true; };
     auto slur = [&](const std::shared_ptr<Voice> &voice, Fraction start, Fraction end) {
         document.addSlur(voice, std::make_shared<Slur>(ID::generate(), voice->events.find(start)->second->id, voice->events.find(end)->second->id));
     };
@@ -305,22 +316,22 @@ TEST(SnapshotTest, StemDirections)
     insertChord(document, voice1, {7, 8}, Eighth, {{0, 3, NoteStep::A}});
 
     // Two voices: voice 1 up and voice 2 down, with their ties and slurs on the side of the stems.
-    insertChord(document, voice1, {1, 1}, Half, {{0, 5, NoteStep::C}});
+    // The C from the middle of the first beat is split at the second beat, with a tie.
+    insertChord(document, voice1, {1, 1}, Eighth, {{0, 5, NoteStep::C}});
+    insertChord(document, voice1, {9, 8}, {{3, 8}, NoteValueBase::quarter, 1}, {{0, 5, NoteStep::C}});
     insertChord(document, voice1, {3, 2}, Quarter, {{0, 5, NoteStep::C}});
     insertChord(document, voice1, {7, 4}, Quarter, {{0, 4, NoteStep::B}});
-    tie(voice1, {1, 1});
     insertChord(document, voice2, {1, 1}, Quarter, {{0, 4, NoteStep::A}});
     insertChord(document, voice2, {5, 4}, Quarter, {{0, 4, NoteStep::G}});
     insertChord(document, voice2, {3, 2}, Half, {{0, 4, NoteStep::F}});
     slur(voice2, {1, 1}, {3, 2});
 
     // One voice again: a tie above stems down, and a slur over mixed stems above them.
-    insertChord(document, voice1, {2, 1}, Quarter, {{0, 5, NoteStep::C}});
-    insertChord(document, voice1, {9, 4}, Quarter, {{0, 5, NoteStep::C}});
+    insertChord(document, voice1, {2, 1}, Eighth, {{0, 5, NoteStep::C}});
+    insertChord(document, voice1, {17, 8}, {{3, 8}, NoteValueBase::quarter, 1}, {{0, 5, NoteStep::C}});
     insertChord(document, voice1, {5, 2}, Quarter, {{0, 4, NoteStep::A}});
     insertChord(document, voice1, {11, 4}, Quarter, {{0, 4, NoteStep::G}});
-    tie(voice1, {2, 1});
-    slur(voice1, {9, 4}, {11, 4});
+    slur(voice1, {17, 8}, {11, 4});
     document.notify();
 
     auto controller = test::makeController(std::move(document), {800, 200});
@@ -358,6 +369,7 @@ TEST(SnapshotTest, Tuplets)
     auto controller = test::makeController(std::move(document), {800, 200});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "tuplets"));
     // The quintuplet over the barline comes back as one tuplet in each measure, which is drawn with two brackets.
+    // So only the MNX saved again is the same.
     expectSameMNXAfterSaving(*controller);
 }
 

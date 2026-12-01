@@ -308,6 +308,12 @@ void Document::setPitch(std::shared_ptr<Note> note, Pitch pitch)
     recordChange({noteEvent->time, noteEvent->time + noteEvent->duration});
 }
 
+void Document::setDuration(std::shared_ptr<VoiceEvent> event, Fraction duration)
+{
+    recordChange({event->time, event->time + std::max(event->duration, duration)});
+    event->duration = duration;
+}
+
 void Document::setTied(std::shared_ptr<Note> note, bool tied)
 {
     auto noteEvent = note->parent.lock();

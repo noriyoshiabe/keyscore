@@ -132,7 +132,7 @@ The reasons are in `docs/decisions/0009-keyboard-input-model.md` to `0012-key-ma
 Goal: enter a short piece from the start, save it, and open it again.
 Tablature comes in this phase as a first version, so its feel can be tried early.
 
-## 10. Save to MNX
+## 10. Save to MNX (done)
 
 Step 10 is split in two.
 10a saves the model as it is.
@@ -159,7 +159,7 @@ Step 10 is split in two.
 - MNX has no tablature yet.
   Keep the writer open to vendor data in `_x`, which step 13 will likely need.
 
-## 10b. Rhythm spelling, tie chains and implicit rests
+## 10b. Rhythm spelling, tie chains and implicit rests (done)
 
 Notes and rests are written by notation rules, as Dorico does.
 There is no way to force how a duration is written.

@@ -240,6 +240,8 @@ public:
     void addNote(std::shared_ptr<NoteEvent> noteEvent, std::shared_ptr<Note> note);
     void removeNote(std::shared_ptr<Note> note);
     void setPitch(std::shared_ptr<Note> note, Pitch pitch);
+    // Does not move the later events. Use shiftEvents to make room first.
+    void setDuration(std::shared_ptr<VoiceEvent> event, Fraction duration);
     void setTied(std::shared_ptr<Note> note, bool tied);
     void addSlur(std::shared_ptr<Voice> voice, std::shared_ptr<Slur> slur);
     void removeSlur(std::shared_ptr<Slur> slur);

@@ -187,6 +187,12 @@ void Editor::tie()
     if (!before) {
         return;
     }
+    // Tied notes are one event, so the chord before becomes longer.
+    // Only across the edge of a tuplet is a new chord entered and tied to it.
+    if (auto entry = entryAtCursor(*this); canExtend(*cursorVoice(), *before, cursor.time, entry)) {
+        execute(std::make_shared<ExtendCommand>(*this, before, entry));
+        return;
+    }
     auto command = std::make_shared<ChordCommand>(*this, *before);
     if (!command->fits()) {
         return;

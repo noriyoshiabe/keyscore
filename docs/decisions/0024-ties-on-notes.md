@@ -1,6 +1,7 @@
 # 0024. Store a tie as a flag on the note it starts from
 
 Status: accepted.
+Partly superseded by 0037: notes tied in every note are one event, and `Note::tied` is only for the other ties.
 Date: 2026-11-08.
 
 ## Context

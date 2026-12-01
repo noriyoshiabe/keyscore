@@ -77,6 +77,29 @@ struct Entry {
 
 Entry entryAtCursor(const Editor &editor);
 
+// Whether `before`, which ends at the cursor, can be made longer by `entry` instead of a new chord tied to it.
+// Both must be outside tuplets, or in the same one. See docs/decisions/0037-tie-chains.md.
+bool canExtend(const Voice &voice, const NoteEvent &before, Fraction cursorTime, const Entry &entry);
+
+// Makes the chord before the cursor longer by the selected note value, which `T` does instead of a tied chord.
+class ExtendCommand : public Command {
+public:
+    ExtendCommand(Editor &editor, std::shared_ptr<NoteEvent> before, Entry entry);
+
+    void execute(Editor &editor) override;
+    void undo(Editor &editor) override;
+
+    std::string description() override;
+
+private:
+    std::shared_ptr<Voice> voice;
+    std::shared_ptr<NoteEvent> before;
+    Entry entry;
+    Fraction oldDuration;
+    std::unordered_set<ID> selectedIDs;
+    Cursor cursor;
+};
+
 // Enters a rest at the cursor.
 // Rests are not stored: the rest is empty time, which the layout draws as rests.
 // See docs/decisions/0036-implicit-rests.md.
@@ -183,6 +206,9 @@ private:
     // The slur that this chord extends, with its end before, or a new one when there is no end before.
     std::shared_ptr<Slur> slur;
     std::optional<ID> slurEndBefore;
+    // In slur, the chord before with the same pitches, which this chord makes longer instead of being entered, with its duration before.
+    std::shared_ptr<NoteEvent> extended;
+    Fraction extendedDurationBefore;
 
     void slurToChordBefore(Editor &editor);
     void applySlur(Editor &editor);

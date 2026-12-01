@@ -62,7 +62,10 @@ graph TD
 - `Document::keySignatures` holds key signatures by time.
   The system headers draw the key in effect, and a measure draws a key change after its barline, with naturals that cancel the old key.
   See `docs/decisions/0020-key-changes.md`.
+- Notes tied in every note are one event, as long as they sound together.
+  See `docs/decisions/0037-tie-chains.md`.
 - A `Note` with `tied` is tied to the note of the same pitch in the next note event of its voice.
+  It is only for a tie on some notes of a chord, or over the edge of a tuplet.
   See `docs/decisions/0024-ties-on-notes.md`.
 - A `Voice` holds its tuplets as `TupletGroup`s: a start, an outer length, and a ratio such as 3:2.
   The events inside keep their real durations, such as 1/12 for an eighth of a triplet.
@@ -99,6 +102,8 @@ It reads a tuplet into a `TupletGroup` and the events inside it, with only the e
 It reads a tie to the note of the same pitch in the next event of the voice as `Note::tied`, and a slur to a later event of the same voice as a `Slur`.
 The slurs of the notes of a chord to the same event become one slur.
 Other ties and slurs, such as ties that let the note ring or slurs to another voice, are skipped.
+Then it joins the note events that are tied in every note into one, unless they are on both sides of the edge of a tuplet.
+A slur that started or ended on a joined event starts or ends on the event they become.
 It skips grace notes, multi-note tremolos and spaces, but keeps the time that they take.
 So the events after them stay in place, and the layout fills the empty time with rests.
 
@@ -113,10 +118,9 @@ See `docs/decisions/0032-mnx-writer.md`.
   So the same document is always saved the same.
 - A tuplet over a barline is written as one tuplet in each measure, because MNX keeps a tuplet in one measure.
 - A tie is written only to an event that starts where the note ends, because the layout draws no tie over a rest.
-- Read back, a note over a barline is tied notes, and a tuplet over a barline is two tuplets.
-  They draw the same, except for the tuplet, and they are saved the same.
-  Roadmap step 10b makes the first read back as it was.
-- `DocumentParser` reads the rests of MNX as empty time.
+- `DocumentParser` reads the rests of MNX as empty time, and joins tied notes into one event.
+  So a saved document reads back as it was.
+  Only a tuplet over a barline reads back as two tuplets.
 - What `DocumentParser` skips is lost: grace notes, tremolos, beams, articulations, dynamics, lyrics, layouts, and the voice names of sequences.
 
 ## Rendering pipeline
@@ -287,9 +291,11 @@ graph LR
   In a gap, `Editor::deleteBefore` and `deleteAfter` find the rest that the layout draws next to the cursor with `spellVoice`.
   `RemoveTimeCommand` takes its time out and moves the later events forward, with a group that has no notes.
   The cursor stops at these rests too.
-  `Editor::tie` enters a `ChordCommand` with the pitches of the chord before the cursor, and ties those notes to it.
+  `Editor::tie` makes the chord before the cursor longer with an `ExtendCommand`.
+  When `canExtend` says the chord before and the cursor are on both sides of the edge of a tuplet, it enters a `ChordCommand` with the same pitches instead, and ties those notes to it.
   In slur, which `Editor::slur` keeps, a `ChordCommand` slurs its chord to the chord before when it is finished.
-  It extends the slur that ends there, or starts one, and ties a chord with the same pitches instead.
+  It extends the slur that ends there, or starts one.
+  A chord with the same pitches makes the chord before longer instead, in the same way as `T`.
   These changes are in the undo step of the chord.
   `SystemView` draws a slur in the color of the cursor from the chord before the cursor to the cursor.
   It takes the octave from `Editor::octave`.

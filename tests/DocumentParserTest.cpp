@@ -138,16 +138,18 @@ TEST(DocumentParserTest, ReadsTheClefPositionInAMeasure)
     EXPECT_EQ(clefEvents.at(Fraction(1, 2))->sign, ClefSign::F);
 }
 
-TEST(DocumentParserTest, ReadsTiesToTheNextEvent)
+TEST(DocumentParserTest, JoinsTiedNotesIntoOneEvent)
 {
     auto document = loadExample("ties");
     ASSERT_TRUE(document) << document.error();
 
-    std::vector<bool> tied;
-    for (auto &[_, event] : document->parts[0]->staffs[0]->voices[0]->events) {
-        tied.push_back(event->as<NoteEvent>().notes[0]->tied);
+    // C, E tied to E, and C tied over the barline to two half notes.
+    std::vector<std::pair<Fraction, Fraction>> spans;
+    for (auto &[time, event] : document->parts[0]->staffs[0]->voices[0]->events) {
+        spans.push_back({time, event->duration});
+        EXPECT_FALSE(event->as<NoteEvent>().notes[0]->tied);
     }
-    EXPECT_EQ(tied, (std::vector<bool>{false, true, false, true, true, false}));
+    EXPECT_EQ(spans, (std::vector<std::pair<Fraction, Fraction>>{{{0, 1}, {1, 4}}, {{1, 4}, {1, 2}}, {{3, 4}, {5, 4}}}));
 }
 
 TEST(DocumentParserTest, SkipsTiesThatCannotBeStored)
@@ -156,7 +158,8 @@ TEST(DocumentParserTest, SkipsTiesThatCannotBeStored)
     ASSERT_TRUE(document) << document.error();
 
     // The ties to another voice, to a note past the next event, over a jump and let ring are skipped.
-    // The two ties to the next event are kept: one over the barline, and one from the last note of an arpeggio.
+    // The tie over the barline joins its notes into one event.
+    // The tie from the last note of an arpeggio to a chord of other notes is kept.
     std::vector<Pitch> tiedPitches;
     for (auto &voice : document->parts[0]->staffs[0]->voices) {
         for (auto &[_, event] : voice->events) {
@@ -167,7 +170,7 @@ TEST(DocumentParserTest, SkipsTiesThatCannotBeStored)
             }
         }
     }
-    EXPECT_EQ(tiedPitches, (std::vector<Pitch>{{0, 5, NoteStep::C}, {0, 5, NoteStep::C}}));
+    EXPECT_EQ(tiedPitches, (std::vector<Pitch>{{0, 5, NoteStep::C}}));
 }
 
 TEST(DocumentParserTest, ReadsSlurs)

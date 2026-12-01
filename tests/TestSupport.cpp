@@ -27,6 +27,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -113,6 +114,57 @@ std::string mnx(const Document &document)
         throw std::runtime_error(written.error());
     }
     return written->dump();
+}
+
+std::string describe(const Document &document)
+{
+    std::string text;
+    auto out = std::back_inserter(text);
+    std::format_to(out, "measures {}\n", document.measureCount());
+    for (auto &[time, timeSignature] : document.timeTable.timeSignatures) {
+        std::format_to(out, "time {} {}/{}\n", time, timeSignature->count, timeSignature->unit);
+    }
+    for (auto &[time, keySignature] : document.keySignatures) {
+        std::format_to(out, "key {} {}\n", time, keySignature->fifths);
+    }
+    for (auto &[time, barline] : document.barlines) {
+        std::format_to(out, "barline {} {}\n", time, barline->barline);
+    }
+    for (auto &part : document.parts) {
+        std::format_to(out, "part\n");
+        for (auto &staff : part->staffs) {
+            std::format_to(out, " staff\n");
+            for (auto &[time, clef] : staff->clefEvents) {
+                std::format_to(out, "  clef {} {} {}\n", time, clef->sign, clef->staffPosition);
+            }
+            for (auto &voice : staff->voices) {
+                std::format_to(out, "  voice\n");
+                auto timeOf = [&](ID id) -> std::string {
+                    auto it = std::ranges::find_if(voice->events, [&](auto &entry) { return entry.second->id == id; });
+                    return it == voice->events.end() ? "none" : std::format("{}", it->first);
+                };
+                for (auto &[time, event] : voice->events) {
+                    std::format_to(out, "   event {} {}", time, event->duration);
+                    for (auto &note : event->as<NoteEvent>().notes) {
+                        std::format_to(out, " {}{}{}{}", note->pitch.step, note->pitch.alter, note->pitch.octave, note->tied ? "~" : "");
+                    }
+                    std::format_to(out, "\n");
+                }
+                for (auto &[time, tuplet] : voice->tuplets) {
+                    std::format_to(out, "   tuplet {} {} {}:{}\n", time, tuplet->duration, tuplet->actual, tuplet->normal);
+                }
+                std::vector<std::string> slurs;
+                for (auto &slur : voice->slurs) {
+                    slurs.push_back(std::format("   slur {} {}\n", timeOf(slur->start), timeOf(slur->end)));
+                }
+                std::ranges::sort(slurs);
+                for (auto &slur : slurs) {
+                    text += slur;
+                }
+            }
+        }
+    }
+    return text;
 }
 
 std::expected<Document, std::string> reloaded(const Document &document)

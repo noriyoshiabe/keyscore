@@ -11,14 +11,17 @@
 #include <cstdint>
 #include <expected>
 #include <format>
+#include <iterator>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
 #include <variant>
+#include <vector>
 
 namespace {
 
@@ -170,6 +173,13 @@ std::expected<Document, std::string> DocumentParser::parse()
         return std::unexpected(result.error());
     }
     connectTiesAndSlurs();
+    for (auto &part : document.parts) {
+        for (auto &staff : part->staffs) {
+            for (auto &voice : staff->voices) {
+                joinTieChains(voice);
+            }
+        }
+    }
 
     // Nobody observes the document yet. This only drops the changes recorded while building it.
     document.notify();
@@ -542,6 +552,58 @@ std::expected<void, std::string> DocumentParser::parseNote(const MNX::Note &mnxN
     currentNoteEvent->notes.push_back(std::move(note));
 
     return {};
+}
+
+void DocumentParser::joinTieChains(const std::shared_ptr<Voice> &voice)
+{
+    // The note of `next` that each note of `event` is tied to, when every note is tied to one and `next` has no other notes.
+    auto tieTargets = [](const NoteEvent &event, const NoteEvent &next) {
+        std::vector<std::shared_ptr<Note>> targets;
+        if (event.notes.size() != next.notes.size()) {
+            return targets;
+        }
+        for (auto &note : event.notes) {
+            auto target = std::ranges::find_if(next.notes, [&](auto &other) { return other->pitch == note->pitch; });
+            if (!note->tied || target == next.notes.end()) {
+                return std::vector<std::shared_ptr<Note>>{};
+            }
+            targets.push_back(*target);
+        }
+        return targets;
+    };
+
+    for (auto it = voice->events.begin(); it != voice->events.end();) {
+        auto next = std::next(it);
+        if (next == voice->events.end()) {
+            break;
+        }
+        auto event = std::static_pointer_cast<NoteEvent>(it->second);
+        auto nextEvent = std::static_pointer_cast<NoteEvent>(next->second);
+        auto targets = tieTargets(*event, *nextEvent);
+        // A note cannot be one event in and out of a tuplet, or in two of them.
+        auto joinable = !targets.empty() && nextEvent->time == event->time + event->duration && voice->tupletAt(event->time) == voice->tupletAt(nextEvent->time);
+        if (!joinable) {
+            ++it;
+            continue;
+        }
+
+        for (auto [note, target] : std::views::zip(event->notes, targets)) {
+            document.setTied(note, target->tied);
+        }
+        for (auto &slur : std::vector(voice->slurs)) {
+            if (slur->start == nextEvent->id) {
+                document.setSlurStart(slur, event->id);
+            }
+            if (slur->end == nextEvent->id) {
+                document.setSlurEnd(slur, event->id);
+            }
+            if (slur->start == slur->end) {
+                document.removeSlur(slur);
+            }
+        }
+        document.removeEvent(nextEvent);
+        document.setDuration(event, event->duration + nextEvent->duration);
+    }
 }
 
 // TODO: Collect a warning for the ties and slurs that are skipped. See docs/decisions/0003-error-handling.md.

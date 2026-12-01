@@ -149,13 +149,17 @@ It is not saved with the document.
 
 | Keys | Action |
 | --- | --- |
-| `T` | Insert a chord with the pitches of the chord before the cursor, tied to it. |
+| `T` | Make the chord before the cursor longer by the note value, as if a chord tied to it were entered. |
 | `S` | Turn slur on or off. |
 
 - `T` uses the current note value, which can differ from the chord before.
+- Tied notes are one event, which the layout writes as tied notes by the rules of the meter.
+  So a quarter and `T` with a quarter on beat 1 of 4/4 is drawn as a half note.
+  See `docs/decisions/0037-tie-chains.md`.
+- Across the edge of a tuplet, `T` enters a new chord with the same pitches, tied to the chord before.
 - While slur is on, each new chord is slurred to the one before.
   Consecutive chords share one slur.
-- If the new chord has the same pitches as the one before, it is tied instead.
+- If the new chord has the same pitches as the one before, it makes the chord before longer instead, as `T` does.
 
 ## Moving the cursor
 
