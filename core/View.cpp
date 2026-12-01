@@ -33,16 +33,30 @@ std::optional<float> cursorX(const StaffLayout &staffLayout, const ViewContext &
         return std::nullopt;
     }
 
-    // Just left of the note at the cursor time, or else of where the next note would start:
-    // after the last clef, time signature or note before the cursor, including its spring.
+    // Just left of the note or rest at the cursor time.
     constexpr float Gap = 0.3;
     auto time = cursor.time - ctx.document->timeTable.timeForMeasure(measureNumber);
     std::optional<float> x;
+    std::shared_ptr<Alignment> before;
     for (auto &[key, alignment] : measureLayout->alignments) {
         if (key.first == time && key.second == AlignmentType::NoteEvent) {
             return alignment->x - Gap;
         }
-        if (key.first <= time && key.second != AlignmentType::Barline) {
+        if (time < key.first) {
+            // Inside a note or a rest, as after a rest entered in an empty measure, which is still drawn as a whole rest:
+            // from the right of it to the next column, by the time, so that the cursor is seen to move.
+            if (before) {
+                auto ratio = ((time - before->time) / (key.first - before->time)).toFloat();
+                auto from = before->x - before->leading + before->width + Gap;
+                return from + (alignment->x - Gap - from) * ratio;
+            }
+            break;
+        }
+        if (key.second == AlignmentType::NoteEvent) {
+            before = alignment;
+        }
+        // Where the next note would start: after the last clef, time signature or note before the cursor, including its spring.
+        if (key.second != AlignmentType::Barline) {
             x = alignment->x + alignment->width + alignment->margin.right + alignment->spring.right * measureLayout->springFactor - Gap;
         }
     }

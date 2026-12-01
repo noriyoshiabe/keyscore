@@ -272,7 +272,9 @@ graph LR
   Elements that the layout makes up, such as rests, have no ID and cannot be selected.
 - `Editor` holds the selection as element IDs, the `Cursor` and the chosen note value.
   A `Cursor` is a part, a staff and a voice, as indices, and a time.
-  `StaffView` draws it as a blue line.
+  `StaffView` draws it as a blue line, left of the note or rest at its time.
+  Inside a note or a rest, such as after an eighth rest entered in a measure that is still drawn with a whole rest, it stands between that column and the next one by the time.
+  So the cursor is seen to move on every entry.
   It runs `Command`s and keeps the undo and redo stacks.
 - A `Command` changes the document through the `Document` methods and can undo the change.
   `ChordCommand` inserts a chord at the cursor and shifts the later events of the voice back.

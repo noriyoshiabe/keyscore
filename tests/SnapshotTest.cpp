@@ -140,6 +140,30 @@ TEST(SnapshotTest, SlurInput)
     expectSameDocumentAfterSaving(*controller);
 }
 
+TEST(SnapshotTest, RestInputInAnEmptyMeasure)
+{
+    auto controller = test::makeController(Document::newDocument(), {800, 200});
+
+    // The measure is still drawn with a whole rest, and the cursor moves an eighth of the way into it.
+    for (auto key : {Key::Num8, Key::Space}) {
+        type(*controller, key);
+    }
+
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "rest-input-in-an-empty-measure"));
+}
+
+TEST(SnapshotTest, RestInputAfterANote)
+{
+    auto controller = test::makeController(Document::newDocument(), {800, 200});
+
+    // After a quarter and an eighth rest, the cursor is halfway in the quarter rest that is drawn from beat 2.
+    for (auto key : {Key::Num4, Key::Enter, Key::C, Key::Num8, Key::Space}) {
+        type(*controller, key);
+    }
+
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "rest-input-after-a-note"));
+}
+
 TEST(SnapshotTest, UndoRestoresPreviousState)
 {
     auto controller = test::makeController(Document::newDocument(), {800, 200});
