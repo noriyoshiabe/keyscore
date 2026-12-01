@@ -139,3 +139,57 @@ TEST(DocumentParserTest, ReadsTheClefPositionInAMeasure)
     EXPECT_EQ(clefEvents.at(Fraction(0, 1))->sign, ClefSign::G);
     EXPECT_EQ(clefEvents.at(Fraction(1, 2))->sign, ClefSign::F);
 }
+
+TEST(DocumentParserTest, ReadsTiesToTheNextEvent)
+{
+    auto document = loadExample("ties");
+    ASSERT_TRUE(document) << document.error();
+
+    std::vector<bool> tied;
+    for (auto &[_, event] : document->parts[0]->staffs[0]->voices[0]->events) {
+        tied.push_back(event->as<NoteEvent>().notes[0]->tied);
+    }
+    EXPECT_EQ(tied, (std::vector<bool>{false, true, false, true, true, false}));
+}
+
+TEST(DocumentParserTest, SkipsTiesThatCannotBeStored)
+{
+    auto document = loadExample("tie-target-type");
+    ASSERT_TRUE(document) << document.error();
+
+    // The ties to another voice, to a note past the next event, over a jump and let ring are skipped.
+    // The two ties to the next event are kept: one over the barline, and one from the last note of an arpeggio.
+    std::vector<Pitch> tiedPitches;
+    for (auto &voice : document->parts[0]->staffs[0]->voices) {
+        for (auto &[_, event] : voice->events) {
+            for (auto &note : event->as<NoteEvent>().notes) {
+                if (note->tied) {
+                    tiedPitches.push_back(note->pitch);
+                }
+            }
+        }
+    }
+    EXPECT_EQ(tiedPitches, (std::vector<Pitch>{{0, 5, NoteStep::C}, {0, 5, NoteStep::C}}));
+}
+
+TEST(DocumentParserTest, ReadsSlurs)
+{
+    auto document = loadExample("slurs");
+    ASSERT_TRUE(document) << document.error();
+
+    auto &voice = *document->parts[0]->staffs[0]->voices[0];
+    ASSERT_EQ(voice.slurs.size(), 2u);
+    auto eventAt = [&](Fraction time) { return voice.events.find(time)->second->id; };
+    EXPECT_EQ(voice.slurs[0]->start, eventAt(Fraction(0, 1)));
+    EXPECT_EQ(voice.slurs[0]->end, eventAt(Fraction(3, 4)));
+    EXPECT_EQ(voice.slurs[1]->start, eventAt(Fraction(1, 1)));
+    EXPECT_EQ(voice.slurs[1]->end, eventAt(Fraction(7, 4)));
+}
+
+TEST(DocumentParserTest, ReadsTheSlursOfTheNotesOfAChordAsOne)
+{
+    auto document = loadExample("slurs-targeting-specific-notes");
+    ASSERT_TRUE(document) << document.error();
+
+    EXPECT_EQ(document->parts[0]->staffs[0]->voices[0]->slurs.size(), 1u);
+}

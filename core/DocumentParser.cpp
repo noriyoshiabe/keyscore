@@ -168,6 +168,7 @@ std::expected<Document, std::string> DocumentParser::parse()
     if (auto result = parseParts(); !result) {
         return std::unexpected(result.error());
     }
+    connectTiesAndSlurs();
 
     // Nobody observes the document yet. This only drops the changes recorded while building it.
     document.notify();
@@ -426,6 +427,15 @@ std::expected<void, std::string> DocumentParser::parseEvent(const MNX::Event &mn
 
     currentNoteEvent = noteEvent;
 
+    if (mnxEvent.id) {
+        noteEventsByID[*mnxEvent.id] = noteEvent;
+    }
+    if (mnxEvent.slurs) {
+        for (auto &mnxSlur : *mnxEvent.slurs) {
+            pendingSlurs.push_back({noteEvent, mnxSlur.target});
+        }
+    }
+
     if (mnxEvent.notes) {
         for (auto mnxNote : mnxEvent.notes.value()) {
             auto result = parseNote(mnxNote);
@@ -489,9 +499,61 @@ std::expected<void, std::string> DocumentParser::parseNote(const MNX::Note &mnxN
     }
     note->pitch.step = step.value();
 
+    if (mnxNote.id) {
+        notesByID[*mnxNote.id] = note;
+    }
+    if (mnxNote.ties) {
+        for (auto &mnxTie : *mnxNote.ties) {
+            if (mnxTie.target) {
+                pendingTies.push_back({note, *mnxTie.target});
+            }
+        }
+    }
+
     currentNoteEvent->notes.push_back(std::move(note));
 
     return {};
+}
+
+// TODO: Collect a warning for the ties and slurs that are skipped. See docs/decisions/0003-error-handling.md.
+void DocumentParser::connectTiesAndSlurs()
+{
+    for (auto &[note, target] : pendingTies) {
+        auto it = notesByID.find(target);
+        if (it == notesByID.end()) {
+            continue;
+        }
+        auto &end = it->second;
+        auto start = note->parent.lock();
+        auto voice = start ? start->parent.lock() : nullptr;
+        if (!voice || note->pitch != end->pitch) {
+            continue;
+        }
+        // A tie to another voice, or past the next event, as in an arpeggio, cannot be stored.
+        auto next = voice->events.upper_bound(start->time);
+        if (next == voice->events.end() || next->second != end->parent.lock()) {
+            continue;
+        }
+        document.setTied(note, true);
+    }
+
+    for (auto &[start, target] : pendingSlurs) {
+        auto it = noteEventsByID.find(target);
+        if (it == noteEventsByID.end()) {
+            continue;
+        }
+        auto &end = it->second;
+        auto voice = start->parent.lock();
+        // Slurs to other voices cannot be stored.
+        if (!voice || voice != end->parent.lock() || end->time <= start->time) {
+            continue;
+        }
+        // MNX can have one slur for each note of a chord, which Keyscore draws as one.
+        if (std::ranges::any_of(voice->slurs, [&](auto &slur) { return slur->start == start->id && slur->end == end->id; })) {
+            continue;
+        }
+        document.addSlur(voice, std::make_shared<Slur>(ID::generate(), start->id, end->id));
+    }
 }
 
 std::expected<void, std::string> DocumentParser::parseTuplet(const MNX::Tuplet &mnxTuplet)

@@ -85,6 +85,9 @@ See `docs/decisions/0007-context-resolver.md`.
 `DocumentParser` converts `MNX` to `Document`.
 The sequences of a measure go to voices 1 to 4 in order, and more are skipped.
 It reads a tuplet into a `TupletGroup` and the events inside it, with only the events of its content for now.
+It reads a tie to the note of the same pitch in the next event of the voice as `Note::tied`, and a slur to a later event of the same voice as a `Slur`.
+The slurs of the notes of a chord to the same event become one slur.
+Other ties and slurs, such as ties that let the note ring or slurs to another voice, are skipped.
 It skips grace notes, multi-note tremolos and spaces, but keeps the time that they take.
 So the events after them stay in place, and the layout fills the empty time with rests.
 Saving is not implemented yet.

@@ -107,21 +107,74 @@ struct nlohmann::adl_serializer<MNX::Pitch> {
     }
 };
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MNX::Note, pitch)
+template <>
+struct nlohmann::adl_serializer<MNX::Tie> {
+    static void from_json(const nlohmann::json &j, auto &v)
+    {
+        v.target = j.value("target", std::optional<std::string>(std::nullopt));
+    }
+
+    static void to_json(nlohmann::json &j, const auto &v)
+    {
+        j = nlohmann::json::object();
+        if (v.target)
+            j["target"] = v.target.value();
+    }
+};
+
+template <>
+struct nlohmann::adl_serializer<MNX::Note> {
+    static void from_json(const nlohmann::json &j, auto &v)
+    {
+        v.id = j.value("id", std::optional<std::string>(std::nullopt));
+        v.pitch = j.at("pitch");
+        v.ties = j.value("ties", std::optional<std::vector<MNX::Tie>>(std::nullopt));
+    }
+
+    static void to_json(nlohmann::json &j, const auto &v)
+    {
+        if (v.id)
+            j["id"] = v.id.value();
+        j["pitch"] = v.pitch;
+        if (v.ties)
+            j["ties"] = v.ties.value();
+    }
+};
+
+template <>
+struct nlohmann::adl_serializer<MNX::Rest> {
+    static void from_json(const nlohmann::json &, auto &) {}
+
+    static void to_json(nlohmann::json &j, const auto &)
+    {
+        j = nlohmann::json::object();
+    }
+};
+
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MNX::Slur, target)
 
 template <>
 struct nlohmann::adl_serializer<MNX::Event> {
     static void from_json(const nlohmann::json &j, auto &v)
     {
+        v.id = j.value("id", std::optional<std::string>(std::nullopt));
         v.duration = j.at("duration");
         v.notes = j.value("notes", std::optional<std::vector<MNX::Note>>(std::nullopt));
+        v.rest = j.value("rest", std::optional<MNX::Rest>(std::nullopt));
+        v.slurs = j.value("slurs", std::optional<std::vector<MNX::Slur>>(std::nullopt));
     }
 
     static void to_json(nlohmann::json &j, const auto &v)
     {
+        if (v.id)
+            j["id"] = v.id.value();
         j["duration"] = v.duration;
         if (v.notes)
             j["notes"] = v.notes.value();
+        if (v.rest)
+            j["rest"] = v.rest.value();
+        if (v.slurs)
+            j["slurs"] = v.slurs.value();
     }
 };
 
@@ -244,7 +297,7 @@ std::expected<MNX, std::string> MNX::load(const std::string &filepath, const std
     }
 }
 
-std::string MNX::dump()
+std::string MNX::dump() const
 {
     nlohmann::json j = *this;
     return j.dump(4);

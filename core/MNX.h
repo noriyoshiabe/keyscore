@@ -62,13 +62,30 @@ struct MNX {
         std::string step;
     };
 
+    // Keyscore reads only a tie to another note, and not `lv` or `side`.
+    struct Tie {
+        std::optional<std::string> target;
+    };
+
     struct Note {
+        std::optional<std::string> id;
         Pitch pitch;
+        std::optional<std::vector<Tie>> ties;
+    };
+
+    struct Rest {};
+
+    // Keyscore reads only the event that a slur ends on, and not `startNote`, `endNote` or `side`.
+    struct Slur {
+        std::string target;
     };
 
     struct Event {
+        std::optional<std::string> id;
         NoteValue duration;
         std::optional<std::vector<Note>> notes;
+        std::optional<Rest> rest;
+        std::optional<std::vector<Slur>> slurs;
     };
 
     struct NoteValueQuantity {
@@ -115,5 +132,5 @@ struct MNX {
     std::vector<Part> parts;
 
     static std::expected<MNX, std::string> load(const std::string &filepath, const std::string &schemaPath);
-    std::string dump();
+    std::string dump() const;
 };

@@ -8,6 +8,8 @@
 #include <expected>
 #include <memory>
 #include <string>
+#include <unordered_map>
+#include <vector>
 
 class DocumentParser {
 public:
@@ -27,6 +29,21 @@ private:
     Fraction currentTime;
     Fraction currentTimeOnMeasure;
 
+    // MNX names the notes that ties end on and the events that slurs end on by their IDs.
+    // They are connected after all parts are read, because they can point forward.
+    struct PendingTie {
+        std::shared_ptr<Note> note;
+        std::string target;
+    };
+    struct PendingSlur {
+        std::shared_ptr<NoteEvent> start;
+        std::string target;
+    };
+    std::unordered_map<std::string, std::shared_ptr<NoteEvent>> noteEventsByID;
+    std::unordered_map<std::string, std::shared_ptr<Note>> notesByID;
+    std::vector<PendingTie> pendingTies;
+    std::vector<PendingSlur> pendingSlurs;
+
     std::expected<Document, std::string> parse();
     std::expected<void, std::string> parseGlobal();
     std::expected<void, std::string> parseMeasureGlobal(const MNX::MeasureGlobal &mnxMeasureGlobal);
@@ -41,4 +58,6 @@ private:
     std::expected<void, std::string> parseEvent(const MNX::Event &mnxEvent, Fraction scale = Fraction(1, 1));
     std::expected<void, std::string> parseTuplet(const MNX::Tuplet &mnxTuplet);
     std::expected<void, std::string> parseNote(const MNX::Note &mnxNote);
+    // Only what Keyscore can store is kept: see Note::tied and Slur.
+    void connectTiesAndSlurs();
 };
