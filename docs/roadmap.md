@@ -180,7 +180,7 @@ There is no way to force how a duration is written.
 - Update `docs/input.md`, and add decision records.
   They supersede parts of `0014` and `0024`.
 
-## 11. New, open and save
+## 11. New, open and save (done)
 
 - Commands to make a new document, open a file and save, with their keys in `docs/input.md`.
 - Ask before closing a window with unsaved changes.
@@ -239,6 +239,12 @@ Not in a numbered step yet.
 - Articulations, dynamics, tempo, lyrics and grace notes.
 - Printing and PDF.
 - Playback.
+- A menu bar or a command palette, made from the same actions as `keyMap`, for commands without keys and for the conventions of macOS.
+  The menu bar is in the window on Windows and Linux, and at the top of the screen on macOS.
+  Check that `Alt` alone, which focuses a menu bar in the window on Windows, does not get in the way of `Alt` + note name.
+  Decide whether the app keeps running on macOS when the last window closes.
+- An option of debug builds that types a list of keys and saves the window as an image, such as `--keys` and `--grab`.
+  An agent can then check what the app shows without the permissions to control the screen.
 - Debug output that stays small for large scores.
   Print the document, the layout plan and the layout and view trees only when asked, such as by a key in debug builds, instead of on every layout.
   Let `util::debugln` take a category, such as layout or input, and print only the categories that an environment variable names.

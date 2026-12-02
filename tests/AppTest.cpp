@@ -4,6 +4,8 @@
 
 #include <QCoreApplication>
 #include <QEvent>
+#include <QFileInfo>
+#include <QMetaObject>
 #include <QQmlEngine>
 #include <QQuickWindow>
 #include <QString>
@@ -11,12 +13,26 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
+#include <QVariant>
+#include <QtLogging>
 #include <gtest/gtest.h>
 
 #include <memory>
 #include <string>
 
 namespace {
+
+// A mistake in QML, such as a name that does not resolve, is only a warning at run time.
+QStringList qmlWarnings;
+QtMessageHandler defaultHandler = nullptr;
+
+void collectQmlWarnings(QtMsgType type, const QMessageLogContext &context, const QString &message)
+{
+    if (type == QtWarningMsg && message.contains(".qml:")) {
+        qmlWarnings.append(message);
+    }
+    defaultHandler(type, context, message);
+}
 
 class AppTest : public ::testing::Test {
 protected:
@@ -27,6 +43,8 @@ protected:
     void SetUp() override
     {
         ASSERT_TRUE(dir.isValid());
+        qmlWarnings.clear();
+        defaultHandler = qInstallMessageHandler(collectQmlWarnings);
         manager = std::make_unique<DocumentManager>(&engine);
     }
 
@@ -36,6 +54,8 @@ protected:
             delete window;
         }
         manager.reset();
+        qInstallMessageHandler(defaultHandler);
+        EXPECT_TRUE(qmlWarnings.isEmpty()) << qmlWarnings.join("\n").toStdString();
     }
 
     QString emptyFile(const QString &name)
@@ -60,6 +80,12 @@ protected:
     static MainCanvas *canvas(QQuickWindow *window)
     {
         return window->findChild<MainCanvas *>("mainCanvas");
+    }
+
+    // The dialog of the offscreen platform takes the file name from its own text field, so the test gives the file as the dialog would.
+    static void chooseSaveFile(QQuickWindow *window, const QString &filePath)
+    {
+        QMetaObject::invokeMethod(window, "saveAs", QVariant(QUrl::fromLocalFile(filePath)));
     }
 
     static bool dialogVisible(QQuickWindow *window, const char *name)
@@ -122,11 +148,9 @@ TEST_F(AppTest, FailedSaveShowsTheError)
     ASSERT_TRUE(window);
     QTest::keyClick(window, Qt::Key_C);
 
-    auto *saveDialog = window->findChild<QObject *>("saveDialog");
-    ASSERT_TRUE(saveDialog);
     QTest::keyClick(window, Qt::Key_S, Qt::ControlModifier | Qt::ShiftModifier);
-    saveDialog->setProperty("selectedFile", QUrl::fromLocalFile(dir.filePath("missing/score.json")));
-    QMetaObject::invokeMethod(saveDialog, "accept");
+    ASSERT_TRUE(dialogVisible(window, "saveDialog"));
+    chooseSaveFile(window, dir.filePath("missing/score.json"));
 
     EXPECT_TRUE(dialogVisible(window, "errorDialog"));
     EXPECT_EQ(window->title(), "Untitled*");
@@ -201,4 +225,84 @@ TEST_F(AppTest, FileThatDoesNotOpenGivesTheReason)
 
     EXPECT_FALSE(error.isEmpty());
     EXPECT_EQ(manager->windows().size(), 1u);
+}
+
+TEST_F(AppTest, CloseOfAModifiedWindowAsks)
+{
+    manager->openFiles({});
+    auto *window = onlyWindow();
+    ASSERT_TRUE(window);
+    QTest::keyClick(window, Qt::Key_C);
+
+    QTest::keyClick(window, Qt::Key_W, Qt::ControlModifier);
+
+    EXPECT_TRUE(dialogVisible(window, "closeDialog"));
+    ASSERT_TRUE(onlyWindow());
+}
+
+TEST_F(AppTest, CloseWithoutSavingClosesTheWindow)
+{
+    manager->openFiles({});
+    auto *window = onlyWindow();
+    ASSERT_TRUE(window);
+    QTest::keyClick(window, Qt::Key_C);
+
+    QMetaObject::invokeMethod(window, "closeWithoutSaving");
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+
+    EXPECT_TRUE(manager->windows().empty());
+}
+
+TEST_F(AppTest, SaveAndCloseSavesToTheFile)
+{
+    auto path = emptyFile("score.json");
+    manager->openFiles({path});
+    auto *window = onlyWindow();
+    ASSERT_TRUE(window);
+    QTest::keyClick(window, Qt::Key_C);
+
+    QMetaObject::invokeMethod(window, "saveAndClose");
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+
+    EXPECT_TRUE(manager->windows().empty());
+    auto saved = Document::fromFile(path.toStdString(), QCoreApplication::applicationDirPath().toStdString() + "/resources/mnx-schema.json");
+    ASSERT_TRUE(saved) << saved.error();
+    EXPECT_EQ(saved->parts[0]->staffs[0]->voices[0]->events.size(), 1u);
+}
+
+TEST_F(AppTest, SaveAndCloseOfAnUntitledDocumentClosesAfterTheSaveDialog)
+{
+    manager->openFiles({});
+    auto *window = onlyWindow();
+    ASSERT_TRUE(window);
+    QTest::keyClick(window, Qt::Key_C);
+
+    QMetaObject::invokeMethod(window, "saveAndClose");
+    ASSERT_TRUE(dialogVisible(window, "saveDialog"));
+    chooseSaveFile(window, dir.filePath("score.json"));
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+
+    EXPECT_TRUE(manager->windows().empty());
+    EXPECT_TRUE(QFileInfo::exists(dir.filePath("score.json")));
+}
+
+TEST_F(AppTest, CanceledSaveDialogKeepsTheWindowOpen)
+{
+    manager->openFiles({});
+    auto *window = onlyWindow();
+    ASSERT_TRUE(window);
+    QTest::keyClick(window, Qt::Key_C);
+    auto *saveDialog = window->findChild<QObject *>("saveDialog");
+    ASSERT_TRUE(saveDialog);
+
+    QMetaObject::invokeMethod(window, "saveAndClose");
+    QMetaObject::invokeMethod(saveDialog, "reject");
+
+    ASSERT_TRUE(onlyWindow());
+
+    // A later save from the dialog does not close the window.
+    chooseSaveFile(window, dir.filePath("score.json"));
+
+    ASSERT_TRUE(onlyWindow());
+    EXPECT_EQ(window->title(), "score.json");
 }

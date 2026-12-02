@@ -236,7 +236,12 @@ QQuickWindow *DocumentManager::createWindow(Document document, const QString &fi
     mainCanvas->connectController();
     mainCanvas->setFilePath(filePath.isEmpty() ? QString() : QFileInfo(filePath).absoluteFilePath());
 
-    connect(window, &QQuickWindow::closing, window, &QObject::deleteLater);
+    // DocumentWindow.qml can refuse a close to ask about the changes, so the window goes when it is hidden.
+    connect(window, &QWindow::visibleChanged, window, [window](bool visible) {
+        if (!visible) {
+            window->deleteLater();
+        }
+    });
     connect(window, &QObject::destroyed, this, [this]() {
         std::erase_if(documentWindows, [](const QPointer<QQuickWindow> &w) { return w.isNull(); });
     });

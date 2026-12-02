@@ -4,12 +4,24 @@ import QtQuick.Window
 
 Window {
     id: rootWindow
-    required property QtObject documentManager
+    required property DocumentManager documentManager
 
     width: 800
     height: 600
     visible: false
     title: mainCanvas.documentName + (mainCanvas.modified ? "*" : "")
+
+    // Set once the changes are saved or given up, so the next close goes through.
+    property bool closeConfirmed: false
+    // Set while the save dialog asks for a file to save to before closing.
+    property bool closesAfterSave: false
+
+    onClosing: close => {
+        if (mainCanvas.modified && !closeConfirmed) {
+            close.accepted = false
+            closeDialog.open()
+        }
+    }
 
     // The keys are in the keyMap of the core, which sends these actions here.
     // See docs/decisions/0038-file-commands.md.
@@ -35,14 +47,46 @@ Window {
     function save() {
         if (mainCanvas.filePath === "") {
             saveDialog.open()
-            return
+            return false
         }
-        showSaveError(mainCanvas.save())
+        return showSaveError(mainCanvas.save())
     }
 
+    // Returns whether it was saved.
     function showSaveError(error) {
         if (error !== "") {
             showError(qsTr("The document could not be saved."), error)
+        }
+        return error === ""
+    }
+
+    // The file that the save dialog gives.
+    function saveAs(url) {
+        const saved = showSaveError(mainCanvas.saveAs(url))
+        if (saved && closesAfterSave) {
+            closeWithoutSaving()
+        }
+        closesAfterSave = false
+    }
+
+    // An untitled document closes after the save dialog, unless the dialog is canceled.
+    function saveAndClose() {
+        closesAfterSave = mainCanvas.filePath === ""
+        if (save()) {
+            closeWithoutSaving()
+        }
+    }
+
+    function closeWithoutSaving() {
+        closeConfirmed = true
+        close()
+    }
+
+    // A dialog of Qt Quick, as on Linux and the offscreen platform, keeps the focus when it closes.
+    // The keys go to the canvas again.
+    function restoreFocus(dialogVisible) {
+        if (!dialogVisible) {
+            mainCanvas.forceActiveFocus()
         }
     }
 
@@ -81,6 +125,7 @@ Window {
     FileDialog {
         id: openDialog
         objectName: "openDialog"
+        onVisibleChanged: rootWindow.restoreFocus(visible)
         fileMode: FileDialog.OpenFile
         nameFilters: [qsTr("MNX files (*.json)"), qsTr("All files (*)")]
         onAccepted: {
@@ -94,15 +139,35 @@ Window {
     FileDialog {
         id: saveDialog
         objectName: "saveDialog"
+        onVisibleChanged: rootWindow.restoreFocus(visible)
         fileMode: FileDialog.SaveFile
         defaultSuffix: "json"
         nameFilters: [qsTr("MNX files (*.json)")]
-        onAccepted: rootWindow.showSaveError(mainCanvas.saveAs(selectedFile))
+        onAccepted: rootWindow.saveAs(selectedFile)
+        onRejected: rootWindow.closesAfterSave = false
+    }
+
+    MessageDialog {
+        id: closeDialog
+        objectName: "closeDialog"
+        onVisibleChanged: rootWindow.restoreFocus(visible)
+        text: qsTr("Do you want to save the changes to %1?").arg(mainCanvas.documentName)
+        informativeText: qsTr("The changes are lost if you do not save them.")
+        buttons: MessageDialog.Save | MessageDialog.Discard | MessageDialog.Cancel
+        onButtonClicked: (button, role) => {
+            if (button === MessageDialog.Save) {
+                rootWindow.saveAndClose()
+            }
+            else if (button === MessageDialog.Discard) {
+                rootWindow.closeWithoutSaving()
+            }
+        }
     }
 
     MessageDialog {
         id: errorDialog
         objectName: "errorDialog"
+        onVisibleChanged: rootWindow.restoreFocus(visible)
         buttons: MessageDialog.Ok
     }
 }

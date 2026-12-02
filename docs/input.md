@@ -247,4 +247,6 @@ See `docs/decisions/0038-file-commands.md`.
 | `Ctrl` + `W` | Close the window. |
 
 A save finishes the chord being entered first.
+Closing a window with changes asks whether to save them.
+See `docs/decisions/0039-ask-before-closing.md`.
 The title of the window shows the name of the file, or "Untitled", with `*` when there are changes that are not saved.

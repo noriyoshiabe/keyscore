@@ -44,6 +44,10 @@ if(KEYSCORE_BUILD_APP)
         QtConverter.cpp
     )
 
+    # Compiled by qmlcachegen (Qt 6.11), the enums of MessageDialog, such as MessageDialog.Save, read as undefined.
+    # The QML engine reads them from the source.
+    set_source_files_properties(DocumentWindow.qml PROPERTIES QT_QML_SKIP_CACHEGEN TRUE)
+
     qt_add_qml_module(keyscore-app
         URI Application
         VERSION 1.0

@@ -11,6 +11,7 @@
 #include <QString>
 #include <QStringList>
 #include <QUrl>
+#include <QtQmlIntegration>
 #include <expected>
 #include <memory>
 #include <optional>
@@ -22,6 +23,8 @@ class QQmlEngine;
 // Opens the windows of the app, one for each document.
 class DocumentManager : public QObject {
     Q_OBJECT
+    QML_ELEMENT
+    QML_UNCREATABLE("DocumentManager is created by main.cpp.")
 public:
     static bool forwardArguments(const QStringList &arguments);
 

@@ -19,6 +19,8 @@ The code has two layers.
   It keeps the path of the file, and tells whether the document is modified.
   Its `CanvasResponder` is the `appResponder` of the controller, and turns the actions of files and windows into signals.
   `DocumentWindow.qml` puts it above a status bar, and shows the file dialogs and the error messages for these signals.
+  It asks before a window with changes closes, and `DocumentManager` deletes a window when it is hidden.
+  See `docs/decisions/0039-ask-before-closing.md`.
   `DocumentManager` opens files, creates windows, and forwards files to an already running instance.
   It creates one window for each document, and brings the window of a file that is already open forward.
   See `docs/decisions/0038-file-commands.md`.
@@ -361,6 +363,7 @@ See `docs/decisions/0013-svg-snapshots.md`.
 
 `tests/AppTest.cpp` opens the windows of the app with `DocumentManager` on the offscreen platform, and types keys with `QTest`.
 It checks the titles, the dialogs and the windows that the keys of files open and close.
+A warning from QML, such as a name that does not resolve, fails the test, because QML reports such mistakes only at run time.
 
 Saving is checked by reading back.
 Every MNX example and every document of the snapshot tests is saved and read back.
