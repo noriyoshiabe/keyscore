@@ -16,6 +16,7 @@
 #include <QQmlEngine>
 #include <QQuickWindow>
 #include <QtLogging>
+#include <algorithm>
 #include <exception>
 #include <expected>
 #include <format>
@@ -36,9 +37,10 @@ bool DocumentManager::forwardArguments(const QStringList &arguments)
         return false;
     }
 
-    QStringList paths = arguments;
-    if (!paths.isEmpty()) {
-        paths.removeFirst();
+    // The running instance may have another working directory.
+    QStringList paths;
+    for (const QString &path : arguments.sliced(std::min<qsizetype>(1, arguments.size()))) {
+        paths.append(QFileInfo(path).absoluteFilePath());
     }
 
     if (paths.isEmpty()) {
@@ -60,7 +62,7 @@ DocumentManager::DocumentManager(QQmlEngine *engine, QObject *parent)
     // Resources are copied next to the executable at build time (see cmake/Resources.cmake).
     resourceDir = QCoreApplication::applicationDirPath() + "/resources";
 
-    auto font = MusicFont::load((resourceDir + "/Bravura.otf").toStdString(), (resourceDir + "/Bravura.json").toStdString());
+    auto font = MusicFont::load(qtconv::path(resourceDir + "/Bravura.otf"), qtconv::path(resourceDir + "/Bravura.json"));
     if (!font) {
         throw util::runtime_error("MusicFont::load() failed.: {}", font.error());
     }
@@ -85,13 +87,21 @@ void DocumentManager::listen()
 
 void DocumentManager::openFiles(const QStringList &filePaths)
 {
-    // With no file that opens, an empty document opens, so the app does not run without a window.
-    bool opened = false;
+    QStringList errors;
     for (const QString &path : filePaths) {
-        opened = openFile(path) || opened;
+        if (auto error = openFile(path); !error.isEmpty()) {
+            errors.append(error);
+        }
     }
-    if (!opened) {
+
+    // The app does not run without a window, and the errors need one to show in.
+    if (documentWindows.empty()) {
         newDocument();
+    }
+
+    if (!errors.isEmpty()) {
+        auto text = errors.size() == 1 ? tr("The file could not be opened.") : tr("Some files could not be opened.");
+        QMetaObject::invokeMethod(documentWindows.back(), "showError", QVariant(text), QVariant(errors.join("\n")));
     }
 }
 
@@ -167,9 +177,7 @@ void DocumentManager::onReadyRead()
         activateWindows();
     }
     else {
-        for (const QString &path : filePaths) {
-            openFile(path);
-        }
+        openFiles(filePaths);
     }
 }
 
@@ -177,7 +185,7 @@ std::expected<Document, QString> DocumentManager::load(const QString &filePath)
 {
     // A file that fails to open must not close the windows that are open. See docs/decisions/0003-error-handling.md.
     try {
-        auto document = Document::fromFile(filePath.toStdString(), (resourceDir + "/mnx-schema.json").toStdString());
+        auto document = Document::fromFile(qtconv::path(filePath), qtconv::path(resourceDir + "/mnx-schema.json"));
         if (!document) {
             qCritical("Cannot open %s: %s", qUtf8Printable(filePath), document.error().c_str());
             return std::unexpected(QString::fromStdString(document.error()));
@@ -190,19 +198,19 @@ std::expected<Document, QString> DocumentManager::load(const QString &filePath)
     }
 }
 
-bool DocumentManager::openFile(const QString &filePath)
+QString DocumentManager::openFile(const QString &filePath)
 {
     if (auto *window = findWindow(filePath)) {
         activateWindow(window);
-        return true;
+        return {};
     }
 
     auto document = load(filePath);
     if (!document) {
-        return false;
+        return document.error();
     }
     createWindow(std::move(document.value()), filePath);
-    return true;
+    return {};
 }
 
 // Paths are compared with links and relative parts resolved, so that one file never opens in two windows.

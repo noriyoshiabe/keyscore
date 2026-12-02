@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <expected>
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
@@ -14,7 +15,7 @@
 
 class DocumentParser {
 public:
-    static std::expected<Document, std::string> parseFromFile(const std::string &filepath, const std::string &schemaPath);
+    static std::expected<Document, std::string> parseFromFile(const std::filesystem::path &filepath, const std::filesystem::path &schemaPath);
 
 private:
     DocumentParser(const MNX &mnx)

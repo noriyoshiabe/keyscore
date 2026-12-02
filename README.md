@@ -47,6 +47,7 @@ The build copies the font and the MNX schema into a `resources` folder next to e
 Each file opens in its own window.
 If Keyscore is already running, the files open in the running instance.
 With no file, it opens an empty document.
+A file that does not open is reported in a message.
 
 Current keys:
 

@@ -5,6 +5,7 @@
 #include <nlohmann/json.hpp>
 
 #include <expected>
+#include <filesystem>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -216,5 +217,5 @@ struct MusicFont {
     GlyphsWithAnchors glyphsWithAnchors;
     std::unordered_map<GlyphID, const Glyph> glyphs;
 
-    static std::expected<MusicFont, std::string> load(const std::string &fontPath, const std::string &metadataPath);
+    static std::expected<MusicFont, std::string> load(const std::filesystem::path &fontPath, const std::filesystem::path &metadataPath);
 };

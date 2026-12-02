@@ -14,6 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <string>
@@ -63,7 +64,7 @@ public:
     std::string statusText();
 
     // Finishes the open chord, and saves the document as MNX.
-    std::expected<void, std::string> save(const std::string &filepath);
+    std::expected<void, std::string> save(const std::filesystem::path &filepath);
 
     bool handleEvent(const Event &event) override;
     std::function<void(Responder &, const Action &)> respondsTo(const Action &action) override;

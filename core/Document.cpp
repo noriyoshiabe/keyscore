@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <expected>
+#include <filesystem>
 #include <iterator>
 #include <map>
 #include <memory>
@@ -168,12 +169,12 @@ Document Document::newDocument()
     return document;
 }
 
-std::expected<Document, std::string> Document::fromFile(const std::string &filepath, const std::string &schemaPath)
+std::expected<Document, std::string> Document::fromFile(const std::filesystem::path &filepath, const std::filesystem::path &schemaPath)
 {
     return DocumentParser::parseFromFile(filepath, schemaPath);
 }
 
-std::expected<void, std::string> Document::save(const std::string &filepath) const
+std::expected<void, std::string> Document::save(const std::filesystem::path &filepath) const
 {
     auto mnx = DocumentWriter::write(*this);
     if (!mnx) {

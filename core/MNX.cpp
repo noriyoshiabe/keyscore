@@ -308,12 +308,12 @@ public:
 
 }
 
-std::expected<MNX, std::string> MNX::load(const std::string &filepath, const std::string &schemaPath)
+std::expected<MNX, std::string> MNX::load(const std::filesystem::path &filepath, const std::filesystem::path &schemaPath)
 {
     std::ifstream file(filepath);
 
     if (!file.is_open()) {
-        return std::unexpected(std::format("Failed to open file.: {}", filepath));
+        return std::unexpected(std::format("Failed to open file.: {}", util::utf8(filepath)));
     }
 
     try {
@@ -330,17 +330,17 @@ std::expected<MNX, std::string> MNX::load(const std::string &filepath, const std
         validator.validate(jsonData, errHandler);
 
         if (!errHandler.errors.empty()) {
-            return std::unexpected(std::format("Failed to validate MNX schema. filepath={}: e={}", filepath, util::join(errHandler.errors, ", ")));
+            return std::unexpected(std::format("Failed to validate MNX schema. filepath={}: e={}", util::utf8(filepath), util::join(errHandler.errors, ", ")));
         }
 
         return jsonData.get<MNX>();
     }
     catch (const nlohmann::json::parse_error &e) {
-        return std::unexpected(std::format("Failed to parse document. filepath={}: e={}", filepath, e.what()));
+        return std::unexpected(std::format("Failed to parse document. filepath={}: e={}", util::utf8(filepath), e.what()));
     }
     // The schema should rule these out, but a value can still not fit the C++ type it is read into.
     catch (const nlohmann::json::exception &e) {
-        return std::unexpected(std::format("Failed to read document. filepath={}: e={}", filepath, e.what()));
+        return std::unexpected(std::format("Failed to read document. filepath={}: e={}", util::utf8(filepath), e.what()));
     }
 }
 
@@ -352,13 +352,14 @@ std::string MNX::dump() const
 
 // Writes to a file next to the target, then renames it over the target.
 // So a failed save leaves the old file as it was.
-std::expected<void, std::string> MNX::save(const std::string &filepath) const
+std::expected<void, std::string> MNX::save(const std::filesystem::path &filepath) const
 {
-    auto tempPath = filepath + ".keyscore-tmp";
+    auto tempPath = filepath;
+    tempPath += ".keyscore-tmp";
     {
         std::ofstream file(tempPath);
         if (!file.is_open()) {
-            return std::unexpected(std::format("Failed to open file.: {}", tempPath));
+            return std::unexpected(std::format("Failed to open file.: {}", util::utf8(tempPath)));
         }
 
         file << dump() << '\n';
@@ -366,7 +367,7 @@ std::expected<void, std::string> MNX::save(const std::string &filepath) const
         if (!file) {
             std::error_code ignored;
             std::filesystem::remove(tempPath, ignored);
-            return std::unexpected(std::format("Failed to write file.: {}", tempPath));
+            return std::unexpected(std::format("Failed to write file.: {}", util::utf8(tempPath)));
         }
     }
 
@@ -375,7 +376,7 @@ std::expected<void, std::string> MNX::save(const std::string &filepath) const
     if (error) {
         std::error_code ignored;
         std::filesystem::remove(tempPath, ignored);
-        return std::unexpected(std::format("Failed to replace file.: {}: {}", filepath, error.message()));
+        return std::unexpected(std::format("Failed to replace file.: {}: {}", util::utf8(filepath), error.message()));
     }
     return {};
 }

@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdint>
 #include <expected>
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <variant>
@@ -142,7 +143,7 @@ struct MNX {
     GlobalData global;
     std::vector<Part> parts;
 
-    static std::expected<MNX, std::string> load(const std::string &filepath, const std::string &schemaPath);
+    static std::expected<MNX, std::string> load(const std::filesystem::path &filepath, const std::filesystem::path &schemaPath);
     std::string dump() const;
-    std::expected<void, std::string> save(const std::string &filepath) const;
+    std::expected<void, std::string> save(const std::filesystem::path &filepath) const;
 };

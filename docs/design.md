@@ -352,6 +352,7 @@ Notation that Keyscore does not support is skipped or drawn simply, without a pl
 `MainCanvas` and `DocumentManager` catch the exceptions at each entry point from Qt and log them with `qCritical`.
 A file that does not open leaves the other windows open.
 When no file opens at startup, an empty document opens.
+The files that do not open, at startup or from another instance, are listed in an error message in the last window.
 
 ## Tests
 

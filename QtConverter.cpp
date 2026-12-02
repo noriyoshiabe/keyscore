@@ -3,6 +3,10 @@
 #include "core/Event.h"
 #include "core/Type.h"
 
+#include <QString>
+
+#include <filesystem>
+
 namespace qtconv {
 
 Key key(int key)
@@ -127,4 +131,8 @@ Size size(QSizeF size)
     return {static_cast<float>(size.width()), static_cast<float>(size.height())};
 }
 
+std::filesystem::path path(const QString &path)
+{
+    return std::filesystem::path(path.toStdU16String());
+}
 }

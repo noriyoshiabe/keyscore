@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <filesystem>
 #include <format>
 #include <iterator>
 #include <memory>
@@ -148,7 +149,7 @@ std::expected<Fraction, std::string> parseNoteValueQuantity(const MNX::NoteValue
 
 }
 
-std::expected<Document, std::string> DocumentParser::parseFromFile(const std::string &filepath, const std::string &schemaPath)
+std::expected<Document, std::string> DocumentParser::parseFromFile(const std::filesystem::path &filepath, const std::filesystem::path &schemaPath)
 {
     auto mnx = MNX::load(filepath, schemaPath);
     if (!mnx) {

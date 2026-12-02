@@ -35,7 +35,8 @@ public:
 
     // Receives the files that the next instances of the app forward.
     void listen();
-    // Opens each file in its own window, or an empty document when none of them opens.
+    // Opens each file in its own window, and shows the reasons of the files that do not open.
+    // With no window open after them, an empty document opens.
     void openFiles(const QStringList &filePaths);
 
     Q_INVOKABLE void newDocument();
@@ -67,8 +68,9 @@ private:
     bool quitting = false;
 
     std::expected<Document, QString> load(const QString &filePath);
-    // Opens the file, and logs the error when it does not open.
-    bool openFile(const QString &filePath);
+    // Opens the file, or brings forward the window that already has it.
+    // Returns the reason when the file does not open, or an empty string.
+    QString openFile(const QString &filePath);
     QQuickWindow *findWindow(const QString &filePath);
     QQuickWindow *createWindow(Document document, const QString &filePath, std::optional<QRect> geometry = std::nullopt);
     void activateWindow(QQuickWindow *window);

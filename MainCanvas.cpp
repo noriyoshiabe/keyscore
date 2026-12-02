@@ -162,7 +162,7 @@ QString MainCanvas::saveTo(const QString &filePath)
     // Stays when an exception is caught, which guard logs.
     QString error = tr("The document could not be saved.");
     guard("Save", [&] {
-        auto saved = controller->save(filePath.toStdString());
+        auto saved = controller->save(qtconv::path(filePath));
         if (!saved) {
             error = QString::fromStdString(saved.error());
             return;

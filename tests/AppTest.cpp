@@ -1,5 +1,6 @@
 #include "DocumentManager.h"
 #include "MainCanvas.h"
+#include "QtConverter.h"
 #include "core/Document.h"
 
 #include <QCoreApplication>
@@ -19,7 +20,6 @@
 
 #include <algorithm>
 #include <memory>
-#include <string>
 
 namespace {
 
@@ -62,7 +62,7 @@ protected:
     QString emptyFile(const QString &name)
     {
         auto path = dir.filePath(name);
-        EXPECT_TRUE(Document::newDocument().save(path.toStdString()));
+        EXPECT_TRUE(Document::newDocument().save(qtconv::path(path)));
         return path;
     }
 
@@ -126,7 +126,7 @@ TEST_F(AppTest, SaveWritesTheFileAndClearsTheMark)
 
     EXPECT_EQ(window->title(), "score.json");
     EXPECT_FALSE(canvas(window)->controller->editor->slur);
-    auto saved = Document::fromFile(path.toStdString(), QCoreApplication::applicationDirPath().toStdString() + "/resources/mnx-schema.json");
+    auto saved = Document::fromFile(qtconv::path(path), qtconv::path(QCoreApplication::applicationDirPath() + "/resources/mnx-schema.json"));
     ASSERT_TRUE(saved) << saved.error();
     EXPECT_EQ(saved->parts[0]->staffs[0]->voices[0]->events.size(), 1u);
 }
@@ -266,7 +266,7 @@ TEST_F(AppTest, SaveAndCloseSavesToTheFile)
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 
     EXPECT_TRUE(manager->windows().empty());
-    auto saved = Document::fromFile(path.toStdString(), QCoreApplication::applicationDirPath().toStdString() + "/resources/mnx-schema.json");
+    auto saved = Document::fromFile(qtconv::path(path), qtconv::path(QCoreApplication::applicationDirPath() + "/resources/mnx-schema.json"));
     ASSERT_TRUE(saved) << saved.error();
     EXPECT_EQ(saved->parts[0]->staffs[0]->voices[0]->events.size(), 1u);
 }
@@ -356,4 +356,30 @@ TEST_F(AppTest, CancelStopsTheQuit)
     auto *second = onlyWindow();
     ASSERT_TRUE(second);
     EXPECT_FALSE(dialogVisible(second, "closeDialog"));
+}
+
+TEST_F(AppTest, FilesThatDoNotOpenAtStartAreShown)
+{
+    manager->openFiles({dir.filePath("missing.json")});
+    auto *window = onlyWindow();
+    ASSERT_TRUE(window);
+
+    EXPECT_EQ(window->title(), "Untitled");
+    ASSERT_TRUE(dialogVisible(window, "errorDialog"));
+    auto detail = window->findChild<QObject *>("errorDialog")->property("informativeText").toString();
+    EXPECT_TRUE(detail.contains("missing.json")) << detail.toStdString();
+}
+
+TEST_F(AppTest, FileWithNonASCIINameOpensAndSaves)
+{
+    auto path = emptyFile(u8"楽譜.json");
+    manager->openFiles({path});
+    auto *window = onlyWindow();
+    ASSERT_TRUE(window);
+    EXPECT_EQ(window->title(), QString::fromUtf8(u8"楽譜.json"));
+
+    QTest::keyClick(window, Qt::Key_C);
+    QTest::keyClick(window, Qt::Key_S, Qt::ControlModifier);
+
+    EXPECT_EQ(window->title(), QString::fromUtf8(u8"楽譜.json"));
 }

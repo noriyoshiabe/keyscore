@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <expected>
+#include <filesystem>
 #include <format>
 #include <map>
 #include <memory>
@@ -220,8 +221,8 @@ public:
     std::vector<std::shared_ptr<Part>> parts;
 
     static Document newDocument();
-    static std::expected<Document, std::string> fromFile(const std::string &filepath, const std::string &schemaPath);
-    std::expected<void, std::string> save(const std::string &filepath) const;
+    static std::expected<Document, std::string> fromFile(const std::filesystem::path &filepath, const std::filesystem::path &schemaPath);
+    std::expected<void, std::string> save(const std::filesystem::path &filepath) const;
 
     void setTimeSignature(std::shared_ptr<TimeSignature> timeSignature);
     void setKeySignature(std::shared_ptr<KeySignature> keySignature);

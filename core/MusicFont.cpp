@@ -7,10 +7,14 @@
 #include FT_OUTLINE_H
 
 #include <expected>
+#include <filesystem>
 #include <format>
 #include <fstream>
+#include <ios>
+#include <iterator>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -80,15 +84,16 @@ FT_Outline_Funcs callbacks = {
     .delta = 0,
 };
 
-std::expected<json, std::string> loadMetadata(const std::string &metadataPath);
+std::expected<json, std::string> loadMetadata(const std::filesystem::path &metadataPath);
 std::expected<void, std::string> assignEngravingDefaults(json &engravingDefaults, MusicFont &font);
 std::expected<void, std::string> assignGlyphsWithAnchors(json &glyphsWithAnchors, MusicFont &font);
 std::expected<void, std::string> assignGlyphAdvanceWidth(json &glyphAdvanceWidths, Glyph &glyph);
 std::expected<void, std::string> assignGlyphBBox(json &glyphBBoxes, Glyph &glyph);
+std::expected<std::vector<FT_Byte>, std::string> readFile(const std::filesystem::path &path);
 
 }
 
-std::expected<MusicFont, std::string> MusicFont::load(const std::string &fontPath, const std::string &metadataPath)
+std::expected<MusicFont, std::string> MusicFont::load(const std::filesystem::path &fontPath, const std::filesystem::path &metadataPath)
 {
     auto jsonResult = loadMetadata(metadataPath);
     if (!jsonResult) {
@@ -123,10 +128,17 @@ std::expected<MusicFont, std::string> MusicFont::load(const std::string &fontPat
     }
     auto libraryDisposer = util::scope_exit([&] { FT_Done_FreeType(library); });
 
+    // FreeType opens a path with fopen, which takes the code page of the system on Windows.
+    // So the font is read here, and FreeType reads it from memory.
+    auto fontData = readFile(fontPath);
+    if (!fontData) {
+        return std::unexpected(fontData.error());
+    }
+
     FT_Face face;
-    error = FT_New_Face(library, fontPath.c_str(), 0, &face);
+    error = FT_New_Memory_Face(library, fontData->data(), static_cast<FT_Long>(fontData->size()), 0, &face);
     if (error) {
-        return std::unexpected(std::format("Failed to load font. fontPath={}: {}", fontPath, error));
+        return std::unexpected(std::format("Failed to load font. fontPath={}: {}", util::utf8(fontPath), error));
     }
     auto faceDisposer = util::scope_exit([&] { FT_Done_Face(face); });
 
@@ -174,11 +186,24 @@ std::expected<MusicFont, std::string> MusicFont::load(const std::string &fontPat
 
 namespace {
 
-std::expected<json, std::string> loadMetadata(const std::string &metadataPath)
+std::expected<std::vector<FT_Byte>, std::string> readFile(const std::filesystem::path &path)
+{
+    std::ifstream file(path, std::ios::binary);
+    if (!file.is_open()) {
+        return std::unexpected(std::format("Failed to open file.: {}", util::utf8(path)));
+    }
+    std::vector<FT_Byte> data((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    if (file.bad()) {
+        return std::unexpected(std::format("Failed to read file.: {}", util::utf8(path)));
+    }
+    return data;
+}
+
+std::expected<json, std::string> loadMetadata(const std::filesystem::path &metadataPath)
 {
     std::ifstream metadataFile(metadataPath);
     if (!metadataFile.is_open()) {
-        return std::unexpected(std::format("Failed to open metadata file.: {}", metadataPath));
+        return std::unexpected(std::format("Failed to open metadata file.: {}", util::utf8(metadataPath)));
     }
 
     json metadata;
@@ -187,7 +212,7 @@ std::expected<json, std::string> loadMetadata(const std::string &metadataPath)
         metadata = json::parse(metadataFile);
     }
     catch (const json::parse_error &e) {
-        return std::unexpected(std::format("Failed to parse metadata file.: {}", metadataPath));
+        return std::unexpected(std::format("Failed to parse metadata file.: {}", util::utf8(metadataPath)));
     }
 
     if (!metadata.is_object()) {

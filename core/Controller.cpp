@@ -19,6 +19,7 @@
 #include "Window.h"
 
 #include <expected>
+#include <filesystem>
 #include <format>
 #include <functional>
 #include <memory>
@@ -404,7 +405,7 @@ void Controller::actionClick(Responder &from, const Action &action)
     notify();
 }
 
-std::expected<void, std::string> Controller::save(const std::string &filepath)
+std::expected<void, std::string> Controller::save(const std::filesystem::path &filepath)
 {
     changeState(state->finishChord());
     auto result = document->save(filepath);

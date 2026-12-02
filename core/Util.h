@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
 #include <format>
 #include <functional>
 #include <print>
@@ -13,6 +14,14 @@
 #include <vector>
 
 namespace util {
+
+// A path as UTF-8, for messages.
+// `std::filesystem::path::string` gives the code page of the system on Windows, which may not hold every character.
+inline std::string utf8(const std::filesystem::path &path)
+{
+    auto text = path.u8string();
+    return std::string(text.begin(), text.end());
+}
 
 template <class... Ts>
 struct overloaded : Ts... {

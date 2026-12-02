@@ -26,6 +26,12 @@
 - The Qt layer in the root folder only connects Qt to the core.
   Drawing goes through `DrawContext`.
   Input goes through `qtconv` to core types.
+- File paths in `core/` are `std::filesystem::path`, not `std::string`.
+  On Windows, a narrow string path takes the code page of the system, which may not hold every character of a file name.
+  Convert a `QString` with `qtconv::path`, which goes through UTF-16.
+  Write a path in a message with `util::utf8`.
+- Open files with the standard library or Qt, which take a `std::filesystem::path` or a `QString`.
+  A library that takes a `const char *` path, such as FreeType, gets the content of the file instead.
 
 ## Format
 
