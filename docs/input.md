@@ -167,6 +167,8 @@ It is not saved with the document.
 | --- | --- |
 | `Left` / `Right` | To the previous or next event boundary in the voice. In a gap, each rest that the layout draws counts as an event. |
 | `Ctrl` + `Left` / `Right` | To the start of the measure, or of the previous one when the cursor is at a start / to the start of the next measure. |
+| `Page Up` / `Page Down` | To the start of the measure that is one window higher / lower than the cursor on the screen. The window scrolls with it, so the cursor keeps its place on the screen as far as the pages allow. |
+| `Ctrl` + `Home` / `End` | To the start / the end of the piece. |
 | `Alt` + `Up` / `Down` | To the staff above or below, in score order, at the same time. |
 | `V` | To the next voice of the staff: 1, 2, 3, 4, then 1. |
 | `Shift` + `V` | To the voice before: 1, 4, 3, 2, then 1. |
@@ -179,6 +181,11 @@ The keys to extend the selection, and to choose one note in a chord, are decided
 See `docs/decisions/0028-octave-keys.md`.
 
 - The cursor does not go past the end of the piece.
+- After every key, the window scrolls as little as it takes to show the system of the cursor.
+  A click or the scroll bar does not bring the cursor back into sight.
+  See `docs/decisions/0045-cursor-in-sight.md`.
+- `Page Up` and `Page Down` do nothing while a chord is open, as the other cursor keys.
+  On a Mac keyboard without these keys, they are `Fn` with `Up` / `Down` and `Left` / `Right`.
 - Every staff has four voices, so the cursor can go to any of them.
   An empty voice draws nothing.
   See `docs/decisions/0026-four-voices-per-staff.md`.

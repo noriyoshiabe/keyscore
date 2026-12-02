@@ -79,6 +79,8 @@ Current keys:
 | `Esc` | Cancel the note value being typed, or the chord in hold, or else clear the selection |
 | `Left` / `Right` | Move the cursor to the previous / next event boundary in the voice |
 | `Ctrl+Left` / `Ctrl+Right` | Move the cursor to the start of the measure / of the next measure |
+| `Page Up` / `Page Down` | Move the cursor a window up / down, to the start of a measure |
+| `Ctrl+Home` / `Ctrl+End` | Move the cursor to the start / end of the piece |
 | `Alt+Up` / `Alt+Down` | Move the cursor to the staff above / below |
 | `V` / `Shift+V` | Move the cursor to the next / previous voice of the staff |
 | `Ctrl+Z` | Undo |

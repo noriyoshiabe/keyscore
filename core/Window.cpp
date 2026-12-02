@@ -4,14 +4,18 @@
 #include "Controller.h"
 #include "DrawContext.h"
 #include "Event.h"
+#include "Layout.h"
 #include "LayoutInflater.h"
 #include "Type.h"
 #include "Util.h"
 #include "View.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <memory>
+#include <optional>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -66,6 +70,127 @@ Rect Window::visibleRect() const
     auto origin = viewportOrigin();
     auto size = sizeInPixel / pixelPerEM;
     return {{origin.x, origin.y - size.height}, size};
+}
+
+namespace {
+
+std::optional<Rect> findCursor(const View &view, Point origin)
+{
+    origin += view.frame.origin + view.offset;
+    if (view.is<StaffView>()) {
+        if (auto x = view.as<StaffView>().cursorX()) {
+            return Rect{{origin.x + *x, origin.y + StaffView::CursorBottom}, {0, StaffView::CursorTop - StaffView::CursorBottom}};
+        }
+    }
+    for (auto &child : view.children) {
+        if (auto rect = findCursor(*child, origin)) {
+            return rect;
+        }
+    }
+    return std::nullopt;
+}
+
+// How far `value` is outside the range from `min` to `max`.
+float distanceTo(float value, float min, float max)
+{
+    return std::max({min - value, value - max, 0.0f});
+}
+
+}
+
+std::optional<Rect> Window::cursorRect() const
+{
+    if (!rootView) {
+        return std::nullopt;
+    }
+    return findCursor(*rootView, {0, 0});
+}
+
+void Window::revealCursor()
+{
+    auto rect = cursorRect();
+    if (!rect) {
+        return;
+    }
+
+    // The stems of the notes reach about this far out of a system.
+    constexpr float Room = 4;
+
+    // The system of the cursor owns the page up to the middle of the gaps to the systems next to it, and to the edge of the page past the first and the last.
+    // Showing it shows every staff of the system with its stems, and the top of the page at the first system.
+    // Past the last system it shows no more than the margin of the page, so that an empty end of the page does not push the system to the top of the window.
+    // At the top of the page it also shows the gap above, so that the edge of the paper is seen.
+    auto reach = pageFormat.margin + Room + paperGap();
+    auto y = rect->center().y;
+    std::optional<std::pair<float, float>> shown;
+    for (auto &page : rootView->children) {
+        if (y < page->frame.minY() || page->frame.maxY() < y) {
+            continue;
+        }
+        auto &systems = page->children;
+        auto origin = page->frame.origin + page->offset;
+        auto systemTop = [&](size_t i) { return origin.y + systems[i]->frame.maxY(); };
+        auto systemBottom = [&](size_t i) { return origin.y + systems[i]->frame.minY(); };
+        for (size_t i = 0; i < systems.size(); ++i) {
+            auto top = std::min(i == 0 ? page->frame.maxY() + paperGap() : (systemTop(i) + systemBottom(i - 1)) / 2, systemTop(i) + reach);
+            auto bottom = std::max(i + 1 == systems.size() ? page->frame.minY() : (systemBottom(i) + systemTop(i + 1)) / 2, systemBottom(i) - reach);
+            if (bottom <= y && y <= top) {
+                shown = {bottom, top};
+            }
+        }
+    }
+    // A system higher than the window shows the cursor with the room for the stems around it.
+    if (!shown || viewportHeight() < shown->second - shown->first) {
+        shown = {rect->minY() - Room, rect->maxY() + Room};
+    }
+
+    auto [shownBottom, shownTop] = *shown;
+    auto visible = visibleRect();
+    if (visible.maxY() < shownTop) {
+        scrollTo(top + visible.maxY() - shownTop);
+    }
+    else if (shownBottom < visible.minY()) {
+        scrollTo(top + visible.minY() - shownBottom);
+    }
+}
+
+std::optional<int> Window::measureNear(Point point) const
+{
+    if (!rootView) {
+        return std::nullopt;
+    }
+
+    const Layout *nearestSystem = nullptr;
+    Point systemOrigin;
+    float nearestDistance = 0;
+    for (auto &page : rootView->layout->children) {
+        for (auto &system : page->children) {
+            auto origin = page->position + system->position;
+            auto distance = distanceTo(point.y, origin.y + system->bBox.SW.y, origin.y + system->bBox.NE.y);
+            if (!nearestSystem || distance < nearestDistance) {
+                nearestSystem = system.get();
+                systemOrigin = origin;
+                nearestDistance = distance;
+            }
+        }
+    }
+    if (!nearestSystem) {
+        return std::nullopt;
+    }
+
+    std::optional<int> nearestMeasure;
+    for (auto &child : nearestSystem->children) {
+        if (!child->is<MeasureLayout>()) {
+            continue;
+        }
+        auto left = systemOrigin.x + child->position.x + child->bBox.SW.x;
+        auto distance = distanceTo(point.x, left, left + child->bBox.width());
+        if (!nearestMeasure || distance < nearestDistance) {
+            nearestMeasure = child->as<MeasureLayout>().measureNumber;
+            nearestDistance = distance;
+        }
+    }
+    return nearestMeasure;
 }
 
 void Window::layout()

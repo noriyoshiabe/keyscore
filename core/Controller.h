@@ -81,4 +81,6 @@ private:
     void actionClick(Responder &from, const Action &action);
     void keyDown(const KeyEvent &event);
     void keyUp(const KeyEvent &event);
+    // `direction` is 1 down and -1 up.
+    std::shared_ptr<State> moveCursorByScreen(int direction);
 };

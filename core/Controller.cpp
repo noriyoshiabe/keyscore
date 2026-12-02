@@ -78,6 +78,10 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Right), ActionNextEvent});
     keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::Left), ActionPreviousMeasure});
     keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::Right), ActionNextMeasure});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::PageUp), ActionPreviousScreen});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::PageDown), ActionNextScreen});
+    keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::Home), ActionStartOfPiece});
+    keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::End), ActionEndOfPiece});
 
     keyMap.insert({KeyEquivalent(KeyModifier::Alt, Key::Up), ActionStaffAbove});
     keyMap.insert({KeyEquivalent(KeyModifier::Alt, Key::Down), ActionStaffBelow});
@@ -311,6 +315,18 @@ void Controller::keyDown(const KeyEvent &keyEvent)
     case ActionNextMeasure:
         nextState = state->moveCursorByMeasure(1);
         break;
+    case ActionPreviousScreen:
+        nextState = moveCursorByScreen(-1);
+        break;
+    case ActionNextScreen:
+        nextState = moveCursorByScreen(1);
+        break;
+    case ActionStartOfPiece:
+        nextState = state->moveCursorToMeasure(1);
+        break;
+    case ActionEndOfPiece:
+        nextState = state->moveCursorToMeasure(document->measureCount() + 1);
+        break;
     case ActionStaffAbove:
         nextState = state->moveCursorToStaff(-1);
         break;
@@ -357,6 +373,7 @@ void Controller::keyDown(const KeyEvent &keyEvent)
     }
 
     changeState(nextState);
+    window->revealCursor();
     notify();
 }
 
@@ -371,7 +388,29 @@ void Controller::keyUp(const KeyEvent &keyEvent)
         return;
     }
     changeState(state->keyUp(keyEvent.key));
+    window->revealCursor();
     notify();
+}
+
+// The cursor goes to the measure that would be at its place on the screen one screen further, and the window scrolls with it.
+// So the cursor keeps its place on the screen, as far as the pages allow.
+std::shared_ptr<State> Controller::moveCursorByScreen(int direction)
+{
+    auto before = window->cursorRect();
+    if (!before) {
+        return nullptr;
+    }
+    auto target = before->center() - Point(0, static_cast<float>(direction) * window->viewportHeight());
+    auto measureNumber = window->measureNear(target);
+    if (!measureNumber) {
+        return nullptr;
+    }
+
+    auto nextState = state->moveCursorToMeasure(*measureNumber);
+    if (auto after = window->cursorRect()) {
+        window->scrollTo(window->scrollTop() + before->center().y - after->center().y);
+    }
+    return nextState;
 }
 
 std::function<void(Responder &, const Action &)> Controller::respondsTo(const Action &action)

@@ -188,10 +188,11 @@ There is no way to force how a duration is written.
   Its clef, key and time signature are fixed for now.
   Step 15 lets the user change them.
 
-## 12. Show every page
+## 12. Show every page (done)
 
 - The window scrolls through all pages.
 - Revisit `docs/decisions/0018-page-size.md`: decide whether the page keeps the window size or takes a paper size.
+  Pages are now A4 paper. See `docs/decisions/0043-pages-on-paper.md`.
 
 ## 13. Tablature design
 
@@ -243,6 +244,9 @@ Not in a numbered step yet.
 - Range selection, copy and paste.
 - Articulations, dynamics, tempo, lyrics and grace notes.
 - Printing and PDF.
+- Zoom keys, and a horizontal scroll for a page wider than the window.
+  The pages fill the width of the window until then.
+- A setting for the paper and the staff size, likely saved in the file.
 - Playback.
 - A menu bar or a command palette, made from the same actions as `keyMap`, for commands without keys and for the conventions of macOS.
   The menu bar is in the window on Windows and Linux, and at the top of the screen on macOS.

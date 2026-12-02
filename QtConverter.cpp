@@ -50,6 +50,10 @@ Key key(int key)
         CASE(Qt::Key_Right, Key::Right);
         CASE(Qt::Key_Up, Key::Up);
         CASE(Qt::Key_Down, Key::Down);
+        CASE(Qt::Key_Home, Key::Home);
+        CASE(Qt::Key_End, Key::End);
+        CASE(Qt::Key_PageUp, Key::PageUp);
+        CASE(Qt::Key_PageDown, Key::PageDown);
     default: return Key::Unknown;
     }
 #undef CASE

@@ -8,6 +8,7 @@
 #include "ViewContext.h"
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -76,6 +77,13 @@ public:
 class StaffView : public View {
 public:
     std::string name() const override;
+
+    // The cursor is drawn from below the bottom line to the top line.
+    static constexpr float CursorBottom = -2;
+    static constexpr float CursorTop = 4;
+
+    // The x of the cursor in the coordinates of the staff, or none when the cursor is not in it.
+    std::optional<float> cursorX() const;
 
     void draw(DrawContext &dc) override;
 };

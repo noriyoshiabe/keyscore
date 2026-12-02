@@ -72,6 +72,12 @@ std::shared_ptr<State> State::moveCursorByMeasure(int direction)
     return nullptr;
 }
 
+std::shared_ptr<State> State::moveCursorToMeasure(int measureNumber)
+{
+    editor->moveCursorToMeasure(measureNumber);
+    return nullptr;
+}
+
 std::shared_ptr<State> State::moveCursorToStaff(int direction)
 {
     editor->moveCursorToStaff(direction);
@@ -235,6 +241,11 @@ std::shared_ptr<State> ChordState::moveCursorByEvent(int direction)
 }
 
 std::shared_ptr<State> ChordState::moveCursorByMeasure(int direction)
+{
+    return nullptr;
+}
+
+std::shared_ptr<State> ChordState::moveCursorToMeasure(int measureNumber)
 {
     return nullptr;
 }

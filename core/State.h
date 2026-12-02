@@ -32,6 +32,7 @@ public:
 
     virtual std::shared_ptr<State> moveCursorByEvent(int direction);
     virtual std::shared_ptr<State> moveCursorByMeasure(int direction);
+    virtual std::shared_ptr<State> moveCursorToMeasure(int measureNumber);
     virtual std::shared_ptr<State> moveCursorToStaff(int direction);
     virtual std::shared_ptr<State> moveCursorToVoice(int direction);
     virtual std::shared_ptr<State> moveOctave(int delta);
@@ -93,6 +94,7 @@ public:
     // The cursor stays at the open chord.
     std::shared_ptr<State> moveCursorByEvent(int direction) override;
     std::shared_ptr<State> moveCursorByMeasure(int direction) override;
+    std::shared_ptr<State> moveCursorToMeasure(int measureNumber) override;
     std::shared_ptr<State> moveCursorToStaff(int direction) override;
     std::shared_ptr<State> moveCursorToVoice(int direction) override;
 

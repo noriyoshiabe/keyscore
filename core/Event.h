@@ -84,6 +84,10 @@ enum class Key : uint16_t {
     Right,
     Up,
     Down,
+    Home,
+    End,
+    PageUp,
+    PageDown,
     Unknown,
 };
 
@@ -227,6 +231,10 @@ struct std::formatter<Key> {
             CASE(Right);
             CASE(Up);
             CASE(Down);
+            CASE(Home);
+            CASE(End);
+            CASE(PageUp);
+            CASE(PageDown);
             CASE(Unknown);
         }
 #undef CASE

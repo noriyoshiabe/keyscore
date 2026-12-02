@@ -77,6 +77,10 @@ constexpr Action ActionPreviousEvent = "PreviousEvent"_Action;
 constexpr Action ActionNextEvent = "NextEvent"_Action;
 constexpr Action ActionPreviousMeasure = "PreviousMeasure"_Action;
 constexpr Action ActionNextMeasure = "NextMeasure"_Action;
+constexpr Action ActionPreviousScreen = "PreviousScreen"_Action;
+constexpr Action ActionNextScreen = "NextScreen"_Action;
+constexpr Action ActionStartOfPiece = "StartOfPiece"_Action;
+constexpr Action ActionEndOfPiece = "EndOfPiece"_Action;
 
 constexpr Action ActionStaffAbove = "StaffAbove"_Action;
 constexpr Action ActionStaffBelow = "StaffBelow"_Action;

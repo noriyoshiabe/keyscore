@@ -332,6 +332,9 @@ graph LR
 - `Left` and `Right` move the cursor to the next start or end of an event in its voice, or to a barline in a gap.
   `Ctrl` + `Left` and `Right` move it by measure, to the start of the measure it is in first.
   The cursor does not go past the end of the piece.
+  `Controller::moveCursorByScreen` moves it to the measure that `Window::measureNear` finds one window higher or lower, and scrolls by as much as the cursor moved.
+  After every key, `Controller` calls `Window::revealCursor`, which scrolls to show the system of the cursor.
+  See `docs/decisions/0045-cursor-in-sight.md`.
   Moving the cursor is not a command and cannot be undone.
 - `DeleteEventCommand` deletes a note event and moves the later events of the voice forward.
   `Backspace` deletes the event that ends at the cursor, and `Delete` the one that starts there, so nothing happens in a gap of the voice.

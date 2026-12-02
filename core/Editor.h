@@ -88,6 +88,8 @@ public:
     void moveCursorByEvent(int direction);
     // A measure moves the cursor to the start of the next measure, or of this one when the cursor is inside it.
     void moveCursorByMeasure(int direction);
+    // Moves the cursor to the start of the measure, or to the end of the piece when the measure is after it.
+    void moveCursorToMeasure(int measureNumber);
     // `direction` is 1 down and -1 up, through the staves of all parts in score order.
     // The cursor keeps its voice and time.
     void moveCursorToStaff(int direction);

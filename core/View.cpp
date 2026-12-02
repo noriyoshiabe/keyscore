@@ -282,15 +282,20 @@ std::string StaffView::name() const
     return "StaffView";
 }
 
+std::optional<float> StaffView::cursorX() const
+{
+    return ::cursorX(layout->as<StaffLayout>(), *ctx);
+}
+
 void StaffView::draw(DrawContext &dc)
 {
     View::draw(dc);
 
-    if (auto x = cursorX(layout->as<StaffLayout>(), *ctx)) {
+    if (auto x = cursorX()) {
         dc.save();
         dc.setStrokeWidth(0.2);
         dc.setStrokeColor(Color::blue());
-        dc.strokeLine({*x, -2}, {*x, 4});
+        dc.strokeLine({*x, StaffView::CursorBottom}, {*x, StaffView::CursorTop});
         dc.restore();
     }
 }

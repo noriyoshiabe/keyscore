@@ -4,9 +4,11 @@
 #include "core/Controller.h"
 #include "core/Document.h"
 #include "core/Event.h"
+#include "core/Layout.h"
 #include "core/LayoutInflater.h"
 #include "core/Responder.h"
 #include "core/Type.h"
+#include "core/View.h"
 #include "core/Window.h"
 
 #include <QTemporaryDir>
@@ -1079,4 +1081,119 @@ TEST(ControllerTest, ScrollStaysWithinThePages)
     }
     window.layout();
     EXPECT_FLOAT_EQ(window.scrollTop(), 0);
+}
+
+namespace {
+
+// Lays out the window after every change of the document, as MainCanvas does.
+class LayoutOnChange : public Document::Observer {
+public:
+    explicit LayoutOnChange(std::shared_ptr<Window> window)
+        : window(window) {}
+
+    void update(Document &, const ChangeSet &) override
+    {
+        if (auto locked = window.lock()) {
+            locked->layout();
+        }
+    }
+
+private:
+    std::weak_ptr<Window> window;
+};
+
+// Whole notes over several pages, each of which is as high as the window.
+struct ScrollingController {
+    std::shared_ptr<Controller> controller = test::makeController(Document::newDocument(), {800, 200});
+    std::shared_ptr<LayoutOnChange> layoutOnChange = std::make_shared<LayoutOnChange>(controller->window);
+
+    ScrollingController()
+    {
+        controller->document->addObserver(layoutOnChange);
+        type(*controller, Key::Num1);
+        for (int i = 0; i < 40; ++i) {
+            type(*controller, Key::C);
+        }
+    }
+
+    Window &window() { return *controller->window; }
+
+    bool showsCursor()
+    {
+        auto rect = window().cursorRect();
+        auto top = window().pageFormat.size.height - window().scrollTop();
+        return rect && rect->maxY() <= top && top - window().viewportHeight() <= rect->minY();
+    }
+
+    // The first measure of the first system on each page.
+    std::vector<int> firstMeasuresOfPages()
+    {
+        std::vector<int> measures;
+        for (auto &page : window().rootView->layout->children) {
+            measures.push_back(page->children[0]->children[1]->as<MeasureLayout>().measureNumber);
+        }
+        return measures;
+    }
+};
+
+}
+
+TEST(ControllerTest, TypingScrollsToTheCursor)
+{
+    ScrollingController scrolling;
+
+    EXPECT_GE(scrolling.window().rootView->children.size(), 3u);
+    EXPECT_GT(scrolling.window().scrollTop(), 0);
+    EXPECT_TRUE(scrolling.showsCursor());
+}
+
+TEST(ControllerTest, StartAndEndOfPieceMoveTheCursorAndScroll)
+{
+    ScrollingController scrolling;
+    auto &controller = *scrolling.controller;
+
+    type(controller, Key::Home, KeyModifier::Control);
+
+    EXPECT_EQ(controller.editor->cursor.time, Fraction(0));
+    EXPECT_FLOAT_EQ(scrolling.window().scrollTop(), 0);
+
+    type(controller, Key::End, KeyModifier::Control);
+
+    EXPECT_EQ(controller.editor->cursor.time, Fraction(40));
+    EXPECT_TRUE(scrolling.showsCursor());
+}
+
+TEST(ControllerTest, PageDownMovesTheCursorAScreenDown)
+{
+    ScrollingController scrolling;
+    auto &controller = *scrolling.controller;
+    type(controller, Key::Home, KeyModifier::Control);
+    auto pages = scrolling.firstMeasuresOfPages();
+    ASSERT_GE(pages.size(), 3u);
+
+    type(controller, Key::PageDown);
+
+    // The window is as high as a page, so the cursor goes to the same place on the next page, and keeps its place on the screen.
+    EXPECT_EQ(controller.editor->cursor.time, controller.document->timeTable.timeForMeasure(pages[1]));
+    EXPECT_FLOAT_EQ(scrolling.window().scrollTop(), scrolling.window().pageFormat.size.height + LayoutInflater::PageGap);
+
+    type(controller, Key::PageUp);
+
+    EXPECT_EQ(controller.editor->cursor.time, Fraction(0));
+    EXPECT_FLOAT_EQ(scrolling.window().scrollTop(), 0);
+}
+
+TEST(ControllerTest, PageDownStopsAtTheLastSystem)
+{
+    ScrollingController scrolling;
+    auto &controller = *scrolling.controller;
+    type(controller, Key::Home, KeyModifier::Control);
+    auto lastPage = scrolling.firstMeasuresOfPages().back();
+
+    for (int i = 0; i < 10; ++i) {
+        type(controller, Key::PageDown);
+    }
+
+    EXPECT_EQ(controller.editor->cursor.time, controller.document->timeTable.timeForMeasure(lastPage));
+    EXPECT_TRUE(scrolling.showsCursor());
 }

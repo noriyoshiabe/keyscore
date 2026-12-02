@@ -300,6 +300,12 @@ void Editor::moveCursorByMeasure(int direction)
     notify();
 }
 
+void Editor::moveCursorToMeasure(int measureNumber)
+{
+    cursor.time = std::min(document->timeTable.timeForMeasure(std::max(measureNumber, 1)), endTime());
+    notify();
+}
+
 void Editor::moveCursorToStaff(int direction)
 {
     std::vector<std::pair<int, int>> staves;

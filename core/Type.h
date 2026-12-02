@@ -74,6 +74,8 @@ struct Rect {
 
     constexpr bool isEmpty() const noexcept { return 0 >= size.width || 0 >= size.height; }
 
+    constexpr Point center() const noexcept { return {origin.x + size.width / 2, origin.y + size.height / 2}; }
+
     constexpr Rect operator|(const Rect &other) const noexcept
     {
         if (this->isEmpty())

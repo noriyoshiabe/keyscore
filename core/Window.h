@@ -9,6 +9,7 @@
 #include "ViewInflater.h"
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_map>
 
@@ -40,6 +41,13 @@ public:
     // The height of all pages with the gaps around them, and the height that the window shows, in staff spaces.
     float contentHeight() const;
     float viewportHeight() const;
+
+    // Where the cursor is drawn, in the coordinates of the layout.
+    std::optional<Rect> cursorRect() const;
+    // Scrolls as little as it takes to show the system of the cursor.
+    void revealCursor();
+    // The measure of the system nearest to `point` that is nearest to it across, in the coordinates of the layout.
+    std::optional<int> measureNear(Point point) const;
 
     void layout();
     void draw(DrawContext &dc);
