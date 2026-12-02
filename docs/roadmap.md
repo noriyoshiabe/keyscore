@@ -248,7 +248,8 @@ Not in a numbered step yet.
   The pages fill the width of the window until then.
 - A setting for the paper and the staff size, likely saved in the file.
 - Give the organization name, the organization domain and the bundle ID at build time, as CMake cache variables.
-  `main.cpp` sets the organization and the application name to `Keyscore` for `QSettings` until then.
+  Their defaults are the names that `main.cpp` sets for `QSettings` now: the organization `abechan0212` under the domain `abechan0212.com`.
+  See `docs/decisions/0047-organization-domain.md`.
   Derive the bundle ID of macOS from the same domain, so that the settings and the bundle agree.
   A change of these names moves the settings, so decide them before a release.
 - Playback.

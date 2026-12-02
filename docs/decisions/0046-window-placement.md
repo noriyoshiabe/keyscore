@@ -1,6 +1,7 @@
 # 0046. Open windows where the last one was
 
 Status: accepted.
+The names of the settings are partly superseded by 0047.
 Date: 2026-12-02.
 
 ## Context

@@ -84,8 +84,11 @@ int main(int argc, char *argv[])
     }
 
     QGuiApplication app(argc, argv);
-    // QSettings stores the settings under these names, in ~/Library/Preferences/com.keyscore.Keyscore.plist on macOS.
-    QCoreApplication::setOrganizationName("Keyscore");
+    // QSettings stores the settings under these names, in ~/Library/Preferences/com.abechan0212.Keyscore.plist on macOS.
+    // See docs/decisions/0047-organization-domain.md.
+    // TODO: Take them from CMake cache variables, with these as the defaults.
+    QCoreApplication::setOrganizationName("abechan0212");
+    QCoreApplication::setOrganizationDomain("abechan0212.com");
     QCoreApplication::setApplicationName("Keyscore");
     QQmlApplicationEngine engine;
 
