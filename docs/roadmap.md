@@ -247,6 +247,10 @@ Not in a numbered step yet.
 - Zoom keys, and a horizontal scroll for a page wider than the window.
   The pages fill the width of the window until then.
 - A setting for the paper and the staff size, likely saved in the file.
+- Give the organization name, the organization domain and the bundle ID at build time, as CMake cache variables.
+  `main.cpp` sets the organization and the application name to `Keyscore` for `QSettings` until then.
+  Derive the bundle ID of macOS from the same domain, so that the settings and the bundle agree.
+  A change of these names moves the settings, so decide them before a release.
 - Playback.
 - A menu bar or a command palette, made from the same actions as `keyMap`, for commands without keys and for the conventions of macOS.
   The menu bar is in the window on Windows and Linux, and at the top of the screen on macOS.
