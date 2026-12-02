@@ -1,4 +1,5 @@
 #include "DocumentManager.h"
+#include "KeyScript.h"
 #include "MainCanvas.h"
 #include "QtConverter.h"
 #include "core/Document.h"
@@ -382,4 +383,30 @@ TEST_F(AppTest, FileWithNonASCIINameOpensAndSaves)
     QTest::keyClick(window, Qt::Key_S, Qt::ControlModifier);
 
     EXPECT_EQ(window->title(), QString::fromUtf8(u8"楽譜.json"));
+}
+
+TEST_F(AppTest, KeyScriptTypesTheKeys)
+{
+    manager->openFiles({});
+    auto *window = onlyWindow();
+    ASSERT_TRUE(window);
+
+    auto sent = keyscript::send(window, "8 Enter C D Ctrl+Shift+S");
+
+    ASSERT_TRUE(sent) << sent.error().toStdString();
+    EXPECT_EQ(canvas(window)->controller->editor->cursorVoice()->events.size(), 2u);
+    EXPECT_TRUE(dialogVisible(window, "saveDialog"));
+}
+
+TEST_F(AppTest, KeyScriptRefusesAKeyItCannotRead)
+{
+    manager->openFiles({});
+    auto *window = onlyWindow();
+    ASSERT_TRUE(window);
+
+    auto sent = keyscript::send(window, "C Foo D");
+
+    ASSERT_FALSE(sent);
+    EXPECT_EQ(sent.error(), "Foo");
+    EXPECT_TRUE(canvas(window)->controller->editor->cursorVoice()->events.empty());
 }

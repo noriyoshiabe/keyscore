@@ -18,6 +18,9 @@ Read these documents before you change code.
   Do not filter the build output down to errors only.
 - All tests must pass before you commit.
 - If a rendering change is intended, update the snapshots with `KEYSCORE_UPDATE_SNAPSHOTS=1`, and look at the new images in `build/tests/snapshot-output/` and the diff of the SVGs before you commit them.
+- To check what the app shows, run it with `./build/keyscore --keys "..." --grab <image>` and look at the image.
+  It does not touch a Keyscore that the maintainer is running.
+  Native dialogs and quitting still need a check by hand.
 - Run `clang-format -i` on every file you change.
 - Run `tools/clangd-diagnostics.py` on every C++ file you change, and fix what it reports.
   It shows what clangd shows in an editor, such as missing includes, which the build does not report.

@@ -27,7 +27,9 @@ class DocumentManager : public QObject {
     QML_ELEMENT
     QML_UNCREATABLE("DocumentManager is created by main.cpp.")
 public:
-    static bool forwardArguments(const QStringList &arguments);
+    // Sends the files to the instance that is already running, which opens them.
+    // Returns false when no instance is running.
+    static bool forwardFiles(const QStringList &filePaths);
 
     // Throws when the font in the resources does not load.
     explicit DocumentManager(QQmlEngine *engine, QObject *parent = nullptr);

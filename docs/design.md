@@ -27,6 +27,8 @@ The code has two layers.
   It creates one window for each document, and brings the window of a file that is already open forward.
   See `docs/decisions/0038-file-commands.md`.
   The app is the static library `keyscore-app` with its QML module, and `main.cpp` makes the executable.
+  With `--keys` or `--grab`, `main.cpp` opens the files on the offscreen platform, types the keys with `keyscript::send`, saves the window as an image, and quits, without the local server.
+  See `docs/decisions/0042-scripted-runs.md`.
   The tests link the same library.
 
 Third-party code is fetched by CMake.

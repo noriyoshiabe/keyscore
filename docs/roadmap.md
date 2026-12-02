@@ -248,8 +248,6 @@ Not in a numbered step yet.
   The menu bar is in the window on Windows and Linux, and at the top of the screen on macOS.
   Check that `Alt` alone, which focuses a menu bar in the window on Windows, does not get in the way of `Alt` + note name.
   Decide whether the app keeps running on macOS when the last window closes.
-- An option of debug builds that types a list of keys and saves the window as an image, such as `--keys` and `--grab`.
-  An agent can then check what the app shows without the permissions to control the screen.
 - Debug output that stays small for large scores.
   Print the document, the layout plan and the layout and view trees only when asked, such as by a key in debug builds, instead of on every layout.
   Let `util::debugln` take a category, such as layout or input, and print only the categories that an environment variable names.

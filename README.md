@@ -49,6 +49,15 @@ If Keyscore is already running, the files open in the running instance.
 With no file, it opens an empty document.
 A file that does not open is reported in a message.
 
+To see what the app shows without a window on the screen, type keys and save the window as an image:
+
+```sh
+./build/keyscore --keys "8 Enter C D E Shift+Up C" --grab out.png [file.json ...]
+```
+
+Keys are separated by spaces, and written as Qt writes them, such as `C`, `Enter`, `Space` or `Ctrl+S`.
+With these options, Keyscore runs on its own next to a running instance, and quits after the image.
+
 Current keys:
 
 | Key | Action |

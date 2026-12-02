@@ -16,7 +16,6 @@
 #include <QQmlEngine>
 #include <QQuickWindow>
 #include <QtLogging>
-#include <algorithm>
 #include <exception>
 #include <expected>
 #include <format>
@@ -28,7 +27,7 @@
 const QString serverName = "KeyscoreDocumentServer";
 const QString activateMessage = "ACTIVATE";
 
-bool DocumentManager::forwardArguments(const QStringList &arguments)
+bool DocumentManager::forwardFiles(const QStringList &filePaths)
 {
     QLocalSocket socket;
     socket.connectToServer(serverName);
@@ -39,7 +38,7 @@ bool DocumentManager::forwardArguments(const QStringList &arguments)
 
     // The running instance may have another working directory.
     QStringList paths;
-    for (const QString &path : arguments.sliced(std::min<qsizetype>(1, arguments.size()))) {
+    for (const QString &path : filePaths) {
         paths.append(QFileInfo(path).absoluteFilePath());
     }
 

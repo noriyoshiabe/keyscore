@@ -39,6 +39,7 @@ if(KEYSCORE_BUILD_APP)
     # The app is a library, so that the tests can open its windows.
     qt_add_library(keyscore-app STATIC
         DocumentManager.cpp
+        KeyScript.cpp
         MainCanvas.cpp
         QObjectAdapter.cpp
         QtConverter.cpp
