@@ -28,8 +28,6 @@ namespace {
 // TODO: Leave the room that the notes between the staves need.
 constexpr float StaffDistance = 10;
 
-constexpr float PageGap = 2;
-
 // FIXME: Stems and flags are drawn outside the bounding boxes, so they would be cut off at the top.
 // Leave room for an up stem above each system until the layout includes them.
 constexpr float StemRoom = 4;

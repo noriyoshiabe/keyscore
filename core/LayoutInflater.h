@@ -22,6 +22,9 @@ struct PageFormat {
 
 class LayoutInflater {
 public:
+    // The space between two pages, which stand one under the other.
+    static constexpr float PageGap = 2;
+
     std::shared_ptr<LayoutContext> ctx;
 
     std::shared_ptr<Layout> inflate(const PageFormat &pageFormat);

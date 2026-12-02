@@ -1041,7 +1041,8 @@ TEST(ControllerTest, ResizeScalesThePagesWithoutALayout)
 {
     auto controller = Controller::create(std::make_shared<Document>(Document::newDocument()), test::font());
     auto &window = *controller->window;
-    auto pageWidth = PageFormat::a4().size.width;
+    // The paper has a gap on both sides.
+    auto pageWidth = PageFormat::a4().size.width + LayoutInflater::PageGap * 2;
     window.setWindowSize({800, 600});
     window.layout();
     auto rootView = window.rootView;
@@ -1051,4 +1052,31 @@ TEST(ControllerTest, ResizeScalesThePagesWithoutALayout)
 
     EXPECT_FLOAT_EQ(window.pixelPerEM, 400 / pageWidth);
     EXPECT_EQ(window.rootView, rootView);
+}
+
+TEST(ControllerTest, ScrollStaysWithinThePages)
+{
+    auto controller = test::makeController(Document::newDocument(), {800, 200});
+    type(*controller, Key::Num1);
+    for (int i = 0; i < 30; ++i) {
+        type(*controller, Key::C);
+    }
+    auto &window = *controller->window;
+    window.layout();
+    ASSERT_GE(window.rootView->children.size(), 2u);
+    // The tests show no paper, so the pages and the gaps between them are all there is.
+    EXPECT_FLOAT_EQ(window.contentHeight(), window.rootView->frame.size.height);
+    EXPECT_FLOAT_EQ(window.viewportHeight(), 20);
+
+    window.scrollTo(-10);
+    EXPECT_FLOAT_EQ(window.scrollTop(), 0);
+    window.scrollTo(10000);
+    EXPECT_FLOAT_EQ(window.scrollTop(), window.contentHeight() - window.viewportHeight());
+
+    // A document with fewer pages cannot stay scrolled as far.
+    for (int i = 0; i < 30; ++i) {
+        type(*controller, Key::Backspace);
+    }
+    window.layout();
+    EXPECT_FLOAT_EQ(window.scrollTop(), 0);
 }

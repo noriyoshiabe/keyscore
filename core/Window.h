@@ -23,12 +23,23 @@ public:
     std::unique_ptr<ViewInflater> viewInflater;
 
     PageFormat pageFormat = PageFormat::a4();
+    // Whether the pages are shown as paper, on a gray ground with a gap around them.
+    // The tests draw the pages alone, as they would be printed.
+    bool showsPaper = true;
 
     Size sizeInPixel;
     float pixelPerEM = 10;
 
     // The pages fill the width of the window, so a resize changes the scale and not the line breaks.
     void setWindowSize(Size sizeInPixel);
+
+    // How far the window is scrolled down, from the top of the first page, in staff spaces.
+    float scrollTop() const;
+    // Scrolls as close to `top` as the pages allow.
+    void scrollTo(float top);
+    // The height of all pages with the gaps around them, and the height that the window shows, in staff spaces.
+    float contentHeight() const;
+    float viewportHeight() const;
 
     void layout();
     void draw(DrawContext &dc);
@@ -43,6 +54,12 @@ public:
 
 private:
     std::unordered_map<MouseButton, std::shared_ptr<View>> pointingViews;
+    float top = 0;
+
+    float paperGap() const;
+    // Where the top left corner of the window is in the coordinates of the layout.
+    Point viewportOrigin() const;
+    Rect visibleRect() const;
 
     void visitMeasure(View &view);
     void visitLayout(View &view);

@@ -39,9 +39,10 @@ std::optional<Point> centerOf(const View &view)
 }
 
 // Window::transformMouseEvent in reverse: from staff spaces with y up to pixels with y down.
+// The tests show no paper, so the top of the first page is at the top of the window until it scrolls.
 Point toPixel(const Window &window, Point point)
 {
-    return {point.x * window.pixelPerEM, window.sizeInPixel.height - point.y * window.pixelPerEM};
+    return {point.x * window.pixelPerEM, (window.pageFormat.size.height - window.scrollTop() - point.y) * window.pixelPerEM};
 }
 
 void click(Controller &controller, Point pixel)
@@ -148,4 +149,29 @@ TEST(SelectionTest, ClickOutsideTheScoreDeselects)
     click(*controller, {1, 1});
 
     EXPECT_TRUE(controller->editor->selectedIDs.empty());
+}
+
+TEST(SelectionTest, ClickAfterScrollingSelectsTheNoteOnTheSecondPage)
+{
+    auto controller = test::makeController(Document::newDocument(), {800, 200});
+    type(*controller, Key::Num1);
+    for (int i = 0; i < 30; ++i) {
+        type(*controller, Key::C);
+    }
+    controller->window->layout();
+    auto &window = *controller->window;
+    auto &rootView = *window.rootView;
+    ASSERT_GE(rootView.children.size(), 2u);
+    auto &secondPage = *rootView.children[1];
+
+    window.scrollTo(window.pageFormat.size.height - secondPage.frame.maxY());
+    auto center = centerOf<NoteLayout>(secondPage);
+    ASSERT_TRUE(center);
+    auto pixel = toPixel(window, *center);
+    ASSERT_GT(pixel.y, 0);
+    ASSERT_LT(pixel.y, window.sizeInPixel.height);
+    click(*controller, pixel);
+
+    auto noteID = rootView.hitTest(*center)->layout->as<NoteLayout>().modelID();
+    EXPECT_EQ(controller->editor->selectedIDs, std::unordered_set<ID>{noteID});
 }

@@ -126,6 +126,10 @@ struct Rect {
     {
         return origin.x <= p.x && p.x <= origin.x + size.width && origin.y <= p.y && p.y <= origin.y + size.height;
     }
+    constexpr bool intersects(const Rect &other) const noexcept
+    {
+        return minX() < other.maxX() && other.minX() < maxX() && minY() < other.maxY() && other.minY() < maxY();
+    }
 };
 
 struct BBox {
@@ -198,6 +202,7 @@ struct Color {
     constexpr static Color black() noexcept { return {0, 0, 0, 1}; }
     constexpr static Color red() noexcept { return {1, 0, 0, 1}; }
     constexpr static Color blue() noexcept { return {0, 0.4, 1, 1}; }
+    constexpr static Color white() noexcept { return {1, 1, 1, 1}; }
 };
 
 struct ID {

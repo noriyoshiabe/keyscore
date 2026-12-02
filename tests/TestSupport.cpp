@@ -77,6 +77,7 @@ std::shared_ptr<Controller> makeController(Document document, Size windowSize)
     auto controller = Controller::create(std::make_shared<Document>(std::move(document)), font());
     // A page as large as the window, at 10 pixels per staff space, with small margins, keeps the snapshots small.
     controller->window->pageFormat = {windowSize / 10, 2};
+    controller->window->showsPaper = false;
     controller->window->setWindowSize(windowSize);
     controller->window->layout();
     return controller;

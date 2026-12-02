@@ -201,6 +201,32 @@ std::string PageView::name() const
     return "PageView";
 }
 
+void PageView::draw(DrawContext &dc)
+{
+    auto window = this->window.lock();
+    if (window && window->showsPaper) {
+        auto fillRect = [&](Rect rect) {
+            dc.fillPath([&]() {
+                dc.moveTo({rect.minX(), rect.minY()});
+                dc.lineTo({rect.maxX(), rect.minY()});
+                dc.lineTo({rect.maxX(), rect.maxY()});
+                dc.lineTo({rect.minX(), rect.maxY()});
+            });
+        };
+
+        constexpr float ShadowOffset = 0.2;
+        auto sheet = frame.bounds() - offset;
+        dc.save();
+        dc.setFillColor({0, 0, 0, 0.2});
+        fillRect(sheet + Point(ShadowOffset, -ShadowOffset));
+        dc.setFillColor(Color::white());
+        fillRect(sheet);
+        dc.restore();
+    }
+
+    View::draw(dc);
+}
+
 std::string SystemView::name() const
 {
     return "SystemView";

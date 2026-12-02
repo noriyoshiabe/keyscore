@@ -227,8 +227,10 @@ graph LR
     The `RootView` covers all pages.
     `Window::setWindowSize` sets the number of pixels per staff space, so that the pages fill the width of the window.
     A resize does not lay out the score again.
-11. `Window::draw` walks the view tree.
+11. `Window::draw` walks the view tree of the pages in sight, from the scroll position that `Window` keeps.
+    See `docs/decisions/0044-scroll-in-the-core.md`.
     Each view asks its layout to draw itself, then draws what belongs to the screen only: the selection and, in `StaffView`, the cursor.
+    With `Window::showsPaper`, the window draws a gray ground, and each `PageView` a white sheet with a shadow under its page.
 
 The pipeline runs again after every document change, but it reuses the measure layouts that have not changed.
 For each measure, `LayoutInflater::measureLayoutKey` writes out everything that steps 2 to 4 build the measure layout from.

@@ -56,6 +56,9 @@ public:
 class PageView : public View {
 public:
     std::string name() const override;
+
+    // Draws the sheet of paper under the page, when the window shows the pages as paper.
+    void draw(DrawContext &dc) override;
 };
 
 class SystemView : public View {
