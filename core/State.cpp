@@ -119,6 +119,11 @@ std::shared_ptr<State> State::keyUp(Key key)
     return nullptr;
 }
 
+std::shared_ptr<State> State::finishChord()
+{
+    return nullptr;
+}
+
 std::shared_ptr<State> NormalState::note(NoteStep step, std::optional<int> alter)
 {
     auto id = editor->beginChord(step, alter);
@@ -285,6 +290,12 @@ std::shared_ptr<State> ChordState::keyUp(Key key)
         return nullptr;
     }
     return finishIfReleased();
+}
+
+std::shared_ptr<State> ChordState::finishChord()
+{
+    editor->finishChord();
+    return makeNext<NormalState>();
 }
 
 std::shared_ptr<State> ChordState::finishIfReleased()

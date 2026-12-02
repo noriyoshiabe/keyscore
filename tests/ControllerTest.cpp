@@ -5,6 +5,7 @@
 #include "core/Event.h"
 #include "core/Type.h"
 
+#include <QTemporaryDir>
 #include <gtest/gtest.h>
 
 #include <cstddef>
@@ -953,4 +954,37 @@ TEST(ControllerTest, ArrowsInHoldMoveTheNoteAddedLast)
     type(*controller, Key::Z, KeyModifier::Control);
 
     EXPECT_TRUE(events.empty());
+}
+
+TEST(ControllerTest, SaveFinishesTheOpenChord)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter, Key::H, Key::C});
+    ASSERT_TRUE(controller->editor->openChord);
+
+    auto saved = controller->save(dir.filePath("document.json").toStdString());
+
+    ASSERT_TRUE(saved) << saved.error();
+    EXPECT_FALSE(controller->editor->openChord);
+    EXPECT_FALSE(controller->editor->isModified());
+
+    type(*controller, Key::E);
+
+    EXPECT_EQ(cursorVoice(*controller).events.size(), 2u);
+    EXPECT_TRUE(controller->editor->isModified());
+}
+
+TEST(ControllerTest, FailedSaveLeavesTheDocumentModified)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter, Key::C});
+
+    auto saved = controller->save(dir.filePath("missing/document.json").toStdString());
+
+    EXPECT_FALSE(saved);
+    EXPECT_TRUE(controller->editor->isModified());
 }

@@ -341,3 +341,42 @@ TEST(EditorTest, DeletingAChordRemovesTheTiesToIt)
 
     EXPECT_TRUE(first.notes[0]->tied);
 }
+
+TEST(EditorTest, ModifiedFollowsTheUndoHistoryFromTheLastSave)
+{
+    auto editor = makeEditor();
+    EXPECT_FALSE(editor->isModified());
+
+    editor->note(NoteStep::C);
+    EXPECT_TRUE(editor->isModified());
+
+    editor->markSaved();
+    EXPECT_FALSE(editor->isModified());
+
+    editor->note(NoteStep::D);
+    EXPECT_TRUE(editor->isModified());
+
+    editor->undo();
+    EXPECT_FALSE(editor->isModified());
+
+    editor->undo();
+    EXPECT_TRUE(editor->isModified());
+
+    editor->redo();
+    EXPECT_FALSE(editor->isModified());
+}
+
+TEST(EditorTest, PitchMoveAfterASaveIsAnotherUndoStep)
+{
+    auto editor = makeEditor();
+    editor->note(NoteStep::C);
+    editor->movePitch(1, PitchStep::Semitone);
+    editor->markSaved();
+
+    editor->movePitch(1, PitchStep::Semitone);
+    EXPECT_TRUE(editor->isModified());
+
+    editor->undo();
+    EXPECT_FALSE(editor->isModified());
+    EXPECT_EQ(pitches(*editor->cursorVoice())[0].alter, 1);
+}

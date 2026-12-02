@@ -18,6 +18,7 @@
 #include "ViewInflater.h"
 #include "Window.h"
 
+#include <expected>
 #include <format>
 #include <functional>
 #include <memory>
@@ -378,6 +379,17 @@ void Controller::actionClick(Responder &from, const Action &action)
 
     changeState(nextState);
     notify();
+}
+
+std::expected<void, std::string> Controller::save(const std::string &filepath)
+{
+    changeState(state->finishChord());
+    auto result = document->save(filepath);
+    if (result) {
+        editor->markSaved();
+    }
+    notify();
+    return result;
 }
 
 std::string Controller::statusText()

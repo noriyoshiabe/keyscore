@@ -50,6 +50,8 @@ public:
     virtual std::shared_ptr<State> backspace() = 0;
     virtual std::shared_ptr<State> deleteForward();
     virtual std::shared_ptr<State> keyUp(Key key);
+    // Finishes the open chord, if any, such as before a save.
+    virtual std::shared_ptr<State> finishChord();
 
     template <typename T>
     std::shared_ptr<T> makeNext()
@@ -106,6 +108,7 @@ public:
     std::shared_ptr<State> backspace() override;
     std::shared_ptr<State> deleteForward() override;
     std::shared_ptr<State> keyUp(Key key) override;
+    std::shared_ptr<State> finishChord() override;
 
 private:
     std::shared_ptr<State> finishIfReleased();

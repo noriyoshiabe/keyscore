@@ -13,6 +13,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <functional>
 #include <memory>
 #include <string>
@@ -58,6 +59,9 @@ public:
 
     // The input state for the status bar: the note value, the keys of a note value being typed, the octave, the voice, hold and slur.
     std::string statusText();
+
+    // Finishes the open chord, and saves the document as MNX.
+    std::expected<void, std::string> save(const std::string &filepath);
 
     bool handleEvent(const Event &event) override;
     std::function<void(Responder &, const Action &)> respondsTo(const Action &action) override;

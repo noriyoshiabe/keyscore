@@ -8,11 +8,13 @@
 #include <array>
 #include <cstdint>
 #include <expected>
+#include <filesystem>
 #include <format>
 #include <fstream>
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <system_error>
 #include <vector>
 
 template <typename T>
@@ -348,16 +350,32 @@ std::string MNX::dump() const
     return j.dump(4);
 }
 
+// Writes to a file next to the target, then renames it over the target.
+// So a failed save leaves the old file as it was.
 std::expected<void, std::string> MNX::save(const std::string &filepath) const
 {
-    std::ofstream file(filepath);
-    if (!file.is_open()) {
-        return std::unexpected(std::format("Failed to open file.: {}", filepath));
+    auto tempPath = filepath + ".keyscore-tmp";
+    {
+        std::ofstream file(tempPath);
+        if (!file.is_open()) {
+            return std::unexpected(std::format("Failed to open file.: {}", tempPath));
+        }
+
+        file << dump() << '\n';
+        file.close();
+        if (!file) {
+            std::error_code ignored;
+            std::filesystem::remove(tempPath, ignored);
+            return std::unexpected(std::format("Failed to write file.: {}", tempPath));
+        }
     }
 
-    file << dump() << '\n';
-    if (!file) {
-        return std::unexpected(std::format("Failed to write file.: {}", filepath));
+    std::error_code error;
+    std::filesystem::rename(tempPath, filepath, error);
+    if (error) {
+        std::error_code ignored;
+        std::filesystem::remove(tempPath, ignored);
+        return std::unexpected(std::format("Failed to replace file.: {}: {}", filepath, error.message()));
     }
     return {};
 }

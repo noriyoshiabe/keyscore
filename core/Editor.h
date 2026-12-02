@@ -54,6 +54,10 @@ public:
 
     bool canUndo();
     bool canRedo();
+    // Whether the document differs from the last save, found by the place in the undo history.
+    // So undo back to the saved place makes it unmodified again.
+    bool isModified() const;
+    void markSaved();
     // In an open chord, takes out the note added last, and the chord with its last note.
     void undo();
     void redo();
@@ -106,6 +110,9 @@ private:
 
     std::stack<std::shared_ptr<Command>> undoStack;
     std::stack<std::shared_ptr<Command>> redoStack;
+    // The top of the undo stack at the last save, or nullptr for an empty stack.
+    // It holds the command, so that a new command cannot take its address.
+    std::shared_ptr<Command> savedCommand;
 
     void notify();
     // The last command when it moved pitches, so that the next move of the same notes joins its undo step.

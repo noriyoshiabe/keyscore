@@ -69,6 +69,21 @@ bool Editor::canRedo()
     return !redoStack.empty();
 }
 
+bool Editor::isModified() const
+{
+    auto lastCommand = undoStack.empty() ? nullptr : undoStack.top();
+    return lastCommand != savedCommand;
+}
+
+// The saved command must not change anymore, so the next pitch move does not join it.
+// An open chord changes too, so the caller finishes it first.
+void Editor::markSaved()
+{
+    lastPitchMove.reset();
+    savedCommand = undoStack.empty() ? nullptr : undoStack.top();
+    notify();
+}
+
 // In an open chord, undo takes out the note added last, so that a chord built note by note in hold can be fixed.
 // See docs/decisions/0029-undo-in-an-open-chord.md.
 void Editor::undo()

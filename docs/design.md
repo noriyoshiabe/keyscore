@@ -108,6 +108,7 @@ It skips grace notes, multi-note tremolos and spaces, but keeps the time that th
 So the events after them stay in place, and the layout fills the empty time with rests.
 
 `DocumentWriter` converts `Document` to `MNX`, and `Document::save` writes it with `MNX::save`.
+`MNX::save` writes to a file next to the target and renames it over the target, so a failed save leaves the old file.
 See `docs/decisions/0032-mnx-writer.md`.
 
 - Each voice is written in measures as `spellVoice` gives it, as the layout draws it.
@@ -319,6 +320,11 @@ graph LR
   `Editor::movePitch` uses it to move the selected notes, or the chord before the cursor, by a semitone or an octave.
   `spellPitch` in `core/PitchSpelling.h` spells the pitch after a semitone, and an octave keeps the spelling.
   Moves of the same notes one after another, such as from a held arrow key, join one `PitchCommand`, so one undo takes them all back.
+- `Editor::isModified` tells whether the document differs from the last save.
+  `Editor::markSaved` keeps the command at the top of the undo stack, and the document is modified while the top is another one.
+  So undo back to the place of the save makes it unmodified again.
+  A save also ends the joining of pitch moves, so that a move after it is another undo step.
+  `Controller::save` finishes the open chord first, then saves, so the file has what the window shows.
 
 `Alt` + `Up` and `Down` move the cursor to the staff above or below, through all parts in score order.
 `V` and `Shift` + `V` move it around the four voices of the staff.
