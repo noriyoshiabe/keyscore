@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./build/keyscore --keys *)",
+      "Bash(./build/keyscore --grab *)"
+    ]
+  }
+}
