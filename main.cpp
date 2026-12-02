@@ -9,6 +9,7 @@
 #include <QImage>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
+#include <QSettings>
 #include <QString>
 #include <QStringList>
 #include <QtLogging>
@@ -83,6 +84,9 @@ int main(int argc, char *argv[])
     }
 
     QGuiApplication app(argc, argv);
+    // QSettings stores the settings under these names, in ~/Library/Preferences/com.keyscore.Keyscore.plist on macOS.
+    QCoreApplication::setOrganizationName("Keyscore");
+    QCoreApplication::setApplicationName("Keyscore");
     QQmlApplicationEngine engine;
 
     QCommandLineParser parser;
@@ -92,11 +96,14 @@ int main(int argc, char *argv[])
     parser.addOption(QCommandLineOption(grabName, QCoreApplication::translate("main", "Saves the window as an image, after the keys, and quits."), "image"));
     parser.process(app);
 
-    DocumentManager documentManager(&engine);
-
+    // A scripted run neither reads nor changes the place of the windows, so that it gives the same image wherever it runs.
     if (scripted) {
+        DocumentManager documentManager(&engine);
         return runScript(documentManager, parser);
     }
+
+    QSettings settings;
+    DocumentManager documentManager(&engine, &settings);
 
     if (DocumentManager::forwardFiles(parser.positionalArguments())) {
         return 0;

@@ -11,11 +11,16 @@
 #include <QCoreApplication>
 #include <QEvent>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QLocalSocket>
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QQuickWindow>
+#include <QRect>
+#include <QScreen>
+#include <QSettings>
 #include <QtLogging>
+#include <algorithm>
 #include <exception>
 #include <expected>
 #include <format>
@@ -26,6 +31,26 @@
 
 const QString serverName = "KeyscoreDocumentServer";
 const QString activateMessage = "ACTIVATE";
+const QString geometryKey = "window/geometry";
+
+namespace {
+
+// Moves the window, and makes it smaller if it must, so that it is on a screen.
+// The screen that held it may be gone, as when an external display was disconnected.
+QRect fitOnScreen(QRect geometry)
+{
+    auto *screen = QGuiApplication::screenAt(geometry.center());
+    if (!screen) {
+        screen = QGuiApplication::primaryScreen();
+    }
+    auto available = screen->availableGeometry();
+    geometry.setSize(geometry.size().boundedTo(available.size()));
+    geometry.moveLeft(std::clamp(geometry.left(), available.left(), available.right() - geometry.width() + 1));
+    geometry.moveTop(std::clamp(geometry.top(), available.top(), available.bottom() - geometry.height() + 1));
+    return geometry;
+}
+
+}
 
 bool DocumentManager::forwardFiles(const QStringList &filePaths)
 {
@@ -53,8 +78,8 @@ bool DocumentManager::forwardFiles(const QStringList &filePaths)
     return true;
 }
 
-DocumentManager::DocumentManager(QQmlEngine *engine, QObject *parent)
-    : QObject(parent), engine(engine)
+DocumentManager::DocumentManager(QQmlEngine *engine, QSettings *settings, QObject *parent)
+    : QObject(parent), engine(engine), settings(settings)
 {
     Q_ASSERT(engine != nullptr);
 
@@ -246,6 +271,9 @@ QQuickWindow *DocumentManager::createWindow(Document document, const QString &fi
         throw util::runtime_error("mainCanvas not found in QQuickWindow.");
     }
 
+    if (!geometry) {
+        geometry = placementOfNewWindow();
+    }
     if (geometry) {
         window->setGeometry(*geometry);
     }
@@ -277,7 +305,39 @@ QQuickWindow *DocumentManager::createWindow(Document document, const QString &fi
     documentWindows.push_back(window);
 
     window->show();
+
+    if (settings) {
+        for (auto signal : {&QWindow::xChanged, &QWindow::yChanged, &QWindow::widthChanged, &QWindow::heightChanged}) {
+            connect(window, signal, this, [this, window]() { rememberPlacement(window); });
+        }
+    }
     return window;
+}
+
+std::optional<QRect> DocumentManager::placementOfNewWindow() const
+{
+    // About the height of a title bar, as macOS moves the windows it cascades.
+    constexpr int CascadeOffset = 22;
+
+    if (!documentWindows.empty()) {
+        return fitOnScreen(documentWindows.back()->geometry().translated(CascadeOffset, CascadeOffset));
+    }
+    if (settings) {
+        auto saved = settings->value(geometryKey).toRect();
+        if (saved.isValid()) {
+            return fitOnScreen(saved);
+        }
+    }
+    return std::nullopt;
+}
+
+void DocumentManager::rememberPlacement(QQuickWindow *window)
+{
+    // A maximized or full screen window would open as large next time, but not in that state.
+    if (window->windowStates() & (Qt::WindowMaximized | Qt::WindowFullScreen | Qt::WindowMinimized)) {
+        return;
+    }
+    settings->setValue(geometryKey, window->geometry());
 }
 
 void DocumentManager::activateWindow(QQuickWindow *window)

@@ -12,6 +12,10 @@
 #include <QPointF>
 #include <QQmlEngine>
 #include <QQuickWindow>
+#include <QRect>
+#include <QScreen>
+#include <QSettings>
+#include <QSize>
 #include <QString>
 #include <QStringList>
 #include <QTemporaryDir>
@@ -445,4 +449,76 @@ TEST_F(AppTest, ScrollBarScrollsTheCanvas)
     scrollBar->setProperty("position", 0.1);
 
     EXPECT_NEAR(mainCanvas->scrollTop(), 0.1 * mainCanvas->contentHeight(), 1e-3);
+}
+
+namespace {
+
+class WindowPlacementTest : public AppTest {
+protected:
+    std::unique_ptr<QSettings> settings;
+
+    void SetUp() override
+    {
+        AppTest::SetUp();
+        settings = std::make_unique<QSettings>(dir.filePath("settings.ini"), QSettings::IniFormat);
+        manager = std::make_unique<DocumentManager>(&engine, settings.get());
+    }
+
+    // Quits the app with its windows, and starts it again with the same settings.
+    void restart()
+    {
+        for (auto &window : manager->windows()) {
+            delete window;
+        }
+        manager = std::make_unique<DocumentManager>(&engine, settings.get());
+    }
+};
+
+}
+
+TEST_F(WindowPlacementTest, WindowOpensWhereTheLastWindowWas)
+{
+    manager->openFiles({});
+    auto *window = onlyWindow();
+    ASSERT_TRUE(window);
+    QRect placement(40, 50, 500, 400);
+    window->setGeometry(placement);
+    // The platform tells the window its new geometry through an event.
+    QCoreApplication::processEvents();
+
+    restart();
+    manager->openFiles({});
+
+    window = onlyWindow();
+    ASSERT_TRUE(window);
+    EXPECT_EQ(window->geometry(), placement);
+}
+
+TEST_F(WindowPlacementTest, NextWindowOpensBelowAndRightOfTheLast)
+{
+    manager->openFiles({});
+    auto *first = onlyWindow();
+    ASSERT_TRUE(first);
+    first->setGeometry(40, 50, 500, 400);
+    QCoreApplication::processEvents();
+
+    manager->newDocument();
+
+    ASSERT_EQ(manager->windows().size(), 2u);
+    auto second = manager->windows().back()->geometry();
+    EXPECT_EQ(second.size(), QSize(500, 400));
+    EXPECT_GT(second.left(), 40);
+    EXPECT_GT(second.top(), 50);
+}
+
+TEST_F(WindowPlacementTest, WindowOffTheScreenComesBack)
+{
+    settings->setValue("window/geometry", QRect(5000, 5000, 500, 400));
+
+    manager->openFiles({});
+
+    auto *window = onlyWindow();
+    ASSERT_TRUE(window);
+    EXPECT_TRUE(window->screen()->availableGeometry().contains(window->geometry()));
+    EXPECT_EQ(window->size(), QSize(500, 400));
 }

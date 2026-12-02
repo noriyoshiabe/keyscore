@@ -20,6 +20,7 @@
 class MainCanvas;
 class QEvent;
 class QQmlEngine;
+class QSettings;
 
 // Opens the windows of the app, one for each document.
 class DocumentManager : public QObject {
@@ -32,7 +33,9 @@ public:
     static bool forwardFiles(const QStringList &filePaths);
 
     // Throws when the font in the resources does not load.
-    explicit DocumentManager(QQmlEngine *engine, QObject *parent = nullptr);
+    // With `settings`, a window opens where the last window was, as large as it was.
+    // Without them, as in the tests and scripted runs, the windows open at the size of DocumentWindow.qml.
+    explicit DocumentManager(QQmlEngine *engine, QSettings *settings = nullptr, QObject *parent = nullptr);
     ~DocumentManager();
 
     // Receives the files that the next instances of the app forward.
@@ -61,6 +64,7 @@ private slots:
 
 private:
     QQmlEngine *engine;
+    QSettings *settings;
     QLocalServer server;
 
     std::vector<QPointer<QQuickWindow>> documentWindows;
@@ -75,6 +79,9 @@ private:
     QString openFile(const QString &filePath);
     QQuickWindow *findWindow(const QString &filePath);
     QQuickWindow *createWindow(Document document, const QString &filePath, std::optional<QRect> geometry = std::nullopt);
+    // Where a new window goes: a little below and right of the last window, or where the last window was before the app quit.
+    std::optional<QRect> placementOfNewWindow() const;
+    void rememberPlacement(QQuickWindow *window);
     void activateWindow(QQuickWindow *window);
     void activateWindows();
 };

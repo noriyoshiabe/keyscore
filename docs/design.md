@@ -27,6 +27,8 @@ The code has two layers.
   `DocumentManager` opens files, creates windows, and forwards files to an already running instance.
   It creates one window for each document, and brings the window of a file that is already open forward.
   See `docs/decisions/0038-file-commands.md`.
+  It keeps the place and the size of the last window in `QSettings`, and opens the first window there and each next one a little below and right of the last.
+  See `docs/decisions/0046-window-placement.md`.
   The app is the static library `keyscore-app` with its QML module, and `main.cpp` makes the executable.
   With `--keys` or `--grab`, `main.cpp` opens the files on the offscreen platform, types the keys with `keyscript::send`, saves the window as an image, and quits, without the local server.
   See `docs/decisions/0042-scripted-runs.md`.
