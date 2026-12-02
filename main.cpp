@@ -2,6 +2,10 @@
 
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+#include <QtQml/QQmlExtensionPlugin>
+
+// The QML module is in the static library keyscore-app, which the tests also use.
+Q_IMPORT_QML_PLUGIN(ApplicationPlugin)
 
 int main(int argc, char *argv[])
 {
@@ -15,7 +19,8 @@ int main(int argc, char *argv[])
     }
 
     DocumentManager documentManager(&engine);
-    documentManager.initialize(arguments);
+    documentManager.listen();
+    documentManager.openFiles(arguments.sliced(1));
 
     return app.exec();
 }

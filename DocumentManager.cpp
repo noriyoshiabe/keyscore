@@ -16,9 +16,12 @@
 #include <QQuickWindow>
 #include <QtLogging>
 #include <exception>
+#include <expected>
 #include <format>
 #include <memory>
+#include <optional>
 #include <utility>
+#include <vector>
 
 const QString serverName = "KeyscoreDocumentServer";
 const QString activateMessage = "ACTIVATE";
@@ -52,15 +55,7 @@ DocumentManager::DocumentManager(QQmlEngine *engine, QObject *parent)
     : QObject(parent), engine(engine)
 {
     Q_ASSERT(engine != nullptr);
-}
 
-DocumentManager::~DocumentManager()
-{
-    server.close();
-}
-
-void DocumentManager::initialize(const QStringList &arguments)
-{
     // Resources are copied next to the executable at build time (see cmake/Resources.cmake).
     resourceDir = QCoreApplication::applicationDirPath() + "/resources";
 
@@ -69,21 +64,66 @@ void DocumentManager::initialize(const QStringList &arguments)
         throw util::runtime_error("MusicFont::load() failed.: {}", font.error());
     }
     this->font = std::make_shared<MusicFont>(std::move(font.value()));
+}
 
+DocumentManager::~DocumentManager()
+{
+    server.close();
+}
+
+void DocumentManager::listen()
+{
     QLocalServer::removeServer(serverName);
     if (!server.listen(serverName)) {
         throw util::runtime_error("QLocalServer::server() failed.: {}", server.errorString().toStdString());
     }
     connect(&server, &QLocalServer::newConnection, this, &DocumentManager::onNewConnection);
+}
 
+void DocumentManager::openFiles(const QStringList &filePaths)
+{
     // With no file that opens, an empty document opens, so the app does not run without a window.
     bool opened = false;
-    for (const QString &path : arguments.sliced(1)) {
-        opened = openNewWindow(path) || opened;
+    for (const QString &path : filePaths) {
+        opened = openFile(path) || opened;
     }
     if (!opened) {
-        openNewWindow(Document::newDocument());
+        newDocument();
     }
+}
+
+void DocumentManager::newDocument()
+{
+    createWindow(Document::newDocument(), QString());
+}
+
+QString DocumentManager::open(const QUrl &url, QQuickWindow *from)
+{
+    auto filePath = url.toLocalFile();
+    if (auto *window = findWindow(filePath)) {
+        activateWindow(window);
+        return {};
+    }
+
+    auto document = load(filePath);
+    if (!document) {
+        return document.error();
+    }
+
+    // An untitled window with no changes is often the one that opened with the app.
+    auto *fromCanvas = from ? from->findChild<MainCanvas *>("mainCanvas") : nullptr;
+    bool replaces = fromCanvas && fromCanvas->filePath().isEmpty() && !fromCanvas->modified();
+
+    createWindow(std::move(document.value()), filePath, replaces ? std::optional(from->geometry()) : std::nullopt);
+    if (replaces) {
+        from->close();
+    }
+    return {};
+}
+
+const std::vector<QPointer<QQuickWindow>> &DocumentManager::windows() const
+{
+    return documentWindows;
 }
 
 void DocumentManager::onNewConnection()
@@ -112,37 +152,68 @@ void DocumentManager::onReadyRead()
     }
     else {
         for (const QString &path : filePaths) {
-            openNewWindow(path);
+            openFile(path);
         }
     }
 }
 
-bool DocumentManager::openNewWindow(const QString &filePath)
+std::expected<Document, QString> DocumentManager::load(const QString &filePath)
 {
     // A file that fails to open must not close the windows that are open. See docs/decisions/0003-error-handling.md.
     try {
         auto document = Document::fromFile(filePath.toStdString(), (resourceDir + "/mnx-schema.json").toStdString());
         if (!document) {
             qCritical("Cannot open %s: %s", qUtf8Printable(filePath), document.error().c_str());
-            return false;
+            return std::unexpected(QString::fromStdString(document.error()));
         }
-        openNewWindow(std::move(document.value()));
-        return true;
+        return std::move(document.value());
     }
     catch (const std::exception &e) {
         qCritical("Cannot open %s: %s", qUtf8Printable(filePath), e.what());
-        return false;
+        return std::unexpected(QString::fromUtf8(e.what()));
     }
 }
 
-void DocumentManager::openNewWindow(Document document)
+bool DocumentManager::openFile(const QString &filePath)
+{
+    if (auto *window = findWindow(filePath)) {
+        activateWindow(window);
+        return true;
+    }
+
+    auto document = load(filePath);
+    if (!document) {
+        return false;
+    }
+    createWindow(std::move(document.value()), filePath);
+    return true;
+}
+
+// Paths are compared with links and relative parts resolved, so that one file never opens in two windows.
+QQuickWindow *DocumentManager::findWindow(const QString &filePath)
+{
+    auto canonicalPath = QFileInfo(filePath).canonicalFilePath();
+    if (canonicalPath.isEmpty()) {
+        return nullptr;
+    }
+
+    for (auto &window : documentWindows) {
+        auto *canvas = window ? window->findChild<MainCanvas *>("mainCanvas") : nullptr;
+        if (canvas && !canvas->filePath().isEmpty() && QFileInfo(canvas->filePath()).canonicalFilePath() == canonicalPath) {
+            return window;
+        }
+    }
+    return nullptr;
+}
+
+QQuickWindow *DocumentManager::createWindow(Document document, const QString &filePath, std::optional<QRect> geometry)
 {
     QQmlComponent component(engine, QUrl(QStringLiteral("qrc:/qt/qml/Application/DocumentWindow.qml")));
     if (component.isError()) {
         throw util::runtime_error("QML Error.: {}", component.errorString().toStdString());
     }
 
-    auto *window = qobject_cast<QQuickWindow *>(component.create());
+    auto *window = qobject_cast<QQuickWindow *>(component.createWithInitialProperties({{"documentManager", QVariant::fromValue(this)}}));
     if (!window) {
         throw util::runtime_error("qobject_cast<QQuickWindow *> failed.");
     }
@@ -152,28 +223,39 @@ void DocumentManager::openNewWindow(Document document)
         throw util::runtime_error("mainCanvas not found in QQuickWindow.");
     }
 
+    if (geometry) {
+        window->setGeometry(*geometry);
+    }
+
     auto controller = Controller::create(std::make_shared<Document>(std::move(document)), font);
     controller->window->setWindowSize(qtconv::size(window->size()));
     controller->window->layout();
 
     mainCanvas->controller = controller;
     mainCanvas->objectAdapter = std::make_shared<QObjectAdapter>();
-    mainCanvas->connectObjectAdapter();
+    mainCanvas->connectController();
+    mainCanvas->setFilePath(filePath.isEmpty() ? QString() : QFileInfo(filePath).absoluteFilePath());
 
     connect(window, &QQuickWindow::closing, window, &QObject::deleteLater);
     connect(window, &QObject::destroyed, this, [this]() {
-        std::erase_if(windows, [](const QPointer<QQuickWindow> &w) { return w.isNull(); });
+        std::erase_if(documentWindows, [](const QPointer<QQuickWindow> &w) { return w.isNull(); });
     });
-    windows.push_back(window);
+    documentWindows.push_back(window);
 
     window->show();
+    return window;
+}
+
+void DocumentManager::activateWindow(QQuickWindow *window)
+{
+    window->show();
+    window->raise();
+    window->requestActivate();
 }
 
 void DocumentManager::activateWindows()
 {
-    for (auto &window : windows) {
-        window->show();
-        window->raise();
-        window->requestActivate();
+    for (auto &window : documentWindows) {
+        activateWindow(window);
     }
 }

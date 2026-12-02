@@ -55,3 +55,29 @@ gtest_discover_tests(keyscore-tests
     PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
     DISCOVERY_TIMEOUT 30
 )
+
+# The windows of the app, with its QML, on the offscreen platform.
+if(KEYSCORE_BUILD_APP)
+    find_package(Qt6 REQUIRED COMPONENTS Test)
+
+    add_executable(keyscore-app-tests
+        AppTestMain.cpp
+        AppTest.cpp
+    )
+
+    target_link_libraries(keyscore-app-tests
+        PRIVATE
+            GTest::gtest
+            Qt6::Test
+            keyscore-appplugin
+    )
+
+    keyscore_enable_warnings(keyscore-app-tests)
+    keyscore_copy_resources(keyscore-app-tests)
+
+    gtest_discover_tests(keyscore-app-tests
+        WORKING_DIRECTORY $<TARGET_FILE_DIR:keyscore-app-tests>
+        PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        DISCOVERY_TIMEOUT 30
+    )
+endif()

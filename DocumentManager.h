@@ -5,23 +5,42 @@
 
 #include <QLocalServer>
 #include <QObject>
+#include <QPointer>
 #include <QQuickWindow>
+#include <QRect>
 #include <QString>
 #include <QStringList>
+#include <QUrl>
+#include <expected>
 #include <memory>
+#include <optional>
 #include <vector>
 
+class MainCanvas;
 class QQmlEngine;
 
+// Opens the windows of the app, one for each document.
 class DocumentManager : public QObject {
     Q_OBJECT
 public:
     static bool forwardArguments(const QStringList &arguments);
 
+    // Throws when the font in the resources does not load.
     explicit DocumentManager(QQmlEngine *engine, QObject *parent = nullptr);
     ~DocumentManager();
 
-    void initialize(const QStringList &arguments);
+    // Receives the files that the next instances of the app forward.
+    void listen();
+    // Opens each file in its own window, or an empty document when none of them opens.
+    void openFiles(const QStringList &filePaths);
+
+    Q_INVOKABLE void newDocument();
+    // Opens the file in a new window, or brings forward the window that already has it.
+    // When `from` is untitled and has no changes, the new window takes its place.
+    // Returns the reason when the file does not open, or an empty string.
+    Q_INVOKABLE QString open(const QUrl &url, QQuickWindow *from);
+
+    const std::vector<QPointer<QQuickWindow>> &windows() const;
 
 private slots:
     void onNewConnection();
@@ -31,12 +50,15 @@ private:
     QQmlEngine *engine;
     QLocalServer server;
 
-    std::vector<QPointer<QQuickWindow>> windows;
+    std::vector<QPointer<QQuickWindow>> documentWindows;
     std::shared_ptr<const MusicFont> font;
     QString resourceDir;
 
-    // Logs the error and returns false when the file does not open.
-    bool openNewWindow(const QString &filePath);
-    void openNewWindow(Document document);
+    std::expected<Document, QString> load(const QString &filePath);
+    // Opens the file, and logs the error when it does not open.
+    bool openFile(const QString &filePath);
+    QQuickWindow *findWindow(const QString &filePath);
+    QQuickWindow *createWindow(Document document, const QString &filePath, std::optional<QRect> geometry = std::nullopt);
+    void activateWindow(QQuickWindow *window);
     void activateWindows();
 };

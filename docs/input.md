@@ -232,3 +232,19 @@ A tuplet note value makes a tuplet group.
 | `Esc` | Cancel the note value being typed. In hold, cancel the chord being entered. Otherwise, clear the selection. |
 | `Ctrl` + `Z` | Undo. |
 | `Ctrl` + `Shift` + `Z` | Redo. |
+
+## Files and windows
+
+Each document has its own window.
+See `docs/decisions/0038-file-commands.md`.
+
+| Keys | Action |
+| --- | --- |
+| `Ctrl` + `N` | Open a new document in a new window. |
+| `Ctrl` + `O` | Open a file in a new window. An untitled window with no changes gives its place to it. A file that is already open brings its window forward. |
+| `Ctrl` + `S` | Save. A document that has no file yet asks for one. |
+| `Ctrl` + `Shift` + `S` | Save as another file. |
+| `Ctrl` + `W` | Close the window. |
+
+A save finishes the chord being entered first.
+The title of the window shows the name of the file, or "Untitled", with `*` when there are changes that are not saved.

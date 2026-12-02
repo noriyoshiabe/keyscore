@@ -36,28 +36,44 @@ if(KEYSCORE_BUILD_APP)
     qt_standard_project_setup()
     qt_policy(SET QTP0001 NEW)
 
-    qt_add_executable(keyscore
+    # The app is a library, so that the tests can open its windows.
+    qt_add_library(keyscore-app STATIC
         DocumentManager.cpp
         MainCanvas.cpp
         QObjectAdapter.cpp
         QtConverter.cpp
-        main.cpp
     )
 
-    qt_add_qml_module(keyscore
+    qt_add_qml_module(keyscore-app
         URI Application
         VERSION 1.0
+        OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/Application
         QML_FILES
             DocumentWindow.qml
     )
 
-    target_link_libraries(keyscore
-        PRIVATE
+    target_link_libraries(keyscore-app
+        PUBLIC
             Qt6::Gui
             Qt6::Qml
             Qt6::Quick
             keyscore-core
             keyscore-painter
+    )
+
+    # The plugin of a static QML module links the module privately.
+    # Its users link only the plugin, so that the libraries come once on the link line.
+    target_link_libraries(keyscore-appplugin PUBLIC keyscore-app)
+
+    keyscore_enable_warnings(keyscore-app)
+
+    qt_add_executable(keyscore
+        main.cpp
+    )
+
+    target_link_libraries(keyscore
+        PRIVATE
+            keyscore-appplugin
     )
 
     keyscore_enable_warnings(keyscore)

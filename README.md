@@ -73,6 +73,10 @@ Current keys:
 | `V` / `Shift+V` | Move the cursor to the next / previous voice of the staff |
 | `Ctrl+Z` | Undo |
 | `Ctrl+Shift+Z` | Redo |
+| `Ctrl+N` | New document, in a new window |
+| `Ctrl+O` | Open a file |
+| `Ctrl+S` / `Ctrl+Shift+S` | Save / Save as |
+| `Ctrl+W` | Close the window |
 
 `Ctrl` is the Command key and `Alt` is the Option key on macOS.
 
@@ -89,6 +93,7 @@ They include:
 - A load-and-render test for every example in the MNX repository.
 - SVG snapshot tests in `tests/snapshots/`.
 - Pixel checks of `PainterContext`.
+- Tests of the app windows on the offscreen platform, built with the app.
 
 Each snapshot test writes a PNG of the drawing to `build/tests/snapshot-output/`, to check by eye.
 These images are not committed.

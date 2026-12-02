@@ -3,9 +3,14 @@
 #include "PainterContext.h"
 #include "QObjectAdapter.h"
 #include "QtConverter.h"
+#include "core/Action.h"
 #include "core/Event.h"
+#include "core/Responder.h"
 
+#include <QFileInfo>
+#include <QQuickWindow>
 #include <QString>
+#include <QUrl>
 #include <QtLogging>
 
 #include <exception>
@@ -28,6 +33,36 @@ void guard(const char *where, const std::function<void()> &func)
 
 }
 
+std::function<void(Responder &, const Action &)> CanvasResponder::respondsTo(const Action &action)
+{
+    void (MainCanvas::*signal)() = nullptr;
+    switch (action) {
+    case ActionNewDocument:
+        signal = &MainCanvas::newDocumentRequested;
+        break;
+    case ActionOpen:
+        signal = &MainCanvas::openRequested;
+        break;
+    case ActionSave:
+        signal = &MainCanvas::saveRequested;
+        break;
+    case ActionSaveAs:
+        signal = &MainCanvas::saveAsRequested;
+        break;
+    case ActionClose:
+        signal = &MainCanvas::closeRequested;
+        break;
+    default:
+        return nullptr;
+    }
+
+    return [canvas = canvas, signal](Responder &, const Action &) {
+        if (canvas) {
+            emit(canvas->*signal)();
+        }
+    };
+}
+
 MainCanvas::MainCanvas(QQuickItem *parent)
     : QQuickPaintedItem(parent)
 {
@@ -37,8 +72,11 @@ MainCanvas::MainCanvas(QQuickItem *parent)
     setFocus(true);
 }
 
-void MainCanvas::connectObjectAdapter()
+void MainCanvas::connectController()
 {
+    responder = std::make_shared<CanvasResponder>(this);
+    controller->appResponder = responder;
+
     controller->addObserver(objectAdapter);
     controller->document->addObserver(objectAdapter);
     controller->editor->addObserver(objectAdapter);
@@ -54,8 +92,10 @@ void MainCanvas::connectObjectAdapter()
     connect(objectAdapter.get(), &QObjectAdapter::editorUpdated, this, [this]() {
         this->update();
         emit statusChanged();
+        updateModified();
     });
     emit statusChanged();
+    updateModified();
 }
 
 QString MainCanvas::status() const
@@ -66,6 +106,71 @@ QString MainCanvas::status() const
         guard("Status", [&] { text = QString::fromStdString(controller->statusText()); });
     }
     return text;
+}
+
+QString MainCanvas::filePath() const
+{
+    return path;
+}
+
+void MainCanvas::setFilePath(const QString &filePath)
+{
+    if (path == filePath) {
+        return;
+    }
+    path = filePath;
+    // On macOS, the title bar shows the icon of the file.
+    if (window()) {
+        window()->setFilePath(path);
+    }
+    emit filePathChanged();
+}
+
+QString MainCanvas::documentName() const
+{
+    return path.isEmpty() ? tr("Untitled") : QFileInfo(path).fileName();
+}
+
+bool MainCanvas::modified() const
+{
+    return wasModified;
+}
+
+void MainCanvas::updateModified()
+{
+    // QML reads the property before DocumentManager sets the controller.
+    bool isModified = controller && controller->editor->isModified();
+    if (isModified == wasModified) {
+        return;
+    }
+    wasModified = isModified;
+    emit modifiedChanged();
+}
+
+QString MainCanvas::save()
+{
+    return saveTo(path);
+}
+
+QString MainCanvas::saveAs(const QUrl &url)
+{
+    return saveTo(url.toLocalFile());
+}
+
+QString MainCanvas::saveTo(const QString &filePath)
+{
+    // Stays when an exception is caught, which guard logs.
+    QString error = tr("The document could not be saved.");
+    guard("Save", [&] {
+        auto saved = controller->save(filePath.toStdString());
+        if (!saved) {
+            error = QString::fromStdString(saved.error());
+            return;
+        }
+        setFilePath(filePath);
+        error.clear();
+    });
+    return error;
 }
 
 void MainCanvas::paint(QPainter *painter)

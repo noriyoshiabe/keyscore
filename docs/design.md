@@ -16,8 +16,14 @@ The code has two layers.
   `PainterContext` implements `DrawContext` with `QPainter`.
   `QtConverter` converts Qt key and mouse events to core events.
   `MainCanvas` is a `QQuickPaintedItem` that owns one `Controller`.
-  `DocumentWindow.qml` puts it above a status bar.
+  It keeps the path of the file, and tells whether the document is modified.
+  Its `CanvasResponder` is the `appResponder` of the controller, and turns the actions of files and windows into signals.
+  `DocumentWindow.qml` puts it above a status bar, and shows the file dialogs and the error messages for these signals.
   `DocumentManager` opens files, creates windows, and forwards files to an already running instance.
+  It creates one window for each document, and brings the window of a file that is already open forward.
+  See `docs/decisions/0038-file-commands.md`.
+  The app is the static library `keyscore-app` with its QML module, and `main.cpp` makes the executable.
+  The tests link the same library.
 
 Third-party code is fetched by CMake.
 See `cmake/Resources.cmake` and `core/CMakeLists.txt`.
@@ -352,6 +358,9 @@ It writes the final shapes in absolute pixels, so a change in how the views call
 The tests also write a PNG from `PainterContext` to the build directory, to check by eye.
 `tests/PainterContextTest.cpp` checks `PainterContext` by reading pixels.
 See `docs/decisions/0013-svg-snapshots.md`.
+
+`tests/AppTest.cpp` opens the windows of the app with `DocumentManager` on the offscreen platform, and types keys with `QTest`.
+It checks the titles, the dialogs and the windows that the keys of files open and close.
 
 Saving is checked by reading back.
 Every MNX example and every document of the snapshot tests is saved and read back.
