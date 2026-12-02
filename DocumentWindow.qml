@@ -154,9 +154,12 @@ Window {
         text: qsTr("Do you want to save the changes to %1?").arg(mainCanvas.documentName)
         informativeText: qsTr("The changes are lost if you do not save them.")
         buttons: MessageDialog.Save | MessageDialog.Discard | MessageDialog.Cancel
+        // Qt shows a window modal message dialog of its own on macOS 26 and later, so it is application modal to be native.
+        modality: Qt.ApplicationModal
         onButtonClicked: (button, role) => {
             if (button === MessageDialog.Save) {
-                rootWindow.saveAndClose()
+                // The save dialog of an untitled document opens after this dialog has closed.
+                Qt.callLater(rootWindow.saveAndClose)
             }
             else if (button === MessageDialog.Discard) {
                 rootWindow.closeWithoutSaving()
@@ -169,5 +172,6 @@ Window {
         objectName: "errorDialog"
         onVisibleChanged: rootWindow.restoreFocus(visible)
         buttons: MessageDialog.Ok
+        modality: Qt.ApplicationModal
     }
 }
