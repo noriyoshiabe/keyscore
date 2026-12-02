@@ -10,11 +10,21 @@
 #include <memory>
 #include <string>
 
+// The size of a page and the margin on all of its sides, in staff spaces.
+struct PageFormat {
+    Size size;
+    float margin = 0;
+
+    // A4 paper, 210 by 297 mm, with a staff space of 1.75 mm, so a staff is 7 mm high, and margins of 15 mm.
+    // TODO: Let the user choose the paper and the staff size.
+    static PageFormat a4();
+};
+
 class LayoutInflater {
 public:
     std::shared_ptr<LayoutContext> ctx;
 
-    std::shared_ptr<Layout> inflate(Size pageSize);
+    std::shared_ptr<Layout> inflate(const PageFormat &pageFormat);
 
 private:
     LayoutCache<MeasureLayout> measureLayoutCache;

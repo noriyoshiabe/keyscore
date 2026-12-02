@@ -28,7 +28,6 @@ namespace {
 // TODO: Leave the room that the notes between the staves need.
 constexpr float StaffDistance = 10;
 
-constexpr float PageMargin = 2;
 constexpr float PageGap = 2;
 
 // FIXME: Stems and flags are drawn outside the bounding boxes, so they would be cut off at the top.
@@ -128,7 +127,13 @@ std::optional<int> writtenAlter(const ContextResolver &resolver, const Staff &st
 
 }
 
-std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
+PageFormat PageFormat::a4()
+{
+    constexpr float StaffSpace = 1.75;
+    return {{210 / StaffSpace, 297 / StaffSpace}, 15 / StaffSpace};
+}
+
+std::shared_ptr<Layout> LayoutInflater::inflate(const PageFormat &pageFormat)
 {
     util::debugln("{}", *ctx->document);
 
@@ -189,7 +194,8 @@ std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
     measureLayoutCache.endRun();
     systemHeaderLayoutCache.endRun();
 
-    auto lineWidth = pageSize.width - PageMargin * 2;
+    auto [pageSize, pageMargin] = pageFormat;
+    auto lineWidth = pageSize.width - pageMargin * 2;
     auto starts = LineBreaker::breakLines(widths, lineWidth);
 
     auto layout = std::make_shared<Layout>();
@@ -202,7 +208,7 @@ std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
         page->position = {0, -(pageSize.height + PageGap) * static_cast<float>(layout->children.size())};
         page->bBox = {{0, 0}, {pageSize.width, pageSize.height}};
         layout->children.push_back(page);
-        top = pageSize.height - PageMargin - StemRoom;
+        top = pageSize.height - pageMargin - StemRoom;
     };
     addPage();
 
@@ -237,14 +243,19 @@ std::shared_ptr<Layout> LayoutInflater::inflate(Size pageSize)
         system->arrange();
 
         // A system that does not fit goes to the next page, unless it is alone on its page.
-        if (top - system->bBox.height() < PageMargin && !page->children.empty()) {
+        if (top - system->bBox.height() < pageMargin && !page->children.empty()) {
             addPage();
         }
         system->parent = page;
-        system->position = {PageMargin, top - system->bBox.NE.y};
+        system->position = {pageMargin, top - system->bBox.NE.y};
         top = system->position.y + system->bBox.SW.y - SystemGap;
         page->children.push_back(system);
         systems.push_back(system);
+    }
+
+    // The pages stand downwards from the first, which starts at the origin.
+    for (auto &child : layout->children) {
+        layout->bBox |= child->bBox + child->position;
     }
 
     LayoutTieConnector().process(systems);

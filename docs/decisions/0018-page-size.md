@@ -1,6 +1,7 @@
 # 0018. Take the page size from the window
 
 Status: accepted.
+Superseded by 0043.
 Date: 2026-11-08.
 
 ## Context

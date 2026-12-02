@@ -21,6 +21,11 @@ namespace {
 
 constexpr float PageWidth = 80;
 
+PageFormat pageFormat(float width, float height = 1000)
+{
+    return {{width, height}, 2};
+}
+
 void insertNote(Document &document, Fraction time, NoteValue duration)
 {
     auto noteEvent = std::make_shared<NoteEvent>();
@@ -56,16 +61,16 @@ Document quarterNotes(std::optional<Fraction> halfAt = std::nullopt)
     return document;
 }
 
-std::shared_ptr<Layout> inflate(Document document, Size pageSize)
+std::shared_ptr<Layout> inflate(Document document, const PageFormat &format)
 {
     LayoutInflater inflater;
     inflater.ctx = std::make_shared<LayoutContext>(std::make_shared<const Document>(std::move(document)), test::font());
-    return inflater.inflate(pageSize);
+    return inflater.inflate(format);
 }
 
 std::vector<std::shared_ptr<SystemLayout>> systemsOf(Document document)
 {
-    auto layout = inflate(std::move(document), {PageWidth, 1000});
+    auto layout = inflate(std::move(document), pageFormat(PageWidth));
 
     std::vector<std::shared_ptr<SystemLayout>> systems;
     for (auto &page : layout->children) {
@@ -90,7 +95,7 @@ struct Relayout {
     // The headers and the measures of all systems.
     std::vector<std::shared_ptr<Layout>> columns(float pageWidth = PageWidth)
     {
-        auto layout = inflater.inflate({pageWidth, 1000});
+        auto layout = inflater.inflate(pageFormat(pageWidth));
 
         std::vector<std::shared_ptr<Layout>> columns;
         for (auto &page : layout->children) {
@@ -104,7 +109,7 @@ struct Relayout {
     // The number of the first measure of each line.
     std::vector<int> lineStarts(float pageWidth = PageWidth)
     {
-        auto layout = inflater.inflate({pageWidth, 1000});
+        auto layout = inflater.inflate(pageFormat(pageWidth));
 
         std::vector<int> starts;
         for (auto &page : layout->children) {
@@ -195,7 +200,7 @@ TEST(LayoutTest, SplitsATieAtALineBreak)
 TEST(LayoutTest, StacksLinesOnPages)
 {
     constexpr float PageHeight = 25;
-    auto layout = inflate(quarterNotes(), {PageWidth, PageHeight});
+    auto layout = inflate(quarterNotes(), pageFormat(PageWidth, PageHeight));
     ASSERT_GE(layout->children.size(), 2u);
 
     std::vector<int> firstMeasures;
@@ -210,8 +215,12 @@ TEST(LayoutTest, StacksLinesOnPages)
     }
     EXPECT_EQ(firstMeasures, (std::vector<int>{1, 6, 11}));
 
-    // The pages stand one under the other.
+    // The pages stand one under the other, and the bounds of the layout cover them all.
     EXPECT_LT(layout->children[1]->position.y + PageHeight, layout->children[0]->position.y);
+    auto &lastPage = *layout->children.back();
+    EXPECT_FLOAT_EQ(layout->bBox.NE.y, PageHeight);
+    EXPECT_FLOAT_EQ(layout->bBox.SW.y, lastPage.position.y);
+    EXPECT_FLOAT_EQ(layout->bBox.width(), PageWidth);
 }
 
 TEST(LayoutTest, TimesInAMeasureAreFromItsStart)

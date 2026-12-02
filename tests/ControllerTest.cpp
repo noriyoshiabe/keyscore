@@ -4,8 +4,10 @@
 #include "core/Controller.h"
 #include "core/Document.h"
 #include "core/Event.h"
+#include "core/LayoutInflater.h"
 #include "core/Responder.h"
 #include "core/Type.h"
+#include "core/Window.h"
 
 #include <QTemporaryDir>
 #include <gtest/gtest.h>
@@ -1033,4 +1035,20 @@ TEST(ControllerTest, HeldFileKeyIsSentOnce)
     send(*controller, KeyEventType::Up, Key::N, false, KeyModifier::Control);
 
     EXPECT_EQ(app->actions, std::vector<Action>{ActionNewDocument});
+}
+
+TEST(ControllerTest, ResizeScalesThePagesWithoutALayout)
+{
+    auto controller = Controller::create(std::make_shared<Document>(Document::newDocument()), test::font());
+    auto &window = *controller->window;
+    auto pageWidth = PageFormat::a4().size.width;
+    window.setWindowSize({800, 600});
+    window.layout();
+    auto rootView = window.rootView;
+    EXPECT_FLOAT_EQ(window.pixelPerEM, 800 / pageWidth);
+
+    window.setWindowSize({400, 600});
+
+    EXPECT_FLOAT_EQ(window.pixelPerEM, 400 / pageWidth);
+    EXPECT_EQ(window.rootView, rootView);
 }

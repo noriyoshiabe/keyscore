@@ -190,10 +190,7 @@ void MainCanvas::geometryChange(const QRectF &newGeometry, const QRectF &oldGeom
         return;
     }
 
-    guard("Layout", [&] {
-        controller->window->setWindowSize(qtconv::size(newGeometry.size()));
-        controller->window->layout();
-    });
+    guard("Layout", [&] { controller->window->setWindowSize(qtconv::size(newGeometry.size())); });
     update();
 }
 

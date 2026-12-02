@@ -202,8 +202,8 @@ graph LR
    See `docs/decisions/0017-line-breaking.md`.
    The systems stand one under the other in a `PageLayout`, inside the page margins.
    A system that does not fit goes to a new page, and the pages stand one under the other.
-   The page is the size of the window, so only the first page is seen.
-   See `docs/decisions/0018-page-size.md`.
+   The size of a page and its margins come from the `PageFormat` given to `LayoutInflater::inflate`, which is A4 paper in the app.
+   See `docs/decisions/0043-pages-on-paper.md`.
 8. `LayoutTieConnector` finds where each tie starts and ends, in the coordinates of the systems.
    It walks the note events of each voice in order.
    A tie between pieces of one note event ends on the same note of the next piece.
@@ -222,10 +222,11 @@ graph LR
    Pages, systems, measures and staves get `PageView`, `SystemView`, `MeasureView` and `StaffView`.
    A system header and a courtesy key signature also get a `MeasureView`.
    Every element gets an `ElementView`.
-10. `Window::layout` runs steps 1 to 9 and places the views.
-    The window size is the page size.
-    `MainCanvas` runs it again when the window is resized, so the lines break again.
+10. `Window::layout` runs steps 1 to 9 with the `PageFormat` of the window, and places the views.
     The views place their children where the layouts say.
+    The `RootView` covers all pages.
+    `Window::setWindowSize` sets the number of pixels per staff space, so that the pages fill the width of the window.
+    A resize does not lay out the score again.
 11. `Window::draw` walks the view tree.
     Each view asks its layout to draw itself, then draws what belongs to the screen only: the selection and, in `StaffView`, the cursor.
 

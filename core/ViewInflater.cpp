@@ -5,12 +5,13 @@
 
 #include <memory>
 
-std::shared_ptr<View> ViewInflater::inflate(const Layout &layout)
+std::shared_ptr<View> ViewInflater::inflate(std::shared_ptr<const Layout> layout)
 {
     auto view = std::make_shared<RootView>();
     view->ctx = ctx;
+    view->layout = layout;
 
-    for (auto &child : layout.children) {
+    for (auto &child : layout->children) {
         auto childView = makeView(*child);
         childView->parent = view;
         view->children.push_back(childView);

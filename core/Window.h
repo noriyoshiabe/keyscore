@@ -22,10 +22,12 @@ public:
     std::unique_ptr<LayoutInflater> layoutInflater;
     std::unique_ptr<ViewInflater> viewInflater;
 
+    PageFormat pageFormat = PageFormat::a4();
+
     Size sizeInPixel;
-    Size sizeInEM;
     float pixelPerEM = 10;
 
+    // The pages fill the width of the window, so a resize changes the scale and not the line breaks.
     void setWindowSize(Size sizeInPixel);
 
     void layout();

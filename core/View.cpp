@@ -188,14 +188,12 @@ std::string RootView::name() const
     return "RootView";
 }
 
+// The root covers every page, so that a click reaches all of them.
+// It stands at the origin of the window, so its frame starts where its bounds do.
 void RootView::measure()
 {
-    auto window = this->window.lock();
-    if (!window) {
-        return;
-    }
-
-    frame.size = window->sizeInEM;
+    View::measure();
+    frame.origin = layout->bBox.SW;
 }
 
 std::string PageView::name() const

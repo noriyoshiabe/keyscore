@@ -10,7 +10,7 @@ class ViewInflater {
 public:
     std::shared_ptr<ViewContext> ctx;
 
-    std::shared_ptr<View> inflate(const Layout &layout);
+    std::shared_ptr<View> inflate(std::shared_ptr<const Layout> layout);
 
 private:
     std::shared_ptr<View> makeView(const Layout &layout);

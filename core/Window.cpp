@@ -14,14 +14,13 @@
 void Window::setWindowSize(Size sizeInPixel)
 {
     this->sizeInPixel = sizeInPixel;
-
-    sizeInEM = sizeInPixel / pixelPerEM;
+    pixelPerEM = sizeInPixel.width / pageFormat.size.width;
 }
 
 void Window::layout()
 {
-    auto layout = layoutInflater->inflate(sizeInEM);
-    rootView = viewInflater->inflate(*layout);
+    auto layout = layoutInflater->inflate(pageFormat);
+    rootView = viewInflater->inflate(layout);
     rootView->setWindow(std::static_pointer_cast<Window>(shared_from_this()));
 
     visitMeasure(*rootView);
@@ -32,7 +31,7 @@ void Window::layout()
 
 void Window::draw(DrawContext &dc)
 {
-    dc.translate({0, sizeInPixel.height});
+    dc.translate({0, pageFormat.size.height * pixelPerEM});
     dc.scale({pixelPerEM, -pixelPerEM});
     visitDraw(*rootView, dc);
 }
@@ -119,7 +118,7 @@ void Window::visitDraw(View &view, DrawContext &dc)
 const MouseEvent Window::transformMouseEvent(const MouseEvent &event)
 {
     auto point = event.point;
-    point -= Point(0, sizeInPixel.height);
+    point -= Point(0, pageFormat.size.height * pixelPerEM);
     point /= Point(pixelPerEM, -pixelPerEM);
     return MouseEvent(event.type, event.button, point);
 }
@@ -128,7 +127,7 @@ std::string Window::description() const
 {
     auto b = util::indent_string_builder();
 
-    b.appendln("<Window sizeInPixel=\"{},{}\" sizeInEM=\"{},{}\" pixelPerEM=\"{}\">", sizeInPixel.width, sizeInPixel.height, sizeInEM.width, sizeInEM.height, pixelPerEM);
+    b.appendln("<Window sizeInPixel=\"{},{}\" pixelPerEM=\"{}\">", sizeInPixel.width, sizeInPixel.height, pixelPerEM);
     b.indent([&]() {
         b.appendln("{}", rootView->description());
     });
