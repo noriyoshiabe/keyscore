@@ -19,6 +19,7 @@ The code has two layers.
   It keeps the path of the file, and tells whether the document is modified.
   Its `CanvasResponder` is the `appResponder` of the controller, and turns the actions of files and windows into signals.
   `DocumentWindow.qml` puts it above a status bar, and shows the file dialogs and the error messages for these signals.
+  `MainCanvas` passes the wheel and the scroll bar of `DocumentWindow.qml` to the scroll position that `Window` keeps, and tells the scroll bar when the core moves it.
   It asks before a window with changes closes, and `DocumentManager` deletes a window when it is hidden.
   See `docs/decisions/0039-ask-before-closing.md`.
   During a quit, `DocumentManager` sends the quit again when a window that asked closes, so each window with changes asks in turn.

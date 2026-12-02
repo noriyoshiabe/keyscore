@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Dialogs
 import QtQuick.Window
 
@@ -117,6 +118,31 @@ Window {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.bottom: statusBar.top
+    }
+
+    // The core keeps the scroll, and moves it too, so the bar and the canvas set each other.
+    // The canvas ignores a position that does not move it, which ends the round.
+    ScrollBar {
+        id: scrollBar
+        objectName: "scrollBar"
+        anchors.top: mainCanvas.top
+        anchors.right: mainCanvas.right
+        anchors.bottom: mainCanvas.bottom
+        orientation: Qt.Vertical
+        policy: mainCanvas.viewportHeight < mainCanvas.contentHeight ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+        size: mainCanvas.contentHeight > 0 ? mainCanvas.viewportHeight / mainCanvas.contentHeight : 1
+        // The keys stay with the canvas.
+        focusPolicy: Qt.NoFocus
+        onPositionChanged: mainCanvas.scrollTop = position * mainCanvas.contentHeight
+    }
+
+    Connections {
+        target: mainCanvas
+        function onScrollChanged() {
+            if (mainCanvas.contentHeight > 0) {
+                scrollBar.position = mainCanvas.scrollTop / mainCanvas.contentHeight
+            }
+        }
     }
 
     Rectangle {

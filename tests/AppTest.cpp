@@ -8,6 +8,8 @@
 #include <QEvent>
 #include <QFileInfo>
 #include <QMetaObject>
+#include <QPoint>
+#include <QPointF>
 #include <QQmlEngine>
 #include <QQuickWindow>
 #include <QString>
@@ -16,6 +18,7 @@
 #include <QTest>
 #include <QUrl>
 #include <QVariant>
+#include <QWheelEvent>
 #include <QtLogging>
 #include <gtest/gtest.h>
 
@@ -409,4 +412,37 @@ TEST_F(AppTest, KeyScriptRefusesAKeyItCannotRead)
     ASSERT_FALSE(sent);
     EXPECT_EQ(sent.error(), "Foo");
     EXPECT_TRUE(canvas(window)->controller->editor->cursorVoice()->events.empty());
+}
+
+// An A4 page is higher than the window, so even an empty document scrolls.
+TEST_F(AppTest, WheelScrollsTheCanvasAndTheScrollBar)
+{
+    manager->openFiles({});
+    auto *window = onlyWindow();
+    ASSERT_TRUE(window);
+    auto *mainCanvas = canvas(window);
+    auto *scrollBar = window->findChild<QObject *>("scrollBar");
+    ASSERT_TRUE(scrollBar);
+    ASSERT_LT(mainCanvas->viewportHeight(), mainCanvas->contentHeight());
+
+    QPointF position(100, 100);
+    QWheelEvent wheel(position, window->mapToGlobal(position), QPoint(), QPoint(0, -120), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+    QCoreApplication::sendEvent(window, &wheel);
+
+    EXPECT_GT(mainCanvas->scrollTop(), 0);
+    EXPECT_NEAR(scrollBar->property("position").toReal(), mainCanvas->scrollTop() / mainCanvas->contentHeight(), 1e-6);
+}
+
+TEST_F(AppTest, ScrollBarScrollsTheCanvas)
+{
+    manager->openFiles({});
+    auto *window = onlyWindow();
+    ASSERT_TRUE(window);
+    auto *mainCanvas = canvas(window);
+    auto *scrollBar = window->findChild<QObject *>("scrollBar");
+    ASSERT_TRUE(scrollBar);
+
+    scrollBar->setProperty("position", 0.1);
+
+    EXPECT_NEAR(mainCanvas->scrollTop(), 0.1 * mainCanvas->contentHeight(), 1e-3);
 }

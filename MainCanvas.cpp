@@ -8,11 +8,14 @@
 #include "core/Responder.h"
 
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QQuickWindow>
 #include <QString>
+#include <QStyleHints>
 #include <QUrl>
 #include <QtLogging>
 
+#include <cmath>
 #include <exception>
 #include <functional>
 #include <memory>
@@ -84,10 +87,12 @@ void MainCanvas::connectController()
     connect(objectAdapter.get(), &QObjectAdapter::controllerUpdated, this, [this]() {
         this->update();
         emit statusChanged();
+        updateScroll();
     });
     connect(objectAdapter.get(), &QObjectAdapter::documentUpdated, this, [this]() {
         guard("Layout", [&] { this->controller->window->layout(); });
         this->update();
+        updateScroll();
     });
     connect(objectAdapter.get(), &QObjectAdapter::editorUpdated, this, [this]() {
         this->update();
@@ -96,6 +101,7 @@ void MainCanvas::connectController()
     });
     emit statusChanged();
     updateModified();
+    updateScroll();
 }
 
 QString MainCanvas::status() const
@@ -147,6 +153,45 @@ void MainCanvas::updateModified()
     emit modifiedChanged();
 }
 
+qreal MainCanvas::scrollTop() const
+{
+    return controller ? controller->window->scrollTop() : 0;
+}
+
+void MainCanvas::setScrollTop(qreal top)
+{
+    // The scroll bar gives back the position it was set to, through a division, so a tiny change is no change.
+    constexpr qreal Tolerance = 1e-3;
+    if (!controller || std::abs(top - scrollTop()) < Tolerance) {
+        return;
+    }
+    controller->window->scrollTo(static_cast<float>(top));
+    updateScroll();
+}
+
+qreal MainCanvas::contentHeight() const
+{
+    return controller ? controller->window->contentHeight() : 0;
+}
+
+qreal MainCanvas::viewportHeight() const
+{
+    return controller ? controller->window->viewportHeight() : 0;
+}
+
+void MainCanvas::updateScroll()
+{
+    auto &window = *controller->window;
+    if (window.scrollTop() == lastScrollTop && window.contentHeight() == lastContentHeight && window.viewportHeight() == lastViewportHeight) {
+        return;
+    }
+    lastScrollTop = window.scrollTop();
+    lastContentHeight = window.contentHeight();
+    lastViewportHeight = window.viewportHeight();
+    update();
+    emit scrollChanged();
+}
+
 QString MainCanvas::save()
 {
     return saveTo(path);
@@ -192,6 +237,19 @@ void MainCanvas::geometryChange(const QRectF &newGeometry, const QRectF &oldGeom
 
     guard("Layout", [&] { controller->window->setWindowSize(qtconv::size(newGeometry.size())); });
     update();
+    updateScroll();
+}
+
+// A trackpad gives the distance in pixels, and a mouse wheel in steps of 15 degrees, each of which scrolls a few lines.
+void MainCanvas::wheelEvent(QWheelEvent *event)
+{
+    constexpr qreal PixelsPerLine = 20;
+    auto pixels = event->pixelDelta().y();
+    if (event->pixelDelta().isNull()) {
+        pixels = event->angleDelta().y() / 120.0 * QGuiApplication::styleHints()->wheelScrollLines() * PixelsPerLine;
+    }
+    guard("Scroll", [&] { setScrollTop(scrollTop() - pixels / controller->window->pixelPerEM); });
+    event->accept();
 }
 
 void MainCanvas::mousePressEvent(QMouseEvent *event)

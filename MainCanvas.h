@@ -37,6 +37,10 @@ class MainCanvas : public QQuickPaintedItem {
     Q_PROPERTY(QString filePath READ filePath NOTIFY filePathChanged)
     Q_PROPERTY(QString documentName READ documentName NOTIFY filePathChanged)
     Q_PROPERTY(bool modified READ modified NOTIFY modifiedChanged)
+    // In staff spaces, as Window keeps them.
+    Q_PROPERTY(qreal scrollTop READ scrollTop WRITE setScrollTop NOTIFY scrollChanged)
+    Q_PROPERTY(qreal contentHeight READ contentHeight NOTIFY scrollChanged)
+    Q_PROPERTY(qreal viewportHeight READ viewportHeight NOTIFY scrollChanged)
 
 public:
     explicit MainCanvas(QQuickItem *parent = nullptr);
@@ -51,6 +55,10 @@ public:
     void setFilePath(const QString &filePath);
     QString documentName() const;
     bool modified() const;
+    qreal scrollTop() const;
+    void setScrollTop(qreal top);
+    qreal contentHeight() const;
+    qreal viewportHeight() const;
 
     // Both return the reason when the file cannot be written, or an empty string.
     // `save` writes to the file of the document, so it needs one.
@@ -61,6 +69,7 @@ signals:
     void statusChanged();
     void filePathChanged();
     void modifiedChanged();
+    void scrollChanged();
 
     void newDocumentRequested();
     void openRequested();
@@ -73,6 +82,7 @@ protected:
     void geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
+    void wheelEvent(QWheelEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
     void keyReleaseEvent(QKeyEvent *event) override;
     void focusOutEvent(QFocusEvent *event) override;
@@ -81,7 +91,12 @@ private:
     std::shared_ptr<CanvasResponder> responder;
     QString path;
     bool wasModified = false;
+    float lastScrollTop = 0;
+    float lastContentHeight = 0;
+    float lastViewportHeight = 0;
 
     void updateModified();
+    // Tells QML when the layout, a resize or the core has moved the scroll.
+    void updateScroll();
     QString saveTo(const QString &filePath);
 };
