@@ -1,14 +1,17 @@
 #include "TestSupport.h"
 
+#include "core/Action.h"
 #include "core/Controller.h"
 #include "core/Document.h"
 #include "core/Event.h"
+#include "core/Responder.h"
 #include "core/Type.h"
 
 #include <QTemporaryDir>
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <functional>
 #include <initializer_list>
 #include <iterator>
 #include <memory>
@@ -987,4 +990,47 @@ TEST(ControllerTest, FailedSaveLeavesTheDocumentModified)
 
     EXPECT_FALSE(saved);
     EXPECT_TRUE(controller->editor->isModified());
+}
+
+namespace {
+
+class RecordingResponder : public Responder {
+public:
+    std::vector<Action> actions;
+
+    std::function<void(Responder &, const Action &)> respondsTo(const Action &action) override
+    {
+        return [this](Responder &, const Action &action) { actions.push_back(action); };
+    }
+};
+
+}
+
+TEST(ControllerTest, FileKeysGoToTheAppResponder)
+{
+    auto controller = makeController();
+    auto app = std::make_shared<RecordingResponder>();
+    controller->appResponder = app;
+
+    type(*controller, Key::N, KeyModifier::Control);
+    type(*controller, Key::O, KeyModifier::Control);
+    type(*controller, Key::S, KeyModifier::Control);
+    type(*controller, Key::S, KeyModifier::Control | KeyModifier::Shift);
+    type(*controller, Key::W, KeyModifier::Control);
+
+    EXPECT_EQ(app->actions, (std::vector<Action>{ActionNewDocument, ActionOpen, ActionSave, ActionSaveAs, ActionClose}));
+    EXPECT_FALSE(controller->editor->slur);
+}
+
+TEST(ControllerTest, HeldFileKeyIsSentOnce)
+{
+    auto controller = makeController();
+    auto app = std::make_shared<RecordingResponder>();
+    controller->appResponder = app;
+
+    send(*controller, KeyEventType::Down, Key::N, false, KeyModifier::Control);
+    send(*controller, KeyEventType::Down, Key::N, true, KeyModifier::Control);
+    send(*controller, KeyEventType::Up, Key::N, false, KeyModifier::Control);
+
+    EXPECT_EQ(app->actions, std::vector<Action>{ActionNewDocument});
 }

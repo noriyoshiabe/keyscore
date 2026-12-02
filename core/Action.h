@@ -92,3 +92,10 @@ constexpr Action ActionOctaveDown = "OctaveDown"_Action;
 
 constexpr Action ActionUndo = "Undo"_Action;
 constexpr Action ActionRedo = "Redo"_Action;
+
+// The core passes these to Controller::appResponder, because they need the windows and the file dialogs of the app.
+constexpr Action ActionNewDocument = "NewDocument"_Action;
+constexpr Action ActionOpen = "Open"_Action;
+constexpr Action ActionSave = "Save"_Action;
+constexpr Action ActionSaveAs = "SaveAs"_Action;
+constexpr Action ActionClose = "Close"_Action;

@@ -27,9 +27,12 @@ Key key(int key)
         CASE(Qt::Key_F, Key::F);
         CASE(Qt::Key_G, Key::G);
         CASE(Qt::Key_H, Key::H);
+        CASE(Qt::Key_N, Key::N);
+        CASE(Qt::Key_O, Key::O);
         CASE(Qt::Key_S, Key::S);
         CASE(Qt::Key_T, Key::T);
         CASE(Qt::Key_V, Key::V);
+        CASE(Qt::Key_W, Key::W);
         CASE(Qt::Key_Z, Key::Z);
         CASE(Qt::Key_Period, Key::Period);
         CASE(Qt::Key_Slash, Key::Slash);

@@ -250,8 +250,11 @@ graph LR
 ```
 
 - `Window` dispatches events to the view under the mouse, or along the responder chain for keys.
-  The chain ends at `Controller`.
+  The chain goes to `Controller`, and then to `Controller::appResponder`, which the app sets.
 - `Controller` maps keys to `Action`s with `keyMap`, and passes them to the current `State`.
+  Every key is in `keyMap`, the keys of files and windows too.
+  `Controller` sends the actions that need the app, such as `ActionSave`, along the chain to `appResponder`.
+  See `docs/decisions/0038-file-commands.md`.
 - `Controller` also keeps the keys that are down, by key code.
   A key-up does not go through `keyMap`.
   It goes to `State::keyUp` with the key alone, so the modifiers at that moment do not matter.

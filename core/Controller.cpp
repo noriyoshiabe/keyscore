@@ -92,6 +92,12 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
 
     keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::Z), ActionUndo});
     keyMap.insert({KeyEquivalent(KeyModifier::Control | KeyModifier::Shift, Key::Z), ActionRedo});
+
+    keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::N), ActionNewDocument});
+    keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::O), ActionOpen});
+    keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::S), ActionSave});
+    keyMap.insert({KeyEquivalent(KeyModifier::Control | KeyModifier::Shift, Key::S), ActionSaveAs});
+    keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::W), ActionClose});
 }
 
 void Controller::addObserver(std::shared_ptr<Controller::Observer> observer)
@@ -141,6 +147,11 @@ bool ignoresRepeat(const Action &action)
     case ActionHold:
     case ActionTie:
     case ActionSlur:
+    case ActionNewDocument:
+    case ActionOpen:
+    case ActionSave:
+    case ActionSaveAs:
+    case ActionClose:
         return true;
     default:
         return false;
@@ -335,6 +346,13 @@ void Controller::keyDown(const KeyEvent &keyEvent)
     case ActionRedo:
         nextState = state->redo();
         break;
+    case ActionNewDocument:
+    case ActionOpen:
+    case ActionSave:
+    case ActionSaveAs:
+    case ActionClose:
+        Action::send(*this, it->second);
+        break;
     }
 
     changeState(nextState);
@@ -361,7 +379,12 @@ std::function<void(Responder &, const Action &)> Controller::respondsTo(const Ac
         return Action::respondWith(this, &Controller::actionClick);
     }
 
-    return nullptr;
+    return Responder::respondsTo(action);
+}
+
+std::shared_ptr<Responder> Controller::nextResponder()
+{
+    return appResponder.lock();
 }
 
 void Controller::actionClick(Responder &from, const Action &action)

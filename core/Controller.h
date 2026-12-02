@@ -51,6 +51,8 @@ public:
     std::shared_ptr<LayoutContext> layoutCtx;
     std::shared_ptr<ViewContext> viewCtx;
     std::unordered_map<KeyEquivalent, const Action> keyMap;
+    // The last responder, in the app, for actions such as saving that need its windows and dialogs.
+    std::weak_ptr<Responder> appResponder;
 
     void addObserver(std::shared_ptr<Observer> observer);
 
@@ -65,6 +67,7 @@ public:
 
     bool handleEvent(const Event &event) override;
     std::function<void(Responder &, const Action &)> respondsTo(const Action &action) override;
+    std::shared_ptr<Responder> nextResponder() override;
 
 private:
     Controller(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font);
