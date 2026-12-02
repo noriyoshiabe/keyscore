@@ -1,6 +1,7 @@
 # 0039. Ask before closing a window with changes
 
 Status: accepted.
+Partly superseded by 0040: what a quit does after the first window asks.
 Date: 2026-12-02.
 
 ## Context

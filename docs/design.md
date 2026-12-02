@@ -21,6 +21,8 @@ The code has two layers.
   `DocumentWindow.qml` puts it above a status bar, and shows the file dialogs and the error messages for these signals.
   It asks before a window with changes closes, and `DocumentManager` deletes a window when it is hidden.
   See `docs/decisions/0039-ask-before-closing.md`.
+  During a quit, `DocumentManager` sends the quit again when a window that asked closes, so each window with changes asks in turn.
+  See `docs/decisions/0040-quit-with-changes.md`.
   `DocumentManager` opens files, creates windows, and forwards files to an already running instance.
   It creates one window for each document, and brings the window of a file that is already open forward.
   See `docs/decisions/0038-file-commands.md`.

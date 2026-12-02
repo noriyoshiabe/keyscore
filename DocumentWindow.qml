@@ -63,8 +63,13 @@ Window {
     // The file that the save dialog gives.
     function saveAs(url) {
         const saved = showSaveError(mainCanvas.saveAs(url))
-        if (saved && closesAfterSave) {
-            closeWithoutSaving()
+        if (closesAfterSave) {
+            if (saved) {
+                closeWithoutSaving()
+            }
+            else {
+                cancelClose()
+            }
         }
         closesAfterSave = false
     }
@@ -75,6 +80,15 @@ Window {
         if (save()) {
             closeWithoutSaving()
         }
+        else if (!closesAfterSave) {
+            cancelClose()
+        }
+    }
+
+    // The window stays, and so a quit that asked it stops.
+    function cancelClose() {
+        closesAfterSave = false
+        documentManager.cancelQuit()
     }
 
     function closeWithoutSaving() {
@@ -144,7 +158,11 @@ Window {
         defaultSuffix: "json"
         nameFilters: [qsTr("MNX files (*.json)")]
         onAccepted: rootWindow.saveAs(selectedFile)
-        onRejected: rootWindow.closesAfterSave = false
+        onRejected: {
+            if (rootWindow.closesAfterSave) {
+                rootWindow.cancelClose()
+            }
+        }
     }
 
     MessageDialog {
@@ -163,6 +181,9 @@ Window {
             }
             else if (button === MessageDialog.Discard) {
                 rootWindow.closeWithoutSaving()
+            }
+            else {
+                rootWindow.cancelClose()
             }
         }
     }

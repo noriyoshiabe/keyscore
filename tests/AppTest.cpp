@@ -17,6 +17,7 @@
 #include <QtLogging>
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <memory>
 #include <string>
 
@@ -305,4 +306,54 @@ TEST_F(AppTest, CanceledSaveDialogKeepsTheWindowOpen)
 
     ASSERT_TRUE(onlyWindow());
     EXPECT_EQ(window->title(), "score.json");
+}
+
+TEST_F(AppTest, QuitAsksTheWindowsWithChangesInTurn)
+{
+    manager->openFiles({});
+    manager->newDocument();
+    // Only the active window takes keys, so the notes go in through the editors.
+    for (auto &window : manager->windows()) {
+        canvas(window)->controller->editor->note(NoteStep::C);
+    }
+
+    QEvent quit(QEvent::Quit);
+    QCoreApplication::sendEvent(QCoreApplication::instance(), &quit);
+
+    ASSERT_EQ(manager->windows().size(), 2u);
+    auto asking = std::ranges::count_if(manager->windows(), [](auto &window) { return dialogVisible(window, "closeDialog"); });
+    ASSERT_EQ(asking, 1);
+    auto *first = dialogVisible(manager->windows()[0], "closeDialog") ? manager->windows()[0].data() : manager->windows()[1].data();
+
+    QMetaObject::invokeMethod(first, "closeWithoutSaving");
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCoreApplication::sendPostedEvents();
+
+    auto *second = onlyWindow();
+    ASSERT_TRUE(second);
+    EXPECT_TRUE(dialogVisible(second, "closeDialog"));
+}
+
+TEST_F(AppTest, CancelStopsTheQuit)
+{
+    manager->openFiles({});
+    manager->newDocument();
+    // Only the active window takes keys, so the notes go in through the editors.
+    for (auto &window : manager->windows()) {
+        canvas(window)->controller->editor->note(NoteStep::C);
+    }
+
+    QEvent quit(QEvent::Quit);
+    QCoreApplication::sendEvent(QCoreApplication::instance(), &quit);
+    auto *first = dialogVisible(manager->windows()[0], "closeDialog") ? manager->windows()[0].data() : manager->windows()[1].data();
+    QMetaObject::invokeMethod(first, "cancelClose");
+
+    // A close after the canceled quit does not go on with it.
+    QMetaObject::invokeMethod(first, "closeWithoutSaving");
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCoreApplication::sendPostedEvents();
+
+    auto *second = onlyWindow();
+    ASSERT_TRUE(second);
+    EXPECT_FALSE(dialogVisible(second, "closeDialog"));
 }

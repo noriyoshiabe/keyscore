@@ -18,6 +18,7 @@
 #include <vector>
 
 class MainCanvas;
+class QEvent;
 class QQmlEngine;
 
 // Opens the windows of the app, one for each document.
@@ -43,7 +44,13 @@ public:
     // Returns the reason when the file does not open, or an empty string.
     Q_INVOKABLE QString open(const QUrl &url, QQuickWindow *from);
 
+    // A window that asked about its changes stays open, so the quit that closed it stops.
+    Q_INVOKABLE void cancelQuit();
+
     const std::vector<QPointer<QQuickWindow>> &windows() const;
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private slots:
     void onNewConnection();
@@ -56,6 +63,8 @@ private:
     std::vector<QPointer<QQuickWindow>> documentWindows;
     std::shared_ptr<const MusicFont> font;
     QString resourceDir;
+    // Set from a quit until a window cancels it.
+    bool quitting = false;
 
     std::expected<Document, QString> load(const QString &filePath);
     // Opens the file, and logs the error when it does not open.

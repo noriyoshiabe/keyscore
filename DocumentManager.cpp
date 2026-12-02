@@ -9,6 +9,7 @@
 #include "core/Util.h"
 
 #include <QCoreApplication>
+#include <QEvent>
 #include <QFileInfo>
 #include <QLocalSocket>
 #include <QQmlComponent>
@@ -64,6 +65,8 @@ DocumentManager::DocumentManager(QQmlEngine *engine, QObject *parent)
         throw util::runtime_error("MusicFont::load() failed.: {}", font.error());
     }
     this->font = std::make_shared<MusicFont>(std::move(font.value()));
+
+    QCoreApplication::instance()->installEventFilter(this);
 }
 
 DocumentManager::~DocumentManager()
@@ -119,6 +122,19 @@ QString DocumentManager::open(const QUrl &url, QQuickWindow *from)
         from->close();
     }
     return {};
+}
+
+void DocumentManager::cancelQuit()
+{
+    quitting = false;
+}
+
+bool DocumentManager::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == QCoreApplication::instance() && event->type() == QEvent::Quit) {
+        quitting = true;
+    }
+    return QObject::eventFilter(watched, event);
 }
 
 const std::vector<QPointer<QQuickWindow>> &DocumentManager::windows() const
@@ -237,9 +253,15 @@ QQuickWindow *DocumentManager::createWindow(Document document, const QString &fi
     mainCanvas->setFilePath(filePath.isEmpty() ? QString() : QFileInfo(filePath).absoluteFilePath());
 
     // DocumentWindow.qml can refuse a close to ask about the changes, so the window goes when it is hidden.
-    connect(window, &QWindow::visibleChanged, window, [window](bool visible) {
-        if (!visible) {
-            window->deleteLater();
+    // A quit closes the windows in turn, and stops at the first that refuses to ask about its changes.
+    // When that window closes after the answer, the quit goes on to the next.
+    connect(window, &QWindow::visibleChanged, window, [this, window](bool visible) {
+        if (visible) {
+            return;
+        }
+        window->deleteLater();
+        if (quitting && window->property("closeConfirmed").toBool()) {
+            QCoreApplication::postEvent(QCoreApplication::instance(), new QEvent(QEvent::Quit));
         }
     });
     connect(window, &QObject::destroyed, this, [this]() {
