@@ -352,9 +352,19 @@ std::string MNX::dump() const
 
 // Writes to a file next to the target, then renames it over the target.
 // So a failed save leaves the old file as it was.
+// A link is followed, so the file that it points to is replaced, and the link stays.
+// The new file takes the permissions of the old one.
+// Its owner, ACLs and extended attributes are not kept, and a hard link to the old file keeps the old content.
 std::expected<void, std::string> MNX::save(const std::filesystem::path &filepath) const
 {
-    auto tempPath = filepath;
+    std::error_code error;
+    // It follows the links, and keeps the path of a file that does not exist yet.
+    auto target = std::filesystem::weakly_canonical(filepath, error);
+    if (error) {
+        return std::unexpected(std::format("Failed to resolve path.: {}: {}", util::utf8(filepath), error.message()));
+    }
+
+    auto tempPath = target;
     tempPath += ".keyscore-tmp";
     {
         std::ofstream file(tempPath);
@@ -371,12 +381,16 @@ std::expected<void, std::string> MNX::save(const std::filesystem::path &filepath
         }
     }
 
-    std::error_code error;
-    std::filesystem::rename(tempPath, filepath, error);
+    // A failure here leaves the new file with the default permissions, which is better than no save.
+    if (auto oldStatus = std::filesystem::status(target, error); !error && std::filesystem::exists(oldStatus)) {
+        std::filesystem::permissions(tempPath, oldStatus.permissions(), error);
+    }
+
+    std::filesystem::rename(tempPath, target, error);
     if (error) {
         std::error_code ignored;
         std::filesystem::remove(tempPath, ignored);
-        return std::unexpected(std::format("Failed to replace file.: {}: {}", util::utf8(filepath), error.message()));
+        return std::unexpected(std::format("Failed to replace file.: {}: {}", util::utf8(target), error.message()));
     }
     return {};
 }

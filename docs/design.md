@@ -119,6 +119,8 @@ So the events after them stay in place, and the layout fills the empty time with
 
 `DocumentWriter` converts `Document` to `MNX`, and `Document::save` writes it with `MNX::save`.
 `MNX::save` writes to a file next to the target and renames it over the target, so a failed save leaves the old file.
+It follows a link to the file, and gives the new file the permissions of the old one.
+See `docs/decisions/0041-keep-links-and-permissions.md`.
 See `docs/decisions/0032-mnx-writer.md`.
 
 - Each voice is written in measures as `spellVoice` gives it, as the layout draws it.

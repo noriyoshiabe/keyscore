@@ -5,14 +5,17 @@
 #include "core/MNX.h"
 #include "core/Type.h"
 
+#include <QTemporaryDir>
 #include <gtest/gtest.h>
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <initializer_list>
 #include <memory>
 #include <optional>
+#include <system_error>
 #include <vector>
 
 namespace {
@@ -197,4 +200,44 @@ TEST(DocumentWriterTest, KeepsTheEmptyMeasuresAtTheEnd)
     auto reloaded = test::reloaded(document);
     ASSERT_TRUE(reloaded) << reloaded.error();
     EXPECT_EQ(reloaded->measureCount(), 3);
+}
+
+TEST(DocumentWriterTest, SaveThroughALinkReplacesTheFileItPointsTo)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    std::filesystem::path real = dir.filePath("real.json").toStdString();
+    std::filesystem::path link = dir.filePath("link.json").toStdString();
+    ASSERT_TRUE(Document::newDocument().save(real));
+    std::error_code error;
+    std::filesystem::create_symlink(real, link, error);
+    if (error) {
+        GTEST_SKIP() << "Cannot make a link: " << error.message();
+    }
+
+    auto document = Document::newDocument();
+    insertChord(document, document.parts[0]->staffs[0]->voices[0], {0, 1}, Quarter, {{0, 4, NoteStep::C}});
+    ASSERT_TRUE(document.save(link));
+
+    EXPECT_TRUE(std::filesystem::is_symlink(link));
+    auto saved = Document::fromFile(real, test::resourcePath("mnx-schema.json"));
+    ASSERT_TRUE(saved) << saved.error();
+    EXPECT_EQ(saved->parts[0]->staffs[0]->voices[0]->events.size(), 1u);
+}
+
+TEST(DocumentWriterTest, SaveKeepsThePermissionsOfTheFile)
+{
+#ifdef _WIN32
+    GTEST_SKIP() << "Windows keeps only whether a file is read-only.";
+#endif
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    std::filesystem::path path = dir.filePath("score.json").toStdString();
+    ASSERT_TRUE(Document::newDocument().save(path));
+    auto permissions = std::filesystem::perms::owner_read | std::filesystem::perms::owner_write;
+    std::filesystem::permissions(path, permissions);
+
+    ASSERT_TRUE(Document::newDocument().save(path));
+
+    EXPECT_EQ(std::filesystem::status(path).permissions() & std::filesystem::perms::all, permissions);
 }

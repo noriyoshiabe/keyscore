@@ -1,6 +1,7 @@
 # 0038. Keys for files in the core, and one window for each document
 
 Status: accepted.
+Partly superseded by 0041: links and permissions on save.
 Date: 2026-12-02.
 
 ## Context
