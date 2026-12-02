@@ -227,6 +227,11 @@ Check a bug off when it is fixed.
   See `docs/decisions/0027-filling-tuplets.md`.
 - [ ] The snapshots are only checked on macOS.
   Check them on Windows and Linux.
+- [ ] A save loses the owner, the ACLs and the extended attributes of the file, such as the tags of the macOS Finder, and breaks hard links.
+  See `docs/decisions/0041-keep-links-and-permissions.md`.
+  Copy them with `copyfile` on macOS, replace with `ReplaceFileW` on Windows, and copy the extended attributes on Linux.
+  Write a file with hard links in place, as GLib and Vim do.
+  Check it on all three systems.
 
 ## Later
 
