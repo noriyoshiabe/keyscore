@@ -1,5 +1,5 @@
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls.Basic as Basic
 import QtQuick.Dialogs
 import QtQuick.Window
 
@@ -122,18 +122,27 @@ Window {
 
     // The core keeps the scroll, and moves it too, so the bar and the canvas set each other.
     // The canvas ignores a position that does not move it, which ends the round.
-    ScrollBar {
+    // The bar of the Basic style lies over the pages and shows only while it is used, as the scroll bars of macOS do by default.
+    // The bar of the macOS style would always show, and hide the gray right of the pages.
+    Basic.ScrollBar {
         id: scrollBar
         objectName: "scrollBar"
         anchors.top: mainCanvas.top
         anchors.right: mainCanvas.right
         anchors.bottom: mainCanvas.bottom
         orientation: Qt.Vertical
-        policy: mainCanvas.viewportHeight < mainCanvas.contentHeight ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+        policy: mainCanvas.viewportHeight < mainCanvas.contentHeight ? Basic.ScrollBar.AsNeeded : Basic.ScrollBar.AlwaysOff
+        active: hovered || pressed || hideTimer.running
         size: mainCanvas.contentHeight > 0 ? mainCanvas.viewportHeight / mainCanvas.contentHeight : 1
         // The keys stay with the canvas.
         focusPolicy: Qt.NoFocus
         onPositionChanged: mainCanvas.scrollTop = position * mainCanvas.contentHeight
+    }
+
+    // Shows the bar for a while after each scroll.
+    Timer {
+        id: hideTimer
+        interval: 1000
     }
 
     Connections {
@@ -142,6 +151,7 @@ Window {
             if (mainCanvas.contentHeight > 0) {
                 scrollBar.position = mainCanvas.scrollTop / mainCanvas.contentHeight
             }
+            hideTimer.restart()
         }
     }
 
