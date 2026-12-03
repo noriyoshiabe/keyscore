@@ -201,15 +201,29 @@ No code in this step.
 
 - Aim to cover what a printed band score uses.
 - The model: string and fret for each note, tunings, and whether a tab staff is tied to a standard staff or can stand alone.
-- Saving: MNX has no tablature, so decide the vendor data in `_x`.
+- Saving: decide what goes into vendor data in `_x`.
+  MNX added `tab` and `stringConfigs` in late 2026, so only the staff notation and the techniques need it.
 - Input: how to type frets, since the digit keys already type note values.
   How strings and frets are chosen for notes entered by pitch.
 - Techniques, such as hammer-on, pull-off, slide, bend and vibrato: list them, and decide which come in step 14 and which come later.
 
 ## 14. Tablature, first version
 
-Build what step 13 decides for the first version.
-At least a tab staff, its drawing, and fret input, so the feel can be checked by hand.
+Build the first version of `docs/tab.md`, so the feel can be checked by hand.
+The reasons are in `docs/decisions/0048-tab-positions-on-notes.md` to `0051-string-assignment.md`.
+
+- Move the MNX commit in `cmake/Resources.cmake` to one with `tab` and `stringConfigs`.
+- Tab positions on notes, tunings and the octave transposition on parts, with the presets of `docs/tab.md`.
+- The notation of a staff: `standard`, `tab` and `both`.
+  Until there is a command for it, a key in debug builds or a test document sets it.
+- Draw the tab staff: lines, tab clef, frets, and tied frets in parentheses.
+  No rhythm on the tab staff yet, in `tab` too.
+- Rows for the cursor, and `Alt` + `Up` and `Down` by rows.
+- Fret input on a tab row, and `Alt` + digits for note values on every row.
+- String assignment for notes entered by pitch.
+- Read and write `tab`, `stringConfigs`, the part transposition and the notation, and add them to the round-trip test.
+- No techniques.
+  The order after this step is in `docs/tab.md`.
 
 ## 15. Structure editing
 
@@ -239,7 +253,9 @@ Check a bug off when it is fixed.
 Not in a numbered step yet.
 
 - Beams. The split of notes by beat came in step 10b.
-- Techniques for tablature that step 14 leaves out.
+- Techniques for tablature, in the order of `docs/tab.md`.
+- Rhythm on a tab staff alone, after beams.
+- Commands to choose the notation of a staff and the tuning of a part.
 - Collisions between voices: notehead offsets and rest positions.
 - Range selection, copy and paste.
 - Articulations, dynamics, tempo, lyrics and grace notes.

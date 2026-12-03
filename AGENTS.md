@@ -7,6 +7,7 @@ Read these documents before you change code.
 - @docs/design.md: how the code is structured now.
 - @docs/roadmap.md: the planned changes, in order.
 - @docs/input.md: the keyboard input.
+- @docs/tab.md: tablature.
 - @docs/coding-rules.md: rules for code and comments.
 - @docs/writing-rules.md: rules for documents and decision records.
 - `docs/decisions/`: why things are the way they are. Read the record that matches the area you change.

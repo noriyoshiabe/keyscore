@@ -1,0 +1,36 @@
+# 0049. Draw tablature as a notation of a staff
+
+Status: accepted.
+Date: 2026-12-03.
+
+## Context
+
+A band score shows a guitar as a standard staff with a tab staff under it, and a bass often as a tab staff alone.
+The two staves of a guitar show the same notes.
+The model has `Part`, `Staff` and four voices per staff (`0026`).
+
+## Decision
+
+- A `Staff` has a notation: `standard`, `tab` or `both`.
+  `both` draws a standard staff and a tab staff under it, from the same voices.
+- The rows of a staff are the staves that it draws.
+  The cursor gets a row, and `Alt` + `Up` and `Down` move it by rows, so the standard row and the tab row of a staff are two steps.
+- The notation is saved as vendor data on the MNX part: `"_x": {"keyscore": {"notation": "both"}}`.
+  MNX has no way to say it.
+- In `both`, the tab staff draws no rhythm and no time signature, as band scores do.
+
+## Alternatives
+
+- A tab staff as a second `Staff` of the part, with its own voices that copy the notes of the first.
+  The two would have to be kept equal on every change, and undo would change two staves.
+- A tab staff as a second `Staff` that points to the voices of the first.
+  It is the same as a notation, but every reader of `Staff` would need to know which staves own voices.
+- A notation for the whole part.
+  A piano part with a guitar staff is rare, but a staff is where the drawing differs.
+
+## Consequences
+
+- One set of notes, so the staves cannot disagree.
+- `LayoutInflater` makes two staff layouts for one staff in `both`, and the cursor and hit testing must know the row.
+- The cursor still addresses a voice by part, staff and voice, and the row only decides how input is read.
+- Other programs open a file with tab positions and draw it as they choose, because they ignore the vendor data.

@@ -1,0 +1,162 @@
+# Tablature
+
+This document describes how tablature works.
+It is the design from roadmap step 13, and nothing in it is built yet.
+Roadmap step 14 builds the first version, and the sections say what comes later.
+The reasons are in `docs/decisions/0048-tab-positions-on-notes.md` to `0051-string-assignment.md`.
+
+In this document, `Ctrl` means the Command key on macOS, and `Alt` means the Option key.
+
+## Goal
+
+Keyscore aims to write everything that a printed band score uses for guitar and bass.
+A band score shows a guitar as a standard staff with a tab staff under it, and a bass often as a tab staff alone.
+
+## Model
+
+- The pitch of a note stays the main data.
+  A note can also have a tab position: a string and a fret.
+- Strings are numbered from 1, the highest string, as in MNX.
+- A part has a tuning: the pitch of each string, from string 1 down.
+  A part without a tuning has no tablature.
+- The tuning is in written pitch, as notes are.
+  A guitar and a bass sound an octave lower than written, so their part has a transposition of an octave down.
+- A note whose pitch the tuning cannot reach has no tab position, and the tab staff shows nothing for it.
+
+| Preset | Strings, from 1 | Transposition |
+| --- | --- | --- |
+| Guitar | E5 B4 G4 D4 A3 E3 (sounds E4 to E2) | octave down |
+| Guitar, drop D | E5 B4 G4 D4 A3 D3 | octave down |
+| Bass, 4 strings | G3 D3 A2 E2 (sounds G2 to E1) | octave down |
+| Bass, 5 strings | G3 D3 A2 E2 B1 | octave down |
+
+The highest fret is 24.
+A capo comes later.
+
+## Staves
+
+Each staff has a notation: `standard`, `tab` or `both`.
+
+- `standard` draws a five-line staff, as now.
+- `tab` draws a tab staff alone.
+- `both` draws a standard staff and a tab staff under it, from the same voices.
+  They always agree, because there is only one set of notes.
+- A staff of a part with a tuning can be `tab` or `both`.
+
+The rows of a staff are the staves that it draws: one for `standard` and `tab`, two for `both`.
+
+## Drawing
+
+- A tab staff has one line for each string, with string 1 at the top.
+  Its lines are farther apart than those of a five-line staff.
+- It starts each system with the tab clef, `6stringTabClef` or `4stringTabClef` in SMuFL, and the clef for the number of lines for other tunings.
+- It draws no key signature.
+- A fret is a number on the line of its string, at the place of the note event, with the line cut out behind it.
+- The notes of all voices go on the same tab staff.
+- In `both`, the tab staff draws no rhythm: no stems, flags or rests, as band scores do.
+  The time signature is drawn only on the standard staff.
+- A tied note, such as a piece of a note that crosses a barline, draws its fret in parentheses.
+- In `tab`, the time signature is drawn, and the rhythm will be drawn with stems under the staff.
+  This comes after beams, so step 14 draws only frets there too.
+
+## Input
+
+There are two ways to enter notes, and both work on the same notes.
+
+- By pitch, on a standard row, as in `docs/input.md`.
+  The note gets a string and a fret by itself.
+  See "String assignment".
+- By fret, on a tab row.
+
+### Rows
+
+| Keys | Action |
+| --- | --- |
+| `Alt` + `Up` / `Down` | To the row above or below. In `both`, the standard row and the tab row of a staff count as two steps. |
+
+The cursor of a tab row also has a string.
+It is shown as a box on the line of that string.
+
+### Frets
+
+On a tab row, the digit keys type frets instead of note values.
+
+| Keys | Action |
+| --- | --- |
+| `Up` / `Down` | The string above or below. |
+| `0` to `9` | Type a fret on the string of the cursor. |
+| `Alt` + `0` to `9` | Type a note value, as the digits do on a standard row. |
+| `H` | Turn hold on or off, as on a standard row. |
+| `Enter` | In hold, finish the chord. |
+| `Space` | Insert a rest, as on a standard row. |
+
+- `Alt` with the digits types a note value on every row.
+  On a standard row the plain digits do it too.
+  So `Alt` + digits always means a note value, and a user who learns only that is never wrong.
+  The `.` and `/` of a note value need no `Alt`.
+- A fret is typed as one or two digits.
+  `0` and `3` to `9` are a fret at once.
+  After `1`, the fret waits for the next key: a digit makes it 10 to 19, and any other key makes it 1 and is then done as usual.
+  After `2`, the digits `0` to `4` make it 20 to 24, and any other key makes it 2.
+  So two frets 1 and 2 in a row on one string need a key between them, such as `Right`.
+  The status area shows the waiting digit.
+- When the fret is known, the note is inserted at the cursor with the pitch of the string and the fret, and the cursor moves on by the note value.
+- The pitch is spelled without an accidental if it can be.
+  Otherwise it is spelled with a sharp, or with a flat in a key with flats.
+- In hold, each fret adds a note to the open chord, and `Up` and `Down` change the string in between.
+  A fret on a string that already has a note in the chord replaces that note.
+- A fret that would go past 24, such as `2` `5`, is refused, and the status area says why.
+
+### Changing notes
+
+- On a standard row, `Up` and `Down` change the pitch as in `docs/input.md`.
+  The note keeps its string if the new fret is on it, and gets a new string and fret by the string assignment otherwise.
+- On a tab row, a wrong fret is fixed by deleting and typing it again in step 14.
+- A key to move a note to another string with the same pitch, and a key to change the fret of an entered note, come later.
+
+## String assignment
+
+A note entered by pitch gets a string and a fret when it is entered, and keeps them.
+They do not change when other notes change.
+
+- For a chord, every way to put its notes on different strings is tried, and the cheapest one wins.
+- The cost prefers a small span between the lowest and the highest fretted note, frets near the hand position, and low frets.
+  Open strings cost nothing, and do not count for the span.
+- The hand position is the middle of the fretted notes of the note event before, in the same voice.
+  At the start, it is fret 0.
+- A note that no string can play gets no tab position.
+
+## Saving
+
+- A tab position is saved as `tab` on the MNX note: `{"string": 1, "fret": 3}`.
+- The tuning is saved as `stringConfigs` in the first measure of the part, with the sounding pitch of each string.
+- The transposition is saved as the `transposition` of the MNX part.
+- The notation of a staff is saved as vendor data, because MNX cannot say it: `"_x": {"keyscore": {"notation": "both"}}` on the part.
+- Techniques will be saved as vendor data too, because MNX has none of them yet.
+- `stringConfigs` and `tab` came into MNX in late 2026.
+  Move the MNX commit in `cmake/Resources.cmake` to one that has them.
+
+## Techniques
+
+These are what band scores use, grouped by how they attach to the notes.
+None of them is in step 14.
+
+| Group | Techniques | Shape |
+| --- | --- | --- |
+| Between two notes | hammer-on, pull-off, slide (legato and shift), tapping | An arc or a line from one note to the next, like a slur. |
+| Into and out of a note | slide in, slide out | A line before or after one note. |
+| On a note | dead note (x), ghost note (parentheses), natural harmonic, pinch harmonic, tapped harmonic, picking direction, accent | A mark or a changed fret. |
+| Bends | bend, release, pre-bend, bend and release, with the amount: 1/4, 1/2, full and more | A curved arrow over the tab staff, with its amount. |
+| Over a range | palm mute (P.M.), let ring, vibrato, whammy bar, tremolo picking, trill | A text with a line, or a wavy line, over a range of time. |
+| Chords | chord names, chord diagrams | Over the standard staff. |
+| Rhythm | rhythm slashes | Slashes instead of noteheads. |
+
+The order after step 14:
+
+1. Between two notes: hammer-on, pull-off and slides.
+   They reuse the model and the layout of slurs.
+2. On a note: dead notes, ghost notes and harmonics.
+3. Bends and vibrato.
+4. Over a range: palm mute and let ring.
+5. Chord names and diagrams.
+6. The rest.
