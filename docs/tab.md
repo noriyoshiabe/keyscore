@@ -56,11 +56,16 @@ The rows of a staff are the staves that it draws: one for `standard` and `tab`, 
 - The notes of all voices go on the same tab staff.
 - The tab staff draws the rhythm with stems under the staff, in `both` too, as Japanese band scores do.
   Players in bands mostly read the tab staff, not the standard staff.
-- A tied note, such as a piece of a note that crosses a barline, draws its fret without parentheses.
-- Settings will switch both: a tab staff without rhythm in `both`, and tied frets in parentheses, as many scores outside Japan do.
+  - A quarter note and shorter have a stem, and flags until there are beams.
+  - A half note draws its fret in a circle, with a stem.
+  - A whole note draws its fret in a circle, without a stem.
+  - Dots go after the fret.
+  - Rests are drawn as on the standard staff, in the middle of the tab staff.
+- A tied note, such as a piece of a note that crosses a barline, draws its fret again, without parentheses.
+- Settings will switch these: a tab staff without rhythm in `both`, tied frets in parentheses, and a half note with a double stem instead of a circle, as many scores outside Japan and LilyPond do.
   The defaults are the Japanese style above.
   The settings come later.
-- The rhythm on the tab staff needs beams, so step 14 draws only frets.
+- Beams and tuplet brackets on the tab staff come with beams on the standard staff.
 
 ## Input
 
