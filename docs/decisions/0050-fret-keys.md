@@ -1,6 +1,6 @@
 # 0050. Type frets with the digits on a tab row, and start a note value with `Q` on every row
 
-Status: proposed. Under discussion in the project, not agreed yet.
+Status: accepted.
 Date: 2026-12-03.
 
 ## Context

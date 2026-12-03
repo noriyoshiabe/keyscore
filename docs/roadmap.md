@@ -194,7 +194,7 @@ There is no way to force how a duration is written.
 - Revisit `docs/decisions/0018-page-size.md`: decide whether the page keeps the window size or takes a paper size.
   Pages are now A4 paper. See `docs/decisions/0043-pages-on-paper.md`.
 
-## 13. Tablature design
+## 13. Tablature design (done)
 
 Discuss in the project, then write `docs/tab.md` and decision records, as was done for `docs/input.md` before step 8.
 No code in this step.
@@ -210,7 +210,6 @@ No code in this step.
 ## 14. Tablature, first version
 
 Build the first version of `docs/tab.md`, so the feel can be checked by hand.
-This scope is a draft until step 13 is done.
 The reasons are in `docs/decisions/0048-tab-positions-on-notes.md` to `0051-string-assignment.md`.
 
 - Move the MNX commit in `cmake/Resources.cmake` to one with `tab` and `stringConfigs`.

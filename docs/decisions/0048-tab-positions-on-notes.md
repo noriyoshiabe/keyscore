@@ -1,6 +1,6 @@
 # 0048. Keep the pitch, and add a string and a fret to notes
 
-Status: proposed. Under discussion in the project, not agreed yet.
+Status: accepted.
 Date: 2026-12-03.
 
 ## Context
