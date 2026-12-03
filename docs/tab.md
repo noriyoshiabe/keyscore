@@ -54,11 +54,13 @@ The rows of a staff are the staves that it draws: one for `standard` and `tab`, 
 - It draws no key signature.
 - A fret is a number on the line of its string, at the place of the note event, with the line cut out behind it.
 - The notes of all voices go on the same tab staff.
-- In `both`, the tab staff draws no rhythm: no stems, flags or rests, as band scores do.
-  The time signature is drawn only on the standard staff.
-- A tied note, such as a piece of a note that crosses a barline, draws its fret in parentheses.
-- In `tab`, the time signature is drawn, and the rhythm will be drawn with stems under the staff.
-  This comes after beams, so step 14 draws only frets there too.
+- The tab staff draws the rhythm with stems under the staff, in `both` too, as Japanese band scores do.
+  Players in bands mostly read the tab staff, not the standard staff.
+- A tied note, such as a piece of a note that crosses a barline, draws its fret without parentheses.
+- Settings will switch both: a tab staff without rhythm in `both`, and tied frets in parentheses, as many scores outside Japan do.
+  The defaults are the Japanese style above.
+  The settings come later.
+- The rhythm on the tab staff needs beams, so step 14 draws only frets.
 
 ## Input
 
@@ -115,8 +117,22 @@ On a tab row, the digit keys type frets instead of note values.
 
 - On a standard row, `Up` and `Down` change the pitch as in `docs/input.md`.
   The note keeps its string if the new fret is on it, and gets a new string and fret by the string assignment otherwise.
-- On a tab row, a wrong fret is fixed by deleting and typing it again in step 14.
-- A key to move a note to another string with the same pitch, and a key to change the fret of an entered note, come later.
+- A note is moved to another string with the same pitch, as a string number does in LilyPond.
+  The fret follows from the string.
+
+| Keys | Action |
+| --- | --- |
+| `Shift` + `Up` / `Down` | On a tab row, move the note on the string of the cursor to the next string above or below that can play its pitch. The cursor goes with it. |
+
+- The note is the one on the string of the cursor in the chord before the cursor, or in the open chord.
+  So the usual way to fix a fret is `Tab`, `Up` or `Down` to its string, then `Shift` + `Up` or `Down`.
+- A string that another note of the chord uses is skipped.
+  If no string is left, nothing changes, and the status area says why.
+- `Shift` + `Up` and `Down` move the octave of the next notes on a standard row.
+  On a tab row the fret gives the pitch, so they are free there.
+- A moved note keeps its new string.
+  The next notes entered by pitch start from its hand position.
+- A key to change the fret of an entered note on the same string comes later.
 
 ## String assignment
 

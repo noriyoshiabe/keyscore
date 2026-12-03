@@ -218,7 +218,8 @@ The reasons are in `docs/decisions/0048-tab-positions-on-notes.md` to `0051-stri
 - The notation of a staff: `standard`, `tab` and `both`.
   Until there is a command for it, a key in debug builds or a test document sets it.
 - Draw the tab staff: lines, tab clef, frets, and tied frets in parentheses.
-  No rhythm on the tab staff yet, in `tab` too.
+  No rhythm on the tab staff yet: it needs beams.
+- `Shift` + `Up` and `Down` on a tab row to move a note to another string.
 - Rows for the cursor, and `Tab` between the rows of a `both` staff.
 - Fret input on a tab row, and `Q` before the digits of a note value on every row.
 - String assignment for notes entered by pitch.
@@ -255,7 +256,7 @@ Not in a numbered step yet.
 
 - Beams. The split of notes by beat came in step 10b.
 - Techniques for tablature, in the order of `docs/tab.md`.
-- Rhythm on a tab staff alone, after beams.
+- Rhythm on the tab staff, after beams, and settings for no rhythm in `both` and tied frets in parentheses.
 - Commands to choose the notation of a staff and the tuning of a part.
 - Collisions between voices: notehead offsets and rest positions.
 - Range selection, copy and paste.

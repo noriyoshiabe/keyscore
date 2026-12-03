@@ -17,6 +17,8 @@ The same pitch can be played on up to six strings of a guitar.
 - The hand position is the middle of the fretted notes of the note event before, in the same voice, or fret 0 at the start.
 - When `Up` or `Down` changes the pitch, the note keeps its string if the new fret is on it, and is chosen again otherwise.
 - A note that no string can play gets no tab position.
+- To fix a choice, the user moves the note to another string with the same pitch, and the fret follows, as a string number does in LilyPond.
+  `docs/tab.md` has the keys.
 
 ## Alternatives
 
@@ -24,6 +26,8 @@ The same pitch can be played on up to six strings of a guitar.
   Notes the user did not touch could move to other strings.
 - Always the lowest fret.
   Melodies high on the neck would jump between strings and open strings.
+- Fix a choice by typing the fret again.
+  The user thinks of where to play the note, which is the string, and the fret follows from it.
 - A full search over the whole voice for the easiest fingering.
   It is slow, and it would also move notes already entered.
 

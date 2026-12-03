@@ -19,7 +19,7 @@ The model has `Part`, `Staff` and four voices per staff (`0026`).
   `Alt` + `Up` and `Down` still move it between staves, and keep the kind of row where they can.
 - The notation is saved as vendor data on the MNX part: `"_x": {"keyscore": {"notation": "both"}}`.
   MNX has no way to say it.
-- In `both`, the tab staff draws no rhythm and no time signature, as band scores do.
+- The tab staff draws the rhythm in `both` too, as Japanese band scores do, and a setting will turn it off.
 
 ## Alternatives
 
