@@ -24,6 +24,7 @@ Since `T` makes the chord before longer (`0037`), the note value changes less of
   `0` and `3` to `9` are done at once.
   `1` waits for a digit to make 10 to 19, and `2` for `0` to `4` to make 20 to 24.
   Any other key makes the waiting fret 1 or 2, and is then done as usual.
+  `Enter` only confirms it, or in hold also finishes the chord.
 - A fret inserts a note and moves the cursor on, as a note name does.
   Chords use hold: `H`, frets on several strings, then `Enter`.
 

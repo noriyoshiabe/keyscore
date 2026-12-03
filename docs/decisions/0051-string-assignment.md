@@ -34,5 +34,6 @@ The same pitch can be played on up to six strings of a guitar.
 ## Consequences
 
 - The tab staff of a score entered by pitch looks playable in most cases, and the user fixes the rest by hand.
-- The cost weights need trying by hand, and may change without a new record until code is built on them.
+- The cost weights are found by trying them by hand in step 14.
+  They are tuning, not design, so they can change later without a new record.
 - A chord with more notes than strings gets tab positions for as many notes as there are strings, and none for the rest.

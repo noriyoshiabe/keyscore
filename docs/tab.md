@@ -109,11 +109,15 @@ On a tab row, the digit keys type frets instead of note values.
   `0` and `3` to `9` are a fret at once.
   After `1`, the fret waits for the next key: a digit makes it 10 to 19, and any other key makes it 1 and is then done as usual.
   After `2`, the digits `0` to `4` make it 20 to 24, and any other key makes it 2.
-  So two frets 1 and 2 in a row on one string need a key between them, such as `Right`.
+  So two frets 1 and 2 in a row on one string need a key between them, such as `Enter` or `Right`.
+  `Enter` only confirms the waiting fret.
+  In hold, it confirms the fret and finishes the chord, as it does after any fret.
+  `Up` and `Down` confirm it too, so moving to the next string of a chord needs no extra key.
   The status area shows the waiting digit.
 - When the fret is known, the note is inserted at the cursor with the pitch of the string and the fret, and the cursor moves on by the note value.
-- The pitch is spelled without an accidental if it can be.
-  Otherwise it is spelled with a sharp, or with a flat in a key with flats.
+- The spelling of the pitch is chosen as follows.
+  If the key signature has one of the spellings, that one is used: in F major, the fret that gives A sharp or B flat writes B flat.
+  Otherwise the note needs an accidental anyway, and it is a sharp, or a flat in a key with flats: in C major it writes C sharp, and in F major D flat.
 - In hold, each fret adds a note to the open chord, and `Up` and `Down` change the string in between.
   A fret on a string that already has a note in the chord replaces that note.
 - A fret that would go past 24, such as `2` `5`, is refused, and the status area says why.
@@ -172,7 +176,8 @@ None of them is in step 14.
 | Into and out of a note | slide in, slide out | A line before or after one note. |
 | On a note | dead note (x), ghost note (parentheses), natural harmonic, pinch harmonic, tapped harmonic, picking direction, accent | A mark or a changed fret. |
 | Bends | bend, release, pre-bend, bend and release, with the amount: 1/4, 1/2, full and more | A curved arrow over the tab staff, with its amount. |
-| Over a range | palm mute (P.M.), let ring, vibrato, whammy bar, tremolo picking, trill | A text with a line, or a wavy line, over a range of time. |
+| Over a range | palm mute (P.M.), let ring, pick scratch, vibrato, whammy bar, tremolo picking, trill | A text with a line, or a wavy line, over a range of time. |
+| Free text | any technique without a symbol, such as a squeal | A text over the tab staff at a time, with a line over a range if needed. |
 | Chords | chord names, chord diagrams | Over the standard staff. |
 | Rhythm | rhythm slashes | Slashes instead of noteheads. |
 
@@ -182,6 +187,7 @@ The order after step 14:
    They reuse the model and the layout of slurs.
 2. On a note: dead notes, ghost notes and harmonics.
 3. Bends and vibrato.
-4. Over a range: palm mute and let ring.
+4. Over a range: palm mute, let ring and pick scratch, and free text for techniques without a symbol.
+   They share the drawing of a text with a line.
 5. Chord names and diagrams.
 6. The rest.
