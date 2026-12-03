@@ -1,6 +1,6 @@
 # 0050. Type frets with the digits on a tab row, and note values with `Alt` and the digits everywhere
 
-Status: accepted.
+Status: proposed. Under discussion in the project, not agreed yet.
 Date: 2026-12-03.
 
 ## Context

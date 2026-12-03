@@ -1,6 +1,6 @@
 # 0049. Draw tablature as a notation of a staff
 
-Status: accepted.
+Status: proposed. Under discussion in the project, not agreed yet.
 Date: 2026-12-03.
 
 ## Context

@@ -210,6 +210,7 @@ No code in this step.
 ## 14. Tablature, first version
 
 Build the first version of `docs/tab.md`, so the feel can be checked by hand.
+This scope is a draft until step 13 is done.
 The reasons are in `docs/decisions/0048-tab-positions-on-notes.md` to `0051-string-assignment.md`.
 
 - Move the MNX commit in `cmake/Resources.cmake` to one with `tab` and `stringConfigs`.

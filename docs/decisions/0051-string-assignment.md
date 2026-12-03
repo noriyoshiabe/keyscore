@@ -1,6 +1,6 @@
 # 0051. Choose a string for a note entered by pitch, and keep it
 
-Status: accepted.
+Status: proposed. Under discussion in the project, not agreed yet.
 Date: 2026-12-03.
 
 ## Context
