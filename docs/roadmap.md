@@ -219,8 +219,8 @@ The reasons are in `docs/decisions/0048-tab-positions-on-notes.md` to `0051-stri
   Until there is a command for it, a key in debug builds or a test document sets it.
 - Draw the tab staff: lines, tab clef, frets, and tied frets in parentheses.
   No rhythm on the tab staff yet, in `tab` too.
-- Rows for the cursor, and `Alt` + `Up` and `Down` by rows.
-- Fret input on a tab row, and `Alt` + digits for note values on every row.
+- Rows for the cursor, and `Tab` between the rows of a `both` staff.
+- Fret input on a tab row, and `Q` before the digits of a note value on every row.
 - String assignment for notes entered by pitch.
 - Read and write `tab`, `stringConfigs`, the part transposition and the notation, and add them to the round-trip test.
 - No techniques.

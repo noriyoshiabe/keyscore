@@ -14,7 +14,9 @@ The model has `Part`, `Staff` and four voices per staff (`0026`).
 - A `Staff` has a notation: `standard`, `tab` or `both`.
   `both` draws a standard staff and a tab staff under it, from the same voices.
 - The rows of a staff are the staves that it draws.
-  The cursor gets a row, and `Alt` + `Up` and `Down` move it by rows, so the standard row and the tab row of a staff are two steps.
+  The cursor gets a row.
+  `Tab` moves it between the two rows of a `both` staff.
+  `Alt` + `Up` and `Down` still move it between staves, and keep the kind of row where they can.
 - The notation is saved as vendor data on the MNX part: `"_x": {"keyscore": {"notation": "both"}}`.
   MNX has no way to say it.
 - In `both`, the tab staff draws no rhythm and no time signature, as band scores do.
@@ -27,6 +29,9 @@ The model has `Part`, `Staff` and four voices per staff (`0026`).
   It is the same as a notation, but every reader of `Staff` would need to know which staves own voices.
 - A notation for the whole part.
   A piano part with a guitar staff is rare, but a staff is where the drawing differs.
+
+- `Alt` + `Up` and `Down` by rows, so the standard row and the tab row of a staff are two steps.
+  Going from the tab row of one guitar to the tab row of another would take two keys, and the meaning of `Alt` + `Up` would depend on the notation.
 
 ## Consequences
 

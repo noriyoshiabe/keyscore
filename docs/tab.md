@@ -73,7 +73,8 @@ There are two ways to enter notes, and both work on the same notes.
 
 | Keys | Action |
 | --- | --- |
-| `Alt` + `Up` / `Down` | To the row above or below. In `both`, the standard row and the tab row of a staff count as two steps. |
+| `Tab` | In `both`, to the other row of the staff: from the standard row to the tab row, and back. |
+| `Alt` + `Up` / `Down` | To the staff above or below, as in `docs/input.md`. The cursor goes to the same kind of row if the staff has it, and to its only row otherwise. |
 
 The cursor of a tab row also has a string.
 It is shown as a box on the line of that string.
@@ -86,15 +87,17 @@ On a tab row, the digit keys type frets instead of note values.
 | --- | --- |
 | `Up` / `Down` | The string above or below. |
 | `0` to `9` | Type a fret on the string of the cursor. |
-| `Alt` + `0` to `9` | Type a note value, as the digits do on a standard row. |
+| `Q` then `0` to `9` | Type a note value, as the digits do on a standard row. |
 | `H` | Turn hold on or off, as on a standard row. |
 | `Enter` | In hold, finish the chord. |
 | `Space` | Insert a rest, as on a standard row. |
 
-- `Alt` with the digits types a note value on every row.
-  On a standard row the plain digits do it too.
-  So `Alt` + digits always means a note value, and a user who learns only that is never wrong.
-  The `.` and `/` of a note value need no `Alt`.
+- `Q` starts a note value on every row, and the digits, `.` and `/` after it are typed as in `docs/input.md`.
+  For example, `Q` `1` `6` is a 16th, and `Q` `8` `/` `3` is an eighth triplet.
+  The note value is confirmed and cancelled as in `docs/input.md`, and the next digit after that is a fret again.
+- On a standard row the plain digits still type note values.
+  So `Q` and the digits always mean a note value, and a user who learns only that is never wrong.
+- Since `T` makes the chord before longer, note values change less often than notes are entered, so a key before them costs little.
 - A fret is typed as one or two digits.
   `0` and `3` to `9` are a fret at once.
   After `1`, the fret waits for the next key: a digit makes it 10 to 19, and any other key makes it 1 and is then done as usual.
