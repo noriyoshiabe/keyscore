@@ -211,21 +211,32 @@ No code in this step.
 
 Build the first version of `docs/tab.md`, so the feel can be checked by hand.
 The reasons are in `docs/decisions/0048-tab-positions-on-notes.md` to `0051-string-assignment.md`.
+Step 14 is split in three: 14a reads and saves the model, 14b draws it, and 14c enters it.
+No techniques.
+The order after this step is in `docs/tab.md`.
+
+## 14a. Tablature in the model and in MNX
 
 - Move the MNX commit in `cmake/Resources.cmake` to one with `tab` and `stringConfigs`.
 - Tab positions on notes, tunings and the octave transposition on parts, with the presets of `docs/tab.md`.
 - The notation of a staff: `standard`, `tab` and `both`.
-  Until there is a command for it, a key in debug builds or a test document sets it.
-- Draw the tab staff: lines, tab clef, frets, and tied frets in parentheses.
-  Draw its rhythm: stems with flags, circled frets for half and whole notes, dots and rests.
-  Beams and tuplet brackets on it come with beams.
-- `Shift` + `Up` and `Down` on a tab row to move a note to another string.
-- Rows for the cursor, and `Tab` between the rows of a `both` staff.
-- Fret input on a tab row, and `Q` before the digits of a note value on every row.
-- String assignment for notes entered by pitch.
 - Read and write `tab`, `stringConfigs`, the part transposition and the notation, and add them to the round-trip test.
-- No techniques.
-  The order after this step is in `docs/tab.md`.
+
+## 14b. Drawing tablature
+
+- A key in debug builds to change the notation of the staff of the cursor, until there is a command for it.
+  It gives a part without a tuning the guitar preset.
+- Draw the tab staff: lines, tab clef and frets.
+- Draw its rhythm: stems with flags, circled frets for half and whole notes, dots and rests.
+  Beams and tuplet brackets on it come with beams.
+
+## 14c. Entering tablature
+
+- Rows for the cursor, and `Tab` between the rows of a `both` staff.
+- `Q` before the digits of a note value on every row.
+- Fret input on a tab row.
+- String assignment for notes entered by pitch.
+- `Shift` + `Up` and `Down` on a tab row to move a note to another string.
 
 ## 15. Structure editing
 
@@ -270,6 +281,8 @@ Not in a numbered step yet.
   See `docs/decisions/0047-organization-domain.md`.
   Derive the bundle ID of macOS from the same domain, so that the settings and the bundle agree.
   A change of these names moves the settings, so decide them before a release.
+- Transposing instruments: the key of each part from the key of the piece and its transposition, and a switch between written and sounding pitch.
+  Until then, only octave transpositions are read, from step 14a.
 - Playback.
 - A menu bar or a command palette, made from the same actions as `keyMap`, for commands without keys and for the conventions of macOS.
   The menu bar is in the window on Windows and Linux, and at the top of the screen on macOS.

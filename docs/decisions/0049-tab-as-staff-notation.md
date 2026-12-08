@@ -17,8 +17,10 @@ The model has `Part`, `Staff` and four voices per staff (`0026`).
   The cursor gets a row.
   `Tab` moves it between the two rows of a `both` staff.
   `Alt` + `Up` and `Down` still move it between staves, and keep the kind of row where they can.
-- The notation is saved as vendor data on the MNX part: `"_x": {"keyscore": {"notation": "both"}}`.
+- The notation is saved as vendor data on the MNX part, one for each staff: `"_x": {"keyscore": {"staffNotations": ["both"]}}`.
+  It is left out when every staff of the part is `standard`.
   MNX has no way to say it.
+  Its staff configs give only the number of lines, and its layouts can show a staff twice, but cannot say which is tablature.
 - The tab staff draws the rhythm in `both` too, as Japanese band scores do, and a setting will turn it off.
 
 ## Alternatives

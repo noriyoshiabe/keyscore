@@ -159,7 +159,8 @@ They do not change when other notes change.
 - A tab position is saved as `tab` on the MNX note: `{"string": 1, "fret": 3}`.
 - The tuning is saved as `stringConfigs` in the first measure of the part, with the sounding pitch of each string.
 - The transposition is saved as the `transposition` of the MNX part.
-- The notation of a staff is saved as vendor data, because MNX cannot say it: `"_x": {"keyscore": {"notation": "both"}}` on the part.
+- The notation of each staff is saved as vendor data on the part, because MNX cannot say it: `"_x": {"keyscore": {"staffNotations": ["both"]}}`.
+  It is left out when every staff of the part is `standard`.
 - Techniques will be saved as vendor data too, because MNX has none of them yet.
 - `stringConfigs` and `tab` came into MNX in late 2026.
   Move the MNX commit in `cmake/Resources.cmake` to one that has them.
