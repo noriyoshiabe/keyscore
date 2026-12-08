@@ -122,6 +122,10 @@ See `docs/decisions/0007-context-resolver.md`.
 `DocumentParser` converts `MNX` to `Document`.
 The sequences of a staff in a measure go to its voices 1 to 4 in order, and more are skipped.
 It reads a tuplet into a `TupletGroup` and the events inside it, with only the events of its content for now.
+It reads the pitches of a part with a transposition by octaves in written pitch, and skips other transpositions.
+See `docs/decisions/0052-octave-transpositions.md`.
+It reads the string config at the start of the first measure as the tuning, and, in a part with a tuning, the notation of each staff from the vendor data of the part.
+A tab without a fret gets the fret from the pitch and the string, and a tab that the tuning cannot play is dropped.
 It reads a tie to the note of the same pitch in the next event of the voice as `Note::tied`, and a slur to a later event of the same voice as a `Slur`.
 The slurs of the notes of a chord to the same event become one slur.
 Other ties and slurs, such as ties that let the note ring or slurs to another voice, are skipped.
@@ -144,10 +148,13 @@ See `docs/decisions/0032-mnx-writer.md`.
   So the same document is always saved the same.
 - A tuplet over a barline is written as one tuplet in each measure, because MNX keeps a tuplet in one measure.
 - A tie is written only to an event that starts where the note ends, because the layout draws no tie over a rest.
+- Pitches are written as they sound, an octave below the document for a guitar, with the transposition of the part.
+  The tuning is written as a string config in the first measure, and tab positions as `tab` on the notes.
+  The notation of each staff is written as `"_x": {"keyscore": {"staffNotations": [...]}}` on the part, unless every staff is standard.
 - `DocumentParser` reads the rests of MNX as empty time, and joins tied notes into one event.
   So a saved document reads back as it was.
   Only a tuplet over a barline reads back as two tuplets.
-- What `DocumentParser` skips is lost: grace notes, the notes of a drum kit, tremolos, beams, articulations, dynamics, lyrics, layouts, and the voice names of sequences.
+- What `DocumentParser` skips is lost: grace notes, the notes of a drum kit, transpositions that are not by octaves, string configs after the start, the vendor data of others, tremolos, beams, articulations, dynamics, lyrics, layouts, and the voice names of sequences.
 
 ## Rendering pipeline
 

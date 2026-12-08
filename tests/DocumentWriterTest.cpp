@@ -3,6 +3,7 @@
 
 #include "core/Document.h"
 #include "core/MNX.h"
+#include "core/Tuning.h"
 #include "core/Type.h"
 
 #include <QTemporaryDir>
@@ -15,6 +16,7 @@
 #include <initializer_list>
 #include <memory>
 #include <optional>
+#include <string>
 #include <system_error>
 #include <vector>
 
@@ -240,4 +242,61 @@ TEST(DocumentWriterTest, SaveKeepsThePermissionsOfTheFile)
     ASSERT_TRUE(Document::newDocument().save(path));
 
     EXPECT_EQ(std::filesystem::status(path).permissions() & std::filesystem::perms::all, permissions);
+}
+
+TEST(DocumentWriterTest, WritesTablatureInSoundingPitch)
+{
+    auto document = Document::newDocument();
+    auto part = document.parts[0];
+    document.setTuning(part, GuitarTuning.tuning);
+    document.setOctaveTransposition(part, GuitarTuning.octaveTransposition);
+    document.setNotation(part->staffs[0], StaffNotation::Tab);
+    auto noteEvent = insertChord(document, part->staffs[0]->voices[0], Fraction::zero(), Quarter, {{0, 4, NoteStep::C}});
+    noteEvent->notes[0]->tab = TabPosition{5, 3};
+
+    auto mnx = write(document);
+    ASSERT_EQ(mnx.parts.size(), 1u);
+    auto &mnxPart = mnx.parts[0];
+    ASSERT_TRUE(mnxPart.transposition);
+    EXPECT_EQ(mnxPart.transposition->interval.halfSteps, 12);
+    EXPECT_EQ(mnxPart.transposition->interval.staffDistance, 7);
+    EXPECT_EQ(mnxPart.staffNotations, (std::vector<std::string>{"tab"}));
+
+    auto &stringConfigs = mnxPart.measures[0].stringConfigs;
+    ASSERT_TRUE(stringConfigs);
+    ASSERT_EQ(stringConfigs->size(), 1u);
+    auto &strings = stringConfigs->at(0).config.strings;
+    ASSERT_EQ(strings.size(), 6u);
+    EXPECT_EQ(strings[0].step, "E");
+    EXPECT_EQ(strings[0].octave, 4);
+    EXPECT_EQ(strings[5].octave, 2);
+
+    auto &mnxNote = eventAt(mnxPart.measures[0].sequences[0], 0).notes->at(0);
+    EXPECT_EQ(mnxNote.pitch.octave, 3);
+    ASSERT_TRUE(mnxNote.tab);
+    EXPECT_EQ(mnxNote.tab->string, 5);
+    EXPECT_EQ(mnxNote.tab->fret, 3);
+}
+
+TEST(DocumentWriterTest, LeavesOutTheNotationOfStandardStaves)
+{
+    auto document = Document::newDocument();
+
+    auto mnx = write(document);
+    ASSERT_EQ(mnx.parts.size(), 1u);
+    EXPECT_FALSE(mnx.parts[0].staffNotations);
+    EXPECT_FALSE(mnx.parts[0].transposition);
+    EXPECT_FALSE(mnx.parts[0].measures[0].stringConfigs);
+}
+
+TEST(DocumentWriterTest, TablatureReadsBack)
+{
+    auto data = std::string(KEYSCORE_TEST_DATA_DIR) + "/";
+    auto document = Document::fromFile(data + "guitar-tablature.json", test::resourcePath("mnx-schema.json"));
+    ASSERT_TRUE(document) << document.error();
+
+    auto reloaded = test::reloaded(*document);
+    ASSERT_TRUE(reloaded) << reloaded.error();
+    EXPECT_EQ(test::describe(*reloaded), test::describe(*document));
+    EXPECT_EQ(test::mnx(*reloaded), test::mnx(*document));
 }

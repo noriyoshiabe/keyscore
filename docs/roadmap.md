@@ -215,7 +215,7 @@ Step 14 is split in three: 14a reads and saves the model, 14b draws it, and 14c 
 No techniques.
 The order after this step is in `docs/tab.md`.
 
-## 14a. Tablature in the model and in MNX
+## 14a. Tablature in the model and in MNX (done)
 
 - Move the MNX commit in `cmake/Resources.cmake` to one with `tab` and `stringConfigs`.
 - Tab positions on notes, tunings and the octave transposition on parts, with the presets of `docs/tab.md`.

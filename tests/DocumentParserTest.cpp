@@ -1,6 +1,7 @@
 #include "TestSupport.h"
 
 #include "core/Document.h"
+#include "core/Tuning.h"
 #include "core/Type.h"
 
 #include <gtest/gtest.h>
@@ -193,4 +194,50 @@ TEST(DocumentParserTest, ReadsTheSlursOfTheNotesOfAChordAsOne)
     ASSERT_TRUE(document) << document.error();
 
     EXPECT_EQ(document->parts[0]->staffs[0]->voices[0]->slurs.size(), 1u);
+}
+
+TEST(DocumentParserTest, ReadsTablatureInWrittenPitch)
+{
+    auto data = std::string(KEYSCORE_TEST_DATA_DIR) + "/";
+    auto document = Document::fromFile(data + "guitar-tablature.json", test::resourcePath("mnx-schema.json"));
+    ASSERT_TRUE(document) << document.error();
+
+    auto &part = document->parts[0];
+    EXPECT_EQ(part->octaveTransposition, -1);
+    EXPECT_EQ(part->tuning, GuitarTuning.tuning);
+    EXPECT_EQ(part->staffs[0]->notation, StaffNotation::Both);
+
+    auto &events = part->staffs[0]->voices[0]->events;
+    ASSERT_EQ(events.size(), 5u);
+    auto note = [&](int index) { return std::next(events.begin(), index)->second->as<NoteEvent>().notes[0]; };
+    EXPECT_EQ(note(0)->pitch, (Pitch{0, 4, NoteStep::C}));
+    EXPECT_EQ(note(0)->tab, (TabPosition{5, 3}));
+    // Its fret is left out in the file.
+    EXPECT_EQ(note(3)->pitch, (Pitch{0, 4, NoteStep::G}));
+    EXPECT_EQ(note(3)->tab, (TabPosition{3, 0}));
+}
+
+// The tablature example of MNX writes the notes an octave above the strings.
+// Keyscore keeps the frets of the file, and does not check them against the pitches.
+TEST(DocumentParserTest, KeepsTheFretsOfTheFile)
+{
+    auto document = loadExample("tablature");
+    ASSERT_TRUE(document) << document.error();
+
+    auto &part = document->parts[0];
+    EXPECT_EQ(part->octaveTransposition, 0);
+    EXPECT_EQ(part->tuning.size(), 6u);
+    auto &noteEvent = part->staffs[0]->voices[0]->events.begin()->second->as<NoteEvent>();
+    EXPECT_EQ(noteEvent.notes[0]->pitch, (Pitch{0, 4, NoteStep::C}));
+    EXPECT_EQ(noteEvent.notes[0]->tab, (TabPosition{5, 3}));
+}
+
+TEST(DocumentParserTest, SkipsTranspositionsThatAreNotOctaves)
+{
+    auto document = loadExample("keyfifths-flip");
+    ASSERT_TRUE(document) << document.error();
+
+    for (auto &part : document->parts) {
+        EXPECT_EQ(part->octaveTransposition, 0);
+    }
 }

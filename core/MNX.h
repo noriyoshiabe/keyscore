@@ -70,10 +70,18 @@ struct MNX {
         std::optional<std::string> target;
     };
 
+    // MNX says that a missing `fret` follows from the string, the pitch and the string config.
+    struct NoteTab {
+        int string;
+        std::optional<int> fret;
+    };
+
     struct Note {
         std::optional<std::string> id;
+        // The sounding pitch, which a transposition of the part makes differ from the written one.
         Pitch pitch;
         std::optional<std::vector<Tie>> ties;
+        std::optional<NoteTab> tab;
     };
 
     struct Rest {};
@@ -128,14 +136,41 @@ struct MNX {
         std::optional<int> staff;
     };
 
+    // The sounding pitch of each string, from string 1 down.
+    // MNX wraps each pitch in a string info object, which has nothing else yet.
+    struct StringConfig {
+        std::vector<Pitch> strings;
+    };
+
+    struct PositionedStringConfig {
+        StringConfig config;
+        std::optional<RhythmicPosition> position;
+    };
+
     struct PartMeasure {
         std::optional<std::vector<PositionedClef>> clefs;
+        std::optional<std::vector<PositionedStringConfig>> stringConfigs;
         std::vector<Sequence> sequences;
+    };
+
+    // Keyscore does not read `keyFifthsFlipAt` or `prefersWrittenPitches`.
+    struct Interval {
+        int halfSteps;
+        int staffDistance;
+    };
+
+    // The interval from the sounding pitch to the written pitch.
+    struct PartTransposition {
+        Interval interval;
     };
 
     struct Part {
         // One when not given.
         std::optional<int> staves;
+        std::optional<PartTransposition> transposition;
+        // The vendor data `"_x": {"keyscore": {"staffNotations": [...]}}`, one for each staff.
+        // MNX cannot say how a staff is drawn. See docs/decisions/0049-tab-as-staff-notation.md.
+        std::optional<std::vector<std::string>> staffNotations;
         std::vector<PartMeasure> measures;
     };
 

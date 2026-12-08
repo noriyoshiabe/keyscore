@@ -61,9 +61,23 @@ MNX::NoteValue toMNX(const NoteValue &noteValue)
     return {toString(noteValue.base), 0 < noteValue.dots ? std::optional(noteValue.dots) : std::nullopt};
 }
 
-MNX::Pitch toMNX(const Pitch &pitch)
+// MNX writes the sounding pitch, `octaveTransposition` octaves above the written one.
+MNX::Pitch toMNX(const Pitch &pitch, int octaveTransposition)
 {
-    return {pitch.alter != 0 ? std::optional<int>(pitch.alter) : std::nullopt, pitch.octave, std::format("{}", pitch.step)};
+    return {pitch.alter != 0 ? std::optional<int>(pitch.alter) : std::nullopt, pitch.octave + octaveTransposition, std::format("{}", pitch.step)};
+}
+
+std::string toString(StaffNotation notation)
+{
+    switch (notation) {
+    case StaffNotation::Standard:
+        return "standard";
+    case StaffNotation::Tab:
+        return "tab";
+    case StaffNotation::Both:
+        return "both";
+    }
+    throw std::logic_error("Unknown StaffNotation");
 }
 
 // The inner and outer quantities of the part [begin, end) of a tuplet.
@@ -147,6 +161,25 @@ std::expected<MNX::Part, std::string> DocumentWriter::writePart(const Part &part
     auto hasStaves = 1 < part.staffs.size();
     if (hasStaves) {
         mnxPart.staves = static_cast<int>(part.staffs.size());
+    }
+
+    octaveTransposition = part.octaveTransposition;
+    if (octaveTransposition != 0) {
+        // The interval goes from the sounding pitch to the written one.
+        mnxPart.transposition = MNX::PartTransposition{{-octaveTransposition * 12, -octaveTransposition * 7}};
+    }
+    if (!part.tuning.empty()) {
+        MNX::StringConfig config;
+        for (auto &pitch : part.tuning) {
+            config.strings.push_back(toMNX(pitch, octaveTransposition));
+        }
+        mnxPart.measures[0].stringConfigs = {{config, std::nullopt}};
+    }
+    if (std::ranges::any_of(part.staffs, [](auto &staff) { return staff->notation != StaffNotation::Standard; })) {
+        mnxPart.staffNotations.emplace();
+        for (auto &staff : part.staffs) {
+            mnxPart.staffNotations->push_back(toString(staff->notation));
+        }
     }
 
     for (auto [staffIndex, staff] : util::enumerate(part.staffs)) {
@@ -296,7 +329,10 @@ MNX::Event DocumentWriter::writeEvent(const Voice &voice, const SpelledPiece &pi
     event.notes.emplace();
     for (auto &note : noteEvent.notes) {
         MNX::Note mnxNote;
-        mnxNote.pitch = toMNX(note->pitch);
+        mnxNote.pitch = toMNX(note->pitch, octaveTransposition);
+        if (note->tab) {
+            mnxNote.tab = MNX::NoteTab{note->tab->string, note->tab->fret};
+        }
         if (auto it = noteIDs.find({note.get(), piece.time}); it != noteIDs.end()) {
             mnxNote.id = it->second;
         }

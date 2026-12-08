@@ -24,6 +24,8 @@ private:
 
     const Document &document;
     int measureCount;
+    // That of the part being written.
+    int octaveTransposition = 0;
 
     // The MNX IDs of the written events and notes that a slur or a tie ends on, by the piece they are written in.
     // A reference always points forward, so an ID is made when it is first referred to, and is found when its piece is written.

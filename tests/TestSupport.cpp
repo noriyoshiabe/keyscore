@@ -134,9 +134,13 @@ std::string describe(const Document &document)
         std::format_to(out, "barline {} {}\n", time, barline->barline);
     }
     for (auto &part : document.parts) {
-        std::format_to(out, "part\n");
+        std::format_to(out, "part {}", part->octaveTransposition);
+        for (auto &pitch : part->tuning) {
+            std::format_to(out, " {}{}{}", pitch.step, pitch.alter, pitch.octave);
+        }
+        std::format_to(out, "\n");
         for (auto &staff : part->staffs) {
-            std::format_to(out, " staff\n");
+            std::format_to(out, " staff {}\n", staff->notation);
             for (auto &[time, clef] : staff->clefEvents) {
                 std::format_to(out, "  clef {} {} {}\n", time, clef->sign, clef->staffPosition);
             }
@@ -150,6 +154,9 @@ std::string describe(const Document &document)
                     std::format_to(out, "   event {} {}", time, event->duration);
                     for (auto &note : event->as<NoteEvent>().notes) {
                         std::format_to(out, " {}{}{}{}", note->pitch.step, note->pitch.alter, note->pitch.octave, note->tied ? "~" : "");
+                        if (note->tab) {
+                            std::format_to(out, "/{}:{}", note->tab->string, note->tab->fret);
+                        }
                     }
                     std::format_to(out, "\n");
                 }

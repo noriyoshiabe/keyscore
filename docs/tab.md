@@ -1,7 +1,8 @@
 # Tablature
 
 This document describes how tablature works.
-It is the design from roadmap step 13, and nothing in it is built yet.
+It is the design from roadmap step 13.
+Roadmap step 14a reads and saves the model, and nothing else in it is built yet.
 Roadmap step 14 builds the first version, and the sections say what comes later.
 The reasons are in `docs/decisions/0048-tab-positions-on-notes.md` to `0051-string-assignment.md`.
 

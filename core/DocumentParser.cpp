@@ -2,6 +2,7 @@
 
 #include "Document.h"
 #include "MNX.h"
+#include "PitchSpelling.h"
 #include "Type.h"
 #include "Util.h"
 
@@ -33,6 +34,86 @@ auto between = [](auto val, auto low, auto high) {
 auto includes = [](const auto &container, const auto &value) {
     return std::ranges::any_of(container, [value](const auto &x) { return x == value; });
 };
+
+// MNX writes the sounding pitch, and the document keeps the written one, `octaveTransposition` octaves above it.
+std::expected<Pitch, std::string> parsePitch(const MNX::Pitch &mnxPitch, int octaveTransposition)
+{
+    static const std::unordered_map<std::string_view, NoteStep> steps = {
+        {"A", NoteStep::A},
+        {"B", NoteStep::B},
+        {"C", NoteStep::C},
+        {"D", NoteStep::D},
+        {"E", NoteStep::E},
+        {"F", NoteStep::F},
+        {"G", NoteStep::G},
+    };
+
+    Pitch pitch{};
+
+    if (mnxPitch.alter) {
+        auto alter = mnxPitch.alter.value();
+        if (!between(alter, -3, 3)) {
+            return std::unexpected(std::format("alter of Pitch is invalid.: {}", alter));
+        }
+        pitch.alter = alter;
+    }
+
+    auto octave = mnxPitch.octave;
+    if (!between(octave, -1, 9)) {
+        return std::unexpected(std::format("octave of Pitch is invalid.: {}", octave));
+    }
+    pitch.octave = octave - octaveTransposition;
+
+    auto step = steps.find(mnxPitch.step);
+    if (step == steps.end()) {
+        return std::unexpected(std::format("Unknown NoteStep: {}", mnxPitch.step));
+    }
+    pitch.step = step->second;
+
+    return pitch;
+}
+
+// The octaves that a part sounds above its written pitch, or 0 for a transposition that is not by octaves.
+// Keyscore has one key for the whole piece, so it cannot write a part in another key.
+// See docs/decisions/0052-octave-transpositions.md.
+int octaveTransposition(const MNX::PartTransposition &mnxTransposition)
+{
+    auto [halfSteps, staffDistance] = mnxTransposition.interval;
+    if (halfSteps % 12 != 0 || staffDistance != halfSteps / 12 * 7) {
+        return 0;
+    }
+    // The interval goes from the sounding pitch to the written one, so a guitar, written an octave above, has 12.
+    return -halfSteps / 12;
+}
+
+// MNX lets a tab leave out the fret, which then follows from the pitch and the string.
+// A tab that the tuning cannot play is dropped, as if no string could play the note.
+std::optional<TabPosition> tabPosition(const MNX::NoteTab &mnxTab, const Pitch &pitch, const std::vector<Pitch> &tuning)
+{
+    if (!between(mnxTab.string, 1, static_cast<int>(tuning.size()))) {
+        return std::nullopt;
+    }
+    auto fret = mnxTab.fret.value_or(semitones(pitch) - semitones(tuning[mnxTab.string - 1]));
+    if (!between(fret, 0, MaxFret)) {
+        return std::nullopt;
+    }
+    return TabPosition{mnxTab.string, fret};
+}
+
+std::expected<StaffNotation, std::string> parseStaffNotation(std::string_view str)
+{
+    static const std::unordered_map<std::string_view, StaffNotation> conversion = {
+        {"standard", StaffNotation::Standard},
+        {"tab", StaffNotation::Tab},
+        {"both", StaffNotation::Both},
+    };
+
+    auto it = conversion.find(str);
+    if (it == conversion.end()) {
+        return std::unexpected(std::format("Unknown staff notation: {}", str));
+    }
+    return it->second;
+}
 
 std::expected<NoteValueBase, std::string> convertNoteValueBase(std::string_view str)
 {
@@ -299,6 +380,10 @@ std::expected<void, std::string> DocumentParser::parsePart(const MNX::Part &mnxP
         document.addStaff(part, staff);
     }
 
+    if (mnxPart.transposition) {
+        document.setOctaveTransposition(part, octaveTransposition(*mnxPart.transposition));
+    }
+
     currentPart = part;
     currentMeasure = 1;
 
@@ -311,11 +396,41 @@ std::expected<void, std::string> DocumentParser::parsePart(const MNX::Part &mnxP
         ++currentMeasure;
     }
 
+    // A tab staff needs a tuning. See docs/decisions/0049-tab-as-staff-notation.md.
+    if (mnxPart.staffNotations && !part->tuning.empty()) {
+        for (auto [staff, name] : std::views::zip(part->staffs, *mnxPart.staffNotations)) {
+            auto notation = parseStaffNotation(name);
+            if (!notation) {
+                return std::unexpected(notation.error());
+            }
+            document.setNotation(staff, notation.value());
+        }
+    }
+
     return {};
 }
 
 std::expected<void, std::string> DocumentParser::parsePartMeasure(const MNX::PartMeasure &mnxPartMeasure)
 {
+    // Keyscore keeps one tuning for the whole part, so it reads only the one at the start of the piece.
+    // The tuning comes before the sequences, whose tabs need it.
+    if (currentMeasure == 1 && mnxPartMeasure.stringConfigs) {
+        auto atStart = std::ranges::find_if(*mnxPartMeasure.stringConfigs, [](auto &config) {
+            return !config.position || config.position->fraction[0] == 0;
+        });
+        if (atStart != mnxPartMeasure.stringConfigs->end()) {
+            std::vector<Pitch> tuning;
+            for (auto &mnxPitch : atStart->config.strings) {
+                auto pitch = parsePitch(mnxPitch, currentPart->octaveTransposition);
+                if (!pitch) {
+                    return std::unexpected(pitch.error());
+                }
+                tuning.push_back(pitch.value());
+            }
+            document.setTuning(currentPart, std::move(tuning));
+        }
+    }
+
     if (mnxPartMeasure.clefs) {
         for (auto mnxPositionedClef : mnxPartMeasure.clefs.value()) {
             if (auto result = selectStaff(mnxPositionedClef.staff); !result) {
@@ -495,50 +610,19 @@ std::expected<void, std::string> DocumentParser::parseEvent(const MNX::Event &mn
 
 std::expected<void, std::string> DocumentParser::parseNote(const MNX::Note &mnxNote)
 {
-    auto convertNoteStep = [](std::string_view str) -> std::expected<NoteStep, std::string> {
-        static const std::unordered_map<std::string_view, NoteStep> conversion = {
-            {"A", NoteStep::A},
-            {"B", NoteStep::B},
-            {"C", NoteStep::C},
-            {"D", NoteStep::D},
-            {"E", NoteStep::E},
-            {"F", NoteStep::F},
-            {"G", NoteStep::G},
-        };
-
-        auto it = conversion.find(str);
-        if (it == conversion.end()) {
-            return std::unexpected(std::format("Unknown NoteStep: {}", str));
-        }
-
-        return it->second;
-    };
-
     auto note = std::make_shared<Note>();
 
     note->id = ID::generate();
 
-    if (mnxNote.pitch.alter) {
-        auto alter = mnxNote.pitch.alter.value();
-
-        if (!between(alter, -3, 3)) {
-            return std::unexpected(std::format("alter of Pitch is invalid.: {}", alter));
-        }
-
-        note->pitch.alter = alter;
+    auto pitch = parsePitch(mnxNote.pitch, currentPart->octaveTransposition);
+    if (!pitch) {
+        return std::unexpected(pitch.error());
     }
+    note->pitch = pitch.value();
 
-    auto octave = mnxNote.pitch.octave;
-    if (!between(octave, -1, 9)) {
-        return std::unexpected(std::format("octave of Pitch is invalid.: {}", octave));
+    if (mnxNote.tab) {
+        note->tab = tabPosition(*mnxNote.tab, note->pitch, currentPart->tuning);
     }
-    note->pitch.octave = octave;
-
-    auto step = convertNoteStep(mnxNote.pitch.step);
-    if (!step) {
-        return std::unexpected(step.error());
-    }
-    note->pitch.step = step.value();
 
     if (mnxNote.id) {
         notesByID[*mnxNote.id] = note;

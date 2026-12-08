@@ -129,12 +129,29 @@ struct nlohmann::adl_serializer<MNX::Tie> {
 };
 
 template <>
+struct nlohmann::adl_serializer<MNX::NoteTab> {
+    static void from_json(const nlohmann::json &j, auto &v)
+    {
+        v.string = j.at("string");
+        v.fret = j.value("fret", std::optional<int>(std::nullopt));
+    }
+
+    static void to_json(nlohmann::json &j, const auto &v)
+    {
+        j["string"] = v.string;
+        if (v.fret)
+            j["fret"] = v.fret.value();
+    }
+};
+
+template <>
 struct nlohmann::adl_serializer<MNX::Note> {
     static void from_json(const nlohmann::json &j, auto &v)
     {
         v.id = j.value("id", std::optional<std::string>(std::nullopt));
         v.pitch = j.at("pitch");
         v.ties = j.value("ties", std::optional<std::vector<MNX::Tie>>(std::nullopt));
+        v.tab = j.value("tab", std::optional<MNX::NoteTab>(std::nullopt));
     }
 
     static void to_json(nlohmann::json &j, const auto &v)
@@ -144,6 +161,8 @@ struct nlohmann::adl_serializer<MNX::Note> {
         j["pitch"] = v.pitch;
         if (v.ties)
             j["ties"] = v.ties.value();
+        if (v.tab)
+            j["tab"] = v.tab.value();
     }
 };
 
@@ -261,10 +280,46 @@ struct nlohmann::adl_serializer<MNX::Sequence> {
 };
 
 template <>
+struct nlohmann::adl_serializer<MNX::StringConfig> {
+    static void from_json(const nlohmann::json &j, auto &v)
+    {
+        v.strings.clear();
+        for (auto &string : j.at("strings")) {
+            v.strings.push_back(string.at("pitch"));
+        }
+    }
+
+    static void to_json(nlohmann::json &j, const auto &v)
+    {
+        j["strings"] = nlohmann::json::array();
+        for (auto &pitch : v.strings) {
+            j["strings"].push_back({{"pitch", pitch}});
+        }
+    }
+};
+
+template <>
+struct nlohmann::adl_serializer<MNX::PositionedStringConfig> {
+    static void from_json(const nlohmann::json &j, auto &v)
+    {
+        v.config = j.at("config");
+        v.position = j.value("position", std::optional<MNX::RhythmicPosition>(std::nullopt));
+    }
+
+    static void to_json(nlohmann::json &j, const auto &v)
+    {
+        j["config"] = v.config;
+        if (v.position)
+            j["position"] = v.position.value();
+    }
+};
+
+template <>
 struct nlohmann::adl_serializer<MNX::PartMeasure> {
     static void from_json(const nlohmann::json &j, auto &v)
     {
         v.clefs = j.value("clefs", std::optional<std::vector<MNX::PositionedClef>>(std::nullopt));
+        v.stringConfigs = j.value("stringConfigs", std::optional<std::vector<MNX::PositionedStringConfig>>(std::nullopt));
         v.sequences = j.at("sequences");
     }
 
@@ -272,7 +327,24 @@ struct nlohmann::adl_serializer<MNX::PartMeasure> {
     {
         if (v.clefs)
             j["clefs"] = v.clefs.value();
+        if (v.stringConfigs)
+            j["stringConfigs"] = v.stringConfigs.value();
         j["sequences"] = v.sequences;
+    }
+};
+
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MNX::Interval, halfSteps, staffDistance)
+
+template <>
+struct nlohmann::adl_serializer<MNX::PartTransposition> {
+    static void from_json(const nlohmann::json &j, auto &v)
+    {
+        v.interval = j.at("interval");
+    }
+
+    static void to_json(nlohmann::json &j, const auto &v)
+    {
+        j["interval"] = v.interval;
     }
 };
 
@@ -281,6 +353,9 @@ struct nlohmann::adl_serializer<MNX::Part> {
     static void from_json(const nlohmann::json &j, auto &v)
     {
         v.staves = j.value("staves", std::optional<int>(std::nullopt));
+        v.transposition = j.value("transposition", std::optional<MNX::PartTransposition>(std::nullopt));
+        // The vendor data of others is not read, and is lost on save.
+        v.staffNotations = j.value(nlohmann::json::json_pointer("/_x/keyscore/staffNotations"), std::optional<std::vector<std::string>>(std::nullopt));
         v.measures = j.at("measures");
     }
 
@@ -288,6 +363,10 @@ struct nlohmann::adl_serializer<MNX::Part> {
     {
         if (v.staves)
             j["staves"] = v.staves.value();
+        if (v.transposition)
+            j["transposition"] = v.transposition.value();
+        if (v.staffNotations)
+            j["_x"]["keyscore"]["staffNotations"] = v.staffNotations.value();
         j["measures"] = v.measures;
     }
 };

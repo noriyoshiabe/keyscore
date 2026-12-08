@@ -116,6 +116,9 @@ struct Pitch {
     bool operator==(const Pitch &other) const = default;
 };
 
+// The highest fret that Keyscore writes. See docs/tab.md.
+constexpr int MaxFret = 24;
+
 // Where a note is played on a fretted instrument.
 struct TabPosition {
     // From 1, the highest string, as in MNX.
