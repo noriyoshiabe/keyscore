@@ -239,6 +239,24 @@ void Document::addStaff(std::shared_ptr<Part> part, std::shared_ptr<Staff> staff
     recordChange({Fraction::zero(), std::nullopt});
 }
 
+void Document::setTuning(std::shared_ptr<Part> part, std::vector<Pitch> tuning)
+{
+    part->tuning = std::move(tuning);
+    recordChange({Fraction::zero(), std::nullopt});
+}
+
+void Document::setOctaveTransposition(std::shared_ptr<Part> part, int octaves)
+{
+    part->octaveTransposition = octaves;
+    recordChange({Fraction::zero(), std::nullopt});
+}
+
+void Document::setNotation(std::shared_ptr<Staff> staff, StaffNotation notation)
+{
+    staff->notation = notation;
+    recordChange({Fraction::zero(), std::nullopt});
+}
+
 void Document::setClef(std::shared_ptr<Staff> staff, std::shared_ptr<ClefEvent> clefEvent)
 {
     clefEvent->parent = staff;

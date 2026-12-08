@@ -116,11 +116,22 @@ struct Pitch {
     bool operator==(const Pitch &other) const = default;
 };
 
+// Where a note is played on a fretted instrument.
+struct TabPosition {
+    // From 1, the highest string, as in MNX.
+    int string;
+    int fret;
+
+    bool operator==(const TabPosition &other) const = default;
+};
+
 struct Note {
     ID id;
     Pitch pitch;
     // Tied to the note of the same pitch in the next note event of the voice.
     bool tied = false;
+    // None when the note is not on a tab staff, or no string of the tuning can play it.
+    std::optional<TabPosition> tab;
     std::weak_ptr<NoteEvent> parent;
 };
 
@@ -185,8 +196,17 @@ struct Voice {
 // See docs/decisions/0026-four-voices-per-staff.md.
 constexpr int VoiceCount = 4;
 
+// What a staff draws: a five-line staff, a tab staff, or both, one under the other, from the same voices.
+// See docs/decisions/0049-tab-as-staff-notation.md.
+enum class StaffNotation {
+    Standard,
+    Tab,
+    Both,
+};
+
 struct Staff {
     ID id;
+    StaffNotation notation = StaffNotation::Standard;
     std::map<Fraction, std::shared_ptr<ClefEvent>> clefEvents;
     std::vector<std::shared_ptr<Voice>> voices;
     std::weak_ptr<Part> parent;
@@ -194,6 +214,11 @@ struct Staff {
 
 struct Part {
     ID id;
+    // The written pitch of each string, from string 1, the highest, down.
+    // Empty when the part has no tablature.
+    std::vector<Pitch> tuning;
+    // How many octaves the part sounds above its written pitch, such as -1 for a guitar.
+    int octaveTransposition = 0;
     std::vector<std::shared_ptr<Staff>> staffs;
 };
 
@@ -234,6 +259,9 @@ public:
     void addPart(std::shared_ptr<Part> part);
     // Gives the staff its VoiceCount voices.
     void addStaff(std::shared_ptr<Part> part, std::shared_ptr<Staff> staff);
+    void setTuning(std::shared_ptr<Part> part, std::vector<Pitch> tuning);
+    void setOctaveTransposition(std::shared_ptr<Part> part, int octaves);
+    void setNotation(std::shared_ptr<Staff> staff, StaffNotation notation);
     void setClef(std::shared_ptr<Staff> staff, std::shared_ptr<ClefEvent> clefEvent);
     void insertEvent(std::shared_ptr<Voice> voice, std::shared_ptr<VoiceEvent> event);
     void removeEvent(std::shared_ptr<VoiceEvent> event);
@@ -312,6 +340,25 @@ struct std::formatter<ClefSign> {
         }
 #undef CASE
         throw std::logic_error("Unknown ClefSign");
+    }
+};
+
+template <>
+struct std::formatter<StaffNotation> {
+    constexpr auto parse(std::format_parse_context &ctx)
+    {
+        return ctx.begin();
+    }
+    auto format(const StaffNotation notation, std::format_context &ctx) const
+    {
+#define CASE(v) case StaffNotation::v: return std::format_to(ctx.out(), "{}", #v)
+        switch (notation) {
+            CASE(Standard);
+            CASE(Tab);
+            CASE(Both);
+        }
+#undef CASE
+        throw std::logic_error("Unknown StaffNotation");
     }
 };
 
@@ -502,6 +549,9 @@ struct std::formatter<Note> {
             b.appendln("{}", note.pitch);
         });
         b.appendln("tied: {}", note.tied);
+        if (note.tab) {
+            b.appendln("tab: {} {}", note.tab->string, note.tab->fret);
+        }
         return std::format_to(ctx.out(), "{}", b.str());
     }
 };
@@ -581,6 +631,7 @@ struct std::formatter<Staff> {
     {
         auto b = util::indent_string_builder();
         b.appendln("id: {}", staff.id);
+        b.appendln("notation: {}", staff.notation);
         b.appendln("clefs:");
         b.indent([&]() {
             for (auto &[time, clefEvent] : staff.clefEvents) {
@@ -612,6 +663,15 @@ struct std::formatter<Part> {
     {
         auto b = util::indent_string_builder();
         b.appendln("id: {}", part.id);
+        b.appendln("tuning:");
+        b.indent([&]() {
+            for (auto &pitch : part.tuning) {
+                b.list([&]() {
+                    b.appendln("{}", pitch);
+                });
+            }
+        });
+        b.appendln("octaveTransposition: {}", part.octaveTransposition);
         b.appendln("staffs:");
         b.indent([&]() {
             for (auto &staff : part.staffs) {

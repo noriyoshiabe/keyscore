@@ -1,4 +1,5 @@
 #include "core/Document.h"
+#include "core/Tuning.h"
 #include "core/Type.h"
 
 #include <gtest/gtest.h>
@@ -236,4 +237,17 @@ TEST_F(DocumentTest, KeepsTheMinimumNumberOfMeasures)
     // In 4/4, an event in measure 6 makes the piece longer.
     document.insertEvent(voice, makeNoteEvent(Fraction(5, 1), Fraction(1, 4)));
     EXPECT_EQ(document.measureCount(), 6);
+}
+
+TEST_F(DocumentTest, TuningAndNotationCoverTheWholePiece)
+{
+    document.setTuning(part, GuitarTuning.tuning);
+    document.setOctaveTransposition(part, GuitarTuning.octaveTransposition);
+    document.setNotation(staff, StaffNotation::Both);
+    document.notify();
+
+    EXPECT_EQ(part->tuning.size(), 6);
+    EXPECT_EQ(part->octaveTransposition, -1);
+    EXPECT_EQ(staff->notation, StaffNotation::Both);
+    EXPECT_EQ(observer->notified.back(), (ChangeSet{{0, 1}, std::nullopt}));
 }

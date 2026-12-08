@@ -88,6 +88,14 @@ graph TD
   See `docs/decisions/0011-tuplet-groups.md`.
 - A `Voice` holds its `Slur`s, each from one note event to a later one, named by their IDs.
   See `docs/decisions/0025-slurs-in-voices.md`.
+- A `Part` can have a tuning: the written pitch of each string, from string 1, the highest, down.
+  It also has a transposition in octaves, -1 for a guitar or a bass, which sound an octave below how they are written.
+  `core/Tuning.h` has the presets of `docs/tab.md`.
+  A `Note` can have a tab position, a string and a fret, next to its pitch.
+  See `docs/decisions/0048-tab-positions-on-notes.md`.
+- A `Staff` has a notation: `Standard`, `Tab` or `Both`.
+  Nothing draws a tab staff yet.
+  See `docs/decisions/0049-tab-as-staff-notation.md`.
 - Children point to their parent with `std::weak_ptr`.
 - All changes go through the methods of `Document`: `addStaff`, `setKeySignature`, `insertEvent`, `removeEvent`, `shiftEvents`, `setClef` and others.
   They set parent pointers and record a `ChangeSet`.
