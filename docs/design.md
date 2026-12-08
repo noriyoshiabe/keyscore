@@ -119,7 +119,7 @@ The slurs of the notes of a chord to the same event become one slur.
 Other ties and slurs, such as ties that let the note ring or slurs to another voice, are skipped.
 Then it joins the note events that are tied in every note into one, unless they are on both sides of the edge of a tuplet.
 A slur that started or ended on a joined event starts or ends on the event they become.
-It skips grace notes, multi-note tremolos and spaces, but keeps the time that they take.
+It skips grace notes, the notes of a drum kit, multi-note tremolos and spaces, but keeps the time that they take.
 So the events after them stay in place, and the layout fills the empty time with rests.
 
 `DocumentWriter` converts `Document` to `MNX`, and `Document::save` writes it with `MNX::save`.
@@ -139,7 +139,7 @@ See `docs/decisions/0032-mnx-writer.md`.
 - `DocumentParser` reads the rests of MNX as empty time, and joins tied notes into one event.
   So a saved document reads back as it was.
   Only a tuplet over a barline reads back as two tuplets.
-- What `DocumentParser` skips is lost: grace notes, tremolos, beams, articulations, dynamics, lyrics, layouts, and the voice names of sequences.
+- What `DocumentParser` skips is lost: grace notes, the notes of a drum kit, tremolos, beams, articulations, dynamics, lyrics, layouts, and the voice names of sequences.
 
 ## Rendering pipeline
 

@@ -18,6 +18,8 @@ GlyphID LayoutContext::glyphIDFor(ClefSign clefSign)
         return GlyphID::fClef;
     case ClefSign::G:
         return GlyphID::gClef;
+    case ClefSign::P:
+        return GlyphID::unpitchedPercussionClef1;
     }
     throw util::runtime_error("Unimplemented GlyphID for clefSign={}", clefSign);
 }

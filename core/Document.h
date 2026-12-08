@@ -32,6 +32,7 @@ enum class ClefSign {
     C,
     F,
     G,
+    P,
 };
 
 enum class NoteValueBase {
@@ -307,6 +308,7 @@ struct std::formatter<ClefSign> {
             CASE(C);
             CASE(F);
             CASE(G);
+            CASE(P);
         }
 #undef CASE
         throw std::logic_error("Unknown ClefSign");

@@ -32,11 +32,14 @@ int diatonic(NoteStep step, int octave)
 }
 
 // The pitch on the line that a clef sign marks: G4 for G, F3 for F and C4 for C.
+// A percussion clef stands on the middle line, and the staff reads as with a G clef, so its line is B4.
 int diatonicOfClef(ClefSign sign)
 {
     switch (sign) {
     case ClefSign::G:
         return diatonic(NoteStep::G, 4);
+    case ClefSign::P:
+        return diatonic(NoteStep::B, 4);
     case ClefSign::F:
         return diatonic(NoteStep::F, 3);
     case ClefSign::C:

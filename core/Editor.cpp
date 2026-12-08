@@ -241,6 +241,7 @@ int Editor::octave() const
     switch (ContextResolver(*document).clefAt(*staff, cursor.time).sign) {
     case ClefSign::G:
     case ClefSign::C:
+    case ClefSign::P:
         return 4;
     case ClefSign::F:
         return 3;

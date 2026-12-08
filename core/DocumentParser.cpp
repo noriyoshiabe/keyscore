@@ -360,6 +360,7 @@ std::expected<void, std::string> DocumentParser::parsePositionedClef(const MNX::
             {"C", ClefSign::C},
             {"F", ClefSign::F},
             {"G", ClefSign::G},
+            {"P", ClefSign::P},
         };
 
         auto it = conversion.find(str);

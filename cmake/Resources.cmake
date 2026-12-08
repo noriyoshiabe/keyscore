@@ -16,7 +16,7 @@ FetchContent_Declare(bravura
 
 FetchContent_Declare(mnx
     GIT_REPOSITORY https://github.com/w3c-cg/mnx.git
-    GIT_TAG f2a9b5b9864f3c9bfdc74380ff2a760f74c7ce54
+    GIT_TAG f2f764985aabf663f5f384b47a34b791c41ad972
     GIT_SHALLOW FALSE
 )
 
