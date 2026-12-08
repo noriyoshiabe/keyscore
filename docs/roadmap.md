@@ -260,6 +260,12 @@ Check a bug off when it is fixed.
   Copy them with `copyfile` on macOS, replace with `ReplaceFileW` on Windows, and copy the extended attributes on Linux.
   Write a file with hard links in place, as GLib and Vim do.
   Check it on all three systems.
+- [ ] A file opens only if it passes the MNX schema, which allows no property that it does not know.
+  A file with a newer MNX feature does not open at all.
+  Read leniently: do not validate on load, or only warn, and keep the validation of saved files in the tests.
+  `MNX::load` must then also catch the exception for an unknown content type.
+- [ ] An error in a file does not say where it is.
+  Add the part and the measure to the errors of `DocumentParser`.
 
 ## Later
 
@@ -284,6 +290,13 @@ Not in a numbered step yet.
 - Transposing instruments: the key of each part from the key of the piece and its transposition, and a switch between written and sounding pitch.
   Until then, only octave transpositions are read, from step 14a.
 - Playback.
+- Refactoring of reading MNX:
+  - `DocumentParser` keeps its place in `current*` members, so the order of its steps is not seen in the code.
+    Pass the context of a part or a measure explicitly instead.
+  - Notation is skipped in two places: `MNX.cpp` drops the content of a tuplet other than events, and `DocumentParser` skips the rest.
+    Let `MNX` follow the file, and decide what to skip only in `DocumentParser`.
+  - A save loses what Keyscore does not read, such as articulations, layouts and the vendor data of others.
+    Decide before a release whether to keep it or to warn when such a file opens.
 - A menu bar or a command palette, made from the same actions as `keyMap`, for commands without keys and for the conventions of macOS.
   The menu bar is in the window on Windows and Linux, and at the top of the screen on macOS.
   Check that `Alt` alone, which focuses a menu bar in the window on Windows, does not get in the way of `Alt` + note name.
