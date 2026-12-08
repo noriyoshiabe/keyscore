@@ -31,10 +31,13 @@ set(KEYSCORE_RESOURCE_FILES
 
 set(KEYSCORE_MNX_EXAMPLES_DIR ${mnx_SOURCE_DIR}/doctools/media/examples/json)
 
+# The copy runs on every build, not after a link, so that a new Bravura or MNX commit reaches the copies without a link.
+# copy_if_different leaves the files that have not changed as they are.
 function(keyscore_copy_resources target)
-    add_custom_command(TARGET ${target} POST_BUILD
+    add_custom_target(${target}-resources ALL
         COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:${target}>/resources
         COMMAND ${CMAKE_COMMAND} -E copy_if_different ${KEYSCORE_RESOURCE_FILES} $<TARGET_FILE_DIR:${target}>/resources
         VERBATIM
     )
+    add_dependencies(${target} ${target}-resources)
 endfunction()
