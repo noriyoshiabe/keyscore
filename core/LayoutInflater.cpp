@@ -562,14 +562,16 @@ void LayoutInflater::inflateTabStaffLayout(StaffLayout &layout, const StaffPlan 
 {
     inflateTimeSignatureAndBarline(layout, staffPlan, measurePlan);
 
-    // The notes and rests of all voices go on the one tab staff.
-    // TODO: Keep the voices apart, as on the five-line staff, when collisions between voices are handled.
+    // The notes and rests of all voices go on the one tab staff, and the voices have their stems on either side, as on the five-line staff.
+    // TODO: Keep the rests of the voices apart when collisions between voices are handled.
     auto start = measurePlan.start;
+    auto drawnVoices = std::ranges::count_if(staffPlan.voices, [](auto &pair) { return !pair.second.notes.empty() || !pair.second.rests.empty(); });
     for (auto &[voiceIndex, voice] : staffPlan.voices) {
         for (auto &notePlan : voice.notes) {
             if (auto tabNoteEventLayout = inflateTabNoteEventLayout(notePlan, layout.stringCount, start)) {
                 tabNoteEventLayout->parent = layout.weak_from_this();
                 tabNoteEventLayout->voiceIndex = voiceIndex;
+                tabNoteEventLayout->multipleVoices = 1 < drawnVoices;
                 layout.children.push_back(tabNoteEventLayout);
             }
         }

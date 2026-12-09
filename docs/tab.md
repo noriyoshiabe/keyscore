@@ -59,9 +59,12 @@ The rows of a staff are the staves that it draws: one for `standard` and `tab`, 
 - A fret is a number on the line of its string, centered under the notehead of the note event, with the line cut out behind it.
   The digits are the fingering digits of SMuFL.
 - The notes of all voices go on the same tab staff.
-- The tab staff draws the rhythm with stems under the staff, in `both` too, as Japanese band scores do.
+- The tab staff draws the rhythm, in `both` too.
   Players in bands mostly read the tab staff, not the standard staff.
   - A quarter note and shorter have a stem, and flags until there are beams.
+  - The stem stands on the middle of the frets, as LilyPond draws it.
+    It goes up or down by the rules of the five-line staff, on the lines of the tab staff: by the fret furthest from the middle, or by the voice when the staff has more than one.
+    It starts outside the outer fret on its side, and does not cross the frets of a chord.
   - A half note draws its fret in a circle, with a stem.
   - A whole note draws its fret in a circle, without a stem.
   - Dots go after the fret.

@@ -372,6 +372,48 @@ TEST(LayoutTest, RebuildsTheMeasuresWhenTheNotationOrATabPositionChanges)
     EXPECT_EQ(withFret[1], tab[1]);
 }
 
+TEST(LayoutTest, TurnsTheStemsOfATabStaffByTheFretsOrTheVoices)
+{
+    auto document = Document::newDocument();
+    auto part = document.parts[0];
+    auto staff = part->staffs[0];
+    document.setTuning(part, GuitarTuning.tuning);
+    document.setNotation(staff, StaffNotation::Tab);
+    auto insertFret = [&](int voice, Fraction time, int string) {
+        auto noteEvent = std::make_shared<NoteEvent>();
+        noteEvent->id = ID::generate();
+        noteEvent->time = time;
+        noteEvent->duration = {1, 4};
+        auto note = std::make_shared<Note>();
+        note->id = ID::generate();
+        note->pitch = {0, 4, NoteStep::C};
+        note->tab = TabPosition{string, 0};
+        noteEvent->notes.push_back(note);
+        document.insertEvent(staff->voices[voice], noteEvent);
+    };
+    // Measure 1 has one voice, with a fret on the top string and one on the bottom string.
+    // Measure 2 has two voices, both on the top string.
+    insertFret(0, {0, 4}, 1);
+    insertFret(0, {1, 4}, 6);
+    insertFret(0, {4, 4}, 1);
+    insertFret(1, {4, 4}, 1);
+    document.notify();
+
+    std::vector<bool> stemsUp;
+    for (auto &system : systemsOf(std::move(document))) {
+        for (auto &measure : system->children) {
+            for (auto &row : measure->children) {
+                for (auto &element : row->children) {
+                    if (element->is<TabNoteEventLayout>()) {
+                        stemsUp.push_back(element->as<TabNoteEventLayout>().stemUp());
+                    }
+                }
+            }
+        }
+    }
+    EXPECT_EQ(stemsUp, (std::vector{false, true, true, false}));
+}
+
 TEST(LayoutTest, LeavesAKeyChangeAtTheLineStartToTheHeader)
 {
     auto document = quarterNotes();

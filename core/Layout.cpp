@@ -949,7 +949,6 @@ float TabNoteEventLayout::leftBearing() const
     return std::ranges::max(children | std::views::transform([](auto &child) { return child->template as<FretLayout>().leftBearing(); }));
 }
 
-// The stem and the flag stand on the middle of the frets, so the frets reach further left.
 void TabNoteEventLayout::measure()
 {
     bBox = {};
@@ -962,10 +961,11 @@ void TabNoteEventLayout::measure()
         return;
     }
     auto halfThickness = ctx->stemThickness() / 2;
-    bBox |= BBox{{centerX() - halfThickness, stemBottom()}, {centerX() + halfThickness, stemTop()}};
+    auto [bottom, top] = std::minmax({stemStart(), stemEnd()});
+    bBox |= BBox{{centerX() - halfThickness, bottom}, {centerX() + halfThickness, top}};
     if (auto flag = this->flag()) {
         auto &glyph = ctx->font->glyphs.at(flag->glyph);
-        bBox |= glyph.bBox + Point(centerX() - halfThickness - flag->stemAnchor.x, stemBottom());
+        bBox |= glyph.bBox + Point(centerX() - halfThickness - flag->stemAnchor.x, stemEnd());
     }
 }
 
@@ -982,9 +982,9 @@ void TabNoteEventLayout::draw(DrawContext &dc) const
 
     dc.save();
     dc.setStrokeWidth(ctx->stemThickness());
-    dc.strokeLine({x, stemTop()}, {x, flag ? stemBottom() + flag->stemAnchor.y : stemBottom()});
+    dc.strokeLine({x, stemStart()}, {x, flag ? stemEnd() + flag->stemAnchor.y : stemEnd()});
     if (flag) {
-        dc.fillGlyphAt(ctx->font->glyphs.at(flag->glyph), {x - halfThickness - flag->stemAnchor.x, stemBottom()});
+        dc.fillGlyphAt(ctx->font->glyphs.at(flag->glyph), {x - halfThickness - flag->stemAnchor.x, stemEnd()});
     }
     dc.restore();
 }
@@ -1000,27 +1000,57 @@ bool TabNoteEventLayout::circlesFrets() const
     return NoteValueBase::half <= duration.base;
 }
 
+// The same rule as NoteEventLayout::stemUp, on the lines of the tab staff.
+// More than one voice: up for voices 1 and 3, and down for 2 and 4.
+// One voice: the fret furthest from the middle of the staff decides, and a chord as far above it as below has its stem down.
+bool TabNoteEventLayout::stemUp() const
+{
+    if (multipleVoices) {
+        return voiceIndex % 2 == 0;
+    }
+    auto middle = staffOf(*this).middle();
+    return highestFretY() - middle < middle - lowestFretY();
+}
+
 // A whole note and longer have no stem, as on the five-line staff.
 bool TabNoteEventLayout::hasStem() const
 {
     return duration.base < NoteValueBase::whole;
 }
 
-// The stem starts a staff space under the bottom line, clear of a fret on the bottom string, even in a circle.
-float TabNoteEventLayout::stemTop() const
+// The stem starts just outside the outer fret on its side, so it does not cross the frets of a chord.
+float TabNoteEventLayout::stemStart() const
 {
-    return staffOf(*this).bottomLine() - 1;
+    constexpr float Gap = 0.15;
+    if (stemUp()) {
+        return std::ranges::max(children | std::views::transform([](auto &child) { return child->bBox.NE.y; })) + Gap;
+    }
+    return std::ranges::min(children | std::views::transform([](auto &child) { return child->bBox.SW.y; })) - Gap;
 }
 
-float TabNoteEventLayout::stemBottom() const
+// As on the five-line staff, the stem is StemLength from the outer fret, and reaches at least the middle of the staff.
+float TabNoteEventLayout::stemEnd() const
 {
-    constexpr float TabStemLength = 2.5;
-    return stemTop() - TabStemLength;
+    auto middle = staffOf(*this).middle();
+    if (stemUp()) {
+        return std::max(highestFretY() + StemLength, middle);
+    }
+    return std::min(lowestFretY() - StemLength, middle);
+}
+
+float TabNoteEventLayout::highestFretY() const
+{
+    return std::ranges::max(children | std::views::transform([&](auto &child) { return ctx->yForString(child->template as<FretLayout>().string); }));
+}
+
+float TabNoteEventLayout::lowestFretY() const
+{
+    return std::ranges::min(children | std::views::transform([&](auto &child) { return ctx->yForString(child->template as<FretLayout>().string); }));
 }
 
 std::optional<LayoutContext::Flag> TabNoteEventLayout::flag() const
 {
-    return ctx->flagFor(duration.base, false);
+    return ctx->flagFor(duration.base, stemUp());
 }
 
 std::string FretLayout::name() const

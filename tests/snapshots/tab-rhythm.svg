@@ -97,15 +97,15 @@
 <line x1="159.72" y1="223.92" x2="304.41" y2="223.92" stroke="#000000" stroke-width="1.30"/>
 <line x1="159.72" y1="238.92" x2="168.22" y2="238.92" stroke="#000000" stroke-width="1.30"/>
 <line x1="189.78" y1="238.92" x2="304.41" y2="238.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="179.00" y1="248.92" x2="179.00" y2="273.92" stroke="#000000" stroke-width="1.20"/>
+<line x1="179.00" y1="230.18" x2="179.00" y2="201.42" stroke="#000000" stroke-width="1.20"/>
 <use href="#fingering1" transform="translate(171.02 243.94) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#fingering2" transform="translate(177.30 243.94) scale(10.0000 -10.0000)" fill="#000000"/>
 <path d="M 188.28 238.92 C 188.28 234.92 184.13 231.68 179.00 231.68 C 173.87 231.68 169.72 234.92 169.72 238.92 C 169.72 242.92 173.87 246.16 179.00 246.16 C 184.13 246.16 188.28 242.92 188.28 238.92 M 187.08 238.92 C 187.08 242.26 183.46 244.96 179.00 244.96 C 174.54 244.96 170.92 242.26 170.92 238.92 C 170.92 235.58 174.54 232.88 179.00 232.88 C 183.46 232.88 187.08 235.58 187.08 238.92 Z" fill="#000000"/>
-<line x1="234.18" y1="248.92" x2="234.18" y2="273.92" stroke="#000000" stroke-width="1.20"/>
+<line x1="234.18" y1="200.54" x2="234.18" y2="228.92" stroke="#000000" stroke-width="1.20"/>
 <use href="#fingering2" transform="translate(229.34 198.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#augmentationDot" transform="translate(240.72 193.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<line x1="274.69" y1="248.92" x2="274.69" y2="272.60" stroke="#000000" stroke-width="1.20"/>
-<use href="#flag8thDown" transform="translate(274.09 273.92) scale(10.0000 -10.0000)" fill="#000000"/>
+<line x1="274.69" y1="185.46" x2="274.69" y2="212.60" stroke="#000000" stroke-width="1.20"/>
+<use href="#flag8thDown" transform="translate(274.09 213.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#fingering0" transform="translate(269.59 183.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <line x1="303.61" y1="239.57" x2="303.61" y2="163.27" stroke="#000000" stroke-width="1.60"/>
 <line x1="159.72" y1="298.92" x2="304.41" y2="298.92" stroke="#000000" stroke-width="1.30"/>
@@ -141,17 +141,17 @@
 <line x1="487.89" y1="208.92" x2="512.00" y2="208.92" stroke="#000000" stroke-width="1.30"/>
 <line x1="304.41" y1="223.92" x2="512.00" y2="223.92" stroke="#000000" stroke-width="1.30"/>
 <line x1="304.41" y1="238.92" x2="512.00" y2="238.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="320.31" y1="248.92" x2="320.31" y2="272.64" stroke="#000000" stroke-width="1.20"/>
-<use href="#flag16thDown" transform="translate(319.71 273.92) scale(10.0000 -10.0000)" fill="#000000"/>
+<line x1="320.31" y1="185.50" x2="320.31" y2="212.64" stroke="#000000" stroke-width="1.20"/>
+<use href="#flag16thDown" transform="translate(319.71 213.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#fingering1" transform="translate(317.17 184.00) scale(10.0000 -10.0000)" fill="#000000"/>
-<line x1="363.64" y1="248.92" x2="363.64" y2="278.40" stroke="#000000" stroke-width="1.20"/>
-<use href="#flag32ndDown" transform="translate(363.04 273.92) scale(10.0000 -10.0000)" fill="#000000"/>
+<line x1="363.64" y1="185.46" x2="363.64" y2="218.40" stroke="#000000" stroke-width="1.20"/>
+<use href="#flag32ndDown" transform="translate(363.04 213.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#fingering3" transform="translate(359.14 183.96) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#rest32nd" transform="translate(378.96 199.94) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#rest8th" transform="translate(398.48 199.88) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#restQuarter" transform="translate(419.89 201.38) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#restQuarter" transform="translate(448.06 201.38) scale(10.0000 -10.0000)" fill="#000000"/>
-<line x1="482.09" y1="248.92" x2="482.09" y2="273.92" stroke="#000000" stroke-width="1.20"/>
+<line x1="482.09" y1="202.38" x2="482.09" y2="173.92" stroke="#000000" stroke-width="1.20"/>
 <use href="#fingering0" transform="translate(476.99 213.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <line x1="511.20" y1="239.57" x2="511.20" y2="163.27" stroke="#000000" stroke-width="1.60"/>
 <line x1="304.41" y1="298.92" x2="512.00" y2="298.92" stroke="#000000" stroke-width="1.30"/>
@@ -161,7 +161,7 @@
 <line x1="304.41" y1="343.92" x2="512.00" y2="343.92" stroke="#000000" stroke-width="1.30"/>
 <use href="#restHalf" transform="translate(314.41 328.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#restQuarter" transform="translate(448.06 321.38) scale(10.0000 -10.0000)" fill="#000000"/>
-<line x1="482.09" y1="353.92" x2="482.09" y2="378.92" stroke="#000000" stroke-width="1.20"/>
+<line x1="482.09" y1="322.38" x2="482.09" y2="293.92" stroke="#000000" stroke-width="1.20"/>
 <use href="#fingering0" transform="translate(476.99 333.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <line x1="511.20" y1="344.57" x2="511.20" y2="298.27" stroke="#000000" stroke-width="1.60"/>
 <line x1="512.00" y1="113.92" x2="650.08" y2="113.92" stroke="#000000" stroke-width="1.30"/>
@@ -190,9 +190,9 @@
 <line x1="512.00" y1="223.92" x2="549.79" y2="223.92" stroke="#000000" stroke-width="1.30"/>
 <line x1="573.57" y1="223.92" x2="650.08" y2="223.92" stroke="#000000" stroke-width="1.30"/>
 <line x1="512.00" y1="238.92" x2="650.08" y2="238.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="527.90" y1="248.92" x2="527.90" y2="273.92" stroke="#000000" stroke-width="1.20"/>
+<line x1="527.90" y1="202.38" x2="527.90" y2="173.92" stroke="#000000" stroke-width="1.20"/>
 <use href="#fingering0" transform="translate(522.80 213.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<line x1="558.43" y1="248.92" x2="558.43" y2="273.92" stroke="#000000" stroke-width="1.20"/>
+<line x1="558.43" y1="185.28" x2="558.43" y2="158.92" stroke="#000000" stroke-width="1.20"/>
 <use href="#fingering3" transform="translate(553.93 228.96) scale(10.0000 -10.0000)" fill="#000000"/>
 <path d="M 565.57 223.92 C 565.57 219.98 562.38 216.78 558.43 216.78 C 554.49 216.78 551.29 219.98 551.29 223.92 C 551.29 227.86 554.49 231.06 558.43 231.06 C 562.38 231.06 565.57 227.86 565.57 223.92 M 564.37 223.92 C 564.37 227.20 561.72 229.86 558.43 229.86 C 555.15 229.86 552.49 227.20 552.49 223.92 C 552.49 220.64 555.15 217.98 558.43 217.98 C 561.72 217.98 564.37 220.64 564.37 223.92 Z" fill="#000000"/>
 <use href="#augmentationDot" transform="translate(568.07 223.92) scale(10.0000 -10.0000)" fill="#000000"/>
@@ -208,7 +208,7 @@
 <line x1="512.00" y1="328.92" x2="650.08" y2="328.92" stroke="#000000" stroke-width="1.30"/>
 <line x1="512.00" y1="343.92" x2="522.10" y2="343.92" stroke="#000000" stroke-width="1.30"/>
 <line x1="533.70" y1="343.92" x2="650.08" y2="343.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="527.90" y1="353.92" x2="527.90" y2="378.92" stroke="#000000" stroke-width="1.20"/>
+<line x1="527.90" y1="337.38" x2="527.90" y2="308.92" stroke="#000000" stroke-width="1.20"/>
 <use href="#fingering0" transform="translate(522.80 348.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#restQuarter" transform="translate(552.57 321.38) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#restHalf" transform="translate(605.81 328.92) scale(10.0000 -10.0000)" fill="#000000"/>

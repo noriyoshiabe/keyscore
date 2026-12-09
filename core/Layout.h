@@ -403,13 +403,15 @@ private:
 
 // A note event on a tab staff: the frets of its notes that have a tab position, and its rhythm.
 // It shares the column of the note event on the five-line staff above.
-// The stem stands under the staff, as Japanese band scores write it. See docs/tab.md.
+// See docs/decisions/0055-stems-on-the-frets.md.
 class TabNoteEventLayout : public ElementLayout {
 public:
     int voiceIndex;
     std::shared_ptr<const NoteEvent> noteEvent;
     Fraction time;
     NoteValue duration;
+    // Whether another voice of the staff is drawn in the measure.
+    bool multipleVoices = false;
 
     std::string name() const override;
 
@@ -427,13 +429,17 @@ public:
     float centerX() const;
     // A half note and longer draw their frets in circles.
     bool circlesFrets() const;
+    bool stemUp() const;
 
 private:
     bool hasStem() const;
-    // The stem from under the staff down, in the coordinates of the staff, and the flag at its end.
-    float stemTop() const;
-    float stemBottom() const;
+    // Where the stem starts and ends, in the coordinates of the staff, and the flag at its end.
+    float stemStart() const;
+    float stemEnd() const;
     std::optional<LayoutContext::Flag> flag() const;
+    // The lines of the highest and the lowest string with a fret.
+    float highestFretY() const;
+    float lowestFretY() const;
 };
 
 // The fret of a note on the line of its string, centered under the notehead that the five-line staff draws.
