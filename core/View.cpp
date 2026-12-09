@@ -25,7 +25,8 @@ namespace {
 std::optional<float> cursorX(const StaffLayout &staffLayout, const ViewContext &ctx)
 {
     auto &cursor = ctx.editor->cursor;
-    if (staffLayout.partIndex != cursor.part || staffLayout.staffIndex != cursor.staff) {
+    // TODO: Draw the cursor in the row that it is in, when the cursor has a row.
+    if (staffLayout.partIndex != cursor.part || staffLayout.staffIndex != cursor.staff || staffLayout.rowIndex != 0) {
         return std::nullopt;
     }
 
@@ -287,6 +288,16 @@ std::optional<float> StaffView::cursorX() const
     return ::cursorX(layout->as<StaffLayout>(), *ctx);
 }
 
+float StaffView::cursorBottom() const
+{
+    return layout->as<StaffLayout>().bottomLine() - 1;
+}
+
+float StaffView::cursorTop() const
+{
+    return layout->as<StaffLayout>().topLine() + 1;
+}
+
 void StaffView::draw(DrawContext &dc)
 {
     View::draw(dc);
@@ -295,7 +306,7 @@ void StaffView::draw(DrawContext &dc)
         dc.save();
         dc.setStrokeWidth(0.2);
         dc.setStrokeColor(Color::blue());
-        dc.strokeLine({*x, StaffView::CursorBottom}, {*x, StaffView::CursorTop});
+        dc.strokeLine({*x, cursorBottom()}, {*x, cursorTop()});
         dc.restore();
     }
 }

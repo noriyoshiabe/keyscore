@@ -94,7 +94,7 @@ graph TD
   A `Note` can have a tab position, a string and a fret, next to its pitch.
   See `docs/decisions/0048-tab-positions-on-notes.md`.
 - A `Staff` has a notation: `Standard`, `Tab` or `Both`.
-  Nothing draws a tab staff yet.
+  The layout draws it as rows, which the rendering pipeline below explains.
   See `docs/decisions/0049-tab-as-staff-notation.md`.
 - Children point to their parent with `std::weak_ptr`.
 - All changes go through the methods of `Document`: `addStaff`, `setKeySignature`, `insertEvent`, `removeEvent`, `shiftEvents`, `setClef` and others.
@@ -190,6 +190,13 @@ graph LR
    `NoteEventLayout` decides its stem direction from that, its voice and its notes, and draws one stem and one flag for the chord.
    Ties and slurs go on the side that `NoteEventLayout::curvesAbove` gives.
    See `docs/decisions/0030-stem-directions.md`.
+   A staff gets one `StaffLayout` for each of its rows: a five-line staff for `Standard`, a tab staff for `Tab`, and both, the tab staff under, for `Both`.
+   A staff of a part without a tuning draws a five-line staff whatever its notation.
+   The row of a tab staff has the time signature, the barline, and a `TabNoteEventLayout` for each note event of any voice with a tab position.
+   Its `FretLayout`s stand on the lines of their strings, centered under the notehead that the five-line staff draws, and the lines stop around them.
+   A note without a tab position, or on a string that the tuning does not have, draws nothing there.
+   The tab staff has no clef changes, key signatures, ties, slurs or tuplet brackets.
+   See `docs/decisions/0053-drawing-tab-staves.md`.
 3. `LayoutDimensioner` measures each element with the font metrics.
    It sets the bounding box as if the element were at x = 0.
 4. `LayoutAligner` puts the elements of all parts in a measure into shared columns (`Alignment`).
@@ -204,6 +211,7 @@ graph LR
 5. `LayoutInflater` makes a `SystemHeaderLayout` for the start of each measure.
    A header shows the clef and the key signature of each staff in effect at that time, aligned in columns like a measure.
    A header element has the ID of the event in effect, so a click on it selects that event.
+   The row of a tab staff shows only the tab clef, which has no ID.
    Headers are reused by `systemHeaderLayoutKey`, as measures are, which the end of this section explains.
    See `docs/decisions/0016-system-header.md`.
 6. `LineBreaker` decides which measures go in each line, from the widths of the measures and the headers, and the width between the page margins.
@@ -212,11 +220,12 @@ graph LR
    The breaker takes both widths.
    A line before a line that starts with a key change ends with a `SystemCourtesyLayout`, the courtesy key signature.
    The breaker adds its width, and gives up measures from the line until it fits.
+   Its row of a tab staff is empty, and only the lines go on there.
    See `docs/decisions/0020-key-changes.md`.
 7. Each line becomes a `SystemLayout`: the header of its first measure, then its measures, and the courtesy key signature if it has one.
    `SystemLayout::justify` stretches the springs of every line but the last, so the line fills the width between the page margins.
    `SystemLayout::arrange` places the header and the measures side by side.
-   The staves of a measure stand one under the other, at a fixed distance.
+   The rows of the staves of a measure stand one under the other, each 6 staff spaces under the bottom line of the row above.
    See `docs/decisions/0017-line-breaking.md`.
    The systems stand one under the other in a `PageLayout`, inside the page margins.
    A system that does not fit goes to a new page, and the pages stand one under the other.
@@ -274,6 +283,9 @@ See `docs/decisions/0002-virtual-methods-instead-of-visitor.md`.
   One staff space is the distance between two staff lines, and is 1/4 of the font em.
   `MusicFont` converts font units to staff spaces.
 - The y axis points up.
+- In a staff, the top line is at y = 3.
+  A five-line staff has its lines 1 staff space apart, down to y = -1.
+  A tab staff has its lines 1.5 staff spaces apart, from string 1 down.
 - Only `Window` converts to pixels.
   `Window::pixelPerEM` is the number of pixels per staff space, despite its name.
 
@@ -312,7 +324,7 @@ graph LR
   Elements that the layout makes up, such as rests, have no ID and cannot be selected.
 - `Editor` holds the selection as element IDs, the `Cursor` and the chosen note value.
   A `Cursor` is a part, a staff and a voice, as indices, and a time.
-  `StaffView` draws it as a blue line, left of the column of the note or rest at its time, or of the barline at the end of the measure.
+  `StaffView` draws it as a blue line on the first row of the staff, left of the column of the note or rest at its time, or of the barline at the end of the measure.
   Between columns, such as after an eighth rest entered in a measure that is still drawn with a whole rest, it stands between the columns before and after by the time.
   So the cursor is seen to move on every entry, by steps that do not depend on the widths of the glyphs.
   It runs `Command`s and keeps the undo and redo stacks.

@@ -32,6 +32,9 @@ public:
     std::vector<const Glyph *> glyphsForTimeSigNumber(int number);
     // The digits of `number`, from left to right.
     std::vector<const Glyph *> glyphsForTupletNumber(int number);
+    // The digits of `fret`, from left to right.
+    std::vector<const Glyph *> glyphsForFret(int fret);
+    const Glyph &glyphForTabClef(int stringCount);
     const Glyph &glyphForRest(NoteValueBase noteValueBase);
     // The sharp for a positive `fifths`, and the flat otherwise.
     const Glyph &glyphForKeySignature(int fifths);
@@ -39,6 +42,8 @@ public:
     const Glyph *glyphForAccidental(int alter);
 
     float yForStaffPosition(int staffPosition);
+    // The y of the line of `string` on a tab staff, from 1 for the top line.
+    float yForString(int string);
     float thicknessForBarlineType(BarlineType barlineType);
     float staffLineThickness();
     float legerLineExtension();

@@ -4,6 +4,7 @@
 #include "Document.h"
 #include "Layout.h"
 #include "LayoutAligner.h"
+#include "LayoutContext.h"
 #include "LayoutDimensioner.h"
 #include "LayoutPlan.h"
 #include "LayoutSlurConnector.h"
@@ -19,14 +20,15 @@
 #include <iterator>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
 namespace {
 
-// The distance between the top lines of two staves next to each other.
+// The distance from the bottom line of a row of a staff to the top line of the row under it.
 // TODO: Leave the room that the notes between the staves need.
-constexpr float StaffDistance = 10;
+constexpr float StaffGap = 6;
 
 // FIXME: Stems and flags are drawn outside the bounding boxes, so they would be cut off at the top.
 // Leave room for an up stem above each system until the layout includes them.
@@ -86,12 +88,51 @@ bool hasKeyChange(const MeasurePlan &measurePlan)
     });
 }
 
+// The rows that `staff` draws, from the top.
+// A part without a tuning has no strings for a tab staff, so its staves draw a five-line staff whatever their notation.
+std::vector<StaffRow> rowsOf(const Staff &staff)
+{
+    auto part = staff.parent.lock();
+    if (!part || part->tuning.empty()) {
+        return {StaffRow::Standard};
+    }
+    switch (staff.notation) {
+    case StaffNotation::Standard:
+        return {StaffRow::Standard};
+    case StaffNotation::Tab:
+        return {StaffRow::Tab};
+    case StaffNotation::Both:
+        return {StaffRow::Standard, StaffRow::Tab};
+    }
+    throw std::logic_error("Unknown StaffNotation");
+}
+
+int stringCountOf(const Staff &staff)
+{
+    auto part = staff.parent.lock();
+    return part ? static_cast<int>(part->tuning.size()) : 0;
+}
+
+std::shared_ptr<StaffLayout> makeStaffLayout(std::shared_ptr<LayoutContext> ctx, const Staff &staff, StaffRow row, int rowIndex)
+{
+    auto layout = std::make_shared<StaffLayout>();
+    layout->ctx = ctx;
+    layout->row = row;
+    layout->rowIndex = rowIndex;
+    layout->stringCount = stringCountOf(staff);
+    return layout;
+}
+
+// Each row stands StaffGap below the bottom line of the row above.
 void addStaff(std::shared_ptr<ColumnsLayout> columns, std::shared_ptr<StaffLayout> staff, int partIndex, int staffIndex)
 {
     staff->parent = columns;
     staff->partIndex = partIndex;
     staff->staffIndex = staffIndex;
-    staff->position = {0, -StaffDistance * static_cast<float>(columns->children.size())};
+    if (!columns->children.empty()) {
+        auto &above = columns->children.back()->as<StaffLayout>();
+        staff->position = {0, above.position.y + above.bottomLine() - StaffGap - staff->topLine()};
+    }
     columns->children.push_back(staff);
 }
 
@@ -279,7 +320,7 @@ std::string LayoutInflater::measureLayoutKey(const MeasurePlan &measurePlan, boo
     std::format_to(out, "measure {}\n", measurePlan.end - start);
     for (auto &[partIndex, part] : measurePlan.parts) {
         for (auto &[staffIndex, staff] : part.staffs) {
-            std::format_to(out, "staff {} {}\n", partIndex, staffIndex);
+            std::format_to(out, "staff {} {} {} {}\n", partIndex, staffIndex, staff.staff->notation, stringCountOf(*staff.staff));
             if (staff.timeSignature) {
                 std::format_to(out, "time {} {}/{}\n", staff.timeSignature->id, staff.timeSignature->count, staff.timeSignature->unit);
             }
@@ -304,7 +345,8 @@ std::string LayoutInflater::measureLayoutKey(const MeasurePlan &measurePlan, boo
                     std::format_to(out, "note {} {} {} {} {} {}", note.noteEvent->id, note.time - start, note.duration.time, note.duration.base, note.duration.dots, note.tiedToNext);
                     for (auto &n : note.noteEvent->notes) {
                         auto alter = writtenAlter(resolver, *staff.staff, note, *n);
-                        std::format_to(out, " {} {} {}", n->id, resolver.staffPosition(*staff.staff, note.time, n->pitch), alter ? std::format("{}", *alter) : "-");
+                        std::format_to(out, " {} {} {} {}", n->id, resolver.staffPosition(*staff.staff, note.time, n->pitch), alter ? std::format("{}", *alter) : "-",
+                                       n->tab ? std::format("{}/{}", n->tab->string, n->tab->fret) : "-");
                     }
                     std::format_to(out, "\n");
                 }
@@ -328,7 +370,7 @@ std::string LayoutInflater::systemHeaderLayoutKey(Fraction time)
     for (auto [partIndex, part] : util::enumerate(ctx->document->parts)) {
         for (auto [staffIndex, staff] : util::enumerate(part->staffs)) {
             auto clefEvent = resolver.clefAt(*staff, time);
-            std::format_to(out, "staff {} {}\n", partIndex, staffIndex);
+            std::format_to(out, "staff {} {} {} {}\n", partIndex, staffIndex, staff->notation, stringCountOf(*staff));
             std::format_to(out, "clef {} {} {}\n", clefEvent.id, clefEvent.sign, clefEvent.staffPosition);
             if (keySignature.fifths != 0) {
                 std::format_to(out, "key {} {} {}\n", keySignature.id, keySignature.fifths, b4Position(resolver, *staff, time));
@@ -345,7 +387,18 @@ std::shared_ptr<MeasureLayout> LayoutInflater::inflateMeasureLayout(const Measur
 
     for (auto &[partIndex, part] : measurePlan.parts) {
         for (auto &[staffIndex, staff] : part.staffs) {
-            addStaff(layout, inflateStaffLayout(staff, measurePlan, atLineStart), partIndex, staffIndex);
+            for (auto [rowIndex, row] : util::enumerate(rowsOf(*staff.staff))) {
+                auto staffLayout = makeStaffLayout(ctx, *staff.staff, row, static_cast<int>(rowIndex));
+                switch (row) {
+                case StaffRow::Standard:
+                    inflateStaffLayout(*staffLayout, staff, measurePlan, atLineStart);
+                    break;
+                case StaffRow::Tab:
+                    inflateTabStaffLayout(*staffLayout, staff, measurePlan);
+                    break;
+                }
+                addStaff(layout, staffLayout, partIndex, staffIndex);
+            }
         }
     }
 
@@ -360,22 +413,33 @@ std::shared_ptr<SystemHeaderLayout> LayoutInflater::inflateSystemHeaderLayout(Fr
     ContextResolver resolver(*ctx->document);
     for (auto [partIndex, part] : util::enumerate(ctx->document->parts)) {
         for (auto [staffIndex, staff] : util::enumerate(part->staffs)) {
-            auto staffLayout = std::make_shared<StaffLayout>();
-            staffLayout->ctx = ctx;
+            for (auto [rowIndex, row] : util::enumerate(rowsOf(*staff))) {
+                auto staffLayout = makeStaffLayout(ctx, *staff, row, static_cast<int>(rowIndex));
 
-            auto clefEventLayout = inflateClefEventLayout(resolver.clefAt(*staff, time), Fraction::zero());
-            clefEventLayout->parent = staffLayout;
-            staffLayout->children.push_back(clefEventLayout);
+                // A tab staff draws no key signature.
+                if (row == StaffRow::Tab) {
+                    auto tabClefLayout = std::make_shared<TabClefLayout>(ctx->glyphForTabClef(staffLayout->stringCount));
+                    tabClefLayout->ctx = ctx;
+                    tabClefLayout->parent = staffLayout;
+                    staffLayout->children.push_back(tabClefLayout);
+                    addStaff(layout, staffLayout, partIndex, staffIndex);
+                    continue;
+                }
 
-            auto keySignature = resolver.keySignatureAt(time);
-            if (keySignature.fifths != 0) {
-                // A header shows the key in effect, and cancels nothing.
-                auto keySignatureLayout = inflateKeySignatureLayout(keySignature, keySignature.fifths, b4Position(resolver, *staff, time), Fraction::zero());
-                keySignatureLayout->parent = staffLayout;
-                staffLayout->children.push_back(keySignatureLayout);
+                auto clefEventLayout = inflateClefEventLayout(resolver.clefAt(*staff, time), Fraction::zero());
+                clefEventLayout->parent = staffLayout;
+                staffLayout->children.push_back(clefEventLayout);
+
+                auto keySignature = resolver.keySignatureAt(time);
+                if (keySignature.fifths != 0) {
+                    // A header shows the key in effect, and cancels nothing.
+                    auto keySignatureLayout = inflateKeySignatureLayout(keySignature, keySignature.fifths, b4Position(resolver, *staff, time), Fraction::zero());
+                    keySignatureLayout->parent = staffLayout;
+                    staffLayout->children.push_back(keySignatureLayout);
+                }
+
+                addStaff(layout, staffLayout, partIndex, staffIndex);
             }
-
-            addStaff(layout, staffLayout, partIndex, staffIndex);
         }
     }
 
@@ -391,18 +455,22 @@ std::shared_ptr<SystemCourtesyLayout> LayoutInflater::inflateSystemCourtesyLayou
     ContextResolver resolver(*ctx->document);
     for (auto &[partIndex, part] : measurePlan.parts) {
         for (auto &[staffIndex, staff] : part.staffs) {
-            auto staffLayout = std::make_shared<StaffLayout>();
-            staffLayout->ctx = ctx;
+            for (auto [rowIndex, row] : util::enumerate(rowsOf(*staff.staff))) {
+                auto staffLayout = makeStaffLayout(ctx, *staff.staff, row, static_cast<int>(rowIndex));
 
-            auto time = staff.keySignature->time;
-            auto keySignatureLayout = inflateKeySignatureLayout(*staff.keySignature, resolver.fifthsBefore(time), b4Position(resolver, *staff.staff, time), Fraction::zero());
-            if (!hasSigns(*keySignatureLayout)) {
-                return nullptr;
+                // A tab staff draws no key signature, and only its lines go on.
+                if (row == StaffRow::Standard) {
+                    auto time = staff.keySignature->time;
+                    auto keySignatureLayout = inflateKeySignatureLayout(*staff.keySignature, resolver.fifthsBefore(time), b4Position(resolver, *staff.staff, time), Fraction::zero());
+                    if (!hasSigns(*keySignatureLayout)) {
+                        return nullptr;
+                    }
+                    keySignatureLayout->parent = staffLayout;
+                    staffLayout->children.push_back(keySignatureLayout);
+                }
+
+                addStaff(layout, staffLayout, partIndex, staffIndex);
             }
-            keySignatureLayout->parent = staffLayout;
-            staffLayout->children.push_back(keySignatureLayout);
-
-            addStaff(layout, staffLayout, partIndex, staffIndex);
         }
     }
 
@@ -440,18 +508,10 @@ std::shared_ptr<BarlineLayout> LayoutInflater::inflateBarlineLayout(std::shared_
     return layout;
 }
 
-std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(const StaffPlan &staffPlan, const MeasurePlan &measurePlan, bool atLineStart)
+void LayoutInflater::inflateStaffLayout(StaffLayout &layout, const StaffPlan &staffPlan, const MeasurePlan &measurePlan, bool atLineStart)
 {
     auto start = measurePlan.start;
-
-    auto layout = std::make_shared<StaffLayout>();
-    layout->ctx = ctx;
-
-    if (staffPlan.timeSignature) {
-        auto timeSignatureLayout = inflateTimeSignatureLayout(staffPlan.timeSignature);
-        timeSignatureLayout->parent = layout;
-        layout->children.push_back(timeSignatureLayout);
-    }
+    inflateTimeSignatureAndBarline(layout, staffPlan, measurePlan);
 
     // A key change is written after the barline, at the start of its measure.
     // At the start of a line the system header shows it instead.
@@ -461,22 +521,16 @@ std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(const StaffPlan 
         auto keySignatureLayout = inflateKeySignatureLayout(*staffPlan.keySignature, resolver.fifthsBefore(time), b4Position(resolver, *staffPlan.staff, time), time - start);
         // A change from C major to C major has nothing to draw.
         if (hasSigns(*keySignatureLayout)) {
-            keySignatureLayout->parent = layout;
-            layout->children.push_back(keySignatureLayout);
+            keySignatureLayout->parent = layout.weak_from_this();
+            layout.children.push_back(keySignatureLayout);
         }
-    }
-
-    if (staffPlan.barline) {
-        auto barlineLayout = inflateBarlineLayout(staffPlan.barline, measurePlan.end - start);
-        barlineLayout->parent = layout;
-        layout->children.push_back(barlineLayout);
     }
 
     // TODO: Draw a clef change smaller, with the clef change glyphs of SMuFL.
     for (auto clefEvent : staffPlan.clefEvents) {
         auto clefEventLayout = inflateClefEventLayout(*clefEvent, clefEvent->time - start);
-        clefEventLayout->parent = layout;
-        layout->children.push_back(clefEventLayout);
+        clefEventLayout->parent = layout.weak_from_this();
+        layout.children.push_back(clefEventLayout);
     }
 
     // Voice 1 is drawn in every measure, with rests where it is empty, so any other voice with events makes more than one.
@@ -484,22 +538,51 @@ std::shared_ptr<StaffLayout> LayoutInflater::inflateStaffLayout(const StaffPlan 
     for (auto &[voiceIndex, voice] : staffPlan.voices) {
         for (auto &notePlan : voice.notes) {
             auto noteEventLayout = inflateNoteEventLayout(notePlan, *staffPlan.staff, start);
-            noteEventLayout->parent = layout;
+            noteEventLayout->parent = layout.weak_from_this();
             noteEventLayout->voiceIndex = voiceIndex;
             noteEventLayout->multipleVoices = 1 < drawnVoices;
-            layout->children.push_back(noteEventLayout);
+            layout.children.push_back(noteEventLayout);
         }
 
         for (auto &restPlan : voice.rests) {
             auto restLayout = inflateRestLayout(restPlan, start);
             restLayout->fillsMeasure = restPlan.time == start && restPlan.duration.time == measurePlan.end - start;
-            restLayout->parent = layout;
+            restLayout->parent = layout.weak_from_this();
             restLayout->voiceIndex = voiceIndex;
-            layout->children.push_back(restLayout);
+            layout.children.push_back(restLayout);
         }
     }
+}
 
-    return layout;
+void LayoutInflater::inflateTabStaffLayout(StaffLayout &layout, const StaffPlan &staffPlan, const MeasurePlan &measurePlan)
+{
+    inflateTimeSignatureAndBarline(layout, staffPlan, measurePlan);
+
+    // The notes of all voices go on the one tab staff.
+    for (auto &[voiceIndex, voice] : staffPlan.voices) {
+        for (auto &notePlan : voice.notes) {
+            if (auto tabNoteEventLayout = inflateTabNoteEventLayout(notePlan, layout.stringCount, measurePlan.start)) {
+                tabNoteEventLayout->parent = layout.weak_from_this();
+                tabNoteEventLayout->voiceIndex = voiceIndex;
+                layout.children.push_back(tabNoteEventLayout);
+            }
+        }
+    }
+}
+
+void LayoutInflater::inflateTimeSignatureAndBarline(StaffLayout &layout, const StaffPlan &staffPlan, const MeasurePlan &measurePlan)
+{
+    if (staffPlan.timeSignature) {
+        auto timeSignatureLayout = inflateTimeSignatureLayout(staffPlan.timeSignature);
+        timeSignatureLayout->parent = layout.weak_from_this();
+        layout.children.push_back(timeSignatureLayout);
+    }
+
+    if (staffPlan.barline) {
+        auto barlineLayout = inflateBarlineLayout(staffPlan.barline, measurePlan.end - measurePlan.start);
+        barlineLayout->parent = layout.weak_from_this();
+        layout.children.push_back(barlineLayout);
+    }
 }
 
 std::shared_ptr<ClefEventLayout> LayoutInflater::inflateClefEventLayout(const ClefEvent &clefEvent, Fraction time)
@@ -528,6 +611,34 @@ std::shared_ptr<NoteEventLayout> LayoutInflater::inflateNoteEventLayout(const No
     }
 
     return layout;
+}
+
+// Returns nullptr when no note of the event has a tab position on the strings, so the tab staff shows nothing for it.
+std::shared_ptr<TabNoteEventLayout> LayoutInflater::inflateTabNoteEventLayout(const NotePlan &notePlan, int stringCount, Fraction measureStart)
+{
+    auto layout = std::make_shared<TabNoteEventLayout>();
+    layout->ctx = ctx;
+    layout->noteEvent = notePlan.noteEvent;
+    layout->time = notePlan.time - measureStart;
+    layout->duration = notePlan.duration;
+
+    auto &notehead = ctx->glyphFor(notePlan.duration.base).bBox;
+    for (auto &note : notePlan.noteEvent->notes) {
+        // A tuning can change after the tab positions were given, and then a string may be gone.
+        if (!note->tab || stringCount < note->tab->string) {
+            continue;
+        }
+        auto fretLayout = std::make_shared<FretLayout>();
+        fretLayout->ctx = ctx;
+        fretLayout->parent = layout;
+        fretLayout->note = note;
+        fretLayout->string = note->tab->string;
+        fretLayout->digits = ctx->glyphsForFret(note->tab->fret);
+        fretLayout->centerX = (notehead.SW.x + notehead.NE.x) / 2;
+        layout->children.push_back(fretLayout);
+    }
+
+    return layout->children.empty() ? nullptr : layout;
 }
 
 std::shared_ptr<RestLayout> LayoutInflater::inflateRestLayout(const RestPlan &restPlan, Fraction measureStart)

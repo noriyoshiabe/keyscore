@@ -19,6 +19,9 @@ enum class GlyphID : char32_t {
     cClef = 0xE05C,
     fClef = 0xE062,
     unpitchedPercussionClef1 = 0xE069,
+    // The SMuFL names 6stringTabClef and 4stringTabClef start with a digit, which a C++ name cannot.
+    sixStringTabClef = 0xE06D,
+    fourStringTabClef = 0xE06E,
     timeSig0 = 0xE080,
     timeSig1 = 0xE081,
     timeSig2 = 0xE082,
@@ -67,6 +70,17 @@ enum class GlyphID : char32_t {
     tuplet7 = 0xE887,
     tuplet8 = 0xE888,
     tuplet9 = 0xE889,
+    // SMuFL puts fingering0 to fingering5 at U+ED10 to U+ED15, and fingering6 to fingering9 at U+ED24 to U+ED27.
+    fingering0 = 0xED10,
+    fingering1 = 0xED11,
+    fingering2 = 0xED12,
+    fingering3 = 0xED13,
+    fingering4 = 0xED14,
+    fingering5 = 0xED15,
+    fingering6 = 0xED24,
+    fingering7 = 0xED25,
+    fingering8 = 0xED26,
+    fingering9 = 0xED27,
 };
 
 struct GlyphName {
@@ -81,6 +95,8 @@ inline const GlyphName GlyphNames[] = {
     Entry(cClef),
     Entry(fClef),
     Entry(unpitchedPercussionClef1),
+    {GlyphID::sixStringTabClef, "6stringTabClef"},
+    {GlyphID::fourStringTabClef, "4stringTabClef"},
     Entry(timeSig0),
     Entry(timeSig1),
     Entry(timeSig2),
@@ -129,6 +145,16 @@ inline const GlyphName GlyphNames[] = {
     Entry(tuplet7),
     Entry(tuplet8),
     Entry(tuplet9),
+    Entry(fingering0),
+    Entry(fingering1),
+    Entry(fingering2),
+    Entry(fingering3),
+    Entry(fingering4),
+    Entry(fingering5),
+    Entry(fingering6),
+    Entry(fingering7),
+    Entry(fingering8),
+    Entry(fingering9),
 };
 
 #undef Entry

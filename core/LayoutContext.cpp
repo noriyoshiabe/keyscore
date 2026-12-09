@@ -130,6 +130,26 @@ std::vector<const Glyph *> LayoutContext::glyphsForTupletNumber(int number)
     return glyphs;
 }
 
+// The fingering digits of SMuFL stand for the digits of a text font, which Keyscore does not have yet.
+// They are upright and about one staff space high, which fits between the lines of a tab staff.
+std::vector<const Glyph *> LayoutContext::glyphsForFret(int fret)
+{
+    static constexpr GlyphID Digits[] = {GlyphID::fingering0, GlyphID::fingering1, GlyphID::fingering2, GlyphID::fingering3, GlyphID::fingering4,
+                                         GlyphID::fingering5, GlyphID::fingering6, GlyphID::fingering7, GlyphID::fingering8, GlyphID::fingering9};
+    std::vector<const Glyph *> glyphs;
+    for (auto digit : std::to_string(fret)) {
+        glyphs.push_back(&font->glyphs.at(Digits[digit - '0']));
+    }
+    return glyphs;
+}
+
+// SMuFL has tab clefs for four and six lines only.
+// The clef for six lines fits a staff of five as well, because it is as high as four spaces of a tab staff.
+const Glyph &LayoutContext::glyphForTabClef(int stringCount)
+{
+    return font->glyphs.at(stringCount <= 4 ? GlyphID::fourStringTabClef : GlyphID::sixStringTabClef);
+}
+
 const Glyph &LayoutContext::glyphForRest(NoteValueBase noteValueBase)
 {
     return font->glyphs.at(glyphIDForRest(noteValueBase));
@@ -162,6 +182,14 @@ float LayoutContext::yForStaffPosition(int staffPosition)
 {
     // The staff lines are at y = -1 to 3, so the middle line, staff position 0, is at y = 1.
     return staffPosition * 0.5 + 1;
+}
+
+float LayoutContext::yForString(int string)
+{
+    // The top line is at y = 3, as on a five-line staff.
+    // The lines are 1.5 staff spaces apart, which leaves room for a fret between them, and fits the tab clefs of SMuFL.
+    constexpr float TabLineDistance = 1.5;
+    return 3 - TabLineDistance * static_cast<float>(string - 1);
 }
 
 float LayoutContext::thicknessForBarlineType(BarlineType barlineType)

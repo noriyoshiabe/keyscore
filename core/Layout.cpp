@@ -18,6 +18,7 @@
 #include <optional>
 #include <ranges>
 #include <string>
+#include <utility>
 #include <vector>
 
 constexpr float DefaultMargin = 0.5;
@@ -31,6 +32,11 @@ namespace {
 float dotsWidth(const LayoutContext &ctx, int dots)
 {
     return dots * (DotGap + ctx.font->glyphs.at(GlyphID::augmentationDot).bBox.width());
+}
+
+const StaffLayout &staffOf(const Layout &element)
+{
+    return element.parent.lock()->as<StaffLayout>();
 }
 
 Margin marginOfVoiceEvent(Fraction time)
@@ -292,7 +298,14 @@ void ColumnsLayout::placeColumns(float factor)
                 centerInMeasure(*element);
             }
         }
-        fit(*staff, width());
+        // A tab staff has no key signature, so its row of a courtesy key signature is empty.
+        if (staff->children.empty()) {
+            auto &staffLayout = staff->as<StaffLayout>();
+            staff->bBox = {{0, staffLayout.bottomLine()}, {width(), staffLayout.topLine()}};
+        }
+        else {
+            fit(*staff, width());
+        }
     }
     fit(*this, width());
 }
@@ -362,17 +375,80 @@ std::string StaffLayout::name() const
     return "StaffLayout";
 }
 
+std::string StaffLayout::attributes() const
+{
+    if (row == StaffRow::Tab) {
+        return std::format("{} row=\"tab\" strings=\"{}\"", Layout::attributes(), stringCount);
+    }
+    return Layout::attributes();
+}
+
+float StaffLayout::topLine() const
+{
+    return 3;
+}
+
+float StaffLayout::bottomLine() const
+{
+    return row == StaffRow::Tab ? ctx->yForString(stringCount) : -1;
+}
+
+float StaffLayout::middle() const
+{
+    return (topLine() + bottomLine()) / 2;
+}
+
 void StaffLayout::draw(DrawContext &dc) const
 {
     dc.save();
 
     dc.setStrokeWidth(ctx->staffLineThickness());
 
-    for (float y : {-1, 0, 1, 2, 3}) {
-        dc.strokeLine({0, y}, {bBox.width(), y});
+    if (row == StaffRow::Standard) {
+        for (float y : {-1, 0, 1, 2, 3}) {
+            dc.strokeLine({0, y}, {bBox.width(), y});
+        }
+    }
+    else {
+        auto gaps = fretGaps();
+        for (int string = 1; string <= stringCount; ++string) {
+            auto y = ctx->yForString(string);
+            float x = 0;
+            for (auto [left, right] : gaps[string]) {
+                if (x < left) {
+                    dc.strokeLine({x, y}, {left, y});
+                }
+                x = std::max(x, right);
+            }
+            if (x < bBox.width()) {
+                dc.strokeLine({x, y}, {bBox.width(), y});
+            }
+        }
     }
 
     dc.restore();
+}
+
+// The line stops a little before and after each fret, so that the digits stand clear of it.
+std::map<int, std::vector<std::pair<float, float>>> StaffLayout::fretGaps() const
+{
+    constexpr float Gap = 0.15;
+
+    std::map<int, std::vector<std::pair<float, float>>> gaps;
+    for (auto &child : children) {
+        if (!child->is<TabNoteEventLayout>()) {
+            continue;
+        }
+        auto x = child->as<TabNoteEventLayout>().origin().x;
+        for (auto &grandchild : child->children) {
+            auto &fret = grandchild->as<FretLayout>();
+            gaps[fret.string].emplace_back(x + fret.bBox.SW.x - Gap, x + fret.bBox.NE.x + Gap);
+        }
+    }
+    for (auto &[_, ranges] : gaps) {
+        std::ranges::sort(ranges);
+    }
+    return gaps;
 }
 
 std::string TimeSignatureLayout::name() const
@@ -433,8 +509,9 @@ std::vector<TimeSignatureLayout::PlacedDigit> TimeSignatureLayout::placedDigits(
             x += digit->advanceWidth;
         }
     };
-    place(countDigits, 2);
-    place(unitDigits, 0);
+    auto middle = staffOf(*this).middle();
+    place(countDigits, middle + 1);
+    place(unitDigits, middle - 1);
     return placed;
 }
 
@@ -460,7 +537,8 @@ Margin BarlineLayout::margin() const
 
 void BarlineLayout::measure()
 {
-    bBox = {{0, -1}, {ctx->thicknessForBarlineType(barline->barline), 3}};
+    auto &staff = staffOf(*this);
+    bBox = {{0, staff.bottomLine()}, {ctx->thicknessForBarlineType(barline->barline), staff.topLine()}};
 }
 
 void BarlineLayout::draw(DrawContext &dc) const
@@ -472,7 +550,8 @@ void BarlineLayout::draw(DrawContext &dc) const
     auto capExtra = ctx->staffLineThickness() / 2;
 
     dc.setStrokeWidth(thickness);
-    dc.strokeLine({x, -1 - capExtra}, {x, 3 + capExtra});
+    auto &staff = staffOf(*this);
+    dc.strokeLine({x, staff.bottomLine() - capExtra}, {x, staff.topLine() + capExtra});
 
     dc.restore();
 }
@@ -761,6 +840,157 @@ int NoteEventLayout::highestStaffPosition() const
 int NoteEventLayout::lowestStaffPosition() const
 {
     return std::ranges::min(children | std::views::transform([](auto &child) { return child->template as<NoteLayout>().staffPosition; }));
+}
+
+std::string TabClefLayout::name() const
+{
+    return "TabClefLayout";
+}
+
+ID TabClefLayout::modelID() const
+{
+    return ID::zero();
+}
+
+AlignmentKey TabClefLayout::alignmentKey() const
+{
+    return {Fraction::zero(), AlignmentType::ClefEvent};
+}
+
+Margin TabClefLayout::margin() const
+{
+    return {DefaultMargin, DefaultMargin};
+}
+
+// The origin of a SMuFL tab clef is in the middle of the glyph, which stands in the middle of the staff.
+float TabClefLayout::y() const
+{
+    return staffOf(*this).middle();
+}
+
+void TabClefLayout::measure()
+{
+    bBox = glyph.bBox + Point(0, y());
+}
+
+void TabClefLayout::draw(DrawContext &dc) const
+{
+    dc.fillGlyphAt(glyph, {0, 0});
+}
+
+float TabClefLayout::baseline() const
+{
+    return -glyph.bBox.SW.y;
+}
+
+std::string TabNoteEventLayout::name() const
+{
+    return "TabNoteEventLayout";
+}
+
+ID TabNoteEventLayout::modelID() const
+{
+    return noteEvent->id;
+}
+
+AlignmentKey TabNoteEventLayout::alignmentKey() const
+{
+    return {time, AlignmentType::NoteEvent};
+}
+
+Margin TabNoteEventLayout::margin() const
+{
+    return marginOfVoiceEvent(time);
+}
+
+Spring TabNoteEventLayout::spring() const
+{
+    return springOfVoiceEvent(duration);
+}
+
+// A fret can reach left of the origin, or start right of it, as it is centered under the notehead.
+float TabNoteEventLayout::leftBearing() const
+{
+    return std::ranges::max(children | std::views::transform([](auto &child) { return child->template as<FretLayout>().leftBearing(); }));
+}
+
+void TabNoteEventLayout::measure()
+{
+    bBox = {};
+    for (auto &child : children) {
+        auto &fret = child->as<FretLayout>();
+        fret.measure();
+        bBox |= fret.bBox;
+    }
+}
+
+void TabNoteEventLayout::draw(DrawContext &dc) const
+{
+}
+
+std::string FretLayout::name() const
+{
+    return "FretLayout";
+}
+
+ID FretLayout::modelID() const
+{
+    return note->id;
+}
+
+AlignmentKey FretLayout::alignmentKey() const
+{
+    return parent.lock()->as<TabNoteEventLayout>().alignmentKey();
+}
+
+std::vector<FretLayout::PlacedDigit> FretLayout::placedDigits() const
+{
+    std::vector<PlacedDigit> placed;
+    float x = 0;
+    BBox box;
+    for (auto *digit : digits) {
+        placed.push_back({digit, {x, 0}});
+        box |= digit->bBox + Point(x, 0);
+        x += digit->advanceWidth;
+    }
+
+    Point shift = {centerX - (box.SW.x + box.NE.x) / 2, -(box.SW.y + box.NE.y) / 2};
+    for (auto &digit : placed) {
+        digit.origin += shift;
+    }
+    return placed;
+}
+
+BBox FretLayout::inkBox() const
+{
+    BBox box;
+    for (auto &digit : placedDigits()) {
+        box |= digit.glyph->bBox + digit.origin;
+    }
+    return box;
+}
+
+float FretLayout::leftBearing() const
+{
+    return -inkBox().SW.x;
+}
+
+void FretLayout::measure()
+{
+    bBox = inkBox() + Point(0, ctx->yForString(string));
+}
+
+void FretLayout::draw(DrawContext &dc) const
+{
+    for (auto &digit : placedDigits()) {
+        dc.fillGlyphAt(*digit.glyph, digit.origin);
+    }
+}
+
+// The origin is on the line of the string.
+float FretLayout::baseline() const
+{
+    return ctx->yForString(string) - bBox.SW.y;
 }
 
 std::string RestLayout::name() const

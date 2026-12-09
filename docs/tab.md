@@ -2,7 +2,8 @@
 
 This document describes how tablature works.
 It is the design from roadmap step 13.
-Roadmap step 14a reads and saves the model, and nothing else in it is built yet.
+Roadmap step 14a reads and saves the model, and step 14b draws the tab staff with its frets.
+The rhythm on the tab staff and the input are not built yet.
 Roadmap step 14 builds the first version, and the sections say what comes later.
 The reasons are in `docs/decisions/0048-tab-positions-on-notes.md` to `0051-string-assignment.md`.
 
@@ -49,10 +50,13 @@ The rows of a staff are the staves that it draws: one for `standard` and `tab`, 
 ## Drawing
 
 - A tab staff has one line for each string, with string 1 at the top.
-  Its lines are farther apart than those of a five-line staff.
-- It starts each system with the tab clef, `6stringTabClef` or `4stringTabClef` in SMuFL, and the clef for the number of lines for other tunings.
+  Its lines are 1.5 staff spaces apart, farther than those of a five-line staff.
+- It starts each system with the tab clef: `4stringTabClef` in SMuFL for four strings or fewer, and `6stringTabClef` for more.
+  SMuFL has no other tab clefs, and the clef for six lines fits five lines as well.
 - It draws no key signature.
-- A fret is a number on the line of its string, at the place of the note event, with the line cut out behind it.
+- It draws the time signature, in `both` too.
+- A fret is a number on the line of its string, centered under the notehead of the note event, with the line cut out behind it.
+  The digits are the fingering digits of SMuFL.
 - The notes of all voices go on the same tab staff.
 - The tab staff draws the rhythm with stems under the staff, in `both` too, as Japanese band scores do.
   Players in bands mostly read the tab staff, not the standard staff.

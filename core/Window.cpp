@@ -78,8 +78,9 @@ std::optional<Rect> findCursor(const View &view, Point origin)
 {
     origin += view.frame.origin + view.offset;
     if (view.is<StaffView>()) {
-        if (auto x = view.as<StaffView>().cursorX()) {
-            return Rect{{origin.x + *x, origin.y + StaffView::CursorBottom}, {0, StaffView::CursorTop - StaffView::CursorBottom}};
+        auto &staffView = view.as<StaffView>();
+        if (auto x = staffView.cursorX()) {
+            return Rect{{origin.x + *x, origin.y + staffView.cursorBottom()}, {0, staffView.cursorTop() - staffView.cursorBottom()}};
         }
     }
     for (auto &child : view.children) {

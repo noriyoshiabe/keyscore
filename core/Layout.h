@@ -205,14 +205,37 @@ public:
     float width() const override;
 };
 
+// A staff draws a five-line staff, a tab staff, or both, one under the other.
+// See docs/decisions/0049-tab-as-staff-notation.md.
+enum class StaffRow {
+    Standard,
+    Tab,
+};
+
+// One row of a staff: the five-line staff or the tab staff.
 class StaffLayout : public Layout {
 public:
     int partIndex;
     int staffIndex;
+    StaffRow row = StaffRow::Standard;
+    // 0 for the first row of the staff, and 1 for the tab staff under a five-line staff.
+    int rowIndex = 0;
+    // The strings of the tuning, one line each on a tab staff.
+    int stringCount = 0;
 
     std::string name() const override;
+    std::string attributes() const override;
+
+    // The y of the top line, the bottom line, and the middle between them.
+    float topLine() const;
+    float bottomLine() const;
+    float middle() const;
 
     void draw(DrawContext &dc) const override;
+
+private:
+    // The ranges of x on the line of each string that the frets cut out, by string.
+    std::map<int, std::vector<std::pair<float, float>>> fretGaps() const;
 };
 
 class TimeSignatureLayout : public ElementLayout {
@@ -351,6 +374,79 @@ private:
     int highestStaffPosition() const;
     int lowestStaffPosition() const;
     void placeAccidentals();
+};
+
+// The tab clef at the start of a tab staff, in a system header.
+class TabClefLayout : public ElementLayout {
+public:
+    TabClefLayout(const Glyph &glyph)
+        : glyph(glyph) {}
+    const Glyph &glyph;
+
+    std::string name() const override;
+
+    // The clef comes from the tuning, which has no ID of its own.
+    ID modelID() const override;
+    AlignmentKey alignmentKey() const override;
+    Margin margin() const override;
+
+    void measure() override;
+    void draw(DrawContext &dc) const override;
+    float baseline() const override;
+
+private:
+    float y() const;
+};
+
+// A note event on a tab staff: the frets of its notes that have a tab position.
+// It shares the column of the note event on the five-line staff above.
+class TabNoteEventLayout : public ElementLayout {
+public:
+    int voiceIndex;
+    std::shared_ptr<const NoteEvent> noteEvent;
+    Fraction time;
+    NoteValue duration;
+
+    std::string name() const override;
+
+    ID modelID() const override;
+    AlignmentKey alignmentKey() const override;
+    Margin margin() const override;
+    Spring spring() const override;
+    float leftBearing() const override;
+
+    void measure() override;
+    void draw(DrawContext &dc) const override;
+};
+
+// The fret of a note on the line of its string, centered under the notehead that the five-line staff draws.
+class FretLayout : public ElementLayout {
+public:
+    std::shared_ptr<const Note> note;
+    int string;
+    std::vector<const Glyph *> digits;
+    // The x of the middle of the fret from the origin of the note event.
+    float centerX = 0;
+
+    std::string name() const override;
+
+    ID modelID() const override;
+    AlignmentKey alignmentKey() const override;
+    float leftBearing() const override;
+    void measure() override;
+    void draw(DrawContext &dc) const override;
+    float baseline() const override;
+
+private:
+    struct PlacedDigit {
+        const Glyph *glyph;
+        Point origin;
+    };
+
+    // The digits with their origins, from the origin of the fret on the line of its string.
+    std::vector<PlacedDigit> placedDigits() const;
+    // The box of the digits around that origin.
+    BBox inkBox() const;
 };
 
 class RestLayout : public ElementLayout {

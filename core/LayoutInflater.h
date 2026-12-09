@@ -43,9 +43,13 @@ private:
     std::shared_ptr<KeySignatureLayout> inflateKeySignatureLayout(const KeySignature &keySignature, int previousFifths, int b4Position, Fraction time);
     std::shared_ptr<TimeSignatureLayout> inflateTimeSignatureLayout(std::shared_ptr<const TimeSignature> timeSignature);
     std::shared_ptr<BarlineLayout> inflateBarlineLayout(std::shared_ptr<const Barline> barline, Fraction time);
-    std::shared_ptr<StaffLayout> inflateStaffLayout(const StaffPlan &staffPlan, const MeasurePlan &measurePlan, bool atLineStart);
+    // Fills the row of a five-line staff or of a tab staff.
+    void inflateStaffLayout(StaffLayout &layout, const StaffPlan &staffPlan, const MeasurePlan &measurePlan, bool atLineStart);
+    void inflateTabStaffLayout(StaffLayout &layout, const StaffPlan &staffPlan, const MeasurePlan &measurePlan);
+    void inflateTimeSignatureAndBarline(StaffLayout &layout, const StaffPlan &staffPlan, const MeasurePlan &measurePlan);
     std::shared_ptr<ClefEventLayout> inflateClefEventLayout(const ClefEvent &clefEvent, Fraction time);
     std::shared_ptr<NoteEventLayout> inflateNoteEventLayout(const NotePlan &notePlan, const Staff &staff, Fraction measureStart);
+    std::shared_ptr<TabNoteEventLayout> inflateTabNoteEventLayout(const NotePlan &notePlan, int stringCount, Fraction measureStart);
     std::shared_ptr<RestLayout> inflateRestLayout(const RestPlan &restPlan, Fraction measureStart);
     std::shared_ptr<NoteLayout> inflateNoteLayout(std::shared_ptr<const Note> note, const NotePlan &notePlan, const Staff &staff);
 };

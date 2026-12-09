@@ -4,6 +4,7 @@
 #include "core/Layout.h"
 #include "core/LayoutContext.h"
 #include "core/LayoutInflater.h"
+#include "core/Tuning.h"
 #include "core/Type.h"
 
 #include <gtest/gtest.h>
@@ -314,6 +315,61 @@ TEST(LayoutTest, ReusesTheSystemHeaders)
 
     ASSERT_TRUE(before[0]->is<SystemHeaderLayout>());
     EXPECT_EQ(after[0], before[0]);
+}
+
+TEST(LayoutTest, DrawsATabStaffUnderTheFiveLineStaffInBoth)
+{
+    Relayout relayout(wholeNotes({1}));
+    auto part = relayout.document->parts[0];
+    auto staff = part->staffs[0];
+    relayout.document->setTuning(part, GuitarTuning.tuning);
+    relayout.document->setNotation(staff, StaffNotation::Both);
+
+    auto columns = relayout.columns();
+    for (auto &column : columns) {
+        ASSERT_EQ(column->children.size(), 2u);
+        auto &standard = column->children[0]->as<StaffLayout>();
+        auto &tab = column->children[1]->as<StaffLayout>();
+        EXPECT_EQ(standard.row, StaffRow::Standard);
+        EXPECT_EQ(tab.row, StaffRow::Tab);
+        EXPECT_EQ(tab.rowIndex, 1);
+        EXPECT_EQ(tab.stringCount, 6);
+        // The tab staff starts 6 staff spaces under the bottom line of the five-line staff.
+        EXPECT_FLOAT_EQ(tab.position.y + tab.topLine(), standard.position.y + standard.bottomLine() - 6);
+    }
+    EXPECT_TRUE(columns[0]->children[1]->children[0]->is<TabClefLayout>());
+}
+
+TEST(LayoutTest, DrawsAFiveLineStaffForAPartWithoutATuning)
+{
+    Relayout relayout(wholeNotes({1}));
+    relayout.document->setNotation(relayout.document->parts[0]->staffs[0], StaffNotation::Tab);
+
+    for (auto &column : relayout.columns()) {
+        ASSERT_EQ(column->children.size(), 1u);
+        EXPECT_EQ(column->children[0]->as<StaffLayout>().row, StaffRow::Standard);
+    }
+}
+
+TEST(LayoutTest, RebuildsTheMeasuresWhenTheNotationOrATabPositionChanges)
+{
+    Relayout relayout(wholeNotes({1, 2}));
+    auto part = relayout.document->parts[0];
+    relayout.document->setTuning(part, GuitarTuning.tuning);
+    auto standard = relayout.measures();
+
+    relayout.document->setNotation(part->staffs[0], StaffNotation::Tab);
+    auto tab = relayout.measures();
+    ASSERT_EQ(tab.size(), 2u);
+    EXPECT_NE(tab[0], standard[0]);
+    EXPECT_NE(tab[1], standard[1]);
+
+    auto &note = relayout.document->parts[0]->staffs[0]->voices[0]->events.begin()->second->as<NoteEvent>().notes[0];
+    // The document has no method to change a tab position yet.
+    note->tab = TabPosition{2, 1};
+    auto withFret = relayout.measures();
+    EXPECT_NE(withFret[0], tab[0]);
+    EXPECT_EQ(withFret[1], tab[1]);
 }
 
 TEST(LayoutTest, LeavesAKeyChangeAtTheLineStartToTheHeader)

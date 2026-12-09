@@ -3,6 +3,7 @@
 #include "core/Controller.h"
 #include "core/Document.h"
 #include "core/Event.h"
+#include "core/Tuning.h"
 #include "core/Type.h"
 
 #include <QString>
@@ -57,6 +58,46 @@ void insertChord(Document &document, std::shared_ptr<Voice> voice, Fraction time
 void insertQuarterNote(Document &document, std::shared_ptr<Voice> voice, Fraction time, NoteStep step, int octave)
 {
     insertNote(document, voice, time, {{1, 4}, NoteValueBase::quarter, 0}, step, octave);
+}
+
+struct TabNote {
+    Pitch pitch;
+    int string;
+    int fret;
+};
+
+void insertTabChord(Document &document, std::shared_ptr<Voice> voice, Fraction time, NoteValue duration, std::initializer_list<TabNote> notes)
+{
+    auto noteEvent = std::make_shared<NoteEvent>();
+    noteEvent->id = ID::generate();
+    noteEvent->time = time;
+    noteEvent->duration = duration.time;
+
+    for (auto &tabNote : notes) {
+        auto note = std::make_shared<Note>();
+        note->id = ID::generate();
+        note->pitch = tabNote.pitch;
+        note->tab = TabPosition{tabNote.string, tabNote.fret};
+        noteEvent->notes.push_back(note);
+    }
+
+    document.insertEvent(voice, noteEvent);
+}
+
+// A part with the tuning of `preset` and one staff with `notation`, after the parts of `document`.
+std::shared_ptr<Staff> addTabPart(Document &document, const TuningPreset &preset, StaffNotation notation)
+{
+    auto part = std::make_shared<Part>();
+    part->id = ID::generate();
+    document.addPart(part);
+    document.setTuning(part, preset.tuning);
+    document.setOctaveTransposition(part, preset.octaveTransposition);
+
+    auto staff = std::make_shared<Staff>();
+    staff->id = ID::generate();
+    document.addStaff(part, staff);
+    document.setNotation(staff, notation);
+    return staff;
 }
 
 // A treble and a bass staff in a key with `fifths`.
@@ -582,6 +623,49 @@ TEST(SnapshotTest, LineBreaks)
     auto controller = test::makeController(std::move(document), {800, 500});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "line-breaks"));
     expectSameAfterSaving(*controller, "line-breaks");
+}
+
+TEST(SnapshotTest, TabStaves)
+{
+    // A guitar with a five-line staff and a tab staff under it, and a bass with a tab staff alone.
+    Document document;
+    document.setTimeSignature(std::make_shared<TimeSignature>(ID::generate(), Fraction(0, 1), int16_t(4), int16_t(4)));
+    auto guitar = addTabPart(document, GuitarTuning, StaffNotation::Both);
+    auto bass = addTabPart(document, Bass4Tuning, StaffNotation::Tab);
+    document.setClef(guitar, std::make_shared<ClefEvent>(ID::generate(), Fraction(0, 1), ClefSign::G, -2));
+    document.setClef(bass, std::make_shared<ClefEvent>(ID::generate(), Fraction(0, 1), ClefSign::F, 2));
+
+    const NoteValue Quarter = {{1, 4}, NoteValueBase::quarter, 0};
+    const NoteValue Whole = {{1, 1}, NoteValueBase::whole, 0};
+
+    // Frets of one and two digits, on the top and the bottom string, and a note without a tab position, which the tab staff leaves out.
+    auto guitarVoice = guitar->voices[0];
+    insertTabChord(document, guitarVoice, {0, 4}, Quarter, {{{0, 3, NoteStep::E}, 6, 0}});
+    insertTabChord(document, guitarVoice, {1, 4}, Quarter, {{{0, 4, NoteStep::E}, 6, 12}});
+    insertTabChord(document, guitarVoice, {2, 4}, Quarter, {{{0, 6, NoteStep::E}, 1, 24}});
+    insertNote(document, guitarVoice, {3, 4}, Quarter, NoteStep::C, 5);
+    // A chord, with the D on the line between two frets.
+    insertTabChord(document, guitarVoice, {1, 1}, Whole, {{{0, 4, NoteStep::C}, 5, 3}, {{0, 4, NoteStep::E}, 4, 2}, {{0, 4, NoteStep::G}, 3, 0}, {{0, 5, NoteStep::C}, 2, 1}, {{0, 5, NoteStep::E}, 1, 0}});
+
+    auto bassVoice = bass->voices[0];
+    insertTabChord(document, bassVoice, {0, 4}, Quarter, {{{0, 2, NoteStep::E}, 4, 0}});
+    insertTabChord(document, bassVoice, {1, 4}, Quarter, {{{0, 2, NoteStep::B}, 3, 2}});
+    insertTabChord(document, bassVoice, {2, 4}, Quarter, {{{0, 3, NoteStep::D}, 2, 0}});
+    insertTabChord(document, bassVoice, {3, 4}, Quarter, {{{0, 3, NoteStep::A}, 1, 2}});
+    insertTabChord(document, bassVoice, {1, 1}, Whole, {{{0, 2, NoteStep::E}, 4, 0}});
+
+    // Two sharps from measure 9, which starts the second line, so the first line ends with a courtesy key signature that the tab staves leave out.
+    for (int measure = 2; measure < 10; ++measure) {
+        insertTabChord(document, guitarVoice, {measure, 1}, Whole, {{{0, 4, NoteStep::G}, 3, 0}});
+        insertTabChord(document, bassVoice, {measure, 1}, Whole, {{{0, 2, NoteStep::G}, 3, 10}});
+    }
+    document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(0, 1), int16_t(0)));
+    document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(8, 1), int16_t(2)));
+    document.notify();
+
+    auto controller = test::makeController(std::move(document), {800, 800});
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "tab-staves"));
+    expectSameAfterSaving(*controller, "tab-staves");
 }
 
 class MNXSnapshotTest : public testing::TestWithParam<std::string> {};
