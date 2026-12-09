@@ -1197,3 +1197,20 @@ TEST(ControllerTest, PageDownStopsAtTheLastSystem)
     EXPECT_EQ(controller.editor->cursor.time, controller.document->timeTable.timeForMeasure(lastPage));
     EXPECT_TRUE(scrolling.showsCursor());
 }
+
+#ifndef NDEBUG
+TEST(ControllerTest, DebugKeyCyclesTheNotation)
+{
+    auto controller = makeController();
+    auto &staff = *controller->document->parts[0]->staffs[0];
+
+    type(*controller, Key::T, KeyModifier::Control | KeyModifier::Shift);
+    EXPECT_EQ(staff.notation, StaffNotation::Both);
+
+    // An open chord keeps the notation of its staff.
+    send(*controller, KeyEventType::Down, Key::C);
+    type(*controller, Key::T, KeyModifier::Control | KeyModifier::Shift);
+    EXPECT_EQ(staff.notation, StaffNotation::Both);
+    send(*controller, KeyEventType::Up, Key::C);
+}
+#endif

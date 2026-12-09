@@ -114,6 +114,12 @@ std::shared_ptr<State> State::toggleSlur()
     return nullptr;
 }
 
+std::shared_ptr<State> State::cycleNotation()
+{
+    editor->cycleNotation();
+    return nullptr;
+}
+
 std::shared_ptr<State> State::deleteForward()
 {
     editor->deleteAfter();
@@ -256,6 +262,11 @@ std::shared_ptr<State> ChordState::moveCursorToStaff(int direction)
 }
 
 std::shared_ptr<State> ChordState::moveCursorToVoice(int direction)
+{
+    return nullptr;
+}
+
+std::shared_ptr<State> ChordState::cycleNotation()
 {
     return nullptr;
 }

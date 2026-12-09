@@ -39,6 +39,7 @@ public:
     virtual std::shared_ptr<State> movePitch(int delta, PitchStep step);
     virtual std::shared_ptr<State> toggleHold();
     virtual std::shared_ptr<State> toggleSlur();
+    virtual std::shared_ptr<State> cycleNotation();
 
     // `alter` is none to take the alter in effect.
     virtual std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) = 0;
@@ -97,6 +98,8 @@ public:
     std::shared_ptr<State> moveCursorToMeasure(int measureNumber) override;
     std::shared_ptr<State> moveCursorToStaff(int direction) override;
     std::shared_ptr<State> moveCursorToVoice(int direction) override;
+    // The staff of the open chord keeps its notation until the chord is finished.
+    std::shared_ptr<State> cycleNotation() override;
 
     std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) override;
     std::shared_ptr<State> rest() override;

@@ -366,6 +366,9 @@ graph LR
   So undo back to the place of the save makes it unmodified again.
   A save also ends the joining of pitch moves, so that a move after it is another undo step.
   `Controller::save` finishes the open chord first, then saves, so the file has what the window shows.
+- In debug builds, `Ctrl` + `Shift` + `T` changes the notation of the staff of the cursor: standard, both, tab, then standard again.
+  `NotationCommand` gives a part without a tuning the guitar preset, and undo takes it back.
+  It stands in for the commands to choose the notation and the tuning, which `docs/roadmap.md` lists under "Later".
 
 `Alt` + `Up` and `Down` move the cursor to the staff above or below, through all parts in score order.
 `V` and `Shift` + `V` move it around the four voices of the staff.

@@ -143,6 +143,27 @@ private:
     std::shared_ptr<TupletGroup> emptyTuplet;
 };
 
+// Changes the notation of a staff.
+// A part without a tuning gets the guitar preset, so that a tab staff has strings to draw.
+// TODO: Replace it with commands to choose the notation and the tuning. Until then only a key in debug builds uses it.
+class NotationCommand : public Command {
+public:
+    NotationCommand(std::shared_ptr<Staff> staff, StaffNotation notation);
+
+    void execute(Editor &editor) override;
+    void undo(Editor &editor) override;
+
+    std::string description() override;
+
+private:
+    std::shared_ptr<Staff> staff;
+    std::shared_ptr<Part> part;
+    StaffNotation notation;
+    StaffNotation oldNotation;
+    std::vector<Pitch> oldTuning;
+    int oldOctaveTransposition;
+};
+
 // Changes the pitches of notes, keeping the cursor and the selection.
 class PitchCommand : public Command {
 public:

@@ -105,6 +105,8 @@ public:
     void moveOctave(int delta);
     // Moves the selected notes, or the chord before the cursor, by `delta` steps.
     void movePitch(int delta, PitchStep step);
+    // Changes the notation of the staff of the cursor: standard, both, tab, then standard again.
+    void cycleNotation();
 
 private:
     std::vector<std::weak_ptr<Observer>> observers;

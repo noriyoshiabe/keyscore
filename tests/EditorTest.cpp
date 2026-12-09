@@ -2,6 +2,7 @@
 #include "core/Cursor.h"
 #include "core/Document.h"
 #include "core/PitchSpelling.h"
+#include "core/Tuning.h"
 #include "core/Type.h"
 
 #include <gtest/gtest.h>
@@ -379,4 +380,46 @@ TEST(EditorTest, PitchMoveAfterASaveIsAnotherUndoStep)
     editor->undo();
     EXPECT_FALSE(editor->isModified());
     EXPECT_EQ(pitches(*editor->cursorVoice())[0].alter, 1);
+}
+
+TEST(EditorTest, CycleNotationGivesThePartTheGuitarTuning)
+{
+    auto editor = makeEditor();
+    auto &part = *editor->document->parts[0];
+    auto &staff = *part.staffs[0];
+
+    editor->cycleNotation();
+    EXPECT_EQ(staff.notation, StaffNotation::Both);
+    EXPECT_EQ(part.tuning, GuitarTuning.tuning);
+    EXPECT_EQ(part.octaveTransposition, -1);
+    EXPECT_TRUE(editor->isModified());
+
+    editor->cycleNotation();
+    EXPECT_EQ(staff.notation, StaffNotation::Tab);
+    editor->cycleNotation();
+    EXPECT_EQ(staff.notation, StaffNotation::Standard);
+    // The part keeps the tuning that it got.
+    EXPECT_EQ(part.tuning, GuitarTuning.tuning);
+
+    editor->undo();
+    editor->undo();
+    editor->undo();
+    EXPECT_EQ(staff.notation, StaffNotation::Standard);
+    EXPECT_TRUE(part.tuning.empty());
+    EXPECT_EQ(part.octaveTransposition, 0);
+    EXPECT_FALSE(editor->isModified());
+}
+
+TEST(EditorTest, CycleNotationKeepsATuning)
+{
+    auto editor = makeEditor();
+    auto part = editor->document->parts[0];
+    editor->document->setTuning(part, Bass4Tuning.tuning);
+
+    editor->cycleNotation();
+    EXPECT_EQ(part->tuning, Bass4Tuning.tuning);
+    EXPECT_EQ(part->octaveTransposition, 0);
+
+    editor->undo();
+    EXPECT_EQ(part->tuning, Bass4Tuning.tuning);
 }

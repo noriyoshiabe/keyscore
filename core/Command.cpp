@@ -4,6 +4,7 @@
 #include "Document.h"
 #include "Editor.h"
 #include "PitchSpelling.h"
+#include "Tuning.h"
 #include "Type.h"
 
 #include <algorithm>
@@ -494,6 +495,34 @@ void DeleteEventCommand::undo(Editor &editor)
 std::string DeleteEventCommand::description()
 {
     return std::format("DeleteEventCommand(event.id={})", event->id);
+}
+
+NotationCommand::NotationCommand(std::shared_ptr<Staff> staff, StaffNotation notation)
+    : staff(staff), part(staff->parent.lock()), notation(notation), oldNotation(staff->notation), oldTuning(part->tuning), oldOctaveTransposition(part->octaveTransposition)
+{
+}
+
+void NotationCommand::execute(Editor &editor)
+{
+    if (oldTuning.empty()) {
+        editor.document->setTuning(part, GuitarTuning.tuning);
+        editor.document->setOctaveTransposition(part, GuitarTuning.octaveTransposition);
+    }
+    editor.document->setNotation(staff, notation);
+    editor.document->notify();
+}
+
+void NotationCommand::undo(Editor &editor)
+{
+    editor.document->setTuning(part, oldTuning);
+    editor.document->setOctaveTransposition(part, oldOctaveTransposition);
+    editor.document->setNotation(staff, oldNotation);
+    editor.document->notify();
+}
+
+std::string NotationCommand::description()
+{
+    return std::format("Notation {}", notation);
 }
 
 PitchCommand::PitchCommand(std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches)

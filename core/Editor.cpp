@@ -426,6 +426,23 @@ void Editor::movePitch(int delta, PitchStep step)
     }
 }
 
+void Editor::cycleNotation()
+{
+    auto staff = cursorStaff();
+    auto next = [&] {
+        switch (staff->notation) {
+        case StaffNotation::Standard:
+            return StaffNotation::Both;
+        case StaffNotation::Both:
+            return StaffNotation::Tab;
+        case StaffNotation::Tab:
+            return StaffNotation::Standard;
+        }
+        throw std::logic_error("Unknown StaffNotation");
+    }();
+    execute(std::make_shared<NotationCommand>(staff, next));
+}
+
 // Holding Up or Down repeats the move, and one undo should take back all of it.
 void Editor::changePitches(std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches)
 {

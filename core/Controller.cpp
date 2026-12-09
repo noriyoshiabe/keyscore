@@ -95,6 +95,10 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::Up), ActionOctaveUp});
     keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::Down), ActionOctaveDown});
 
+#ifndef NDEBUG
+    keyMap.insert({KeyEquivalent(KeyModifier::Control | KeyModifier::Shift, Key::T), ActionCycleNotation});
+#endif
+
     keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::Z), ActionUndo});
     keyMap.insert({KeyEquivalent(KeyModifier::Control | KeyModifier::Shift, Key::Z), ActionRedo});
 
@@ -152,6 +156,7 @@ bool ignoresRepeat(const Action &action)
     case ActionHold:
     case ActionTie:
     case ActionSlur:
+    case ActionCycleNotation:
     case ActionNewDocument:
     case ActionOpen:
     case ActionSave:
@@ -356,6 +361,9 @@ void Controller::keyDown(const KeyEvent &keyEvent)
         break;
     case ActionOctaveDown:
         nextState = state->moveOctave(-1);
+        break;
+    case ActionCycleNotation:
+        nextState = state->cycleNotation();
         break;
     case ActionUndo:
         nextState = state->undo();
