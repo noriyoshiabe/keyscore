@@ -668,6 +668,42 @@ TEST(SnapshotTest, TabStaves)
     expectSameAfterSaving(*controller, "tab-staves");
 }
 
+TEST(SnapshotTest, TabRhythm)
+{
+    Document document;
+    document.setTimeSignature(std::make_shared<TimeSignature>(ID::generate(), Fraction(0, 1), int16_t(4), int16_t(4)));
+    auto guitar = addTabPart(document, GuitarTuning, StaffNotation::Both);
+    auto bass = addTabPart(document, Bass4Tuning, StaffNotation::Tab);
+    document.setClef(guitar, std::make_shared<ClefEvent>(ID::generate(), Fraction(0, 1), ClefSign::G, -2));
+    document.setClef(bass, std::make_shared<ClefEvent>(ID::generate(), Fraction(0, 1), ClefSign::F, 2));
+
+    // Measure 1: a whole note, circled without a stem.
+    // Measure 2: a half note with a fret of two digits, a dotted quarter, and an eighth.
+    // Measure 3: a 16th and a 32nd with flags, the rests after them, and a half note over the barline, which draws its fret again.
+    // Measure 4: the rest of that note, a dotted half chord, and a quarter rest.
+    auto voice = guitar->voices[0];
+    insertTabChord(document, voice, {0, 1}, {{1, 1}, NoteValueBase::whole, 0}, {{{0, 4, NoteStep::G}, 3, 0}});
+    insertTabChord(document, voice, {1, 1}, {{1, 2}, NoteValueBase::half, 0}, {{{0, 4, NoteStep::E}, 6, 12}});
+    insertTabChord(document, voice, {6, 4}, {{3, 8}, NoteValueBase::quarter, 1}, {{{0, 4, NoteStep::A}, 3, 2}});
+    insertTabChord(document, voice, {15, 8}, {{1, 8}, NoteValueBase::eighth, 0}, {{{0, 4, NoteStep::B}, 2, 0}});
+    insertTabChord(document, voice, {2, 1}, {{1, 16}, NoteValueBase::_16th, 0}, {{{0, 5, NoteStep::C}, 2, 1}});
+    insertTabChord(document, voice, {33, 16}, {{1, 32}, NoteValueBase::_32nd, 0}, {{{0, 5, NoteStep::D}, 2, 3}});
+    insertTabChord(document, voice, {11, 4}, {{1, 2}, NoteValueBase::half, 0}, {{{0, 4, NoteStep::D}, 4, 0}});
+    insertTabChord(document, voice, {13, 4}, {{3, 4}, NoteValueBase::half, 1}, {{{0, 4, NoteStep::C}, 5, 3}, {{0, 4, NoteStep::E}, 4, 2}, {{0, 4, NoteStep::G}, 3, 0}});
+
+    // A bass that rests in measure 2, with a dotted half rest in measure 3.
+    auto bassVoice = bass->voices[0];
+    insertTabChord(document, bassVoice, {0, 1}, {{1, 1}, NoteValueBase::whole, 0}, {{{0, 3, NoteStep::C}, 2, 10}});
+    insertTabChord(document, bassVoice, {11, 4}, {{1, 4}, NoteValueBase::quarter, 0}, {{{0, 2, NoteStep::A}, 3, 0}});
+    insertTabChord(document, bassVoice, {3, 1}, {{1, 4}, NoteValueBase::quarter, 0}, {{{0, 2, NoteStep::E}, 4, 0}});
+    document.setMinimumMeasureCount(4);
+    document.notify();
+
+    auto controller = test::makeController(std::move(document), {800, 400});
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "tab-rhythm"));
+    expectSameAfterSaving(*controller, "tab-rhythm");
+}
+
 class MNXSnapshotTest : public testing::TestWithParam<std::string> {};
 
 TEST_P(MNXSnapshotTest, Renders)

@@ -43,6 +43,10 @@ void LayoutTupletConnector::process(const Document &document, const std::vector<
 
             for (auto &staff : measure.children) {
                 auto &staffLayout = staff->as<StaffLayout>();
+                // TODO: Draw tuplet brackets on a tab staff, which come with beams there.
+                if (staffLayout.row != StaffRow::Standard) {
+                    continue;
+                }
                 auto offset = measure.position + staff->position;
                 for (auto &element : staff->children) {
                     auto key = std::tuple(staffLayout.partIndex, staffLayout.staffIndex, 0);

@@ -61,6 +61,23 @@ void drawDots(DrawContext &dc, const LayoutContext &ctx, float left, float y, in
     }
 }
 
+// An ellipse around `center`, as four cubic Bézier curves, one for each quarter.
+// A quarter of a unit circle from (1, 0) to (0, 1) is closest with the control points (1, k) and (k, 1),
+// where k = 4/3 * (sqrt(2) - 1), which puts the middle of the curve on the circle.
+// The ellipse scales the unit circle by `radiusX` and `radiusY`.
+// `clockwise` reverses the direction, so that an ellipse inside another one cuts a hole with either fill rule.
+void addEllipse(DrawContext &dc, Point center, float radiusX, float radiusY, bool clockwise)
+{
+    constexpr float K = 0.5522847498f;
+    float s = clockwise ? -1 : 1;
+    auto at = [&](float x, float y) { return Point(center.x + x * radiusX, center.y + s * y * radiusY); };
+    dc.moveTo(at(1, 0));
+    dc.cubicTo(at(1, K), at(K, 1), at(0, 1));
+    dc.cubicTo(at(-K, 1), at(-1, K), at(-1, 0));
+    dc.cubicTo(at(-1, -K), at(-K, -1), at(0, -1));
+    dc.cubicTo(at(K, -1), at(1, -K), at(1, 0));
+}
+
 // A tie or a slur bows down, or up when it is above, by `depth` between its ends.
 // It is the area between two cubic Bézier curves with the control points at 1/4 and 3/4 of the width.
 // A control point at a distance d from the chord moves the middle of the curve by d * 3/4:
@@ -914,6 +931,7 @@ float TabNoteEventLayout::leftBearing() const
     return std::ranges::max(children | std::views::transform([](auto &child) { return child->template as<FretLayout>().leftBearing(); }));
 }
 
+// The stem and the flag stand on the middle of the frets, so the frets reach further left.
 void TabNoteEventLayout::measure()
 {
     bBox = {};
@@ -922,10 +940,69 @@ void TabNoteEventLayout::measure()
         fret.measure();
         bBox |= fret.bBox;
     }
+    if (!hasStem()) {
+        return;
+    }
+    auto halfThickness = ctx->stemThickness() / 2;
+    bBox |= BBox{{centerX() - halfThickness, stemBottom()}, {centerX() + halfThickness, stemTop()}};
+    if (auto flag = this->flag()) {
+        auto &glyph = ctx->font->glyphs.at(flag->glyph);
+        bBox |= glyph.bBox + Point(centerX() - halfThickness - flag->stemAnchor.x, stemBottom());
+    }
 }
 
 void TabNoteEventLayout::draw(DrawContext &dc) const
 {
+    if (!hasStem()) {
+        return;
+    }
+
+    // See NoteEventLayout::draw for how SMuFL places a flag on a stem.
+    auto halfThickness = ctx->stemThickness() / 2;
+    auto x = centerX();
+    auto flag = this->flag();
+
+    dc.save();
+    dc.setStrokeWidth(ctx->stemThickness());
+    dc.strokeLine({x, stemTop()}, {x, flag ? stemBottom() + flag->stemAnchor.y : stemBottom()});
+    if (flag) {
+        dc.fillGlyphAt(ctx->font->glyphs.at(flag->glyph), {x - halfThickness - flag->stemAnchor.x, stemBottom()});
+    }
+    dc.restore();
+}
+
+float TabNoteEventLayout::centerX() const
+{
+    auto &notehead = ctx->glyphFor(duration.base).bBox;
+    return (notehead.SW.x + notehead.NE.x) / 2;
+}
+
+bool TabNoteEventLayout::circlesFrets() const
+{
+    return NoteValueBase::half <= duration.base;
+}
+
+// A whole note and longer have no stem, as on the five-line staff.
+bool TabNoteEventLayout::hasStem() const
+{
+    return duration.base < NoteValueBase::whole;
+}
+
+// The stem starts a staff space under the bottom line, clear of a fret on the bottom string, even in a circle.
+float TabNoteEventLayout::stemTop() const
+{
+    return staffOf(*this).bottomLine() - 1;
+}
+
+float TabNoteEventLayout::stemBottom() const
+{
+    constexpr float TabStemLength = 2.5;
+    return stemTop() - TabStemLength;
+}
+
+std::optional<LayoutContext::Flag> TabNoteEventLayout::flag() const
+{
+    return ctx->flagFor(duration.base, false);
 }
 
 std::string FretLayout::name() const
@@ -943,6 +1020,11 @@ AlignmentKey FretLayout::alignmentKey() const
     return parent.lock()->as<TabNoteEventLayout>().alignmentKey();
 }
 
+const TabNoteEventLayout &FretLayout::noteEvent() const
+{
+    return parent.lock()->as<TabNoteEventLayout>();
+}
+
 std::vector<FretLayout::PlacedDigit> FretLayout::placedDigits() const
 {
     std::vector<PlacedDigit> placed;
@@ -954,14 +1036,14 @@ std::vector<FretLayout::PlacedDigit> FretLayout::placedDigits() const
         x += digit->advanceWidth;
     }
 
-    Point shift = {centerX - (box.SW.x + box.NE.x) / 2, -(box.SW.y + box.NE.y) / 2};
+    Point shift = {noteEvent().centerX() - (box.SW.x + box.NE.x) / 2, -(box.SW.y + box.NE.y) / 2};
     for (auto &digit : placed) {
         digit.origin += shift;
     }
     return placed;
 }
 
-BBox FretLayout::inkBox() const
+BBox FretLayout::digitsBox() const
 {
     BBox box;
     for (auto &digit : placedDigits()) {
@@ -970,14 +1052,40 @@ BBox FretLayout::inkBox() const
     return box;
 }
 
+// A circle around one digit, and an ellipse as high around two.
+std::optional<FretLayout::Circle> FretLayout::circle() const
+{
+    // The circles of two strings next to each other stay apart, 1.5 staff spaces from center to center.
+    constexpr float Padding = 0.15;
+    if (!noteEvent().circlesFrets()) {
+        return std::nullopt;
+    }
+    auto digits = digitsBox();
+    auto radiusY = digits.height() / 2 + Padding;
+    auto radiusX = std::max(digits.width() / 2 + Padding, radiusY);
+    return Circle{{(digits.SW.x + digits.NE.x) / 2, (digits.SW.y + digits.NE.y) / 2}, radiusX, radiusY};
+}
+
+BBox FretLayout::box() const
+{
+    auto box = digitsBox();
+    if (auto circle = this->circle()) {
+        auto thickness = ctx->stemThickness();
+        box |= BBox{{circle->center.x - circle->radiusX - thickness / 2, circle->center.y - circle->radiusY - thickness / 2},
+                    {circle->center.x + circle->radiusX + thickness / 2, circle->center.y + circle->radiusY + thickness / 2}};
+    }
+    box.NE.x += dotsWidth(*ctx, noteEvent().duration.dots);
+    return box;
+}
+
 float FretLayout::leftBearing() const
 {
-    return -inkBox().SW.x;
+    return -box().SW.x;
 }
 
 void FretLayout::measure()
 {
-    bBox = inkBox() + Point(0, ctx->yForString(string));
+    bBox = box() + Point(0, ctx->yForString(string));
 }
 
 void FretLayout::draw(DrawContext &dc) const
@@ -985,6 +1093,19 @@ void FretLayout::draw(DrawContext &dc) const
     for (auto &digit : placedDigits()) {
         dc.fillGlyphAt(*digit.glyph, digit.origin);
     }
+
+    // The circle is a ring between two ellipses, as DrawContext strokes only lines.
+    if (auto circle = this->circle()) {
+        auto half = ctx->stemThickness() / 2;
+        dc.fillPath([&]() {
+            addEllipse(dc, circle->center, circle->radiusX + half, circle->radiusY + half, false);
+            addEllipse(dc, circle->center, circle->radiusX - half, circle->radiusY - half, true);
+        });
+    }
+
+    // The dots stand on the line of the string, which stops around them as around the fret.
+    auto right = circle() ? circle()->center.x + circle()->radiusX + ctx->stemThickness() / 2 : digitsBox().NE.x;
+    drawDots(dc, *ctx, right, 0, noteEvent().duration.dots);
 }
 
 // The origin is on the line of the string.
@@ -1021,9 +1142,25 @@ Spring RestLayout::spring() const
 
 // The origins of the SMuFL rest glyphs are on the line that the rest is written on:
 // the whole rest hangs from the fourth line, and the others stand on or around the middle line.
+// On a tab staff, the whole rest also hangs from the line above the middle, and the half rest stands on the middle line.
+// With an even number of strings there is no middle line, and the half rest stands on the line below the middle, so that the two rests still differ.
+// The other rests are centered on the middle.
 float RestLayout::y() const
 {
-    return ctx->yForStaffPosition(duration.base == NoteValueBase::whole ? 2 : 0);
+    auto &staff = staffOf(*this);
+    if (staff.row == StaffRow::Standard) {
+        return ctx->yForStaffPosition(duration.base == NoteValueBase::whole ? 2 : 0);
+    }
+
+    auto middle = staff.middle();
+    switch (duration.base) {
+    case NoteValueBase::whole:
+        return ctx->yForString(staff.stringCount / 2);
+    case NoteValueBase::half:
+        return ctx->yForString(staff.stringCount / 2 + 1);
+    default:
+        return middle - (glyph.bBox.SW.y + glyph.bBox.NE.y) / 2;
+    }
 }
 
 void RestLayout::measure()
@@ -1036,9 +1173,8 @@ void RestLayout::draw(DrawContext &dc) const
 {
     dc.fillGlyphAt(glyph, {0, 0});
 
-    // The dots of every rest are in the space above the middle line.
-    constexpr float DotsY = 1.5;
-    drawDots(dc, *ctx, glyph.bBox.NE.x, DotsY - y(), duration.dots);
+    // The dots of every rest are half a staff space above the middle of the staff, in the space above the middle line of a five-line staff.
+    drawDots(dc, *ctx, glyph.bBox.NE.x, staffOf(*this).middle() + 0.5f - y(), duration.dots);
 }
 
 float RestLayout::baseline() const

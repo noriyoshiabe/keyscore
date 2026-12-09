@@ -2,8 +2,8 @@
 
 This document describes how tablature works.
 It is the design from roadmap step 13.
-Roadmap step 14a reads and saves the model, and step 14b draws the tab staff with its frets.
-The rhythm on the tab staff and the input are not built yet.
+Roadmap step 14a reads and saves the model, and step 14b draws it.
+The input is not built yet.
 Roadmap step 14 builds the first version, and the sections say what comes later.
 The reasons are in `docs/decisions/0048-tab-positions-on-notes.md` to `0051-string-assignment.md`.
 
@@ -65,6 +65,8 @@ The rows of a staff are the staves that it draws: one for `standard` and `tab`, 
   - A whole note draws its fret in a circle, without a stem.
   - Dots go after the fret.
   - Rests are drawn as on the standard staff, in the middle of the tab staff.
+    The whole rest hangs from the line above the middle, and the half rest stands on the middle line, or on the line below the middle when the number of strings is even.
+    So the two rests differ on a staff with no middle line too.
 - A tied note, such as a piece of a note that crosses a barline, draws its fret again, without parentheses.
 - Settings will switch these: a tab staff without rhythm in `both`, tied frets in parentheses, and a half note with a double stem instead of a circle, as many scores outside Japan and LilyPond do.
   The defaults are the Japanese style above.

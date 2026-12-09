@@ -55,6 +55,10 @@ void LayoutTieConnector::process(const std::vector<std::shared_ptr<SystemLayout>
         for (auto &measure : system->children) {
             for (auto &staff : measure->children) {
                 auto &staffLayout = staff->as<StaffLayout>();
+                // The rests of a tab staff are the rests of the five-line staff again, and its ties are not drawn.
+                if (staffLayout.row != StaffRow::Standard) {
+                    continue;
+                }
 
                 for (auto &child : staff->children) {
                     // A rest ends the ties before it, which have no note to reach.

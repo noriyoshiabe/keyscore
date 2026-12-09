@@ -558,14 +558,24 @@ void LayoutInflater::inflateTabStaffLayout(StaffLayout &layout, const StaffPlan 
 {
     inflateTimeSignatureAndBarline(layout, staffPlan, measurePlan);
 
-    // The notes of all voices go on the one tab staff.
+    // The notes and rests of all voices go on the one tab staff.
+    // TODO: Keep the voices apart, as on the five-line staff, when collisions between voices are handled.
+    auto start = measurePlan.start;
     for (auto &[voiceIndex, voice] : staffPlan.voices) {
         for (auto &notePlan : voice.notes) {
-            if (auto tabNoteEventLayout = inflateTabNoteEventLayout(notePlan, layout.stringCount, measurePlan.start)) {
+            if (auto tabNoteEventLayout = inflateTabNoteEventLayout(notePlan, layout.stringCount, start)) {
                 tabNoteEventLayout->parent = layout.weak_from_this();
                 tabNoteEventLayout->voiceIndex = voiceIndex;
                 layout.children.push_back(tabNoteEventLayout);
             }
+        }
+
+        for (auto &restPlan : voice.rests) {
+            auto restLayout = inflateRestLayout(restPlan, start);
+            restLayout->fillsMeasure = restPlan.time == start && restPlan.duration.time == measurePlan.end - start;
+            restLayout->parent = layout.weak_from_this();
+            restLayout->voiceIndex = voiceIndex;
+            layout.children.push_back(restLayout);
         }
     }
 }
@@ -622,7 +632,6 @@ std::shared_ptr<TabNoteEventLayout> LayoutInflater::inflateTabNoteEventLayout(co
     layout->time = notePlan.time - measureStart;
     layout->duration = notePlan.duration;
 
-    auto &notehead = ctx->glyphFor(notePlan.duration.base).bBox;
     for (auto &note : notePlan.noteEvent->notes) {
         // A tuning can change after the tab positions were given, and then a string may be gone.
         if (!note->tab || stringCount < note->tab->string) {
@@ -634,7 +643,6 @@ std::shared_ptr<TabNoteEventLayout> LayoutInflater::inflateTabNoteEventLayout(co
         fretLayout->note = note;
         fretLayout->string = note->tab->string;
         fretLayout->digits = ctx->glyphsForFret(note->tab->fret);
-        fretLayout->centerX = (notehead.SW.x + notehead.NE.x) / 2;
         layout->children.push_back(fretLayout);
     }
 

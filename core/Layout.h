@@ -9,6 +9,7 @@
 
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -398,8 +399,9 @@ private:
     float y() const;
 };
 
-// A note event on a tab staff: the frets of its notes that have a tab position.
+// A note event on a tab staff: the frets of its notes that have a tab position, and its rhythm.
 // It shares the column of the note event on the five-line staff above.
+// The stem stands under the staff, as Japanese band scores write it. See docs/tab.md.
 class TabNoteEventLayout : public ElementLayout {
 public:
     int voiceIndex;
@@ -417,16 +419,28 @@ public:
 
     void measure() override;
     void draw(DrawContext &dc) const override;
+
+    // The x of the middle of the notehead that the five-line staff draws, from the origin.
+    // The frets and the stem stand on it.
+    float centerX() const;
+    // A half note and longer draw their frets in circles.
+    bool circlesFrets() const;
+
+private:
+    bool hasStem() const;
+    // The stem from under the staff down, in the coordinates of the staff, and the flag at its end.
+    float stemTop() const;
+    float stemBottom() const;
+    std::optional<LayoutContext::Flag> flag() const;
 };
 
 // The fret of a note on the line of its string, centered under the notehead that the five-line staff draws.
+// It is in a circle for a half note and longer, and the dots of the note event follow it.
 class FretLayout : public ElementLayout {
 public:
     std::shared_ptr<const Note> note;
     int string;
     std::vector<const Glyph *> digits;
-    // The x of the middle of the fret from the origin of the note event.
-    float centerX = 0;
 
     std::string name() const override;
 
@@ -443,10 +457,20 @@ private:
         Point origin;
     };
 
+    struct Circle {
+        Point center;
+        float radiusX;
+        float radiusY;
+    };
+
+    const TabNoteEventLayout &noteEvent() const;
     // The digits with their origins, from the origin of the fret on the line of its string.
     std::vector<PlacedDigit> placedDigits() const;
     // The box of the digits around that origin.
-    BBox inkBox() const;
+    BBox digitsBox() const;
+    std::optional<Circle> circle() const;
+    // The box of the digits, the circle and the dots around that origin.
+    BBox box() const;
 };
 
 class RestLayout : public ElementLayout {

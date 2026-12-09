@@ -222,7 +222,7 @@ The order after this step is in `docs/tab.md`.
 - The notation of a staff: `standard`, `tab` and `both`.
 - Read and write `tab`, `stringConfigs`, the part transposition and the notation, and add them to the round-trip test.
 
-## 14b. Drawing tablature
+## 14b. Drawing tablature (done)
 
 - A key in debug builds to change the notation of the staff of the cursor, until there is a command for it.
   It gives a part without a tuning the guitar preset.

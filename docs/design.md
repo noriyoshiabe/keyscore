@@ -192,8 +192,9 @@ graph LR
    See `docs/decisions/0030-stem-directions.md`.
    A staff gets one `StaffLayout` for each of its rows: a five-line staff for `Standard`, a tab staff for `Tab`, and both, the tab staff under, for `Both`.
    A staff of a part without a tuning draws a five-line staff whatever its notation.
-   The row of a tab staff has the time signature, the barline, and a `TabNoteEventLayout` for each note event of any voice with a tab position.
+   The row of a tab staff has the time signature, the barline, the rests, and a `TabNoteEventLayout` for each note event of any voice with a tab position.
    Its `FretLayout`s stand on the lines of their strings, centered under the notehead that the five-line staff draws, and the lines stop around them.
+   A `TabNoteEventLayout` draws the stem and the flag under the staff, and its frets draw the circle of a half note or longer and the dots.
    A note without a tab position, or on a string that the tuning does not have, draws nothing there.
    The tab staff has no clef changes, key signatures, ties, slurs or tuplet brackets.
    See `docs/decisions/0053-drawing-tab-staves.md`.
