@@ -204,6 +204,8 @@ graph LR
    Each `ElementLayout` gives its column with `alignmentKey`, and the space around it with `margin` and `spring`.
    `Spring` gives the space that a note event needs from its duration.
    A column aligns the origins of its elements, such as noteheads.
+   A clef has its origin in its middle, so the clefs of the staves stand centered on one line.
+   See `docs/decisions/0054-serif-tab-clefs-centered.md`.
    What stands left of an origin, such as an accidental, is its `leftBearing`, and the largest one sets the `leading` of the column.
    The widest parts left and right of the origins set the width of a column.
    See `docs/decisions/0022-align-element-origins.md`.
@@ -227,6 +229,7 @@ graph LR
    `SystemLayout::justify` stretches the springs of every line but the last, so the line fills the width between the page margins.
    `SystemLayout::arrange` places the header and the measures side by side.
    The rows of the staves of a measure stand one under the other, each 6 staff spaces under the bottom line of the row above.
+   The tab staff of a staff in `Both` stands 5 staff spaces under its five-line staff.
    See `docs/decisions/0017-line-breaking.md`.
    The systems stand one under the other in a `PageLayout`, inside the page margins.
    A system that does not fit goes to a new page, and the pages stand one under the other.

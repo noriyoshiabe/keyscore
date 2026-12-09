@@ -276,6 +276,8 @@ Not in a numbered step yet.
 - Beams and tuplet brackets on the tab staff, and settings for no rhythm in `both`, tied frets in parentheses and double stems for half notes.
 - Commands to choose the notation of a staff and the tuning of a part.
 - Collisions between voices: notehead offsets and rest positions.
+- Distances between staves from what they hold, as LilyPond does, instead of fixed gaps.
+  For example, notes on ledger lines under a five-line staff push the tab staff under it down.
 - Range selection, copy and paste.
 - Articulations, dynamics, tempo, lyrics and grace notes.
 - Printing and PDF.

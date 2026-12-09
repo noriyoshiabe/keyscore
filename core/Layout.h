@@ -298,6 +298,7 @@ public:
     ID modelID() const override;
     AlignmentKey alignmentKey() const override;
     Margin margin() const override;
+    float leftBearing() const override;
 
     void measure() override;
     void draw(DrawContext &dc) const override;
@@ -390,6 +391,7 @@ public:
     ID modelID() const override;
     AlignmentKey alignmentKey() const override;
     Margin margin() const override;
+    float leftBearing() const override;
 
     void measure() override;
     void draw(DrawContext &dc) const override;

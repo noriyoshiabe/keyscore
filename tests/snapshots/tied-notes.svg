@@ -55,7 +55,7 @@
 <line x1="328.82" y1="123.32" x2="328.82" y2="90.00" stroke="#000000" stroke-width="1.20"/>
 <use href="#noteheadBlack" transform="translate(317.62 125.00) scale(10.0000 -10.0000)" fill="#000000"/>
 <line x1="313.62" y1="125.00" x2="333.42" y2="125.00" stroke="#000000" stroke-width="1.60"/>
-<use href="#fClef" transform="translate(351.63 85.00) scale(10.0000 -10.0000)" fill="#000000"/>
+<use href="#fClef" transform="translate(352.03 85.00) scale(10.0000 -10.0000)" fill="#000000"/>
 <line x1="390.19" y1="115.65" x2="390.19" y2="74.35" stroke="#000000" stroke-width="1.60"/>
 <line x1="390.99" y1="115.00" x2="488.76" y2="115.00" stroke="#000000" stroke-width="1.30"/>
 <line x1="390.99" y1="105.00" x2="488.76" y2="105.00" stroke="#000000" stroke-width="1.30"/>

@@ -39,6 +39,14 @@ const StaffLayout &staffOf(const Layout &element)
     return element.parent.lock()->as<StaffLayout>();
 }
 
+// Clefs stand with their middles in a line, so that clefs of different widths on the staves of a system look aligned.
+// Their origins are in their middles, which the column aligns.
+// See docs/decisions/0054-serif-tab-clefs-centered.md.
+float clefMiddle(const Glyph &glyph)
+{
+    return (glyph.bBox.SW.x + glyph.bBox.NE.x) / 2;
+}
+
 Margin marginOfVoiceEvent(Fraction time)
 {
     if (time == Fraction::zero()) {
@@ -593,14 +601,19 @@ Margin ClefEventLayout::margin() const
     return {DefaultMargin, DefaultMargin};
 }
 
+float ClefEventLayout::leftBearing() const
+{
+    return clefMiddle(glyph) - glyph.bBox.SW.x;
+}
+
 void ClefEventLayout::measure()
 {
-    bBox = glyph.bBox + Point(0, ctx->yForStaffPosition(staffPosition));
+    bBox = glyph.bBox + Point(-clefMiddle(glyph), ctx->yForStaffPosition(staffPosition));
 }
 
 void ClefEventLayout::draw(DrawContext &dc) const
 {
-    dc.fillGlyphAt(glyph, {0, 0});
+    dc.fillGlyphAt(glyph, {-clefMiddle(glyph), 0});
 }
 
 // The origin of a SMuFL clef glyph is on the line that the clef marks.
@@ -885,14 +898,19 @@ float TabClefLayout::y() const
     return staffOf(*this).middle();
 }
 
+float TabClefLayout::leftBearing() const
+{
+    return clefMiddle(glyph) - glyph.bBox.SW.x;
+}
+
 void TabClefLayout::measure()
 {
-    bBox = glyph.bBox + Point(0, y());
+    bBox = glyph.bBox + Point(-clefMiddle(glyph), y());
 }
 
 void TabClefLayout::draw(DrawContext &dc) const
 {
-    dc.fillGlyphAt(glyph, {0, 0});
+    dc.fillGlyphAt(glyph, {-clefMiddle(glyph), 0});
 }
 
 float TabClefLayout::baseline() const

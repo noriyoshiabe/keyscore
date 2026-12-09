@@ -51,8 +51,9 @@ The rows of a staff are the staves that it draws: one for `standard` and `tab`, 
 
 - A tab staff has one line for each string, with string 1 at the top.
   Its lines are 1.5 staff spaces apart, farther than those of a five-line staff.
-- It starts each system with the tab clef: `4stringTabClef` in SMuFL for four strings or fewer, and `6stringTabClef` for more.
-  SMuFL has no other tab clefs, and the clef for six lines fits five lines as well.
+- It starts each system with the tab clef, in the serif style of Bravura: `4stringTabClefSerif` for four strings or fewer, and `6stringTabClefSerif` for more.
+  SMuFL has no clefs for other numbers of lines, and the clef for six lines fits five lines as well.
+- The tab clef is centered on the clef of the five-line staff above.
 - It draws no key signature.
 - It draws the time signature, in `both` too.
 - A fret is a number on the line of its string, centered under the notehead of the note event, with the line cut out behind it.
@@ -68,7 +69,7 @@ The rows of a staff are the staves that it draws: one for `standard` and `tab`, 
     The whole rest hangs from the line above the middle, and the half rest stands on the middle line, or on the line below the middle when the number of strings is even.
     So the two rests differ on a staff with no middle line too.
 - A tied note, such as a piece of a note that crosses a barline, draws its fret again, without parentheses.
-- Settings will switch these: a tab staff without rhythm in `both`, tied frets in parentheses, and a half note with a double stem instead of a circle, as many scores outside Japan and LilyPond do.
+- Settings will switch these: a tab staff without rhythm in `both`, tied frets in parentheses, a half note with a double stem instead of a circle, as many scores outside Japan and LilyPond do, and the sans-serif tab clefs of SMuFL.
   The defaults are the Japanese style above.
   The settings come later.
 - Beams and tuplet brackets on the tab staff come with beams on the standard staff.

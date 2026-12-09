@@ -147,7 +147,7 @@ std::vector<const Glyph *> LayoutContext::glyphsForFret(int fret)
 // The clef for six lines fits a staff of five as well, because it is as high as four spaces of a tab staff.
 const Glyph &LayoutContext::glyphForTabClef(int stringCount)
 {
-    return font->glyphs.at(stringCount <= 4 ? GlyphID::fourStringTabClef : GlyphID::sixStringTabClef);
+    return font->glyphs.at(stringCount <= 4 ? GlyphID::fourStringTabClefSerif : GlyphID::sixStringTabClefSerif);
 }
 
 const Glyph &LayoutContext::glyphForRest(NoteValueBase noteValueBase)

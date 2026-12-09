@@ -14,7 +14,7 @@
 <line x1="20.00" y1="94.00" x2="88.98" y2="94.00" stroke="#000000" stroke-width="1.30"/>
 <line x1="20.00" y1="84.00" x2="88.98" y2="84.00" stroke="#000000" stroke-width="1.30"/>
 <line x1="20.00" y1="74.00" x2="88.98" y2="74.00" stroke="#000000" stroke-width="1.30"/>
-<use href="#gClef" transform="translate(25.00 104.00) scale(10.0000 -10.0000)" fill="#000000"/>
+<use href="#gClef" transform="translate(25.36 104.00) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#accidentalSharp" transform="translate(62.56 74.00) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#accidentalSharp" transform="translate(74.02 89.00) scale(10.0000 -10.0000)" fill="#000000"/>
 <line x1="20.00" y1="214.00" x2="88.98" y2="214.00" stroke="#000000" stroke-width="1.30"/>
@@ -22,7 +22,7 @@
 <line x1="20.00" y1="194.00" x2="88.98" y2="194.00" stroke="#000000" stroke-width="1.30"/>
 <line x1="20.00" y1="184.00" x2="88.98" y2="184.00" stroke="#000000" stroke-width="1.30"/>
 <line x1="20.00" y1="174.00" x2="88.98" y2="174.00" stroke="#000000" stroke-width="1.30"/>
-<use href="#fClef" transform="translate(24.80 184.00) scale(10.0000 -10.0000)" fill="#000000"/>
+<use href="#fClef" transform="translate(25.20 184.00) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#accidentalSharp" transform="translate(62.56 184.00) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#accidentalSharp" transform="translate(74.02 199.00) scale(10.0000 -10.0000)" fill="#000000"/>
 <line x1="88.98" y1="114.00" x2="222.08" y2="114.00" stroke="#000000" stroke-width="1.30"/>
@@ -166,14 +166,14 @@
 <line x1="20.00" y1="316.40" x2="77.52" y2="316.40" stroke="#000000" stroke-width="1.30"/>
 <line x1="20.00" y1="306.40" x2="77.52" y2="306.40" stroke="#000000" stroke-width="1.30"/>
 <line x1="20.00" y1="296.40" x2="77.52" y2="296.40" stroke="#000000" stroke-width="1.30"/>
-<use href="#gClef" transform="translate(25.00 326.40) scale(10.0000 -10.0000)" fill="#000000"/>
+<use href="#gClef" transform="translate(25.36 326.40) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#accidentalSharp" transform="translate(62.56 296.40) scale(10.0000 -10.0000)" fill="#000000"/>
 <line x1="20.00" y1="436.40" x2="77.52" y2="436.40" stroke="#000000" stroke-width="1.30"/>
 <line x1="20.00" y1="426.40" x2="77.52" y2="426.40" stroke="#000000" stroke-width="1.30"/>
 <line x1="20.00" y1="416.40" x2="77.52" y2="416.40" stroke="#000000" stroke-width="1.30"/>
 <line x1="20.00" y1="406.40" x2="77.52" y2="406.40" stroke="#000000" stroke-width="1.30"/>
 <line x1="20.00" y1="396.40" x2="77.52" y2="396.40" stroke="#000000" stroke-width="1.30"/>
-<use href="#fClef" transform="translate(24.80 406.40) scale(10.0000 -10.0000)" fill="#000000"/>
+<use href="#fClef" transform="translate(25.20 406.40) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#accidentalSharp" transform="translate(62.56 406.40) scale(10.0000 -10.0000)" fill="#000000"/>
 <line x1="77.52" y1="336.40" x2="170.50" y2="336.40" stroke="#000000" stroke-width="1.30"/>
 <line x1="77.52" y1="326.40" x2="170.50" y2="326.40" stroke="#000000" stroke-width="1.30"/>

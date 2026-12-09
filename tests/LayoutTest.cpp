@@ -334,8 +334,8 @@ TEST(LayoutTest, DrawsATabStaffUnderTheFiveLineStaffInBoth)
         EXPECT_EQ(tab.row, StaffRow::Tab);
         EXPECT_EQ(tab.rowIndex, 1);
         EXPECT_EQ(tab.stringCount, 6);
-        // The tab staff starts 6 staff spaces under the bottom line of the five-line staff.
-        EXPECT_FLOAT_EQ(tab.position.y + tab.topLine(), standard.position.y + standard.bottomLine() - 6);
+        // The tab staff starts 5 staff spaces under the bottom line of the five-line staff.
+        EXPECT_FLOAT_EQ(tab.position.y + tab.topLine(), standard.position.y + standard.bottomLine() - 5);
     }
     EXPECT_TRUE(columns[0]->children[1]->children[0]->is<TabClefLayout>());
 }

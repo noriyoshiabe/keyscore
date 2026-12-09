@@ -26,9 +26,12 @@
 
 namespace {
 
-// The distance from the bottom line of a row of a staff to the top line of the row under it.
+// The distance from the bottom line of a staff to the top line of the staff under it.
 // TODO: Leave the room that the notes between the staves need.
 constexpr float StaffGap = 6;
+// The distance from the five-line staff to the tab staff under it, which belong together.
+// It still leaves a staff space under the lowest note of a guitar, E3, which is written on the third ledger line under a treble staff.
+constexpr float RowGap = 5;
 
 // FIXME: Stems and flags are drawn outside the bounding boxes, so they would be cut off at the top.
 // Leave room for an up stem above each system until the layout includes them.
@@ -123,7 +126,7 @@ std::shared_ptr<StaffLayout> makeStaffLayout(std::shared_ptr<LayoutContext> ctx,
     return layout;
 }
 
-// Each row stands StaffGap below the bottom line of the row above.
+// Each row stands StaffGap below the bottom line of the row above, or RowGap when both are rows of one staff.
 void addStaff(std::shared_ptr<ColumnsLayout> columns, std::shared_ptr<StaffLayout> staff, int partIndex, int staffIndex)
 {
     staff->parent = columns;
@@ -131,7 +134,8 @@ void addStaff(std::shared_ptr<ColumnsLayout> columns, std::shared_ptr<StaffLayou
     staff->staffIndex = staffIndex;
     if (!columns->children.empty()) {
         auto &above = columns->children.back()->as<StaffLayout>();
-        staff->position = {0, above.position.y + above.bottomLine() - StaffGap - staff->topLine()};
+        auto gap = above.partIndex == partIndex && above.staffIndex == staffIndex ? RowGap : StaffGap;
+        staff->position = {0, above.position.y + above.bottomLine() - gap - staff->topLine()};
     }
     columns->children.push_back(staff);
 }

@@ -19,9 +19,10 @@ enum class GlyphID : char32_t {
     cClef = 0xE05C,
     fClef = 0xE062,
     unpitchedPercussionClef1 = 0xE069,
-    // The SMuFL names 6stringTabClef and 4stringTabClef start with a digit, which a C++ name cannot.
-    sixStringTabClef = 0xE06D,
-    fourStringTabClef = 0xE06E,
+    // Optional glyphs of Bravura, which SMuFL leaves to each font in the private use area.
+    // Their names, 6stringTabClefSerif and 4stringTabClefSerif, start with a digit, which a C++ name cannot.
+    sixStringTabClefSerif = 0xF40B,
+    fourStringTabClefSerif = 0xF40D,
     timeSig0 = 0xE080,
     timeSig1 = 0xE081,
     timeSig2 = 0xE082,
@@ -95,8 +96,8 @@ inline const GlyphName GlyphNames[] = {
     Entry(cClef),
     Entry(fClef),
     Entry(unpitchedPercussionClef1),
-    {GlyphID::sixStringTabClef, "6stringTabClef"},
-    {GlyphID::fourStringTabClef, "4stringTabClef"},
+    {GlyphID::sixStringTabClefSerif, "6stringTabClefSerif"},
+    {GlyphID::fourStringTabClefSerif, "4stringTabClefSerif"},
     Entry(timeSig0),
     Entry(timeSig1),
     Entry(timeSig2),
