@@ -42,7 +42,8 @@
 <line x1="56.84" y1="223.92" x2="195.69" y2="223.92" stroke="#000000" stroke-width="1.30"/>
 <line x1="56.84" y1="238.92" x2="195.69" y2="238.92" stroke="#000000" stroke-width="1.30"/>
 <line x1="120.25" y1="248.92" x2="120.25" y2="153.92" stroke="#0066ff" stroke-width="2.00"/>
-<line x1="115.25" y1="193.92" x2="125.25" y2="193.92" stroke="#0066ff" stroke-width="2.00"/>
+<line x1="56.84" y1="193.92" x2="94.14" y2="193.92" stroke="#0066ff" stroke-width="2.00"/>
+<line x1="105.74" y1="193.92" x2="195.69" y2="193.92" stroke="#0066ff" stroke-width="2.00"/>
 <use href="#timeSig4" transform="translate(62.64 191.42) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#timeSig4" transform="translate(62.64 211.42) scale(10.0000 -10.0000)" fill="#000000"/>
 <line x1="99.94" y1="200.46" x2="99.94" y2="228.92" stroke="#000000" stroke-width="1.20"/>

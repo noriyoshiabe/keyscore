@@ -435,23 +435,28 @@ void StaffLayout::draw(DrawContext &dc) const
         }
     }
     else {
-        auto gaps = fretGaps();
         for (int string = 1; string <= stringCount; ++string) {
-            auto y = ctx->yForString(string);
-            float x = 0;
-            for (auto [left, right] : gaps[string]) {
-                if (x < left) {
-                    dc.strokeLine({x, y}, {left, y});
-                }
-                x = std::max(x, right);
-            }
-            if (x < bBox.width()) {
-                dc.strokeLine({x, y}, {bBox.width(), y});
-            }
+            drawString(dc, string);
         }
     }
 
     dc.restore();
+}
+
+void StaffLayout::drawString(DrawContext &dc, int string) const
+{
+    auto y = ctx->yForString(string);
+    auto gaps = fretGaps();
+    float x = 0;
+    for (auto [left, right] : gaps[string]) {
+        if (x < left) {
+            dc.strokeLine({x, y}, {left, y});
+        }
+        x = std::max(x, right);
+    }
+    if (x < bBox.width()) {
+        dc.strokeLine({x, y}, {bBox.width(), y});
+    }
 }
 
 // The line stops a little before and after each fret, so that the digits stand clear of it.

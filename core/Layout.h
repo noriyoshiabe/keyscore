@@ -226,6 +226,8 @@ public:
     float middle() const;
 
     void draw(DrawContext &dc) const override;
+    // The line of `string` on a tab staff, with the gaps around the frets, in the pen of `dc`.
+    void drawString(DrawContext &dc, int string) const;
 
 private:
     // The ranges of x on the line of each string that the frets cut out, by string.

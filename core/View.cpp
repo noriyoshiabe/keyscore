@@ -306,13 +306,11 @@ void StaffView::draw(DrawContext &dc)
         dc.setStrokeWidth(0.2);
         dc.setStrokeColor(Color::blue());
         dc.strokeLine({*x, cursorBottom()}, {*x, cursorTop()});
-        // On a tab row, a short line across the cursor on the line of the string shows the string.
-        // It stays clear of the frets on both sides, so that it does not seem to mark one of them.
+        // On a tab row, the line of the string in the measure of the cursor is drawn in the color of the cursor.
         auto &staffLayout = layout->as<StaffLayout>();
         if (staffLayout.row == StaffRow::Tab) {
-            constexpr float HalfWidth = 0.5;
-            auto y = staffLayout.ctx->yForString(ctx->editor->cursorString());
-            dc.strokeLine({*x - HalfWidth, y}, {*x + HalfWidth, y});
+            dc.setStrokeWidth(0.2);
+            staffLayout.drawString(dc, ctx->editor->cursorString());
         }
         dc.restore();
     }
