@@ -390,7 +390,13 @@ graph LR
   `Backspace` deletes the event that ends at the cursor, and `Delete` the one that starts there, so nothing happens in a gap of the voice.
   Ties to the deleted event are removed, so that the note before is not tied to the next one by chance.
   A slur that starts or ends on it moves to the next or previous event, or is removed when it would cover one event.
+- A note entered by pitch in a part with a tuning gets a tab position.
+  `chooseStrings` in `core/StringAssignment.h` tries every way to put a chord on the strings, and takes the cheapest by the cost of `docs/decisions/0051-string-assignment.md`.
+  Its weights are constants in `core/StringAssignment.cpp`.
+  `ChordCommand` chooses again on every change of the open chord, and keeps the strings of the notes in `fixedNotes`: those entered by fret, tied from the chord before, or moved to a string by hand.
+  `NotationCommand` gives strings to the notes of a part when it gives the part a tuning.
 - `PitchCommand` changes the pitches of notes with `Document::setPitch`.
+  `tabAfterPitchChange` keeps the string of a moved note if the string plays the new pitch, and chooses again otherwise.
   `Editor::movePitch` uses it to move the selected notes, or the chord before the cursor, by a semitone or an octave.
   `spellPitch` in `core/PitchSpelling.h` spells the pitch after a semitone, and an octave keeps the spelling.
   Moves of the same notes one after another, such as from a held arrow key, join one `PitchCommand`, so one undo takes them all back.

@@ -705,6 +705,48 @@ TEST(SnapshotTest, CursorOnATabRow)
     EXPECT_TRUE(test::matchesSnapshot(*controller, "cursor-on-a-tab-row"));
 }
 
+TEST(SnapshotTest, StringsForNoteNames)
+{
+    Document document;
+    document.setTimeSignature(std::make_shared<TimeSignature>(ID::generate(), Fraction(0, 1), int16_t(4), int16_t(4)));
+    auto guitar = test::addTabPart(document, GuitarTuning, StaffNotation::Both);
+    document.setClef(guitar, std::make_shared<ClefEvent>(ID::generate(), Fraction(0, 1), ClefSign::G, -2));
+    document.notify();
+    auto controller = test::makeController(std::move(document), {800, 300});
+
+    // A scale from C4, then a C major chord and an A minor chord.
+    type(*controller, Key::Num8);
+    for (auto key : {Key::C, Key::D, Key::E, Key::F, Key::G, Key::A, Key::B}) {
+        type(*controller, key);
+    }
+    type(*controller, Key::Up, KeyModifier::Shift);
+    type(*controller, Key::C);
+    type(*controller, Key::Num2);
+    type(*controller, Key::H);
+    type(*controller, Key::Down, KeyModifier::Shift);
+    for (auto key : {Key::C, Key::E, Key::G}) {
+        type(*controller, key);
+    }
+    type(*controller, Key::Up, KeyModifier::Shift);
+    for (auto key : {Key::C, Key::E, Key::Enter}) {
+        type(*controller, key);
+    }
+    type(*controller, Key::Down, KeyModifier::Shift);
+    type(*controller, Key::Down, KeyModifier::Shift);
+    type(*controller, Key::A);
+    type(*controller, Key::Up, KeyModifier::Shift);
+    for (auto key : {Key::E, Key::A}) {
+        type(*controller, key);
+    }
+    type(*controller, Key::Up, KeyModifier::Shift);
+    for (auto key : {Key::C, Key::E, Key::Enter}) {
+        type(*controller, key);
+    }
+
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "strings-for-note-names"));
+    expectSameDocumentAfterSaving(*controller);
+}
+
 class MNXSnapshotTest : public testing::TestWithParam<std::string> {};
 
 TEST_P(MNXSnapshotTest, Renders)

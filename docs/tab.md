@@ -169,8 +169,12 @@ They do not change when other notes change.
 - The cost prefers a small span between the lowest and the highest fretted note, frets near the hand position, and low frets.
   Open strings cost nothing, and do not count for the span.
 - The hand position is the middle of the fretted notes of the note event before, in the same voice.
+  A note event with only open strings leaves the hand where it was, so the one before it counts.
   At the start, it is fret 0.
 - A note that no string can play gets no tab position.
+- While a chord is open, its strings are chosen again whenever a note is added, taken out or moved.
+  A note entered by fret keeps its string, and so does a note tied from the chord before, as `T` enters it.
+- A part that gets a tuning, such as by the debug key of the notation, gives strings to the notes that it has.
 
 ## Saving
 

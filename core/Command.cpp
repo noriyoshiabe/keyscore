@@ -4,6 +4,7 @@
 #include "Document.h"
 #include "Editor.h"
 #include "PitchSpelling.h"
+#include "StringAssignment.h"
 #include "Tuning.h"
 #include "Type.h"
 
@@ -194,6 +195,7 @@ ChordCommand::ChordCommand(Editor &editor, NoteStep step, std::optional<int> alt
     : ChordCommand(editor)
 {
     noteEvent->notes.push_back(makeNote(editor, step, alter));
+    placeOnStrings(editor);
 }
 
 ChordCommand::ChordCommand(Editor &editor, const NoteEvent &tiedFrom)
@@ -203,7 +205,9 @@ ChordCommand::ChordCommand(Editor &editor, const NoteEvent &tiedFrom)
         auto note = std::make_shared<Note>();
         note->id = ID::generate();
         note->pitch = from->pitch;
+        note->tab = from->tab;
         noteEvent->notes.push_back(note);
+        fixedNotes.insert(note->id);
         tiesFrom.push_back({from, from->tied});
     }
 }
@@ -212,6 +216,7 @@ ChordCommand::ChordCommand(Editor &editor, TabPosition tab)
     : ChordCommand(editor)
 {
     noteEvent->notes.push_back(makeNote(editor, tab));
+    fixedNotes.insert(noteEvent->notes.back()->id);
 }
 
 // Redo runs this too, with the notes that were added while the chord was open.
@@ -282,6 +287,7 @@ ID ChordCommand::addNote(Editor &editor, NoteStep step, std::optional<int> alter
     }
 
     editor.document->addNote(noteEvent, note);
+    placeOnStrings(editor);
     editor.document->notify();
     return note->id;
 }
@@ -295,6 +301,8 @@ ID ChordCommand::addNote(Editor &editor, TabPosition tab)
 
     auto note = makeNote(editor, tab);
     editor.document->addNote(noteEvent, note);
+    fixedNotes.insert(note->id);
+    placeOnStrings(editor);
     editor.document->notify();
     return note->id;
 }
@@ -308,6 +316,7 @@ bool ChordCommand::fits() const
 void ChordCommand::removeLastNote(Editor &editor)
 {
     editor.document->removeNote(noteEvent->notes.back());
+    placeOnStrings(editor);
     editor.document->notify();
 }
 
@@ -329,10 +338,22 @@ ID ChordCommand::lastNoteID() const
 void ChordCommand::moveNotes(Editor &editor, const std::vector<ID> &noteIDs, int delta, PitchStep step)
 {
     for (auto &note : noteEvent->notes) {
-        if (std::ranges::find(noteIDs, note->id) != noteIDs.end()) {
-            editor.document->setPitch(note, movedPitch(*editor.document, *note, delta, step));
+        if (std::ranges::find(noteIDs, note->id) == noteIDs.end()) {
+            continue;
+        }
+        editor.document->setPitch(note, movedPitch(*editor.document, *note, delta, step));
+        // A note that keeps its string goes on keeping it while the string plays its pitch.
+        if (fixedNotes.contains(note->id)) {
+            auto tab = tabAfterPitchChange(*note);
+            if (tab && note->tab && tab->string == note->tab->string) {
+                editor.document->setTab(note, tab);
+            }
+            else {
+                fixedNotes.erase(note->id);
+            }
         }
     }
+    placeOnStrings(editor);
     editor.document->notify();
 }
 
@@ -388,6 +409,24 @@ void ChordCommand::slurToChordBefore(Editor &editor)
     }
     applySlur(editor);
     editor.document->notify();
+}
+
+// Before the chord is entered, its notes are not in the document yet, and get their places directly.
+void ChordCommand::placeOnStrings(Editor &editor)
+{
+    auto tabs = chooseStrings(*voice, cursor.time, noteEvent->notes, [&](const Note &note) { return fixedNotes.contains(note.id); });
+    for (std::size_t i = 0; i < tabs.size(); ++i) {
+        auto &note = noteEvent->notes[i];
+        if (note->tab == tabs[i]) {
+            continue;
+        }
+        if (note->parent.lock()) {
+            editor.document->setTab(note, tabs[i]);
+        }
+        else {
+            note->tab = tabs[i];
+        }
+    }
 }
 
 void ChordCommand::applySlur(Editor &editor)
@@ -523,9 +562,26 @@ NotationCommand::NotationCommand(std::shared_ptr<Staff> staff, StaffNotation not
 
 void NotationCommand::execute(Editor &editor)
 {
+    // The notes entered before the part had a tuning get strings, so that the tab staff shows them.
     if (oldTuning.empty()) {
         editor.document->setTuning(part, GuitarTuning.tuning);
         editor.document->setOctaveTransposition(part, GuitarTuning.octaveTransposition);
+        placedNotes.clear();
+        for (auto &partStaff : part->staffs) {
+            for (auto &voice : partStaff->voices) {
+                for (auto &[time, event] : voice->events) {
+                    if (!event->is<NoteEvent>()) {
+                        continue;
+                    }
+                    auto &notes = event->as<NoteEvent>().notes;
+                    auto tabs = chooseStrings(*voice, time, notes, [](const Note &) { return false; });
+                    for (std::size_t i = 0; i < notes.size(); ++i) {
+                        editor.document->setTab(notes[i], tabs[i]);
+                        placedNotes.push_back(notes[i]);
+                    }
+                }
+            }
+        }
     }
     editor.document->setNotation(staff, notation);
     editor.document->notify();
@@ -533,6 +589,9 @@ void NotationCommand::execute(Editor &editor)
 
 void NotationCommand::undo(Editor &editor)
 {
+    for (auto &note : placedNotes) {
+        editor.document->setTab(note, std::nullopt);
+    }
     editor.document->setTuning(part, oldTuning);
     editor.document->setOctaveTransposition(part, oldOctaveTransposition);
     editor.document->setNotation(staff, oldNotation);
@@ -549,6 +608,7 @@ PitchCommand::PitchCommand(std::vector<std::pair<std::shared_ptr<Note>, Pitch>> 
 {
     for (auto &[note, pitch] : this->newPitches) {
         oldPitches.push_back({note, note->pitch});
+        oldTabs.push_back(note->tab);
     }
 }
 
@@ -556,14 +616,17 @@ void PitchCommand::execute(Editor &editor)
 {
     for (auto &[note, pitch] : newPitches) {
         editor.document->setPitch(note, pitch);
+        editor.document->setTab(note, tabAfterPitchChange(*note));
     }
     editor.document->notify();
 }
 
 void PitchCommand::undo(Editor &editor)
 {
-    for (auto &[note, pitch] : oldPitches) {
+    for (std::size_t i = 0; i < oldPitches.size(); ++i) {
+        auto &[note, pitch] = oldPitches[i];
         editor.document->setPitch(note, pitch);
+        editor.document->setTab(note, oldTabs[i]);
     }
     editor.document->notify();
 }

@@ -1431,6 +1431,81 @@ TEST(ControllerTest, FretsAreSpelledByTheKey)
     EXPECT_EQ(spelled(-1, 2, {Key::Num0}), (Pitch{0, 4, NoteStep::B}));
 }
 
+TEST(ControllerTest, NoteNamesGetStrings)
+{
+    auto controller = makeTabController();
+    type(*controller, Key::Down, KeyModifier::Alt);
+    type(*controller, {Key::Num8, Key::C, Key::D, Key::E});
+
+    // D is an open string, so the hand stays at the C for the E.
+    EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{5, 3}, {4, 0}, {4, 2}}));
+}
+
+TEST(ControllerTest, NoteNamesOnATabRowGetStrings)
+{
+    auto controller = makeGuitarController();
+    type(*controller, Key::G);
+
+    EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{3, 0}}));
+}
+
+TEST(ControllerTest, ChordOfNoteNamesGetsStringsAsAWhole)
+{
+    auto controller = makeTabController();
+    type(*controller, Key::Down, KeyModifier::Alt);
+    type(*controller, Key::H);
+    type(*controller, {Key::C, Key::E, Key::G});
+    type(*controller, Key::Up, KeyModifier::Shift);
+    type(*controller, {Key::C, Key::E, Key::Enter});
+
+    EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{5, 3}, {4, 2}, {3, 0}, {2, 1}, {1, 0}}));
+}
+
+TEST(ControllerTest, FretInAChordKeepsItsString)
+{
+    auto controller = makeGuitarController();
+    type(*controller, Key::H);
+    type(*controller, {Key::Down, Key::Down, Key::Down, Key::Num7});
+    // E4 would take the D string, which the fret has.
+    type(*controller, Key::E);
+    type(*controller, Key::Enter);
+
+    EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{4, 7}, {5, 7}}));
+}
+
+TEST(ControllerTest, PitchMoveKeepsTheStringWhileItCan)
+{
+    auto controller = makeTabController();
+    type(*controller, Key::Down, KeyModifier::Alt);
+    type(*controller, Key::C);
+    type(*controller, Key::Up);
+    EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{5, 4}}));
+
+    // C sharp 3 is below the lowest string.
+    type(*controller, Key::Down, KeyModifier::Control);
+    EXPECT_FALSE(cursorVoice(*controller).events.begin()->second->as<NoteEvent>().notes[0]->tab);
+    type(*controller, Key::Up, KeyModifier::Control);
+    EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{5, 4}}));
+
+    // An octave up is past the A string at fret 16, which is still on it.
+    type(*controller, Key::Up, KeyModifier::Control);
+    EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{5, 16}}));
+
+    // The moves join one undo step, which takes the note back to its string and fret.
+    type(*controller, Key::Z, KeyModifier::Control);
+    EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{5, 3}}));
+}
+
+TEST(ControllerTest, TieKeepsTheStrings)
+{
+    auto controller = makeGuitarController();
+    type(*controller, {Key::Q, Key::Num4, Key::Enter});
+    type(*controller, {Key::Down, Key::Num5});
+    type(*controller, {Key::Q, Key::Num8, Key::Slash, Key::Num3, Key::Enter, Key::T});
+
+    EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{2, 5}, {2, 5}}));
+}
+
 #ifndef NDEBUG
 TEST(ControllerTest, DebugKeyCyclesTheNotation)
 {

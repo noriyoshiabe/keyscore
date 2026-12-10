@@ -51,6 +51,7 @@ set(SOURCES
   Responder.cpp
   RhythmSpelling.cpp
   State.cpp
+  StringAssignment.cpp
   Util.cpp
   View.cpp
   ViewInflater.cpp

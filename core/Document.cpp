@@ -327,6 +327,17 @@ void Document::setPitch(std::shared_ptr<Note> note, Pitch pitch)
     recordChange({noteEvent->time, noteEvent->time + noteEvent->duration});
 }
 
+void Document::setTab(std::shared_ptr<Note> note, std::optional<TabPosition> tab)
+{
+    auto noteEvent = note->parent.lock();
+    if (!noteEvent) {
+        throw std::logic_error("The note is not in a note event.");
+    }
+
+    note->tab = tab;
+    recordChange({noteEvent->time, noteEvent->time + noteEvent->duration});
+}
+
 void Document::setDuration(std::shared_ptr<VoiceEvent> event, Fraction duration)
 {
     recordChange({event->time, event->time + std::max(event->duration, duration)});

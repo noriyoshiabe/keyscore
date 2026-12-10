@@ -162,6 +162,8 @@ private:
     StaffNotation oldNotation;
     std::vector<Pitch> oldTuning;
     int oldOctaveTransposition;
+    // The notes of the part that got tab positions with the new tuning.
+    std::vector<std::shared_ptr<Note>> placedNotes;
 };
 
 // Changes the pitches of notes, keeping the cursor and the selection.
@@ -182,6 +184,7 @@ public:
 private:
     std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches;
     std::vector<std::pair<std::shared_ptr<Note>, Pitch>> oldPitches;
+    std::vector<std::optional<TabPosition>> oldTabs;
 };
 
 // Enters a chord at the cursor, and moves the later events of the voice back.
@@ -234,6 +237,11 @@ private:
     // In slur, the chord before with the same pitches, which this chord makes longer instead of being entered, with its duration before.
     std::shared_ptr<NoteEvent> extended;
     Fraction extendedDurationBefore;
+    // The notes that keep their strings while the chord is open: those entered by fret, tied from the chord before, or moved to a string by hand.
+    // The strings of the others are chosen again whenever the chord changes. See docs/decisions/0051-string-assignment.md.
+    std::unordered_set<ID> fixedNotes;
+
+    void placeOnStrings(Editor &editor);
 
     void slurToChordBefore(Editor &editor);
     void applySlur(Editor &editor);

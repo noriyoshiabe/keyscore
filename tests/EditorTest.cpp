@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace {
@@ -408,6 +409,26 @@ TEST(EditorTest, CycleNotationGivesThePartTheGuitarTuning)
     EXPECT_TRUE(part.tuning.empty());
     EXPECT_EQ(part.octaveTransposition, 0);
     EXPECT_FALSE(editor->isModified());
+}
+
+TEST(EditorTest, CycleNotationGivesTheNotesStrings)
+{
+    auto editor = makeEditor();
+    editor->note(NoteStep::C);
+    editor->note(NoteStep::G);
+    auto &voice = *editor->cursorVoice();
+
+    editor->cycleNotation();
+    std::vector<std::optional<TabPosition>> tabs;
+    for (auto &[time, event] : voice.events) {
+        tabs.push_back(event->as<NoteEvent>().notes[0]->tab);
+    }
+    EXPECT_EQ(tabs, (std::vector<std::optional<TabPosition>>{TabPosition{5, 3}, TabPosition{3, 0}}));
+
+    editor->undo();
+    for (auto &[time, event] : voice.events) {
+        EXPECT_FALSE(event->as<NoteEvent>().notes[0]->tab);
+    }
 }
 
 TEST(EditorTest, CycleNotationKeepsATuning)

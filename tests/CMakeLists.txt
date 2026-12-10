@@ -26,6 +26,7 @@ add_executable(keyscore-tests
     EditorTest.cpp
     NoteValueInputTest.cpp
     PitchSpellingTest.cpp
+    StringAssignmentTest.cpp
     ControllerTest.cpp
     SelectionTest.cpp
     MNXExamplesTest.cpp
