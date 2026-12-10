@@ -61,6 +61,8 @@ constexpr Action ActionNoteG = "NoteG"_Action;
 constexpr Action ActionNoteA = "NoteA"_Action;
 constexpr Action ActionNoteB = "NoteB"_Action;
 
+// Starts a note value on every row, where the digits alone type frets on a tab row.
+constexpr Action ActionStartNoteValue = "StartNoteValue"_Action;
 // The key of the event gives the typed character.
 constexpr Action ActionTypeNoteValue = "TypeNoteValue"_Action;
 constexpr Action ActionConfirm = "Confirm"_Action;

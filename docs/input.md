@@ -56,6 +56,9 @@ A note value is typed as a sequence of keys.
   So `/3` is 3:2, `/5` is 5:4, `/6` is 6:4, `/7` is 7:4 and `/9` is 9:8.
 - Typing a digit when no note value is being typed starts a new one.
   The old one stays in effect until the new one is confirmed.
+- `Q` starts one too, before the first key, as in `Q` `8`.
+  On a tab row the digits type frets, so there `Q` is the only way to type a note value.
+  See `docs/tab.md`.
 - `Backspace` removes the last typed key.
 - `Esc` cancels the typing and keeps the old note value.
 - `Enter` confirms the note value without inserting a note.

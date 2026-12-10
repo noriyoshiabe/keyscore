@@ -33,6 +33,7 @@ Key key(int key)
         CASE(Qt::Key_H, Key::H);
         CASE(Qt::Key_N, Key::N);
         CASE(Qt::Key_O, Key::O);
+        CASE(Qt::Key_Q, Key::Q);
         CASE(Qt::Key_S, Key::S);
         CASE(Qt::Key_T, Key::T);
         CASE(Qt::Key_V, Key::V);

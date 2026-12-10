@@ -321,6 +321,7 @@ graph LR
   More note keys add to the chord, and when all of them are up, the chord is finished.
   In hold, which `Editor::hold` keeps, the chord stays open until `Enter`, and `Esc` takes it out with `Editor::cancelChord`.
   `NoteValueState` holds the keys of a note value being typed, and the error when confirming them failed.
+  A digit or `Q` starts it, but on a tab row only `Q` does, because `Controller` passes the digits there to it only while it is the state.
   `parseNoteValue` in `core/NoteValueInput.h` reads the keys, with a tuplet ratio after `/`.
 - `Controller::statusText` writes the input state for the status bar.
   `MainCanvas` gives it to QML as the `status` property, and `DocumentWindow.qml` shows it under the score.

@@ -68,6 +68,7 @@ enum class Key : uint16_t {
     H,
     N,
     O,
+    Q,
     S,
     T,
     V,
@@ -216,6 +217,7 @@ struct std::formatter<Key> {
             CASE(H);
             CASE(N);
             CASE(O);
+            CASE(Q);
             CASE(S);
             CASE(T);
             CASE(V);

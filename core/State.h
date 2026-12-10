@@ -47,6 +47,8 @@ public:
     virtual std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) = 0;
     virtual std::shared_ptr<State> rest() = 0;
     virtual std::shared_ptr<State> tie() = 0;
+    // Q starts a note value with no key typed yet.
+    virtual std::shared_ptr<State> startNoteValue();
     // `key` is a digit, '.' or '/'.
     virtual std::shared_ptr<State> typeNoteValue(char key) = 0;
     virtual std::shared_ptr<State> confirm() = 0;
@@ -68,6 +70,7 @@ public:
 
 class NormalState : public State {
 public:
+    std::shared_ptr<State> startNoteValue() override;
     std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) override;
     std::shared_ptr<State> rest() override;
     std::shared_ptr<State> tie() override;

@@ -64,6 +64,7 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     for (auto key : {Key::Num0, Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6, Key::Num7, Key::Num8, Key::Num9, Key::Period, Key::Slash}) {
         keyMap.insert({KeyEquivalent(KeyModifier::None, key), ActionTypeNoteValue});
     }
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Q), ActionStartNoteValue});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Enter), ActionConfirm});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Escape), ActionCancel});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Backspace), ActionBackspace});
@@ -152,6 +153,7 @@ bool ignoresRepeat(const Action &action)
     case ActionNoteG:
     case ActionNoteA:
     case ActionNoteB:
+    case ActionStartNoteValue:
     case ActionTypeNoteValue:
     case ActionRest:
     case ActionHold:
@@ -283,8 +285,14 @@ void Controller::keyDown(const KeyEvent &keyEvent)
     case ActionNoteB:
         nextState = state->note(NoteStep::B, alterFor(keyEvent.modifier));
         break;
+    case ActionStartNoteValue:
+        nextState = state->startNoteValue();
+        break;
+    // On a tab row, the digits type a note value only after Q. See docs/decisions/0050-fret-keys.md.
     case ActionTypeNoteValue:
-        nextState = state->typeNoteValue(noteValueKey(keyEvent.key));
+        if (!onTabRow || state->is<NoteValueState>()) {
+            nextState = state->typeNoteValue(noteValueKey(keyEvent.key));
+        }
         break;
     case ActionConfirm:
         nextState = state->confirm();
@@ -473,7 +481,10 @@ std::string Controller::statusText()
 {
     auto text = std::format("Note value: {}", noteValueName(editor->selectedNoteValue, editor->selectedTuplet));
     if (auto typing = state->cast<NoteValueState>()) {
-        text += std::format("    Typing: {}", typing->keys);
+        text += "    Typing:";
+        if (!typing->keys.empty()) {
+            text += " " + typing->keys;
+        }
         if (typing->error) {
             text += std::format(" ({})", *typing->error);
         }

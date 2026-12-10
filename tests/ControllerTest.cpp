@@ -1279,6 +1279,39 @@ TEST(ControllerTest, StatusTellsTheRowOfAStaffWithATabRow)
     EXPECT_EQ(controller->statusText(), "Note value: whole    Octave: 4    Voice: 1    Row: tab    String: 2");
 }
 
+TEST(ControllerTest, QStartsANoteValueOnEveryRow)
+{
+    auto controller = makeTabController();
+    type(*controller, Key::Q);
+    EXPECT_EQ(controller->statusText(), "Note value: whole    Typing:    Octave: 4    Voice: 1");
+    type(*controller, {Key::Num8, Key::Enter});
+    EXPECT_EQ(controller->editor->selectedNoteValue.base, NoteValueBase::eighth);
+
+    type(*controller, Key::Down, KeyModifier::Alt);
+    type(*controller, Key::Tab);
+    type(*controller, {Key::Q, Key::Num1, Key::Num6, Key::Enter});
+    EXPECT_EQ(controller->editor->selectedNoteValue.base, NoteValueBase::_16th);
+}
+
+TEST(ControllerTest, DigitsAloneTypeNoNoteValueOnATabRow)
+{
+    auto controller = makeTabController();
+    type(*controller, Key::Down, KeyModifier::Alt);
+    type(*controller, Key::Tab);
+    type(*controller, {Key::Period, Key::Slash});
+    EXPECT_EQ(controller->statusText(), "Note value: whole    Octave: 4    Voice: 1    Row: tab    String: 1");
+}
+
+TEST(ControllerTest, QWithoutANoteValueFailsToConfirm)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Q, Key::Enter});
+    EXPECT_EQ(controller->statusText(), "Note value: whole    Typing: (no note value is typed)    Octave: 4    Voice: 1");
+
+    type(*controller, Key::Backspace);
+    EXPECT_EQ(controller->statusText(), "Note value: whole    Octave: 4    Voice: 1");
+}
+
 #ifndef NDEBUG
 TEST(ControllerTest, DebugKeyCyclesTheNotation)
 {

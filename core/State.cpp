@@ -132,6 +132,11 @@ std::shared_ptr<State> State::cycleNotation()
     return nullptr;
 }
 
+std::shared_ptr<State> State::startNoteValue()
+{
+    return nullptr;
+}
+
 std::shared_ptr<State> State::deleteForward()
 {
     editor->deleteAfter();
@@ -170,6 +175,11 @@ std::shared_ptr<State> NormalState::tie()
 {
     editor->tie();
     return nullptr;
+}
+
+std::shared_ptr<State> NormalState::startNoteValue()
+{
+    return makeNext<NoteValueState>();
 }
 
 std::shared_ptr<State> NormalState::typeNoteValue(char key)
@@ -390,6 +400,9 @@ std::shared_ptr<State> NoteValueState::cancel()
 
 std::shared_ptr<State> NoteValueState::backspace()
 {
+    if (keys.empty()) {
+        return makeNext<NormalState>();
+    }
     keys.pop_back();
     error.reset();
     return keys.empty() ? makeNext<NormalState>() : nullptr;
@@ -397,6 +410,10 @@ std::shared_ptr<State> NoteValueState::backspace()
 
 bool NoteValueState::confirmNoteValue()
 {
+    if (keys.empty()) {
+        error = "no note value is typed";
+        return false;
+    }
     auto noteValue = parseNoteValue(keys);
     if (!noteValue) {
         error = noteValue.error();
