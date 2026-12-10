@@ -1579,10 +1579,16 @@ TEST(ControllerTest, DebugKeyCyclesTheNotation)
     type(*controller, Key::T, KeyModifier::Control | KeyModifier::Shift);
     EXPECT_EQ(staff.notation, StaffNotation::Both);
 
-    // An open chord keeps the notation of its staff.
-    send(*controller, KeyEventType::Down, Key::C);
+    // An open chord is finished first, and is an undo step of its own.
+    type(*controller, Key::H);
+    type(*controller, {Key::C, Key::E});
     type(*controller, Key::T, KeyModifier::Control | KeyModifier::Shift);
+    EXPECT_EQ(staff.notation, StaffNotation::Tab);
+    EXPECT_FALSE(controller->editor->openChord);
+    EXPECT_EQ(chordPitches(*cursorVoice(*controller).events.begin()->second).size(), 2u);
+
+    type(*controller, Key::Z, KeyModifier::Control);
     EXPECT_EQ(staff.notation, StaffNotation::Both);
-    send(*controller, KeyEventType::Up, Key::C);
+    EXPECT_EQ(cursorVoice(*controller).events.size(), 1u);
 }
 #endif

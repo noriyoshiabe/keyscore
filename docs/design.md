@@ -412,6 +412,7 @@ graph LR
   A save also ends the joining of pitch moves, so that a move after it is another undo step.
   `Controller::save` finishes the open chord first, then saves, so the file has what the window shows.
 - In debug builds, `Ctrl` + `Shift` + `T` changes the notation of the staff of the cursor: standard, both, tab, then standard again.
+  It finishes an open chord first, because the open chord must stay the last command on the undo stack.
   `NotationCommand` gives a part without a tuning the guitar preset, and undo takes it back.
   It stands in for the commands to choose the notation and the tuning, which `docs/roadmap.md` lists under "Later".
 

@@ -108,7 +108,7 @@ public:
     std::shared_ptr<State> moveCursorToMeasure(int measureNumber) override;
     std::shared_ptr<State> moveCursorToStaff(int direction) override;
     std::shared_ptr<State> moveCursorToVoice(int direction) override;
-    // The staff of the open chord keeps its notation until the chord is finished.
+    // Finishes the chord first, since the open chord must stay the last command.
     std::shared_ptr<State> cycleNotation() override;
 
     std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) override;

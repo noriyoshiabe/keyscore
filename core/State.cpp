@@ -322,7 +322,9 @@ std::shared_ptr<State> ChordState::moveCursorToVoice(int direction)
 
 std::shared_ptr<State> ChordState::cycleNotation()
 {
-    return nullptr;
+    editor->finishChord();
+    editor->cycleNotation();
+    return makeNext<NormalState>();
 }
 
 std::shared_ptr<State> ChordState::toggleHold()
