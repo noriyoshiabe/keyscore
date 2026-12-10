@@ -102,6 +102,12 @@ std::shared_ptr<State> State::moveCursorToString(int direction)
     return nullptr;
 }
 
+std::shared_ptr<State> State::moveNoteToString(int direction)
+{
+    editor->moveNoteToString(direction);
+    return nullptr;
+}
+
 std::shared_ptr<State> State::moveOctave(int delta)
 {
     editor->moveOctave(delta);

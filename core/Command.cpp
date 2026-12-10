@@ -357,6 +357,13 @@ void ChordCommand::moveNotes(Editor &editor, const std::vector<ID> &noteIDs, int
     editor.document->notify();
 }
 
+void ChordCommand::moveNoteToString(Editor &editor, std::shared_ptr<Note> note, TabPosition tab)
+{
+    editor.document->setTab(note, tab);
+    fixedNotes.insert(note->id);
+    editor.document->notify();
+}
+
 void ChordCommand::finish(Editor &editor)
 {
     finished = true;
@@ -601,6 +608,35 @@ void NotationCommand::undo(Editor &editor)
 std::string NotationCommand::description()
 {
     return std::format("Notation {}", notation);
+}
+
+TabPositionCommand::TabPositionCommand(Editor &editor, std::shared_ptr<Note> note, TabPosition tab)
+    : note(note), tab(tab), oldTab(note->tab), cursor(editor.cursor)
+{
+}
+
+void TabPositionCommand::execute(Editor &editor)
+{
+    editor.document->setTab(note, tab);
+    editor.document->notify();
+}
+
+void TabPositionCommand::undo(Editor &editor)
+{
+    editor.document->setTab(note, oldTab);
+    editor.document->notify();
+    editor.cursor = cursor;
+}
+
+void TabPositionCommand::changeAgain(Editor &editor, TabPosition tab)
+{
+    this->tab = tab;
+    execute(editor);
+}
+
+std::string TabPositionCommand::description()
+{
+    return std::format("Move the note to string {}", tab.string);
 }
 
 PitchCommand::PitchCommand(std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches)

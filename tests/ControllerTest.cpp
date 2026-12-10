@@ -1506,6 +1506,70 @@ TEST(ControllerTest, TieKeepsTheStrings)
     EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{2, 5}, {2, 5}}));
 }
 
+TEST(ControllerTest, ShiftUpAndDownMoveANoteToAnotherString)
+{
+    auto controller = makeGuitarController();
+    type(*controller, Key::Num0);
+    for (int i = 0; i < 3; ++i) {
+        type(*controller, Key::Down, KeyModifier::Shift);
+    }
+    EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{4, 14}}));
+    EXPECT_EQ(controller->editor->cursorString(), 4);
+    type(*controller, Key::Up, KeyModifier::Shift);
+    EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{3, 9}}));
+
+    // The moves join one undo step, which takes the cursor back too.
+    type(*controller, Key::Z, KeyModifier::Control);
+    EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{1, 0}}));
+    EXPECT_EQ(controller->editor->cursorString(), 1);
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 1));
+}
+
+TEST(ControllerTest, MoveToAStringSkipsTheStringsOfTheChord)
+{
+    auto controller = makeGuitarController();
+    type(*controller, Key::H);
+    // E5 on the B string, and B4 on the G string.
+    type(*controller, {Key::Down, Key::Num5, Key::Down, Key::Num4, Key::Enter});
+    type(*controller, Key::Up);
+
+    type(*controller, Key::Down, KeyModifier::Shift);
+    EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{4, 14}, {3, 4}}));
+    EXPECT_EQ(controller->editor->cursorString(), 4);
+
+    type(*controller, Key::Up, KeyModifier::Shift);
+    type(*controller, Key::Up, KeyModifier::Shift);
+    EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{1, 0}, {3, 4}}));
+}
+
+TEST(ControllerTest, MoveToAStringTellsWhyItCannot)
+{
+    auto controller = makeGuitarController();
+    type(*controller, Key::Num0);
+    type(*controller, Key::Up, KeyModifier::Shift);
+    EXPECT_EQ(controller->statusText(), "Note value: whole    Octave: 4    Voice: 1    Row: tab    String: 1    No string above plays the note");
+
+    type(*controller, Key::Down);
+    type(*controller, Key::Down, KeyModifier::Shift);
+    EXPECT_EQ(controller->statusText(), "Note value: whole    Octave: 4    Voice: 1    Row: tab    String: 2    No note on string 2");
+    EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{1, 0}}));
+}
+
+TEST(ControllerTest, NoteMovedInAnOpenChordKeepsItsString)
+{
+    auto controller = makeGuitarController();
+    type(*controller, Key::H);
+    type(*controller, Key::C);
+    for (int i = 0; i < 4; ++i) {
+        type(*controller, Key::Down);
+    }
+    type(*controller, Key::Down, KeyModifier::Shift);
+    // The G chooses the strings again, and the moved C keeps its string.
+    type(*controller, {Key::G, Key::Enter});
+
+    EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{6, 8}, {3, 0}}));
+}
+
 #ifndef NDEBUG
 TEST(ControllerTest, DebugKeyCyclesTheNotation)
 {

@@ -380,11 +380,12 @@ void Controller::keyDown(const KeyEvent &keyEvent)
     case ActionPitchOctaveDown:
         nextState = state->movePitch(-1, PitchStep::Octave);
         break;
+    // On a tab row the fret gives the pitch, so there is no octave for the next notes, and Shift moves a note to another string.
     case ActionOctaveUp:
-        nextState = state->moveOctave(1);
+        nextState = onTabRow ? state->moveNoteToString(-1) : state->moveOctave(1);
         break;
     case ActionOctaveDown:
-        nextState = state->moveOctave(-1);
+        nextState = onTabRow ? state->moveNoteToString(1) : state->moveOctave(-1);
         break;
     case ActionCycleNotation:
         nextState = state->cycleNotation();

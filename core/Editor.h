@@ -119,6 +119,10 @@ public:
     void moveOctave(int delta);
     // Moves the selected notes, or the chord before the cursor, by `delta` steps.
     void movePitch(int delta, PitchStep step);
+    // Moves the note on the string of the cursor, in the open chord or else in the chord before the cursor, to the next string that plays its pitch.
+    // `direction` is 1 to the strings below and -1 to those above. Strings that other notes of the chord use are skipped.
+    // The cursor goes with the note. When no string is left, nothing changes, and `notice` says why.
+    void moveNoteToString(int direction);
     // Changes the notation of the staff of the cursor: standard, both, tab, then standard again.
     void cycleNotation();
 
@@ -135,6 +139,9 @@ private:
     void notify();
     // The last command when it moved pitches, so that the next move of the same notes joins its undo step.
     std::shared_ptr<PitchCommand> lastPitchMove;
+    // The last command when it moved a note to another string, so that the next move of the same note joins its undo step.
+    std::shared_ptr<TabPositionCommand> lastStringMove;
+    void endJoining();
 
     void execute(std::shared_ptr<Command> command);
     void changePitches(std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches);

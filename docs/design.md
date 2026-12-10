@@ -395,6 +395,10 @@ graph LR
   Its weights are constants in `core/StringAssignment.cpp`.
   `ChordCommand` chooses again on every change of the open chord, and keeps the strings of the notes in `fixedNotes`: those entered by fret, tied from the chord before, or moved to a string by hand.
   `NotationCommand` gives strings to the notes of a part when it gives the part a tuning.
+- On a tab row, `Controller` turns `Shift` + `Up` and `Down` into `Editor::moveNoteToString`.
+  It moves the note on the string of the cursor, in the open chord or in the chord before the cursor, to the next free string that plays its pitch, and the cursor goes with it.
+  In an open chord the note joins `fixedNotes`, and otherwise a `TabPositionCommand` moves it.
+  Moves of the same note one after another join one `TabPositionCommand`, as pitch moves do.
 - `PitchCommand` changes the pitches of notes with `Document::setPitch`.
   `tabAfterPitchChange` keeps the string of a moved note if the string plays the new pitch, and chooses again otherwise.
   `Editor::movePitch` uses it to move the selected notes, or the chord before the cursor, by a semitone or an octave.

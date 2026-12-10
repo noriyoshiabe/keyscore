@@ -187,6 +187,28 @@ private:
     std::vector<std::optional<TabPosition>> oldTabs;
 };
 
+// Moves a note to another string with the same pitch, keeping the selection.
+// Undo takes the cursor back to the string where it was.
+class TabPositionCommand : public Command {
+public:
+    TabPositionCommand(Editor &editor, std::shared_ptr<Note> note, TabPosition tab);
+
+    void execute(Editor &editor) override;
+    void undo(Editor &editor) override;
+
+    bool changesSameNote(const std::shared_ptr<Note> &note) const { return this->note == note; }
+    // Moves the note again, within this undo step.
+    void changeAgain(Editor &editor, TabPosition tab);
+
+    std::string description() override;
+
+private:
+    std::shared_ptr<Note> note;
+    TabPosition tab;
+    std::optional<TabPosition> oldTab;
+    Cursor cursor;
+};
+
 // Enters a chord at the cursor, and moves the later events of the voice back.
 // The chord stays open while its keys are down.
 // addNote, removeLastNote and moveNotes change it within the same undo step, and finish moves the cursor past it.
@@ -216,6 +238,9 @@ public:
     ID firstNoteID() const;
     ID lastNoteID() const;
     void moveNotes(Editor &editor, const std::vector<ID> &noteIDs, int delta, PitchStep step);
+    // Moves a note of the chord to another string, which it then keeps.
+    void moveNoteToString(Editor &editor, std::shared_ptr<Note> note, TabPosition tab);
+    std::shared_ptr<NoteEvent> chord() const { return noteEvent; }
     void finish(Editor &editor);
 
     std::string description() override;

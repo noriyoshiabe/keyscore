@@ -85,6 +85,7 @@ Current keys:
 | `V` / `Shift+V` | Move the cursor to the next / previous voice of the staff |
 | `Tab` | Move the cursor to the other row of a staff with a five-line staff and a tab staff |
 | `Up` / `Down` on a tab row | Move the cursor to the string above / below |
+| `Shift+Up` / `Shift+Down` on a tab row | Move the note on the string of the cursor to the string above / below that plays it |
 | `0` to `9` on a tab row | Enter a fret on the string of the cursor. `1` and `2` wait for a second digit, for 10 to 24. In hold, the frets make a chord. |
 | `Ctrl+Z` | Undo |
 | `Ctrl+Shift+Z` | Redo |

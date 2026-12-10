@@ -5,10 +5,12 @@
 #include "Document.h"
 #include "PitchSpelling.h"
 #include "RhythmSpelling.h"
+#include "StringAssignment.h"
 #include "Type.h"
 #include "Util.h"
 
 #include <algorithm>
+#include <format>
 #include <iterator>
 #include <memory>
 #include <optional>
@@ -64,7 +66,7 @@ void Editor::notify()
 
 void Editor::execute(std::shared_ptr<Command> command)
 {
-    lastPitchMove.reset();
+    endJoining();
     redoStack = {};
     command->execute(*this);
     undoStack.push(command);
@@ -91,7 +93,7 @@ bool Editor::isModified() const
 // An open chord changes too, so the caller finishes it first.
 void Editor::markSaved()
 {
-    lastPitchMove.reset();
+    endJoining();
     savedCommand = undoStack.empty() ? nullptr : undoStack.top();
     notify();
 }
@@ -113,7 +115,7 @@ void Editor::undo()
         return;
     }
 
-    lastPitchMove.reset();
+    endJoining();
     auto command = undoStack.top();
     undoStack.pop();
     command->undo(*this);
@@ -128,7 +130,7 @@ void Editor::redo()
         return;
     }
 
-    lastPitchMove.reset();
+    endJoining();
     auto command = redoStack.top();
     redoStack.pop();
     command->redo(*this);
@@ -139,7 +141,7 @@ void Editor::redo()
 
 void Editor::select(ID targetID)
 {
-    lastPitchMove.reset();
+    endJoining();
     if (selectedIDs.contains(targetID)) {
         return;
     }
@@ -149,7 +151,7 @@ void Editor::select(ID targetID)
 
 void Editor::deselect()
 {
-    lastPitchMove.reset();
+    endJoining();
     selectedIDs = {};
     notify();
 }
@@ -474,6 +476,52 @@ void Editor::movePitch(int delta, PitchStep step)
     }
 }
 
+void Editor::moveNoteToString(int direction)
+{
+    auto chord = openChord ? openChord->chord() : chordBeforeCursor();
+    if (!chord) {
+        return;
+    }
+    auto string = cursorString();
+    auto onString = [&](int string) {
+        return std::ranges::find_if(chord->notes, [&](auto &note) { return note->tab && note->tab->string == string; });
+    };
+    auto it = onString(string);
+    if (it == chord->notes.end()) {
+        notice = std::format("No note on string {}", string);
+        notify();
+        return;
+    }
+    auto note = *it;
+
+    auto &tuning = document->parts.at(cursor.part)->tuning;
+    std::optional<TabPosition> tab;
+    for (auto other = string + direction; 1 <= other && other <= static_cast<int>(tuning.size()) && !tab; other += direction) {
+        if (onString(other) == chord->notes.end()) {
+            tab = tabPositionOn(tuning, other, note->pitch);
+        }
+    }
+    if (!tab) {
+        notice = std::format("No string {} plays the note", direction < 0 ? "above" : "below");
+        notify();
+        return;
+    }
+
+    if (openChord) {
+        openChord->moveNoteToString(*this, note, *tab);
+    }
+    else if (lastStringMove && lastStringMove->changesSameNote(note)) {
+        lastStringMove->changeAgain(*this, *tab);
+    }
+    else {
+        auto command = std::make_shared<TabPositionCommand>(*this, note, *tab);
+        execute(command);
+        lastStringMove = command;
+    }
+    cursor.string = tab->string;
+    notify();
+}
+
 void Editor::cycleNotation()
 {
     auto staff = cursorStaff();
@@ -503,6 +551,12 @@ void Editor::changePitches(std::vector<std::pair<std::shared_ptr<Note>, Pitch>> 
     auto command = std::make_shared<PitchCommand>(std::move(newPitches));
     execute(command);
     lastPitchMove = command;
+}
+
+void Editor::endJoining()
+{
+    lastPitchMove.reset();
+    lastStringMove.reset();
 }
 
 void Editor::moveChordNotes(const std::vector<ID> &noteIDs, int delta, PitchStep step)
