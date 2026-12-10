@@ -45,6 +45,10 @@ public:
     // Throw std::out_of_range when the cursor points to nothing, which is a bug.
     std::shared_ptr<Staff> cursorStaff() const;
     std::shared_ptr<Voice> cursorVoice() const;
+    // The row of the staff that the cursor is on.
+    StaffRow cursorRow() const;
+    // The string of the cursor on a tab row, within the strings of the tuning.
+    int cursorString() const;
 
     // The octave that note names enter on the staff of the cursor, from C to B.
     // It is not saved with the document. See docs/decisions/0010-octave-per-staff.md.
@@ -95,6 +99,10 @@ public:
     void moveCursorToStaff(int direction);
     // `direction` is 1 for the next voice and -1 for the one before, around the voices of the staff.
     void moveCursorToVoice(int direction);
+    // In a staff with both rows, moves the cursor to the other row.
+    void switchRow();
+    // `direction` is 1 to the string below and -1 to the one above, within the strings of the tuning.
+    void moveCursorToString(int direction);
     // Deletes the chord that ends at the cursor, or before it the one that starts there.
     // The cursor goes to where it started.
     // In a gap of the voice, they take out the rest that the layout draws there, and move the later events forward.

@@ -83,6 +83,8 @@ Current keys:
 | `Ctrl+Home` / `Ctrl+End` | Move the cursor to the start / end of the piece |
 | `Alt+Up` / `Alt+Down` | Move the cursor to the staff above / below |
 | `V` / `Shift+V` | Move the cursor to the next / previous voice of the staff |
+| `Tab` | Move the cursor to the other row of a staff with a five-line staff and a tab staff |
+| `Up` / `Down` on a tab row | Move the cursor to the string above / below |
 | `Ctrl+Z` | Undo |
 | `Ctrl+Shift+Z` | Redo |
 | `Ctrl+N` | New document, in a new window |

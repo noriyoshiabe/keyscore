@@ -225,6 +225,16 @@ struct Part {
     std::vector<std::shared_ptr<Staff>> staffs;
 };
 
+// One row of a staff: the five-line staff or the tab staff.
+enum class StaffRow {
+    Standard,
+    Tab,
+};
+
+// The rows that `staff` draws, from the top.
+// A part without a tuning has no strings for a tab staff, so its staves draw a five-line staff whatever their notation.
+std::vector<StaffRow> rowsOf(const Staff &staff);
+
 // The range of time [begin, end) that a change affects.
 // No `end` means the range reaches the end of the piece.
 struct ChangeSet {

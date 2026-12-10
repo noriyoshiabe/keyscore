@@ -20,7 +20,6 @@
 #include <iterator>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -89,25 +88,6 @@ bool hasKeyChange(const MeasurePlan &measurePlan)
     return std::ranges::any_of(measurePlan.parts, [](auto &part) {
         return std::ranges::any_of(part.second.staffs, [](auto &staff) { return staff.second.keySignature != nullptr; });
     });
-}
-
-// The rows that `staff` draws, from the top.
-// A part without a tuning has no strings for a tab staff, so its staves draw a five-line staff whatever their notation.
-std::vector<StaffRow> rowsOf(const Staff &staff)
-{
-    auto part = staff.parent.lock();
-    if (!part || part->tuning.empty()) {
-        return {StaffRow::Standard};
-    }
-    switch (staff.notation) {
-    case StaffNotation::Standard:
-        return {StaffRow::Standard};
-    case StaffNotation::Tab:
-        return {StaffRow::Tab};
-    case StaffNotation::Both:
-        return {StaffRow::Standard, StaffRow::Tab};
-    }
-    throw std::logic_error("Unknown StaffNotation");
 }
 
 int stringCountOf(const Staff &staff)

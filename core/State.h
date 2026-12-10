@@ -35,6 +35,8 @@ public:
     virtual std::shared_ptr<State> moveCursorToMeasure(int measureNumber);
     virtual std::shared_ptr<State> moveCursorToStaff(int direction);
     virtual std::shared_ptr<State> moveCursorToVoice(int direction);
+    virtual std::shared_ptr<State> switchRow();
+    virtual std::shared_ptr<State> moveCursorToString(int direction);
     virtual std::shared_ptr<State> moveOctave(int delta);
     virtual std::shared_ptr<State> movePitch(int delta, PitchStep step);
     virtual std::shared_ptr<State> toggleHold();

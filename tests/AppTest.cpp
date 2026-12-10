@@ -3,6 +3,8 @@
 #include "MainCanvas.h"
 #include "QtConverter.h"
 #include "core/Document.h"
+#include "core/Editor.h"
+#include "core/Tuning.h"
 
 #include <QCoreApplication>
 #include <QEvent>
@@ -117,6 +119,24 @@ TEST_F(AppTest, NewDocumentIsUntitledAndMarkedWhenChanged)
     QTest::keyClick(window, Qt::Key_C);
 
     EXPECT_EQ(window->title(), "Untitled*");
+}
+
+// Qt Quick moves the focus with Tab, unless the item takes the key.
+TEST_F(AppTest, TabReachesTheCanvas)
+{
+    manager->openFiles({});
+    auto *window = onlyWindow();
+    ASSERT_TRUE(window);
+    auto &editor = *canvas(window)->controller->editor;
+    auto &document = *editor.document;
+    document.setTuning(document.parts[0], GuitarTuning.tuning);
+    document.setNotation(editor.cursorStaff(), StaffNotation::Both);
+    document.notify();
+
+    QTest::keyClick(window, Qt::Key_Tab);
+
+    EXPECT_EQ(editor.cursorRow(), StaffRow::Tab);
+    EXPECT_TRUE(canvas(window)->hasActiveFocus());
 }
 
 TEST_F(AppTest, SaveWritesTheFileAndClearsTheMark)

@@ -39,6 +39,18 @@ std::shared_ptr<Voice> Editor::cursorVoice() const
     return cursorStaff()->voices.at(cursor.voice);
 }
 
+StaffRow Editor::cursorRow() const
+{
+    auto rows = rowsOf(*cursorStaff());
+    return std::ranges::find(rows, cursor.row) != rows.end() ? cursor.row : rows.front();
+}
+
+int Editor::cursorString() const
+{
+    auto stringCount = static_cast<int>(document->parts.at(cursor.part)->tuning.size());
+    return std::clamp(cursor.string, 1, std::max(stringCount, 1));
+}
+
 void Editor::notify()
 {
     std::erase_if(observers, [&](auto &&weak) {
@@ -318,6 +330,8 @@ void Editor::moveCursorToStaff(int direction)
 
     auto it = std::ranges::find(staves, std::pair(cursor.part, cursor.staff));
     auto index = std::clamp(static_cast<int>(it - staves.begin()) + direction, 0, static_cast<int>(staves.size()) - 1);
+    // The cursor goes to the same kind of row as the one it is on, which may differ from the one it was on before.
+    cursor.row = cursorRow();
     std::tie(cursor.part, cursor.staff) = staves[index];
     notify();
 }
@@ -325,6 +339,22 @@ void Editor::moveCursorToStaff(int direction)
 void Editor::moveCursorToVoice(int direction)
 {
     cursor.voice = (cursor.voice + direction + VoiceCount) % VoiceCount;
+    notify();
+}
+
+void Editor::switchRow()
+{
+    if (rowsOf(*cursorStaff()).size() < 2) {
+        return;
+    }
+    cursor.row = cursorRow() == StaffRow::Standard ? StaffRow::Tab : StaffRow::Standard;
+    notify();
+}
+
+void Editor::moveCursorToString(int direction)
+{
+    auto stringCount = static_cast<int>(document->parts.at(cursor.part)->tuning.size());
+    cursor.string = std::clamp(cursorString() + direction, 1, std::max(stringCount, 1));
     notify();
 }
 

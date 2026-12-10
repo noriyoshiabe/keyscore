@@ -206,13 +206,6 @@ public:
     float width() const override;
 };
 
-// A staff draws a five-line staff, a tab staff, or both, one under the other.
-// See docs/decisions/0049-tab-as-staff-notation.md.
-enum class StaffRow {
-    Standard,
-    Tab,
-};
-
 // One row of a staff: the five-line staff or the tab staff.
 class StaffLayout : public Layout {
 public:

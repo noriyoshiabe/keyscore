@@ -370,6 +370,23 @@ std::shared_ptr<TupletGroup> Voice::tupletAt(Fraction time) const
     return std::prev(it)->second;
 }
 
+std::vector<StaffRow> rowsOf(const Staff &staff)
+{
+    auto part = staff.parent.lock();
+    if (!part || part->tuning.empty()) {
+        return {StaffRow::Standard};
+    }
+    switch (staff.notation) {
+    case StaffNotation::Standard:
+        return {StaffRow::Standard};
+    case StaffNotation::Tab:
+        return {StaffRow::Tab};
+    case StaffNotation::Both:
+        return {StaffRow::Standard, StaffRow::Tab};
+    }
+    throw std::logic_error("Unknown StaffNotation");
+}
+
 void Document::addTuplet(std::shared_ptr<Voice> voice, std::shared_ptr<TupletGroup> tuplet)
 {
     tuplet->parent = voice;

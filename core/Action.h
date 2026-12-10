@@ -86,6 +86,7 @@ constexpr Action ActionStaffAbove = "StaffAbove"_Action;
 constexpr Action ActionStaffBelow = "StaffBelow"_Action;
 constexpr Action ActionNextVoice = "NextVoice"_Action;
 constexpr Action ActionPreviousVoice = "PreviousVoice"_Action;
+constexpr Action ActionSwitchRow = "SwitchRow"_Action;
 
 constexpr Action ActionPitchUp = "PitchUp"_Action;
 constexpr Action ActionPitchDown = "PitchDown"_Action;

@@ -3,6 +3,7 @@
 #include "core/Controller.h"
 #include "core/Document.h"
 #include "core/MusicFont.h"
+#include "core/Tuning.h"
 #include "core/Type.h"
 
 #include <QImage>
@@ -21,6 +22,9 @@ std::string resourcePath(const std::string &name);
 std::shared_ptr<const MusicFont> font();
 
 std::shared_ptr<Controller> makeController(Document document, Size windowSize);
+
+// A part with the tuning of `preset` and one staff with `notation`, after the parts of `document`.
+std::shared_ptr<Staff> addTabPart(Document &document, const TuningPreset &preset, StaffNotation notation);
 
 QImage render(Controller &controller);
 

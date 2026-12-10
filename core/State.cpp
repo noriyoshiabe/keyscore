@@ -90,6 +90,18 @@ std::shared_ptr<State> State::moveCursorToVoice(int direction)
     return nullptr;
 }
 
+std::shared_ptr<State> State::switchRow()
+{
+    editor->switchRow();
+    return nullptr;
+}
+
+std::shared_ptr<State> State::moveCursorToString(int direction)
+{
+    editor->moveCursorToString(direction);
+    return nullptr;
+}
+
 std::shared_ptr<State> State::moveOctave(int delta)
 {
     editor->moveOctave(delta);

@@ -329,8 +329,13 @@ graph LR
   The pieces of a split note have the same IDs, so they are selected together.
   Elements that the layout makes up, such as rests, have no ID and cannot be selected.
 - `Editor` holds the selection as element IDs, the `Cursor` and the chosen note value.
-  A `Cursor` is a part, a staff and a voice, as indices, and a time.
-  `StaffView` draws it as a blue line on the first row of the staff, left of the column of the note or rest at its time, or of the barline at the end of the measure.
+  A `Cursor` is a part, a staff and a voice, as indices, a time, the kind of row and a string.
+  `rowsOf` gives the rows of a staff, for the layout and the cursor.
+  `Editor::cursorRow` gives the row that the cursor is on: the kind that the cursor keeps if the staff has that row, and its only row otherwise.
+  So a change of notation needs no change of the cursor.
+  `Editor::cursorString` keeps the string within the strings of the tuning in the same way.
+  `StaffView` draws it as a blue line on its row, left of the column of the note or rest at its time, or of the barline at the end of the measure.
+  On a tab row it also draws a box on the line of the string.
   Between columns, such as after an eighth rest entered in a measure that is still drawn with a whole rest, it stands between the columns before and after by the time.
   So the cursor is seen to move on every entry, by steps that do not depend on the widths of the glyphs.
   It runs `Command`s and keeps the undo and redo stacks.
@@ -389,6 +394,9 @@ graph LR
   It stands in for the commands to choose the notation and the tuning, which `docs/roadmap.md` lists under "Later".
 
 `Alt` + `Up` and `Down` move the cursor to the staff above or below, through all parts in score order.
+The cursor takes the kind of the row that it is on, and goes to that row if the staff has it.
+`Tab` moves it to the other row of a staff in `Both`.
+On a tab row, `Controller` turns `Up` and `Down` into moves to the string above or below, instead of moves of the pitch.
 `V` and `Shift` + `V` move it around the four voices of the staff.
 The cursor keeps its time and voice number.
 

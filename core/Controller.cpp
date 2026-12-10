@@ -87,6 +87,7 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     keyMap.insert({KeyEquivalent(KeyModifier::Alt, Key::Down), ActionStaffBelow});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::V), ActionNextVoice});
     keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::V), ActionPreviousVoice});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Tab), ActionSwitchRow});
 
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Up), ActionPitchUp});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Down), ActionPitchDown});
@@ -258,6 +259,7 @@ void Controller::keyDown(const KeyEvent &keyEvent)
     }
 
     std::shared_ptr<State> nextState;
+    auto onTabRow = editor->cursorRow() == StaffRow::Tab;
 
     switch (it->second) {
     case ActionNoteC:
@@ -344,11 +346,15 @@ void Controller::keyDown(const KeyEvent &keyEvent)
     case ActionPreviousVoice:
         nextState = state->moveCursorToVoice(-1);
         break;
+    case ActionSwitchRow:
+        nextState = state->switchRow();
+        break;
+    // On a tab row, the arrows choose the string, and the fret gives the pitch.
     case ActionPitchUp:
-        nextState = state->movePitch(1, PitchStep::Semitone);
+        nextState = onTabRow ? state->moveCursorToString(-1) : state->movePitch(1, PitchStep::Semitone);
         break;
     case ActionPitchDown:
-        nextState = state->movePitch(-1, PitchStep::Semitone);
+        nextState = onTabRow ? state->moveCursorToString(1) : state->movePitch(-1, PitchStep::Semitone);
         break;
     case ActionPitchOctaveUp:
         nextState = state->movePitch(1, PitchStep::Octave);
@@ -473,6 +479,15 @@ std::string Controller::statusText()
         }
     }
     text += std::format("    Octave: {}    Voice: {}", editor->octave(), editor->cursor.voice + 1);
+    // The digits type frets on a tab row and note values on a standard row, so a staff with a tab row tells which one the cursor is on.
+    if (rowsOf(*editor->cursorStaff()).back() == StaffRow::Tab) {
+        if (editor->cursorRow() == StaffRow::Tab) {
+            text += std::format("    Row: tab    String: {}", editor->cursorString());
+        }
+        else {
+            text += "    Row: standard";
+        }
+    }
     if (editor->hold) {
         text += "    Hold";
     }

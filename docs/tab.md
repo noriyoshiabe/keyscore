@@ -93,6 +93,9 @@ There are two ways to enter notes, and both work on the same notes.
 | `Tab` | In `both`, to the other row of the staff: from the standard row to the tab row, and back. |
 | `Alt` + `Up` / `Down` | To the staff above or below, as in `docs/input.md`. The cursor goes to the same kind of row if the staff has it, and to its only row otherwise. |
 
+The kind of row is the one that the cursor is on.
+So from a staff with only a five-line staff, the cursor comes to the standard row of a staff in `both`.
+
 The cursor of a tab row also has a string.
 It is shown as a box on the line of that string.
 

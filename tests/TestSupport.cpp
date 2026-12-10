@@ -6,6 +6,7 @@
 #include "core/Document.h"
 #include "core/DocumentWriter.h"
 #include "core/MusicFont.h"
+#include "core/Tuning.h"
 #include "core/Type.h"
 
 #include <QByteArray>
@@ -58,6 +59,21 @@ namespace test {
 std::string resourcePath(const std::string &name)
 {
     return (QCoreApplication::applicationDirPath() + "/resources/").toStdString() + name;
+}
+
+std::shared_ptr<Staff> addTabPart(Document &document, const TuningPreset &preset, StaffNotation notation)
+{
+    auto part = std::make_shared<Part>();
+    part->id = ID::generate();
+    document.addPart(part);
+    document.setTuning(part, preset.tuning);
+    document.setOctaveTransposition(part, preset.octaveTransposition);
+
+    auto staff = std::make_shared<Staff>();
+    staff->id = ID::generate();
+    document.addStaff(part, staff);
+    document.setNotation(staff, notation);
+    return staff;
 }
 
 std::shared_ptr<const MusicFont> font()

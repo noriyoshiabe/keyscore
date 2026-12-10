@@ -25,8 +25,7 @@ namespace {
 std::optional<float> cursorX(const StaffLayout &staffLayout, const ViewContext &ctx)
 {
     auto &cursor = ctx.editor->cursor;
-    // TODO: Draw the cursor in the row that it is in, when the cursor has a row.
-    if (staffLayout.partIndex != cursor.part || staffLayout.staffIndex != cursor.staff || staffLayout.rowIndex != 0) {
+    if (staffLayout.partIndex != cursor.part || staffLayout.staffIndex != cursor.staff || staffLayout.row != ctx.editor->cursorRow()) {
         return std::nullopt;
     }
 
@@ -307,6 +306,15 @@ void StaffView::draw(DrawContext &dc)
         dc.setStrokeWidth(0.2);
         dc.setStrokeColor(Color::blue());
         dc.strokeLine({*x, cursorBottom()}, {*x, cursorTop()});
+        // On a tab row, a box on the line of the string shows where the next fret goes.
+        auto &staffLayout = layout->as<StaffLayout>();
+        if (staffLayout.row == StaffRow::Tab) {
+            constexpr float BoxWidth = 1.5;
+            constexpr float BoxHeight = 1.2;
+            auto y = staffLayout.ctx->yForString(ctx->editor->cursorString());
+            dc.setStrokeWidth(0.12);
+            dc.strokeRect({{*x, y - BoxHeight / 2}, {BoxWidth, BoxHeight}});
+        }
         dc.restore();
     }
 }

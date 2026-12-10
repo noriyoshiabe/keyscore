@@ -7,6 +7,7 @@
 #include "core/Layout.h"
 #include "core/LayoutInflater.h"
 #include "core/Responder.h"
+#include "core/Tuning.h"
 #include "core/Type.h"
 #include "core/View.h"
 #include "core/Window.h"
@@ -75,6 +76,18 @@ std::vector<Pitch> chordPitches(const VoiceEvent &event)
 const Voice &cursorVoice(Controller &controller)
 {
     return *controller.editor->cursorVoice();
+}
+
+// The staff of the new document, a guitar with both rows, and a bass with a tab row alone.
+std::shared_ptr<Controller> makeTabController()
+{
+    auto document = Document::newDocument();
+    auto guitar = test::addTabPart(document, GuitarTuning, StaffNotation::Both);
+    auto bass = test::addTabPart(document, Bass4Tuning, StaffNotation::Tab);
+    document.setClef(guitar, std::make_shared<ClefEvent>(ID::generate(), Fraction(0, 1), ClefSign::G, -2));
+    document.setClef(bass, std::make_shared<ClefEvent>(ID::generate(), Fraction(0, 1), ClefSign::F, 2));
+    document.notify();
+    return test::makeController(std::move(document), {800, 600});
 }
 
 std::vector<Fraction> eventTimes(Controller &controller)
@@ -1196,6 +1209,74 @@ TEST(ControllerTest, PageDownStopsAtTheLastSystem)
 
     EXPECT_EQ(controller.editor->cursor.time, controller.document->timeTable.timeForMeasure(lastPage));
     EXPECT_TRUE(scrolling.showsCursor());
+}
+
+TEST(ControllerTest, TabSwitchesTheRowOfAStaffWithBoth)
+{
+    auto controller = makeTabController();
+    auto &editor = *controller->editor;
+
+    type(*controller, Key::Tab);
+    EXPECT_EQ(editor.cursorRow(), StaffRow::Standard);
+
+    type(*controller, Key::Down, KeyModifier::Alt);
+    type(*controller, Key::Tab);
+    EXPECT_EQ(editor.cursorRow(), StaffRow::Tab);
+    type(*controller, Key::Tab);
+    EXPECT_EQ(editor.cursorRow(), StaffRow::Standard);
+}
+
+TEST(ControllerTest, UpAndDownOnATabRowChooseTheString)
+{
+    auto controller = makeTabController();
+    auto &editor = *controller->editor;
+    type(*controller, Key::Down, KeyModifier::Alt);
+    type(*controller, Key::C);
+    type(*controller, Key::Tab);
+
+    for (int i = 0; i < 7; ++i) {
+        type(*controller, Key::Down);
+    }
+    EXPECT_EQ(editor.cursorString(), 6);
+    type(*controller, Key::Up);
+    EXPECT_EQ(editor.cursorString(), 5);
+    EXPECT_EQ(chordPitches(*cursorVoice(*controller).events.begin()->second)[0], (Pitch{0, 4, NoteStep::C}));
+
+    // A bass has fewer strings.
+    type(*controller, Key::Down, KeyModifier::Alt);
+    EXPECT_EQ(editor.cursorString(), 4);
+}
+
+TEST(ControllerTest, AltUpAndDownKeepTheKindOfRow)
+{
+    auto controller = makeTabController();
+    auto &editor = *controller->editor;
+    type(*controller, Key::Down, KeyModifier::Alt);
+    type(*controller, Key::Tab);
+
+    type(*controller, Key::Down, KeyModifier::Alt);
+    EXPECT_EQ(editor.cursorRow(), StaffRow::Tab);
+    type(*controller, Key::Up, KeyModifier::Alt);
+    EXPECT_EQ(editor.cursorRow(), StaffRow::Tab);
+
+    // The staff above has only a five-line staff, so the cursor comes back on the standard row.
+    type(*controller, Key::Up, KeyModifier::Alt);
+    EXPECT_EQ(editor.cursorRow(), StaffRow::Standard);
+    type(*controller, Key::Down, KeyModifier::Alt);
+    EXPECT_EQ(editor.cursorRow(), StaffRow::Standard);
+}
+
+TEST(ControllerTest, StatusTellsTheRowOfAStaffWithATabRow)
+{
+    auto controller = makeTabController();
+    EXPECT_EQ(controller->statusText(), "Note value: whole    Octave: 4    Voice: 1");
+
+    type(*controller, Key::Down, KeyModifier::Alt);
+    EXPECT_EQ(controller->statusText(), "Note value: whole    Octave: 4    Voice: 1    Row: standard");
+
+    type(*controller, Key::Tab);
+    type(*controller, Key::Down);
+    EXPECT_EQ(controller->statusText(), "Note value: whole    Octave: 4    Voice: 1    Row: tab    String: 2");
 }
 
 #ifndef NDEBUG

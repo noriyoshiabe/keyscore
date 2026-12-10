@@ -84,22 +84,6 @@ void insertTabChord(Document &document, std::shared_ptr<Voice> voice, Fraction t
     document.insertEvent(voice, noteEvent);
 }
 
-// A part with the tuning of `preset` and one staff with `notation`, after the parts of `document`.
-std::shared_ptr<Staff> addTabPart(Document &document, const TuningPreset &preset, StaffNotation notation)
-{
-    auto part = std::make_shared<Part>();
-    part->id = ID::generate();
-    document.addPart(part);
-    document.setTuning(part, preset.tuning);
-    document.setOctaveTransposition(part, preset.octaveTransposition);
-
-    auto staff = std::make_shared<Staff>();
-    staff->id = ID::generate();
-    document.addStaff(part, staff);
-    document.setNotation(staff, notation);
-    return staff;
-}
-
 // A treble and a bass staff in a key with `fifths`.
 Document documentInKey(int fifths)
 {
@@ -630,8 +614,8 @@ TEST(SnapshotTest, TabStaves)
     // A guitar with a five-line staff and a tab staff under it, and a bass with a tab staff alone.
     Document document;
     document.setTimeSignature(std::make_shared<TimeSignature>(ID::generate(), Fraction(0, 1), int16_t(4), int16_t(4)));
-    auto guitar = addTabPart(document, GuitarTuning, StaffNotation::Both);
-    auto bass = addTabPart(document, Bass4Tuning, StaffNotation::Tab);
+    auto guitar = test::addTabPart(document, GuitarTuning, StaffNotation::Both);
+    auto bass = test::addTabPart(document, Bass4Tuning, StaffNotation::Tab);
     document.setClef(guitar, std::make_shared<ClefEvent>(ID::generate(), Fraction(0, 1), ClefSign::G, -2));
     document.setClef(bass, std::make_shared<ClefEvent>(ID::generate(), Fraction(0, 1), ClefSign::F, 2));
 
@@ -672,8 +656,8 @@ TEST(SnapshotTest, TabRhythm)
 {
     Document document;
     document.setTimeSignature(std::make_shared<TimeSignature>(ID::generate(), Fraction(0, 1), int16_t(4), int16_t(4)));
-    auto guitar = addTabPart(document, GuitarTuning, StaffNotation::Both);
-    auto bass = addTabPart(document, Bass4Tuning, StaffNotation::Tab);
+    auto guitar = test::addTabPart(document, GuitarTuning, StaffNotation::Both);
+    auto bass = test::addTabPart(document, Bass4Tuning, StaffNotation::Tab);
     document.setClef(guitar, std::make_shared<ClefEvent>(ID::generate(), Fraction(0, 1), ClefSign::G, -2));
     document.setClef(bass, std::make_shared<ClefEvent>(ID::generate(), Fraction(0, 1), ClefSign::F, 2));
 
@@ -702,6 +686,23 @@ TEST(SnapshotTest, TabRhythm)
     auto controller = test::makeController(std::move(document), {800, 400});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "tab-rhythm"));
     expectSameAfterSaving(*controller, "tab-rhythm");
+}
+
+TEST(SnapshotTest, CursorOnATabRow)
+{
+    Document document;
+    document.setTimeSignature(std::make_shared<TimeSignature>(ID::generate(), Fraction(0, 1), int16_t(4), int16_t(4)));
+    auto guitar = test::addTabPart(document, GuitarTuning, StaffNotation::Both);
+    document.setClef(guitar, std::make_shared<ClefEvent>(ID::generate(), Fraction(0, 1), ClefSign::G, -2));
+    insertTabChord(document, guitar->voices[0], {0, 1}, {{1, 4}, NoteValueBase::quarter, 0}, {{{0, 4, NoteStep::G}, 3, 0}});
+    document.notify();
+
+    auto controller = test::makeController(std::move(document), {800, 300});
+    auto &editor = *controller->editor;
+    editor.cursor.time = {1, 4};
+    editor.switchRow();
+    editor.moveCursorToString(2);
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "cursor-on-a-tab-row"));
 }
 
 class MNXSnapshotTest : public testing::TestWithParam<std::string> {};
