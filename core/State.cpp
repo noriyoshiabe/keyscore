@@ -6,6 +6,7 @@
 #include "PitchSpelling.h"
 #include "Type.h"
 
+#include <algorithm>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -234,14 +235,17 @@ std::shared_ptr<State> NormalState::backspace()
 
 std::shared_ptr<State> ChordState::undo()
 {
-    auto removed = editor->openChord->lastNoteID();
     editor->undo();
     if (!editor->openChord) {
         return makeNext<NormalState>();
     }
 
     lastNote = editor->openChord->lastNoteID();
-    std::erase_if(pressedNotes, [&](auto &pair) { return pair.second == removed; });
+    // A note taken out no longer counts as pressed.
+    auto &notes = editor->openChord->chord()->notes;
+    std::erase_if(pressedNotes, [&](auto &pair) {
+        return std::ranges::none_of(notes, [&](auto &note) { return note->id == pair.second; });
+    });
     return finishIfReleased();
 }
 

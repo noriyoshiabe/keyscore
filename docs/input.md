@@ -95,6 +95,8 @@ A note value is typed as a sequence of keys.
 - Undo while a chord is open takes out the note added last, with its moves by `Up` and `Down`.
   Undo on its only note takes the chord out, as `Esc` does in hold.
   See `docs/decisions/0029-undo-in-an-open-chord.md`.
+  On a tab row, undo also brings back a note that a fret replaced, and takes back a move to another string, one at a time.
+  See `docs/decisions/0058-undo-steps-in-an-open-chord.md`.
 - Key repeat is ignored.
 - When the window loses focus, all held keys count as released.
 

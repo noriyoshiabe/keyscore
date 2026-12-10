@@ -65,7 +65,7 @@ public:
     // So undo back to the saved place makes it unmodified again.
     bool isModified() const;
     void markSaved();
-    // In an open chord, takes out the note added last, and the chord with its last note.
+    // In an open chord, takes back its last step, and the chord with its only note.
     void undo();
     void redo();
 

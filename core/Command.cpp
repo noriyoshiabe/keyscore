@@ -15,6 +15,7 @@
 #include <iterator>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <utility>
 #include <vector>
@@ -195,6 +196,7 @@ ChordCommand::ChordCommand(Editor &editor, NoteStep step, std::optional<int> alt
     : ChordCommand(editor)
 {
     noteEvent->notes.push_back(makeNote(editor, step, alter));
+    steps.push_back({.note = noteEvent->notes.back(), .added = true});
     placeOnStrings(editor);
 }
 
@@ -207,6 +209,7 @@ ChordCommand::ChordCommand(Editor &editor, const NoteEvent &tiedFrom)
         note->pitch = from->pitch;
         note->tab = from->tab;
         noteEvent->notes.push_back(note);
+        steps.push_back({.note = note, .added = true});
         fixedNotes.insert(note->id);
         tiesFrom.push_back({from, from->tied});
     }
@@ -216,6 +219,7 @@ ChordCommand::ChordCommand(Editor &editor, TabPosition tab)
     : ChordCommand(editor)
 {
     noteEvent->notes.push_back(makeNote(editor, tab));
+    steps.push_back({.note = noteEvent->notes.back(), .added = true});
     fixedNotes.insert(noteEvent->notes.back()->id);
 }
 
@@ -287,6 +291,7 @@ ID ChordCommand::addNote(Editor &editor, NoteStep step, std::optional<int> alter
     }
 
     editor.document->addNote(noteEvent, note);
+    steps.push_back({.note = note, .added = true});
     placeOnStrings(editor);
     editor.document->notify();
     return note->id;
@@ -294,13 +299,17 @@ ID ChordCommand::addNote(Editor &editor, NoteStep step, std::optional<int> alter
 
 ID ChordCommand::addNote(Editor &editor, TabPosition tab)
 {
+    auto note = makeNote(editor, tab);
+    Step step = {.note = note, .added = true};
     auto sameString = std::ranges::find_if(noteEvent->notes, [&](auto &note) { return note->tab && note->tab->string == tab.string; });
     if (sameString != noteEvent->notes.end()) {
+        step.replaced = *sameString;
+        step.replacedIndex = static_cast<std::size_t>(sameString - noteEvent->notes.begin());
         editor.document->removeNote(*sameString);
     }
 
-    auto note = makeNote(editor, tab);
     editor.document->addNote(noteEvent, note);
+    steps.push_back(step);
     fixedNotes.insert(note->id);
     placeOnStrings(editor);
     editor.document->notify();
@@ -312,17 +321,41 @@ bool ChordCommand::fits() const
     return entry.hasRoom;
 }
 
-// The notes of the chord are in the order they were added, so the last one is the note added last.
-void ChordCommand::removeLastNote(Editor &editor)
+bool ChordCommand::canUndoStep() const
 {
-    editor.document->removeNote(noteEvent->notes.back());
-    placeOnStrings(editor);
-    editor.document->notify();
+    if (steps.empty()) {
+        return false;
+    }
+    auto &step = steps.back();
+    return !step.added || step.replaced || 1 < noteEvent->notes.size();
 }
 
-std::size_t ChordCommand::noteCount() const
+void ChordCommand::undoStep(Editor &editor)
 {
-    return noteEvent->notes.size();
+    auto step = steps.back();
+    steps.pop_back();
+
+    if (!step.added) {
+        editor.document->setTab(step.note, step.oldTab);
+        if (!step.wasFixed) {
+            fixedNotes.erase(step.note->id);
+        }
+        // The cursor went with the note, and comes back with it.
+        if (step.oldTab) {
+            editor.cursor.string = step.oldTab->string;
+        }
+        editor.document->notify();
+        return;
+    }
+
+    editor.document->removeNote(step.note);
+    // The note that it took the place of goes back where it was, so that the notes stay in the order they were added.
+    if (step.replaced) {
+        editor.document->addNote(noteEvent, step.replaced);
+        std::ranges::rotate(noteEvent->notes.begin() + static_cast<std::ptrdiff_t>(step.replacedIndex), noteEvent->notes.end() - 1, noteEvent->notes.end());
+    }
+    placeOnStrings(editor);
+    editor.document->notify();
 }
 
 ID ChordCommand::firstNoteID() const
@@ -332,6 +365,11 @@ ID ChordCommand::firstNoteID() const
 
 ID ChordCommand::lastNoteID() const
 {
+    for (auto &step : std::views::reverse(steps)) {
+        if (step.added && step.note->parent.lock() == noteEvent) {
+            return step.note->id;
+        }
+    }
     return noteEvent->notes.back()->id;
 }
 
@@ -359,6 +397,7 @@ void ChordCommand::moveNotes(Editor &editor, const std::vector<ID> &noteIDs, int
 
 void ChordCommand::moveNoteToString(Editor &editor, std::shared_ptr<Note> note, TabPosition tab)
 {
+    steps.push_back({.note = note, .added = false, .oldTab = note->tab, .wasFixed = fixedNotes.contains(note->id)});
     editor.document->setTab(note, tab);
     fixedNotes.insert(note->id);
     editor.document->notify();

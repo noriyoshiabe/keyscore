@@ -355,7 +355,8 @@ graph LR
   While the chord is open, `Editor::openChord` holds the command.
   Notes added to it, and moves of the notes whose keys are down, change the chord inside the command, so a chord is one undo step.
   With no key down, as in hold, the arrows move the note added last.
-  `Editor::undo` in an open chord takes out the note added last, or the chord with its only note, and leaves the undo stack as it is.
+  `Editor::undo` in an open chord takes back its last step, or the chord with its only note, and leaves the undo stack as it is.
+  `ChordCommand` keeps its steps: each note added, with the note on the same string that it replaced, and each move to another string.
   When the chord is finished, the cursor moves past it.
   With a tuplet value, `ChordCommand` starts a `TupletGroup` at the cursor and moves the later events back by its length.
   Inside a group, it fills the empty part at the cursor and moves nothing, and it is not entered without room or with another ratio.

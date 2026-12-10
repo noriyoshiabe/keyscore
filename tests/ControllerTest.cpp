@@ -1570,6 +1570,40 @@ TEST(ControllerTest, NoteMovedInAnOpenChordKeepsItsString)
     EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{6, 8}, {3, 0}}));
 }
 
+TEST(ControllerTest, UndoInAChordBringsBackANoteThatAFretReplaced)
+{
+    auto controller = makeGuitarController();
+    type(*controller, Key::H);
+    type(*controller, {Key::Num3, Key::Down, Key::Num0, Key::Up, Key::Num5});
+    EXPECT_EQ(chordTabs(*cursorVoice(*controller).events.begin()->second), (std::vector<TabPosition>{{2, 0}, {1, 5}}));
+
+    type(*controller, Key::Z, KeyModifier::Control);
+    EXPECT_EQ(chordTabs(*cursorVoice(*controller).events.begin()->second), (std::vector<TabPosition>{{1, 3}, {2, 0}}));
+    // The fret on the B string is again the note added last.
+    type(*controller, Key::Z, KeyModifier::Control);
+    EXPECT_EQ(chordTabs(*cursorVoice(*controller).events.begin()->second), (std::vector<TabPosition>{{1, 3}}));
+}
+
+TEST(ControllerTest, UndoInAChordTakesBackAMoveToAString)
+{
+    auto controller = makeGuitarController();
+    type(*controller, Key::H);
+    type(*controller, {Key::Num0, Key::Down, Key::Num0});
+    type(*controller, Key::Up);
+    type(*controller, Key::Down, KeyModifier::Shift);
+    type(*controller, Key::Down, KeyModifier::Shift);
+    EXPECT_EQ(chordTabs(*cursorVoice(*controller).events.begin()->second), (std::vector<TabPosition>{{4, 14}, {2, 0}}));
+
+    // Each move is a step of its own.
+    type(*controller, Key::Z, KeyModifier::Control);
+    EXPECT_EQ(chordTabs(*cursorVoice(*controller).events.begin()->second), (std::vector<TabPosition>{{3, 9}, {2, 0}}));
+    EXPECT_EQ(controller->editor->cursorString(), 3);
+    type(*controller, Key::Z, KeyModifier::Control);
+    type(*controller, Key::Z, KeyModifier::Control);
+    EXPECT_EQ(chordTabs(*cursorVoice(*controller).events.begin()->second), (std::vector<TabPosition>{{1, 0}}));
+    EXPECT_TRUE(controller->editor->openChord);
+}
+
 #ifndef NDEBUG
 TEST(ControllerTest, DebugKeyCyclesTheNotation)
 {

@@ -211,7 +211,7 @@ private:
 
 // Enters a chord at the cursor, and moves the later events of the voice back.
 // The chord stays open while its keys are down.
-// addNote, removeLastNote and moveNotes change it within the same undo step, and finish moves the cursor past it.
+// addNote, undoStep, moveNotes and moveNoteToString change it within the same undo step, and finish moves the cursor past it.
 class ChordCommand : public Command {
 public:
     // `alter` is none to take the alter in effect.
@@ -232,10 +232,13 @@ public:
     ID addNote(Editor &editor, NoteStep step, std::optional<int> alter);
     // Adds the note that `tab` plays, in place of the note on the same string, since a string plays one note at a time.
     ID addNote(Editor &editor, TabPosition tab);
-    // Takes out the note added last, with its moves. The chord keeps at least one note.
-    void removeLastNote(Editor &editor);
-    std::size_t noteCount() const;
+    // Whether undo in the open chord takes back a step of it, instead of taking the chord out.
+    // Taking out its only note takes out the chord. See docs/decisions/0058-undo-steps-in-an-open-chord.md.
+    bool canUndoStep() const;
+    // Takes back the last step: a note added, with its moves and the note it took the place of, or a move to another string.
+    void undoStep(Editor &editor);
     ID firstNoteID() const;
+    // The note added last that is still in the chord.
     ID lastNoteID() const;
     void moveNotes(Editor &editor, const std::vector<ID> &noteIDs, int delta, PitchStep step);
     // Moves a note of the chord to another string, which it then keeps.
@@ -265,6 +268,20 @@ private:
     // The notes that keep their strings while the chord is open: those entered by fret, tied from the chord before, or moved to a string by hand.
     // The strings of the others are chosen again whenever the chord changes. See docs/decisions/0051-string-assignment.md.
     std::unordered_set<ID> fixedNotes;
+
+    // A change to the open chord that undo takes back on its own.
+    struct Step {
+        std::shared_ptr<Note> note;
+        // A note added, or else a note moved to another string.
+        bool added;
+        // The note on the same string that an added note took the place of, with its index in the chord.
+        std::shared_ptr<Note> replaced;
+        std::size_t replacedIndex = 0;
+        // Where a moved note was, and whether it kept its string.
+        std::optional<TabPosition> oldTab;
+        bool wasFixed = false;
+    };
+    std::vector<Step> steps;
 
     void placeOnStrings(Editor &editor);
 

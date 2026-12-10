@@ -1,6 +1,7 @@
 # 0029. Undo in an open chord takes out the note added last
 
 Status: accepted.
+Superseded in part by 0058: undo takes back the last step, which can also bring back a note that a fret replaced, or take back a move to another string.
 Date: 2026-11-15.
 
 ## Context
