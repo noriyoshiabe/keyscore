@@ -96,7 +96,8 @@ The kind of row is the one that the cursor is on.
 So from a staff with only a five-line staff, the cursor comes to the standard row of a staff in `both`.
 
 The cursor of a tab row also has a string.
-It is shown as a box on the line of that string.
+It is shown as a short line across the cursor on the line of that string, so that the cursor is a cross.
+The keys that act on a note of the string, such as `Shift` + `Up`, act on the chord before the cursor, as on a standard row.
 
 ### Frets
 

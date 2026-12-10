@@ -306,14 +306,13 @@ void StaffView::draw(DrawContext &dc)
         dc.setStrokeWidth(0.2);
         dc.setStrokeColor(Color::blue());
         dc.strokeLine({*x, cursorBottom()}, {*x, cursorTop()});
-        // On a tab row, a box on the line of the string shows where the next fret goes.
+        // On a tab row, a short line across the cursor on the line of the string shows the string.
+        // It stays clear of the frets on both sides, so that it does not seem to mark one of them.
         auto &staffLayout = layout->as<StaffLayout>();
         if (staffLayout.row == StaffRow::Tab) {
-            constexpr float BoxWidth = 1.5;
-            constexpr float BoxHeight = 1.2;
+            constexpr float HalfWidth = 0.5;
             auto y = staffLayout.ctx->yForString(ctx->editor->cursorString());
-            dc.setStrokeWidth(0.12);
-            dc.strokeRect({{*x, y - BoxHeight / 2}, {BoxWidth, BoxHeight}});
+            dc.strokeLine({*x - HalfWidth, y}, {*x + HalfWidth, y});
         }
         dc.restore();
     }
