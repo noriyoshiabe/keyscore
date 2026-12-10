@@ -705,6 +705,25 @@ TEST(SnapshotTest, CursorOnATabRow)
     EXPECT_TRUE(test::matchesSnapshot(*controller, "cursor-on-a-tab-row"));
 }
 
+// The cursor at the start of measure 3, after a chord in measure 2 that Shift with Up or Down would move, so the string is drawn in both measures.
+TEST(SnapshotTest, CursorAtTheStartOfAMeasureOnATabRow)
+{
+    Document document;
+    document.setTimeSignature(std::make_shared<TimeSignature>(ID::generate(), Fraction(0, 1), int16_t(4), int16_t(4)));
+    auto guitar = test::addTabPart(document, GuitarTuning, StaffNotation::Tab);
+    const NoteValue Half = {{1, 2}, NoteValueBase::half, 0};
+    insertTabChord(document, guitar->voices[0], {0, 1}, Half, {{{0, 4, NoteStep::G}, 3, 0}});
+    insertTabChord(document, guitar->voices[0], {3, 2}, Half, {{{0, 4, NoteStep::A}, 3, 2}});
+    insertTabChord(document, guitar->voices[0], {2, 1}, Half, {{{0, 4, NoteStep::B}, 3, 4}});
+    document.notify();
+
+    auto controller = test::makeController(std::move(document), {800, 300});
+    auto &editor = *controller->editor;
+    editor.cursor.time = {2, 1};
+    editor.moveCursorToString(2);
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "cursor-at-the-start-of-a-measure-on-a-tab-row"));
+}
+
 TEST(SnapshotTest, StringsForNoteNames)
 {
     Document document;

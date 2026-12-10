@@ -478,7 +478,7 @@ void Editor::movePitch(int delta, PitchStep step)
 
 void Editor::moveNoteToString(int direction)
 {
-    auto chord = openChord ? openChord->chord() : chordBeforeCursor();
+    auto chord = stringMoveChord();
     if (!chord) {
         return;
     }
@@ -610,6 +610,11 @@ Fraction Editor::endTime() const
         }
     }
     return end;
+}
+
+std::shared_ptr<NoteEvent> Editor::stringMoveChord() const
+{
+    return openChord ? openChord->chord() : chordBeforeCursor();
 }
 
 std::shared_ptr<NoteEvent> Editor::chordBeforeCursor() const

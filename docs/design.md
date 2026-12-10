@@ -346,7 +346,8 @@ graph LR
   So a change of notation needs no change of the cursor.
   `Editor::cursorString` keeps the string within the strings of the tuning in the same way.
   `StaffView` draws it as a blue line on its row, left of the column of the note or rest at its time, or of the barline at the end of the measure.
-  On a tab row it also draws the line of the string again in the color of the cursor, in the measure of the cursor, with the gaps around the frets.
+  On a tab row it also draws the line of the string again in the color of the cursor, with the gaps around the frets.
+  It does so in the measures from the chord that `Shift` + `Up` and `Down` act on to the cursor, so the note that they move is on the line, also from the start of the next measure.
   Between columns, such as after an eighth rest entered in a measure that is still drawn with a whole rest, it stands between the columns before and after by the time.
   So the cursor is seen to move on every entry, by steps that do not depend on the widths of the glyphs.
   It runs `Command`s and keeps the undo and redo stacks.

@@ -21,6 +21,28 @@
 
 namespace {
 
+// On a tab row, the line of the string of the cursor is drawn in the color of the cursor, in the measures from the chord that Shift with Up or Down acts on to the cursor.
+// So the note that they move is on the line, also when the cursor stands at the start of the next measure.
+bool showsCursorString(const StaffLayout &staffLayout, const ViewContext &ctx)
+{
+    auto &editor = *ctx.editor;
+    auto &cursor = editor.cursor;
+    if (staffLayout.row != StaffRow::Tab || staffLayout.partIndex != cursor.part || staffLayout.staffIndex != cursor.staff || editor.cursorRow() != StaffRow::Tab) {
+        return false;
+    }
+    auto measureLayout = staffLayout.findAncestor<MeasureLayout>();
+    if (!measureLayout) {
+        return false;
+    }
+
+    auto &timeTable = ctx.document->timeTable;
+    // A cursor after the end of the piece is in the last measure, as cursorX draws it.
+    auto last = std::min(timeTable.measureForTime(cursor.time), ctx.document->measureCount());
+    auto chord = editor.stringMoveChord();
+    auto first = chord ? timeTable.measureForTime(chord->time) : last;
+    return first <= measureLayout->measureNumber && measureLayout->measureNumber <= last;
+}
+
 // The x of the cursor in the coordinates of `staffLayout`, or none when the cursor is not in it.
 std::optional<float> cursorX(const StaffLayout &staffLayout, const ViewContext &ctx)
 {
@@ -301,19 +323,17 @@ void StaffView::draw(DrawContext &dc)
 {
     View::draw(dc);
 
-    if (auto x = cursorX()) {
-        dc.save();
-        dc.setStrokeWidth(0.2);
-        dc.setStrokeColor(Color::blue());
-        dc.strokeLine({*x, cursorBottom()}, {*x, cursorTop()});
-        // On a tab row, the line of the string in the measure of the cursor is drawn in the color of the cursor.
-        auto &staffLayout = layout->as<StaffLayout>();
-        if (staffLayout.row == StaffRow::Tab) {
-            dc.setStrokeWidth(0.2);
-            staffLayout.drawString(dc, ctx->editor->cursorString());
-        }
-        dc.restore();
+    dc.save();
+    dc.setStrokeWidth(0.2);
+    dc.setStrokeColor(Color::blue());
+    auto &staffLayout = layout->as<StaffLayout>();
+    if (showsCursorString(staffLayout, *ctx)) {
+        staffLayout.drawString(dc, ctx->editor->cursorString());
     }
+    if (auto x = cursorX()) {
+        dc.strokeLine({*x, cursorBottom()}, {*x, cursorTop()});
+    }
+    dc.restore();
 }
 
 std::string ElementView::name() const

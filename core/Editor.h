@@ -58,6 +58,8 @@ public:
     int octave() const;
     // The note event right before the cursor in its voice, when it has notes.
     std::shared_ptr<NoteEvent> chordBeforeCursor() const;
+    // The chord whose notes moveNoteToString moves: the open chord, or else the chord before the cursor.
+    std::shared_ptr<NoteEvent> stringMoveChord() const;
 
     bool canUndo();
     bool canRedo();
