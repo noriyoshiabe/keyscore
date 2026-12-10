@@ -1,6 +1,7 @@
 # 0050. Type frets with the digits on a tab row, and start a note value with `Q` on every row
 
 Status: accepted.
+Superseded in part by 0056: `Esc` and `Backspace` take back a waiting digit.
 Date: 2026-12-03.
 
 ## Context

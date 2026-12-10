@@ -207,7 +207,7 @@ No code in this step.
   How strings and frets are chosen for notes entered by pitch.
 - Techniques, such as hammer-on, pull-off, slide, bend and vibrato: list them, and decide which come in step 14 and which come later.
 
-## 14. Tablature, first version
+## 14. Tablature, first version (done)
 
 Build the first version of `docs/tab.md`, so the feel can be checked by hand.
 The reasons are in `docs/decisions/0048-tab-positions-on-notes.md` to `0051-string-assignment.md`.
@@ -230,7 +230,7 @@ The order after this step is in `docs/tab.md`.
 - Draw its rhythm: stems with flags, circled frets for half and whole notes, dots and rests.
   Beams and tuplet brackets on it come with beams.
 
-## 14c. Entering tablature
+## 14c. Entering tablature (done)
 
 - Rows for the cursor, and `Tab` between the rows of a `both` staff.
 - `Q` before the digits of a note value on every row.

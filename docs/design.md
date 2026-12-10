@@ -331,6 +331,7 @@ graph LR
   `fretPitch` in `core/PitchSpelling.h` spells the pitch of the string and the fret by the key signature.
 - `Editor::notice` says why the last key did nothing, such as a fret past 24.
   The status bar shows it, and `Controller` clears it at the next key.
+  See `docs/decisions/0056-details-of-fret-input.md`.
   `parseNoteValue` in `core/NoteValueInput.h` reads the keys, with a tuplet ratio after `/`.
 - `Controller::statusText` writes the input state for the status bar.
   `MainCanvas` gives it to QML as the `status` property, and `DocumentWindow.qml` shows it under the score.
@@ -395,6 +396,7 @@ graph LR
   Its weights are constants in `core/StringAssignment.cpp`.
   `ChordCommand` chooses again on every change of the open chord, and keeps the strings of the notes in `fixedNotes`: those entered by fret, tied from the chord before, or moved to a string by hand.
   `NotationCommand` gives strings to the notes of a part when it gives the part a tuning.
+  See `docs/decisions/0057-strings-while-entering.md`.
 - On a tab row, `Controller` turns `Shift` + `Up` and `Down` into `Editor::moveNoteToString`.
   It moves the note on the string of the cursor, in the open chord or in the chord before the cursor, to the next free string that plays its pitch, and the cursor goes with it.
   In an open chord the note joins `fixedNotes`, and otherwise a `TabPositionCommand` moves it.

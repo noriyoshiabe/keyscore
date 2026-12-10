@@ -4,7 +4,7 @@ This document describes how tablature works.
 It is the design from roadmap step 13.
 Roadmap step 14a reads and saves the model, step 14b draws it, and step 14c enters it.
 Roadmap step 14 builds the first version, and the sections say what comes later.
-The reasons are in `docs/decisions/0048-tab-positions-on-notes.md` to `0051-string-assignment.md`.
+The reasons are in `docs/decisions/0048-tab-positions-on-notes.md` to `0051-string-assignment.md`, `0056-details-of-fret-input.md` and `0057-strings-while-entering.md`.
 
 In this document, `Ctrl` means the Command key on macOS, and `Alt` means the Option key.
 
