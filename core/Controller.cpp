@@ -260,6 +260,13 @@ void Controller::keyDown(const KeyEvent &keyEvent)
         return;
     }
 
+    editor->notice.reset();
+    if (waitingFret && finishWaitingFret(it->second, keyEvent.key)) {
+        window->revealCursor();
+        notify();
+        return;
+    }
+
     std::shared_ptr<State> nextState;
     auto onTabRow = editor->cursorRow() == StaffRow::Tab;
 
@@ -288,9 +295,12 @@ void Controller::keyDown(const KeyEvent &keyEvent)
     case ActionStartNoteValue:
         nextState = state->startNoteValue();
         break;
-    // On a tab row, the digits type a note value only after Q. See docs/decisions/0050-fret-keys.md.
+    // On a tab row, the digits type frets, and a note value only after Q. See docs/decisions/0050-fret-keys.md.
     case ActionTypeNoteValue:
-        if (!onTabRow || state->is<NoteValueState>()) {
+        if (onTabRow && !state->is<NoteValueState>()) {
+            nextState = typeFret(noteValueKey(keyEvent.key));
+        }
+        else {
             nextState = state->typeNoteValue(noteValueKey(keyEvent.key));
         }
         break;
@@ -435,6 +445,44 @@ std::shared_ptr<State> Controller::moveCursorByScreen(int direction)
     return nextState;
 }
 
+// `.` and `/` belong to note values, and do nothing on a tab row.
+std::shared_ptr<State> Controller::typeFret(char key)
+{
+    if (key < '0' || '9' < key) {
+        return nullptr;
+    }
+    auto digit = key - '0';
+    // 1 and 2 can begin the frets 10 to 24.
+    if (digit == 1 || digit == 2) {
+        waitingFret = digit;
+        return nullptr;
+    }
+    return state->fret(digit);
+}
+
+bool Controller::finishWaitingFret(const Action &action, Key key)
+{
+    auto first = *std::exchange(waitingFret, std::nullopt);
+    auto typed = action == ActionTypeNoteValue ? noteValueKey(key) : '\0';
+    if ('0' <= typed && typed <= '9') {
+        auto fret = first * 10 + (typed - '0');
+        if (MaxFret < fret) {
+            editor->notice = std::format("{} is past the highest fret, {}", fret, MaxFret);
+        }
+        else {
+            changeState(state->fret(fret));
+        }
+        return true;
+    }
+
+    // These take back the digit, as they do for a note value being typed.
+    if (action == ActionCancel || action == ActionBackspace) {
+        return true;
+    }
+    changeState(state->fret(first));
+    return false;
+}
+
 std::function<void(Responder &, const Action &)> Controller::respondsTo(const Action &action)
 {
     if (action == ActionClick) {
@@ -494,6 +542,9 @@ std::string Controller::statusText()
     if (rowsOf(*editor->cursorStaff()).back() == StaffRow::Tab) {
         if (editor->cursorRow() == StaffRow::Tab) {
             text += std::format("    Row: tab    String: {}", editor->cursorString());
+            if (waitingFret) {
+                text += std::format("    Fret: {}", *waitingFret);
+            }
         }
         else {
             text += "    Row: standard";
@@ -504,6 +555,9 @@ std::string Controller::statusText()
     }
     if (editor->slur) {
         text += "    Slur";
+    }
+    if (editor->notice) {
+        text += "    " + *editor->notice;
     }
     return text;
 }

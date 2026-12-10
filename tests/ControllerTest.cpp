@@ -16,6 +16,7 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <initializer_list>
 #include <iterator>
@@ -79,15 +80,44 @@ const Voice &cursorVoice(Controller &controller)
 }
 
 // The staff of the new document, a guitar with both rows, and a bass with a tab row alone.
-std::shared_ptr<Controller> makeTabController()
+std::shared_ptr<Controller> makeTabController(int fifths = 0)
 {
     auto document = Document::newDocument();
+    document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(0, 1), int16_t(fifths)));
     auto guitar = test::addTabPart(document, GuitarTuning, StaffNotation::Both);
     auto bass = test::addTabPart(document, Bass4Tuning, StaffNotation::Tab);
     document.setClef(guitar, std::make_shared<ClefEvent>(ID::generate(), Fraction(0, 1), ClefSign::G, -2));
     document.setClef(bass, std::make_shared<ClefEvent>(ID::generate(), Fraction(0, 1), ClefSign::F, 2));
     document.notify();
     return test::makeController(std::move(document), {800, 600});
+}
+
+// The cursor on the tab row of the guitar.
+std::shared_ptr<Controller> makeGuitarController(int fifths = 0)
+{
+    auto controller = makeTabController(fifths);
+    type(*controller, Key::Down, KeyModifier::Alt);
+    type(*controller, Key::Tab);
+    return controller;
+}
+
+std::vector<TabPosition> chordTabs(const VoiceEvent &event)
+{
+    std::vector<TabPosition> tabs;
+    for (auto &note : event.as<NoteEvent>().notes) {
+        tabs.push_back(note->tab.value_or(TabPosition{0, 0}));
+    }
+    return tabs;
+}
+
+std::vector<TabPosition> voiceTabs(Controller &controller)
+{
+    std::vector<TabPosition> tabs;
+    for (auto &[time, event] : controller.editor->cursorVoice()->events) {
+        auto chord = chordTabs(*event);
+        tabs.insert(tabs.end(), chord.begin(), chord.end());
+    }
+    return tabs;
 }
 
 std::vector<Fraction> eventTimes(Controller &controller)
@@ -1310,6 +1340,95 @@ TEST(ControllerTest, QWithoutANoteValueFailsToConfirm)
 
     type(*controller, Key::Backspace);
     EXPECT_EQ(controller->statusText(), "Note value: whole    Octave: 4    Voice: 1");
+}
+
+TEST(ControllerTest, FretEntersANoteOnTheStringOfTheCursor)
+{
+    auto controller = makeGuitarController();
+    type(*controller, {Key::Q, Key::Num8, Key::Enter});
+    type(*controller, Key::Num3);
+    type(*controller, Key::Down);
+    type(*controller, Key::Num0);
+
+    auto &events = cursorVoice(*controller).events;
+    ASSERT_EQ(events.size(), 2u);
+    EXPECT_EQ(chordPitches(*events.begin()->second), (std::vector<Pitch>{{0, 5, NoteStep::G}}));
+    EXPECT_EQ(chordPitches(*std::next(events.begin())->second), (std::vector<Pitch>{{0, 4, NoteStep::B}}));
+    EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{1, 3}, {2, 0}}));
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
+}
+
+TEST(ControllerTest, OneAndTwoWaitForASecondDigit)
+{
+    auto controller = makeGuitarController();
+    type(*controller, {Key::Q, Key::Num8, Key::Enter});
+
+    type(*controller, Key::Num1);
+    EXPECT_TRUE(cursorVoice(*controller).events.empty());
+    EXPECT_EQ(controller->statusText(), "Note value: eighth    Octave: 4    Voice: 1    Row: tab    String: 1    Fret: 1");
+    type(*controller, Key::Num2);
+    // Enter only confirms the fret, and Up confirms it before the string changes.
+    type(*controller, {Key::Num1, Key::Enter, Key::Num2, Key::Num4, Key::Num2, Key::Up, Key::Num2, Key::Down});
+    type(*controller, {Key::Num2, Key::Num0});
+
+    EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{1, 12}, {1, 1}, {1, 24}, {1, 2}, {1, 2}, {2, 20}}));
+}
+
+TEST(ControllerTest, FretPastTwentyFourIsRefused)
+{
+    auto controller = makeGuitarController();
+    type(*controller, {Key::Num2, Key::Num5});
+
+    EXPECT_TRUE(cursorVoice(*controller).events.empty());
+    EXPECT_EQ(controller->statusText(), "Note value: whole    Octave: 4    Voice: 1    Row: tab    String: 1    25 is past the highest fret, 24");
+
+    type(*controller, Key::Num3);
+    EXPECT_EQ(controller->statusText(), "Note value: whole    Octave: 4    Voice: 1    Row: tab    String: 1");
+}
+
+TEST(ControllerTest, EscapeAndBackspaceTakeBackTheWaitingDigit)
+{
+    auto controller = makeGuitarController();
+    type(*controller, Key::Num3);
+    type(*controller, {Key::Num1, Key::Escape, Key::Num2, Key::Backspace});
+
+    EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{1, 3}}));
+}
+
+TEST(ControllerTest, FretsInHoldMakeAChord)
+{
+    auto controller = makeGuitarController();
+    type(*controller, Key::H);
+    type(*controller, {Key::Num3, Key::Down, Key::Num0, Key::Down, Key::Num0});
+    // A string plays one note, so a second fret on it takes the place of the first.
+    type(*controller, {Key::Up, Key::Up, Key::Num1});
+    // Enter confirms the waiting fret, and finishes the chord as after any fret.
+    type(*controller, {Key::Down, Key::Down, Key::Down, Key::Num1, Key::Enter});
+
+    auto &events = cursorVoice(*controller).events;
+    ASSERT_EQ(events.size(), 1u);
+    EXPECT_EQ(chordTabs(*events.begin()->second), (std::vector<TabPosition>{{2, 0}, {3, 0}, {1, 1}, {4, 1}}));
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 1));
+}
+
+TEST(ControllerTest, FretsAreSpelledByTheKey)
+{
+    auto spelled = [](int fifths, int string, std::initializer_list<Key> keys) {
+        auto controller = makeGuitarController(fifths);
+        for (int i = 1; i < string; ++i) {
+            type(*controller, Key::Down);
+        }
+        type(*controller, keys);
+        return chordPitches(*cursorVoice(*controller).events.begin()->second)[0];
+    };
+
+    // The G string: A sharp or B flat, and C sharp or D flat.
+    EXPECT_EQ(spelled(-1, 3, {Key::Num3}), (Pitch{-1, 4, NoteStep::B}));
+    EXPECT_EQ(spelled(0, 3, {Key::Num3}), (Pitch{1, 4, NoteStep::A}));
+    EXPECT_EQ(spelled(0, 3, {Key::Num6}), (Pitch{1, 5, NoteStep::C}));
+    EXPECT_EQ(spelled(-1, 3, {Key::Num6}), (Pitch{-1, 5, NoteStep::D}));
+    // The open B string in F major needs a natural.
+    EXPECT_EQ(spelled(-1, 2, {Key::Num0}), (Pitch{0, 4, NoteStep::B}));
 }
 
 #ifndef NDEBUG

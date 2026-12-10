@@ -132,6 +132,11 @@ std::shared_ptr<State> State::cycleNotation()
     return nullptr;
 }
 
+std::shared_ptr<State> State::fret(int fret)
+{
+    return nullptr;
+}
+
 std::shared_ptr<State> State::startNoteValue()
 {
     return nullptr;
@@ -161,6 +166,21 @@ std::shared_ptr<State> NormalState::note(NoteStep step, std::optional<int> alter
     }
     auto next = makeNext<ChordState>();
     next->pressedNotes = {{step, *id}};
+    next->lastNote = *id;
+    return next;
+}
+
+std::shared_ptr<State> NormalState::fret(int fret)
+{
+    auto id = editor->beginFretChord(fret);
+    if (!id) {
+        return nullptr;
+    }
+    if (!editor->hold) {
+        editor->finishChord();
+        return nullptr;
+    }
+    auto next = makeNext<ChordState>();
     next->lastNote = *id;
     return next;
 }
@@ -241,6 +261,12 @@ std::shared_ptr<State> ChordState::note(NoteStep step, std::optional<int> alter)
 {
     lastNote = editor->addToChord(step, alter);
     pressedNotes[step] = lastNote;
+    return nullptr;
+}
+
+std::shared_ptr<State> ChordState::fret(int fret)
+{
+    lastNote = editor->addFretToChord(fret);
     return nullptr;
 }
 

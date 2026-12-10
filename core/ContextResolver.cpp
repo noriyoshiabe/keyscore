@@ -113,7 +113,11 @@ int ContextResolver::alterAt(const Staff &staff, Fraction time, NoteStep step, i
     if (lastTime) {
         return alter;
     }
+    return keyAlterAt(time, step);
+}
 
+int ContextResolver::keyAlterAt(Fraction time, NoteStep step) const
+{
     // Sharps are added in the order F C G D A E B, and flats in the reverse order.
     // So the key with `fifths` sharps raises the first `fifths` steps of that order.
     static constexpr NoteStep SharpOrder[] = {NoteStep::F, NoteStep::C, NoteStep::G, NoteStep::D, NoteStep::A, NoteStep::E, NoteStep::B};

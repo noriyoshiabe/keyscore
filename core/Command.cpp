@@ -208,6 +208,12 @@ ChordCommand::ChordCommand(Editor &editor, const NoteEvent &tiedFrom)
     }
 }
 
+ChordCommand::ChordCommand(Editor &editor, TabPosition tab)
+    : ChordCommand(editor)
+{
+    noteEvent->notes.push_back(makeNote(editor, tab));
+}
+
 // Redo runs this too, with the notes that were added while the chord was open.
 void ChordCommand::execute(Editor &editor)
 {
@@ -275,6 +281,19 @@ ID ChordCommand::addNote(Editor &editor, NoteStep step, std::optional<int> alter
         return (*it)->id;
     }
 
+    editor.document->addNote(noteEvent, note);
+    editor.document->notify();
+    return note->id;
+}
+
+ID ChordCommand::addNote(Editor &editor, TabPosition tab)
+{
+    auto sameString = std::ranges::find_if(noteEvent->notes, [&](auto &note) { return note->tab && note->tab->string == tab.string; });
+    if (sameString != noteEvent->notes.end()) {
+        editor.document->removeNote(*sameString);
+    }
+
+    auto note = makeNote(editor, tab);
     editor.document->addNote(noteEvent, note);
     editor.document->notify();
     return note->id;
@@ -563,4 +582,13 @@ void PitchCommand::changeAgain(Editor &editor, std::vector<std::pair<std::shared
 std::string PitchCommand::description()
 {
     return std::format("PitchCommand(notes={})", newPitches.size());
+}
+
+std::shared_ptr<Note> ChordCommand::makeNote(Editor &editor, TabPosition tab) const
+{
+    auto note = std::make_shared<Note>();
+    note->id = ID::generate();
+    note->pitch = fretPitch(*editor.document, *editor.cursorStaff(), cursor.time, tab);
+    note->tab = tab;
+    return note;
 }

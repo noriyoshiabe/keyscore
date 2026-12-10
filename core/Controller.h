@@ -17,6 +17,7 @@
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -75,6 +76,8 @@ private:
 
     std::vector<std::weak_ptr<Observer>> observers;
     std::unordered_set<Key> pressedKeys;
+    // The first digit of a fret on a tab row, 1 or 2, which waits for a second digit. See docs/tab.md.
+    std::optional<int> waitingFret;
 
     void notify();
     void changeState(std::shared_ptr<State> nextState);
@@ -83,4 +86,8 @@ private:
     void keyUp(const KeyEvent &event);
     // `direction` is 1 down and -1 up.
     std::shared_ptr<State> moveCursorByScreen(int direction);
+    std::shared_ptr<State> typeFret(char key);
+    // Finishes the waiting fret with the key that follows it.
+    // Returns whether the key is used up, or else it is then handled as usual.
+    bool finishWaitingFret(const Action &action, Key key);
 };

@@ -26,6 +26,8 @@ public:
 
     // The alter that a note of `step` and `octave` gets at `time` without a written accidental.
     int alterAt(const Staff &staff, Fraction time, NoteStep step, int octave) const;
+    // The alter that the key signature at `time` gives `step`, without the accidentals before it in the measure.
+    int keyAlterAt(Fraction time, NoteStep step) const;
     // 0 is the middle line, and each step up or down the staff is 1, as in MNX.
     int staffPosition(const Staff &staff, Fraction time, const Pitch &pitch) const;
 

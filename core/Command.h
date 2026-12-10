@@ -193,6 +193,8 @@ public:
     ChordCommand(Editor &editor, NoteStep step, std::optional<int> alter);
     // A chord with the pitches of `tiedFrom`, which is tied to it.
     ChordCommand(Editor &editor, const NoteEvent &tiedFrom);
+    // A chord of the note that `tab` plays.
+    ChordCommand(Editor &editor, TabPosition tab);
 
     void execute(Editor &editor) override;
     void undo(Editor &editor) override;
@@ -203,6 +205,8 @@ public:
 
     // Returns the ID of the new note, or of the note in the chord that has the pitch already.
     ID addNote(Editor &editor, NoteStep step, std::optional<int> alter);
+    // Adds the note that `tab` plays, in place of the note on the same string, since a string plays one note at a time.
+    ID addNote(Editor &editor, TabPosition tab);
     // Takes out the note added last, with its moves. The chord keeps at least one note.
     void removeLastNote(Editor &editor);
     std::size_t noteCount() const;
@@ -235,6 +239,7 @@ private:
     void applySlur(Editor &editor);
 
     std::shared_ptr<Note> makeNote(Editor &editor, NoteStep step, std::optional<int> alter) const;
+    std::shared_ptr<Note> makeNote(Editor &editor, TabPosition tab) const;
 
     // A chord without notes yet, which the other constructors fill.
     explicit ChordCommand(Editor &editor);

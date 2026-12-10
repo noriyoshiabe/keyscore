@@ -45,6 +45,8 @@ public:
 
     // `alter` is none to take the alter in effect.
     virtual std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) = 0;
+    // A fret on the string of the cursor, typed on a tab row.
+    virtual std::shared_ptr<State> fret(int fret);
     virtual std::shared_ptr<State> rest() = 0;
     virtual std::shared_ptr<State> tie() = 0;
     // Q starts a note value with no key typed yet.
@@ -72,6 +74,8 @@ class NormalState : public State {
 public:
     std::shared_ptr<State> startNoteValue() override;
     std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) override;
+    // A fret enters a chord of one note, which stays open only in hold. Chords of frets are typed in hold.
+    std::shared_ptr<State> fret(int fret) override;
     std::shared_ptr<State> rest() override;
     std::shared_ptr<State> tie() override;
     std::shared_ptr<State> typeNoteValue(char key) override;
@@ -107,6 +111,7 @@ public:
     std::shared_ptr<State> cycleNotation() override;
 
     std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) override;
+    std::shared_ptr<State> fret(int fret) override;
     std::shared_ptr<State> rest() override;
     std::shared_ptr<State> tie() override;
     // A note value cannot change in the middle of a chord, so the keys are ignored.

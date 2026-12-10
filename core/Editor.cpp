@@ -172,6 +172,24 @@ ID Editor::addToChord(NoteStep step, std::optional<int> alter)
     return id;
 }
 
+std::optional<ID> Editor::beginFretChord(int fret)
+{
+    auto command = std::make_shared<ChordCommand>(*this, TabPosition{cursorString(), fret});
+    if (!command->fits()) {
+        return std::nullopt;
+    }
+    openChord = command;
+    execute(openChord);
+    return openChord->firstNoteID();
+}
+
+ID Editor::addFretToChord(int fret)
+{
+    auto id = openChord->addNote(*this, TabPosition{cursorString(), fret});
+    notify();
+    return id;
+}
+
 void Editor::finishChord()
 {
     openChord->finish(*this);

@@ -2,8 +2,7 @@
 
 This document describes how tablature works.
 It is the design from roadmap step 13.
-Roadmap step 14a reads and saves the model, and step 14b draws it.
-The input is not built yet.
+Roadmap step 14a reads and saves the model, step 14b draws it, and step 14c enters it.
 Roadmap step 14 builds the first version, and the sections say what comes later.
 The reasons are in `docs/decisions/0048-tab-positions-on-notes.md` to `0051-string-assignment.md`.
 
@@ -121,19 +120,24 @@ On a tab row, the digit keys type frets instead of note values.
 - A fret is typed as one or two digits.
   `0` and `3` to `9` are a fret at once.
   After `1`, the fret waits for the next key: a digit makes it 10 to 19, and any other key makes it 1 and is then done as usual.
-  After `2`, the digits `0` to `4` make it 20 to 24, and any other key makes it 2.
-  So two frets 1 and 2 in a row on one string need a key between them, such as `Enter` or `Right`.
+  After `2`, a digit makes it 20 to 29, and any other key makes it 2.
+  So two frets 1 and 2 in a row on one string need `Enter` between them.
+  `Right` would confirm the fret too, but then move the cursor on.
   `Enter` only confirms the waiting fret.
   In hold, it confirms the fret and finishes the chord, as it does after any fret.
   `Up` and `Down` confirm it too, so moving to the next string of a chord needs no extra key.
+  `Esc` and `Backspace` take back the waiting digit, and do nothing else.
   The status area shows the waiting digit.
 - When the fret is known, the note is inserted at the cursor with the pitch of the string and the fret, and the cursor moves on by the note value.
 - The spelling of the pitch is chosen as follows.
   If the key signature has one of the spellings, that one is used: in F major, the fret that gives A sharp or B flat writes B flat.
-  Otherwise the note needs an accidental anyway, and it is a sharp, or a flat in a key with flats: in C major it writes C sharp, and in F major D flat.
+  Otherwise the note needs an accidental anyway.
+  It is a natural if it can be, as the open B string in F major.
+  If not, it is a sharp, or a flat in a key with flats: in C major it writes C sharp, and in F major D flat.
+  The accidentals before it in the measure do not count.
 - In hold, each fret adds a note to the open chord, and `Up` and `Down` change the string in between.
   A fret on a string that already has a note in the chord replaces that note.
-- A fret that would go past 24, such as `2` `5`, is refused, and the status area says why.
+- A fret past 24, such as `2` `5`, is refused, and the status area says why until the next key.
 
 ### Changing notes
 

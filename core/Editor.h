@@ -10,6 +10,7 @@
 #include <memory>
 #include <optional>
 #include <stack>
+#include <string>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -39,6 +40,8 @@ public:
 
     // The chord being entered while its keys are down, or nullptr.
     std::shared_ptr<ChordCommand> openChord;
+    // Why the last key did nothing, for the status bar until the next key.
+    std::optional<std::string> notice;
 
     void addObserver(std::shared_ptr<Observer> observer);
 
@@ -74,6 +77,9 @@ public:
     // None when the chord has no room at the cursor, in a tuplet. See ChordCommand::fits.
     std::optional<ID> beginChord(NoteStep step, std::optional<int> alter = std::nullopt);
     ID addToChord(NoteStep step, std::optional<int> alter = std::nullopt);
+    // The note that `fret` plays on the string of the cursor, as beginChord and addToChord enter a note name.
+    std::optional<ID> beginFretChord(int fret);
+    ID addFretToChord(int fret);
     // Moves notes of the open chord by `delta` steps, within its undo step.
     void moveChordNotes(const std::vector<ID> &noteIDs, int delta, PitchStep step);
     void finishChord();

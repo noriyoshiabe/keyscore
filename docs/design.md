@@ -322,6 +322,15 @@ graph LR
   In hold, which `Editor::hold` keeps, the chord stays open until `Enter`, and `Esc` takes it out with `Editor::cancelChord`.
   `NoteValueState` holds the keys of a note value being typed, and the error when confirming them failed.
   A digit or `Q` starts it, but on a tab row only `Q` does, because `Controller` passes the digits there to it only while it is the state.
+  Otherwise the digits on a tab row go to `State::fret`.
+  `Controller` keeps the first digit `1` or `2` of a fret as `waitingFret`.
+  Before the next key it passes the fret of one or two digits on, and then does the key as usual.
+  So `Enter`, `Up` and `Down` confirm the fret first, and `Esc` and `Backspace` only take it back.
+- `NormalState::fret` enters a chord of one note and finishes it at once, unless hold is on.
+  `ChordState::fret` adds the note to the open chord, in place of a note on the same string.
+  `fretPitch` in `core/PitchSpelling.h` spells the pitch of the string and the fret by the key signature.
+- `Editor::notice` says why the last key did nothing, such as a fret past 24.
+  The status bar shows it, and `Controller` clears it at the next key.
   `parseNoteValue` in `core/NoteValueInput.h` reads the keys, with a tuplet ratio after `/`.
 - `Controller::statusText` writes the input state for the status bar.
   `MainCanvas` gives it to QML as the `status` property, and `DocumentWindow.qml` shows it under the score.

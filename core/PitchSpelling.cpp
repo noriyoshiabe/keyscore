@@ -2,6 +2,7 @@
 
 #include "ContextResolver.h"
 #include "Document.h"
+#include "Type.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -80,6 +81,20 @@ Pitch spellPitch(int semitones, int direction, const std::function<int(NoteStep,
 
     // Every semitone has a spelling with an alter of -1, 0 or 1.
     return *best;
+}
+
+Pitch fretPitch(const Document &document, const Staff &staff, Fraction time, TabPosition tab)
+{
+    auto part = staff.parent.lock();
+    if (!part || tab.string < 1 || static_cast<int>(part->tuning.size()) < tab.string) {
+        throw std::logic_error("The tuning has no such string.");
+    }
+
+    auto resolver = ContextResolver(document);
+    auto keyAlter = [&](NoteStep step, int octave) {
+        return resolver.keyAlterAt(time, step);
+    };
+    return spellPitch(semitones(part->tuning[tab.string - 1]) + tab.fret, resolver.fifthsAt(time) < 0 ? -1 : 1, keyAlter);
 }
 
 Pitch movedPitch(const Document &document, const Note &note, int delta, PitchStep step)
