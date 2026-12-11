@@ -3,6 +3,7 @@
 Status: accepted.
 Moving the chord just entered with the octave is superseded by 0028.
 The rule for an open chord was in 0023.
+A note name with `Shift` is no longer a sharp, by 0059.
 Date: 2026-11-03.
 
 ## Context

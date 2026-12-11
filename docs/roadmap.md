@@ -240,8 +240,36 @@ The order after this step is in `docs/tab.md`.
 
 ## 15. Structure editing
 
-- Insert and change time signatures, key signatures, clefs and barlines at the cursor.
-- Decide the keys in the project first, and add them to `docs/input.md`.
+Step 15 is split in two.
+15a frees `Shift` with letters for the commands of 15b, and 15b adds those commands.
+Their keys are meant to last until a review of the keys.
+See `docs/decisions/0059-accidental-keys-and-shift-commands.md`.
+
+## 15a. Accidentals before the note name, and commands on `Shift`
+
+- An accidental is a key before the note name: `0` a natural, `-` a flat, `^` a sharp, `=` on a US keyboard.
+  The same key twice makes a double accidental.
+- Modifiers with a note name no longer give accidentals.
+- Hold, slur and the next voice move to `Shift` + `H`, `S` and `V`.
+  The key for the voice before is removed.
+- While a chord is open, a note name with `Shift` is entered as without it.
+- See `docs/decisions/0059-accidental-keys-and-shift-commands.md`.
+
+## 15b. Time signatures, key signatures, clefs and barlines
+
+- `Shift` + `M`, `K`, `C` and `B` open a field in the status area for the time signature, the key signature, the clef and the barline, as the popovers of Dorico do.
+  The keys typed in it show there.
+  `Enter` confirms it, `Esc` cancels it and `Backspace` takes back the last key.
+- The time signature is typed as `3` `/` `4`.
+- The key signature is the name of the major key, with the accidental keys before it, such as `-` `E` for E flat major.
+- The clef is `G`, `F`, `C` or `P`, with the line as a digit after it if needed, such as `C` `4` for the tenor clef.
+- The barline is `R` for a regular one, `D` for a double one and `F` for a final one.
+- A time signature and a key signature go to the start of the measure of the cursor, for all parts.
+  A clef goes to the time of the cursor, on the staff of the cursor.
+  A barline is the first one at the cursor or after it.
+- A change entered again at the same place takes the place of the old one.
+  A change to what is already in effect before it removes the change.
+- An open chord is finished first.
 
 ## 16. Bug fixes
 
@@ -272,6 +300,15 @@ Check a bug off when it is fixed.
 Not in a numbered step yet.
 
 - Beams. The split of notes by beat came in step 10b.
+- A review of the keys, with a setting to choose them.
+  The keys of steps 15a and 15b are meant to last until then.
+  - A key map that lays the piano keyboard over the two lower rows of letters, next to the note names.
+    It needs keys matched by their place on the keyboard, with code for each system, because keys are matched by key code now (`docs/decisions/0012-key-matching.md`).
+  - Keys for the tie and for moving between the rows of a staff, such as `Tab` for the tie.
+  - A key for the voice before, and whether a note value always starts with `Q`.
+  See `docs/decisions/0059-accidental-keys-and-shift-commands.md`.
+- Pickup measures, which are shorter than the time signature, at the start of the piece and of a section.
+  A key change before a pickup inside the piece stands inside a measure.
 - Techniques for tablature, in the order of `docs/tab.md`.
 - Beams and tuplet brackets on the tab staff, and settings for no rhythm in `both`, tied frets in parentheses and double stems for half notes.
 - Commands to choose the notation of a staff and the tuning of a part.

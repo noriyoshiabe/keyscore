@@ -2,6 +2,7 @@
 
 Status: accepted.
 Superseded in part by 0056: `Esc` and `Backspace` take back a waiting digit.
+Superseded in part by 0059: `Shift` + `H` turns hold on or off.
 Date: 2026-12-03.
 
 ## Context

@@ -26,6 +26,7 @@ The usual flow is:
 A status area shows the input state:
 
 - the note value, or the keys typed so far while a note value is being typed,
+- the accidental typed for the next note,
 - an error when the typed note value is not valid,
 - the octave of the current staff,
 - whether hold and slur are on.
@@ -63,6 +64,7 @@ A note value is typed as a sequence of keys.
 - `Esc` cancels the typing and keeps the old note value.
 - `Enter` confirms the note value without inserting a note.
 - A note name key or `Space` confirms the note value and then inserts a note or a rest.
+  On a standard row, an accidental key confirms it too, and then waits for the note name.
 - If the typed keys are not a note value, for example `3` or `4` `/` `2`, confirming fails.
   The typed keys stay, and the status area shows the error.
   The note name key or `Space` that tried to confirm is ignored.
@@ -72,12 +74,9 @@ A note value is typed as a sequence of keys.
 | Keys | Action |
 | --- | --- |
 | `C` `D` `E` `F` `G` `A` `B` | Insert a note. The key signature and the accidentals before it in the measure decide the alteration. |
-| `Shift` + note name | One sharp. |
-| `Alt` + note name | One flat. |
-| `Ctrl` + `Shift` + note name | Double sharp. |
-| `Ctrl` + `Alt` + note name | Double flat. |
+| `0` / `-` / `^` before a note name | Insert it with a natural / a flat / a sharp. |
 | `Space` | Insert a rest: empty time of the note value. |
-| `H` | Turn hold on or off. |
+| `Shift` + `H` | Turn hold on or off. |
 | `Enter` | In hold, finish the chord. |
 
 - A note is inserted when its key goes down, so it can be heard and seen at once.
@@ -100,8 +99,23 @@ A note value is typed as a sequence of keys.
 - Key repeat is ignored.
 - When the window loses focus, all held keys count as released.
 
-To enter a natural against the key signature, press the note name, then `Down` or `Up`.
-See "Changing the pitch" below.
+### Accidentals
+
+An accidental key is typed before the note name, as in Dorico.
+See `docs/decisions/0059-accidental-keys-and-shift-commands.md`.
+
+- `0` is a natural, `-` is a flat and `^` is a sharp.
+  On a US keyboard the sharp is `=`, which is on the same place as `^` on a JIS keyboard.
+- The same key twice makes a double flat or a double sharp, as in `^` `^` `F`.
+  A third time does nothing.
+  Another accidental key takes the place of the one typed.
+- The accidental applies to the next note name only.
+  In a chord, it applies to the next note added.
+- `Esc` and `Backspace` take it back.
+  Any other key that is not a note name drops it.
+- A natural enters the note without an alteration, whatever the key signature and the accidentals before it.
+  So a natural against the key signature is `0` and the note name.
+- On a tab row the fret gives the pitch, so `-` and `^` do nothing there, and `0` is a fret.
 
 ## Octave
 
@@ -127,7 +141,8 @@ For example, C4, G4, C5 is `C` down, `G` down, `C` up, `Shift` + `Up`, `C` down,
 
 The note names are under the left hand, and the right `Shift` is next to the arrow keys.
 So the right hand can move the octave while the left hand holds a chord.
-A note name pressed while `Shift` is down still gets a sharp.
+While a chord is open, a note name pressed while `Shift` is down is entered as without `Shift`.
+Otherwise `Shift` with a letter is a command, so `Shift` has to be up before the next note.
 
 The octave is part of the editor state.
 It is not saved with the document.
@@ -144,7 +159,6 @@ It is not saved with the document.
   With no selection, they act on the chord before the cursor.
 - While a chord is open, they act on the notes of the chord whose keys are down.
   With no key down, as in hold, they act on the note added last.
-  For example, a natural against the key in a chord is the note name, then `Down` or `Up` while it is still down.
 - The new spelling uses no accidental if it can.
   Otherwise it uses the natural, then a sharp going up or a flat going down.
   For example, C sharp up is D, and D down is D flat.
@@ -155,7 +169,7 @@ It is not saved with the document.
 | Keys | Action |
 | --- | --- |
 | `T` | Make the chord before the cursor longer by the note value, as if a chord tied to it were entered. |
-| `S` | Turn slur on or off. |
+| `Shift` + `S` | Turn slur on or off. |
 
 - `T` uses the current note value, which can differ from the chord before.
 - Tied notes are one event, which the layout writes as tied notes by the rules of the meter.
@@ -175,8 +189,7 @@ It is not saved with the document.
 | `Page Up` / `Page Down` | To the start of the measure that is one window higher / lower than the cursor on the screen. The window scrolls with it, so the cursor keeps its place on the screen as far as the pages allow. |
 | `Ctrl` + `Home` / `End` | To the start / the end of the piece. |
 | `Alt` + `Up` / `Down` | To the staff above or below, in score order, at the same time. |
-| `V` | To the next voice of the staff: 1, 2, 3, 4, then 1. |
-| `Shift` + `V` | To the voice before: 1, 4, 3, 2, then 1. |
+| `Shift` + `V` | To the next voice of the staff: 1, 2, 3, 4, then 1. |
 
 `Shift` with `Left` and `Right` is kept for range selection.
 The keys to extend the selection, and to choose one note in a chord, are decided with the selection.
@@ -241,7 +254,7 @@ A tuplet note value makes a tuplet group.
 
 | Keys | Action |
 | --- | --- |
-| `Esc` | Cancel the note value being typed. In hold, cancel the chord being entered. Otherwise, clear the selection. |
+| `Esc` | Cancel the note value being typed, or the accidental typed for the next note. In hold, cancel the chord being entered. Otherwise, clear the selection. |
 | `Ctrl` + `Z` | Undo. |
 | `Ctrl` + `Shift` + `Z` | Redo. |
 

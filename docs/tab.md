@@ -108,7 +108,7 @@ On a tab row, the digit keys type frets instead of note values.
 | `Up` / `Down` | The string above or below. |
 | `0` to `9` | Type a fret on the string of the cursor. |
 | `Q` then `0` to `9` | Type a note value, as the digits do on a standard row. |
-| `H` | Turn hold on or off, as on a standard row. |
+| `Shift` + `H` | Turn hold on or off, as on a standard row. |
 | `Enter` | In hold, finish the chord. |
 | `Space` | Insert a rest, as on a standard row. |
 
