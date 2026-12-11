@@ -212,6 +212,27 @@ void Document::setBarline(std::shared_ptr<Barline> barline)
     recordChange(untilNextChange(barlines, barline->time));
 }
 
+void Document::removeTimeSignature(Fraction time)
+{
+    if (timeTable.timeSignatures.erase(time)) {
+        recordChange(untilNextChange(timeTable.timeSignatures, time));
+    }
+}
+
+void Document::removeKeySignature(Fraction time)
+{
+    if (keySignatures.erase(time)) {
+        recordChange(untilNextChange(keySignatures, time));
+    }
+}
+
+void Document::removeBarline(Fraction time)
+{
+    if (barlines.erase(time)) {
+        recordChange(untilNextChange(barlines, time));
+    }
+}
+
 void Document::setMinimumMeasureCount(int count)
 {
     // The measures from the first one that is added or taken away.
@@ -262,6 +283,13 @@ void Document::setClef(std::shared_ptr<Staff> staff, std::shared_ptr<ClefEvent> 
     clefEvent->parent = staff;
     staff->clefEvents[clefEvent->time] = clefEvent;
     recordChange(untilNextChange(staff->clefEvents, clefEvent->time));
+}
+
+void Document::removeClef(std::shared_ptr<Staff> staff, Fraction time)
+{
+    if (staff->clefEvents.erase(time)) {
+        recordChange(untilNextChange(staff->clefEvents, time));
+    }
 }
 
 void Document::insertEvent(std::shared_ptr<Voice> voice, std::shared_ptr<VoiceEvent> event)

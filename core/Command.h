@@ -6,6 +6,7 @@
 #include "Type.h"
 
 #include <cstddef>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -164,6 +165,79 @@ private:
     int oldOctaveTransposition;
     // The notes of the part that got tab positions with the new tuning.
     std::vector<std::shared_ptr<Note>> placedNotes;
+};
+
+// Puts a time signature at the start of a measure, in place of the one there, or removes the one there when `timeSignature` is null.
+// The time signatures, key signatures and barlines after it keep their measure numbers, and move to the times of those measures.
+// The notes and the clefs keep their times. See docs/decisions/0060-fields-for-structure.md.
+class TimeSignatureCommand : public Command {
+public:
+    TimeSignatureCommand(Fraction time, std::shared_ptr<TimeSignature> timeSignature);
+
+    void execute(Editor &editor) override;
+    void undo(Editor &editor) override;
+
+    std::string description() override;
+
+private:
+    Fraction time;
+    std::shared_ptr<TimeSignature> timeSignature;
+    // Those at `time` and after it before the command.
+    std::map<Fraction, std::shared_ptr<TimeSignature>> oldTimeSignatures;
+    std::map<Fraction, std::shared_ptr<KeySignature>> oldKeySignatures;
+    std::map<Fraction, std::shared_ptr<Barline>> oldBarlines;
+
+    void removeFromTime(Document &document);
+};
+
+// Puts a key signature at its time, in place of the one there, or removes the one at `time` when `keySignature` is null.
+class KeySignatureCommand : public Command {
+public:
+    KeySignatureCommand(Editor &editor, Fraction time, std::shared_ptr<KeySignature> keySignature);
+
+    void execute(Editor &editor) override;
+    void undo(Editor &editor) override;
+
+    std::string description() override;
+
+private:
+    Fraction time;
+    std::shared_ptr<KeySignature> keySignature;
+    std::shared_ptr<KeySignature> oldKeySignature;
+};
+
+// Puts a barline at the start of the measure that it ends, as Document stores it, in place of the one there.
+// Removes the one at `time` when `barline` is null.
+class BarlineCommand : public Command {
+public:
+    BarlineCommand(Editor &editor, Fraction time, std::shared_ptr<Barline> barline);
+
+    void execute(Editor &editor) override;
+    void undo(Editor &editor) override;
+
+    std::string description() override;
+
+private:
+    Fraction time;
+    std::shared_ptr<Barline> barline;
+    std::shared_ptr<Barline> oldBarline;
+};
+
+// Puts a clef on a staff at its time, in place of the one there, or removes the one at `time` when `clefEvent` is null.
+class ClefCommand : public Command {
+public:
+    ClefCommand(std::shared_ptr<Staff> staff, Fraction time, std::shared_ptr<ClefEvent> clefEvent);
+
+    void execute(Editor &editor) override;
+    void undo(Editor &editor) override;
+
+    std::string description() override;
+
+private:
+    std::shared_ptr<Staff> staff;
+    Fraction time;
+    std::shared_ptr<ClefEvent> clefEvent;
+    std::shared_ptr<ClefEvent> oldClefEvent;
 };
 
 // Changes the pitches of notes, keeping the cursor and the selection.

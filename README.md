@@ -86,6 +86,10 @@ Current keys:
 | `Up` / `Down` on a tab row | Move the cursor to the string above / below |
 | `Shift+Up` / `Shift+Down` on a tab row | Move the note on the string of the cursor to the string above / below that plays it |
 | `0` to `9` on a tab row | Enter a fret on the string of the cursor. `1` and `2` wait for a second digit, for 10 to 24. In hold, the frets make a chord. |
+| `Shift+M` | Type a time signature, such as `3 / 4`, then `Enter`. It goes to the start of the measure of the cursor. |
+| `Shift+K` | Type a key signature by its major key, such as `- E` for E flat major, then `Enter`. It goes to the start of the measure of the cursor. |
+| `Shift+C` | Type a clef, `G`, `F`, `C` or `P` with the line as a digit if needed, then `Enter`. It goes to the cursor. |
+| `Shift+B` | Type a barline, `R` regular, `D` double or `F` final, then `Enter`. It is the first one at the cursor or after it. |
 | `Ctrl+Z` | Undo |
 | `Ctrl+Shift+Z` | Redo |
 | `Ctrl+N` | New document, in a new window |

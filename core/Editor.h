@@ -127,6 +127,13 @@ public:
     void moveNoteToString(int direction);
     // Changes the notation of the staff of the cursor: standard, both, tab, then standard again.
     void cycleNotation();
+    // These put a value at the place for the cursor that docs/input.md gives, in place of the one there.
+    // A value already in effect before the place removes the one there instead.
+    // They change nothing, and add no undo step, when the value is already in effect at the place.
+    void setTimeSignature(int count, int unit);
+    void setKeySignature(int fifths);
+    void setClef(ClefSign sign, int staffPosition);
+    void setBarline(BarlineType barline);
 
 private:
     std::vector<std::weak_ptr<Observer>> observers;

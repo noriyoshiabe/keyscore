@@ -20,6 +20,7 @@
 #include <functional>
 #include <initializer_list>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <string>
 #include <utility>
@@ -1751,3 +1752,198 @@ TEST(ControllerTest, DebugKeyCyclesTheNotation)
     EXPECT_EQ(cursorVoice(*controller).events.size(), 1u);
 }
 #endif
+
+namespace {
+
+void typeField(Controller &controller, Key opener, std::initializer_list<Key> keys)
+{
+    type(controller, opener, KeyModifier::Shift);
+    type(controller, keys);
+    type(controller, Key::Enter);
+}
+
+template <typename T>
+std::vector<Fraction> timesOf(const std::map<Fraction, std::shared_ptr<T>> &changes)
+{
+    std::vector<Fraction> times;
+    for (auto &[time, change] : changes) {
+        times.push_back(time);
+    }
+    return times;
+}
+
+}
+
+TEST(ControllerTest, TimeSignatureGoesToTheStartOfTheMeasureOfTheCursor)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num4, Key::Enter, Key::C, Key::D, Key::E, Key::F, Key::G});
+
+    type(*controller, Key::M, KeyModifier::Shift);
+    type(*controller, {Key::Num3, Key::Slash, Key::Num4});
+    EXPECT_EQ(controller->statusText(), "Note value: quarter    Time signature: 3/4    Octave: 4    Voice: 1");
+    type(*controller, Key::Enter);
+
+    auto &timeSignatures = controller->document->timeTable.timeSignatures;
+    ASSERT_EQ(timesOf(timeSignatures), (std::vector{Fraction(0), Fraction(1)}));
+    EXPECT_EQ(timeSignatures.at(Fraction(1))->count, 3);
+    EXPECT_EQ(controller->statusText(), "Note value: quarter    Octave: 4    Voice: 1");
+
+    type(*controller, Key::Z, KeyModifier::Control);
+    EXPECT_EQ(timesOf(timeSignatures), (std::vector{Fraction(0)}));
+}
+
+TEST(ControllerTest, ValueInEffectBeforeRemovesTheOneThere)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Space, Key::Space, Key::Left});
+    auto &timeSignatures = controller->document->timeTable.timeSignatures;
+
+    typeField(*controller, Key::M, {Key::Num3, Key::Slash, Key::Num4});
+    ASSERT_EQ(timesOf(timeSignatures), (std::vector{Fraction(0), Fraction(1)}));
+    typeField(*controller, Key::M, {Key::Num4, Key::Slash, Key::Num4});
+    EXPECT_EQ(timesOf(timeSignatures), (std::vector{Fraction(0)}));
+
+    // At the start of the piece, nothing is before, so the one there is replaced.
+    type(*controller, Key::Home, KeyModifier::Control);
+    typeField(*controller, Key::M, {Key::Num2, Key::Slash, Key::Num4});
+    EXPECT_EQ(timesOf(timeSignatures), (std::vector{Fraction(0)}));
+    EXPECT_EQ(timeSignatures.at(Fraction(0))->count, 2);
+}
+
+TEST(ControllerTest, ChangesAfterANewTimeSignatureKeepTheirMeasures)
+{
+    auto controller = makeController();
+    auto &document = *controller->document;
+    type(*controller, {Key::Space, Key::Space, Key::Space, Key::Space});
+
+    // A key signature in measure 3, a double barline at its end, and 2/4 in measure 4.
+    type(*controller, Key::Home, KeyModifier::Control);
+    type(*controller, Key::Right, KeyModifier::Control);
+    type(*controller, Key::Right, KeyModifier::Control);
+    typeField(*controller, Key::K, {Key::Minus, Key::E});
+    type(*controller, Key::Right);
+    typeField(*controller, Key::B, {Key::D});
+    typeField(*controller, Key::M, {Key::Num2, Key::Slash, Key::Num4});
+    ASSERT_EQ(timesOf(document.keySignatures), (std::vector{Fraction(2)}));
+    ASSERT_EQ(timesOf(document.barlines), (std::vector{Fraction(2)}));
+    ASSERT_EQ(timesOf(document.timeTable.timeSignatures), (std::vector{Fraction(0), Fraction(3)}));
+
+    // 3/4 in measure 2 makes measures 2 and 3 shorter by a quarter each.
+    type(*controller, Key::Home, KeyModifier::Control);
+    type(*controller, Key::Right, KeyModifier::Control);
+    typeField(*controller, Key::M, {Key::Num3, Key::Slash, Key::Num4});
+    EXPECT_EQ(timesOf(document.timeTable.timeSignatures), (std::vector{Fraction(0), Fraction(1), Fraction(5, 2)}));
+    EXPECT_EQ(timesOf(document.keySignatures), (std::vector{Fraction(7, 4)}));
+    EXPECT_EQ(timesOf(document.barlines), (std::vector{Fraction(7, 4)}));
+    EXPECT_EQ(document.keySignatures.at(Fraction(7, 4))->fifths, -3);
+    EXPECT_EQ(document.barlines.at(Fraction(7, 4))->barline, BarlineType::_double);
+    EXPECT_EQ(document.timeTable.timeSignatures.at(Fraction(5, 2))->count, 2);
+
+    type(*controller, Key::Z, KeyModifier::Control);
+    EXPECT_EQ(timesOf(document.timeTable.timeSignatures), (std::vector{Fraction(0), Fraction(3)}));
+    EXPECT_EQ(timesOf(document.keySignatures), (std::vector{Fraction(2)}));
+    EXPECT_EQ(timesOf(document.barlines), (std::vector{Fraction(2)}));
+
+    type(*controller, Key::Z, KeyModifier::Control | KeyModifier::Shift);
+    EXPECT_EQ(timesOf(document.timeTable.timeSignatures), (std::vector{Fraction(0), Fraction(1), Fraction(5, 2)}));
+    EXPECT_EQ(timesOf(document.keySignatures), (std::vector{Fraction(7, 4)}));
+}
+
+TEST(ControllerTest, KeySignatureFieldTakesTheNameOfTheMajorKey)
+{
+    auto controller = makeController();
+    auto &keySignatures = controller->document->keySignatures;
+    type(*controller, {Key::Space, Key::Space});
+
+    type(*controller, Key::Home, KeyModifier::Control);
+    typeField(*controller, Key::K, {Key::Minus, Key::E});
+    ASSERT_EQ(timesOf(keySignatures), (std::vector{Fraction(0)}));
+    EXPECT_EQ(keySignatures.at(Fraction(0))->fifths, -3);
+
+    type(*controller, Key::Right, KeyModifier::Control);
+    typeField(*controller, Key::K, {Key::G});
+    ASSERT_EQ(timesOf(keySignatures), (std::vector{Fraction(0), Fraction(1)}));
+    typeField(*controller, Key::K, {Key::Minus, Key::E});
+    EXPECT_EQ(timesOf(keySignatures), (std::vector{Fraction(0)}));
+}
+
+TEST(ControllerTest, ClefGoesToTheTimeOfTheCursor)
+{
+    auto controller = makeController();
+    auto &clefEvents = controller->editor->cursorStaff()->clefEvents;
+    type(*controller, {Key::Num4, Key::Enter, Key::C, Key::D});
+
+    typeField(*controller, Key::C, {Key::F});
+    ASSERT_EQ(timesOf(clefEvents), (std::vector{Fraction(0), Fraction(1, 2)}));
+    EXPECT_EQ(clefEvents.at(Fraction(1, 2))->sign, ClefSign::F);
+    EXPECT_EQ(controller->editor->octave(), 3);
+
+    typeField(*controller, Key::C, {Key::C, Key::Num4});
+    EXPECT_EQ(clefEvents.at(Fraction(1, 2))->sign, ClefSign::C);
+    EXPECT_EQ(clefEvents.at(Fraction(1, 2))->staffPosition, 2);
+
+    typeField(*controller, Key::C, {Key::G});
+    EXPECT_EQ(timesOf(clefEvents), (std::vector{Fraction(0)}));
+}
+
+TEST(ControllerTest, BarlineIsTheFirstOneAtTheCursorOrAfterIt)
+{
+    auto controller = makeController();
+    auto &barlines = controller->document->barlines;
+    type(*controller, {Key::Space, Key::Space});
+
+    // At the end of the piece, the barline before the cursor ends measure 2, and is stored at its start.
+    typeField(*controller, Key::B, {Key::F});
+    ASSERT_EQ(timesOf(barlines), (std::vector{Fraction(1)}));
+    EXPECT_EQ(barlines.at(Fraction(1))->barline, BarlineType::final);
+
+    type(*controller, Key::Home, KeyModifier::Control);
+    typeField(*controller, Key::B, {Key::D});
+    EXPECT_EQ(timesOf(barlines), (std::vector{Fraction(0), Fraction(1)}));
+
+    typeField(*controller, Key::B, {Key::R});
+    EXPECT_EQ(timesOf(barlines), (std::vector{Fraction(1)}));
+}
+
+TEST(ControllerTest, FieldKeepsKeysThatAreNotValidAndEscapeCancelsIt)
+{
+    auto controller = makeController();
+
+    typeField(*controller, Key::M, {Key::Num3, Key::Slash, Key::Num3});
+    EXPECT_EQ(controller->statusText(), "Note value: whole    Time signature: 3/3 (3/3 is not a time signature)    Octave: 4    Voice: 1");
+
+    type(*controller, {Key::Backspace, Key::Num4, Key::Enter});
+    EXPECT_EQ(controller->document->timeTable.timeSignatures.at(Fraction(0))->count, 3);
+
+    // The keys of a field are its text, and enter no note.
+    type(*controller, Key::K, KeyModifier::Shift);
+    type(*controller, {Key::C, Key::Escape});
+    EXPECT_TRUE(cursorVoice(*controller).events.empty());
+    EXPECT_TRUE(controller->document->keySignatures.empty());
+    EXPECT_EQ(controller->statusText(), "Note value: whole    Octave: 4    Voice: 1");
+}
+
+TEST(ControllerTest, FieldFinishesTheOpenChordFirst)
+{
+    auto controller = makeController();
+    type(*controller, Key::H, KeyModifier::Shift);
+    type(*controller, {Key::C, Key::E});
+
+    typeField(*controller, Key::M, {Key::Num3, Key::Slash, Key::Num4});
+
+    EXPECT_FALSE(controller->editor->openChord);
+    EXPECT_EQ(cursorVoice(*controller).events.size(), 1u);
+    // The finished whole note moved the cursor to measure 2.
+    EXPECT_EQ(controller->document->timeTable.timeSignatures.at(Fraction(1))->count, 3);
+}
+
+TEST(ControllerTest, ClefFromATabRowGoesToTheStaff)
+{
+    auto controller = makeGuitarController();
+
+    typeField(*controller, Key::C, {Key::F});
+
+    auto &clefEvents = controller->editor->cursorStaff()->clefEvents;
+    EXPECT_EQ(clefEvents.at(Fraction(0))->sign, ClefSign::F);
+}

@@ -80,6 +80,12 @@ constexpr Action ActionHold = "Hold"_Action;
 constexpr Action ActionTie = "Tie"_Action;
 constexpr Action ActionSlur = "Slur"_Action;
 
+// Open a field of the status area. See docs/decisions/0060-fields-for-structure.md.
+constexpr Action ActionTimeSignatureField = "TimeSignatureField"_Action;
+constexpr Action ActionKeySignatureField = "KeySignatureField"_Action;
+constexpr Action ActionClefField = "ClefField"_Action;
+constexpr Action ActionBarlineField = "BarlineField"_Action;
+
 constexpr Action ActionPreviousEvent = "PreviousEvent"_Action;
 constexpr Action ActionNextEvent = "NextEvent"_Action;
 constexpr Action ActionPreviousMeasure = "PreviousMeasure"_Action;

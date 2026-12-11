@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <format>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <optional>
 #include <ranges>
@@ -729,4 +730,218 @@ std::shared_ptr<Note> ChordCommand::makeNote(Editor &editor, TabPosition tab) co
     note->pitch = fretPitch(*editor.document, *editor.cursorStaff(), cursor.time, tab);
     note->tab = tab;
     return note;
+}
+
+namespace {
+
+template <typename T>
+std::map<Fraction, std::shared_ptr<T>> fromTime(const std::map<Fraction, std::shared_ptr<T>> &changes, Fraction time)
+{
+    return {changes.lower_bound(time), changes.end()};
+}
+
+template <typename T>
+std::shared_ptr<T> at(const std::map<Fraction, std::shared_ptr<T>> &changes, Fraction time)
+{
+    auto it = changes.find(time);
+    return it == changes.end() ? nullptr : it->second;
+}
+
+template <typename T>
+std::vector<std::pair<int, std::shared_ptr<T>>> byMeasure(const TimeTable &timeTable, const std::map<Fraction, std::shared_ptr<T>> &changes)
+{
+    std::vector<std::pair<int, std::shared_ptr<T>>> numbered;
+    for (auto &[time, change] : changes) {
+        numbered.emplace_back(timeTable.measureForTime(time), change);
+    }
+    return numbered;
+}
+
+// A copy at another time, so that the old one stays as it was for undo.
+template <typename T>
+std::shared_ptr<T> movedTo(const T &change, Fraction time)
+{
+    auto moved = std::make_shared<T>(change);
+    moved->time = time;
+    return moved;
+}
+
+}
+
+TimeSignatureCommand::TimeSignatureCommand(Fraction time, std::shared_ptr<TimeSignature> timeSignature)
+    : time(time), timeSignature(timeSignature)
+{
+}
+
+void TimeSignatureCommand::execute(Editor &editor)
+{
+    auto &document = *editor.document;
+    auto &timeTable = document.timeTable;
+    oldTimeSignatures = fromTime(timeTable.timeSignatures, time);
+    oldKeySignatures = fromTime(document.keySignatures, time);
+    oldBarlines = fromTime(document.barlines, time);
+
+    auto laterTimeSignatures = byMeasure(timeTable, oldTimeSignatures);
+    auto keySignatures = byMeasure(timeTable, oldKeySignatures);
+    auto barlines = byMeasure(timeTable, oldBarlines);
+
+    removeFromTime(document);
+    if (timeSignature) {
+        document.setTimeSignature(timeSignature);
+    }
+    // Each time signature sets the times of the measures after it, so they go in one by one, in order.
+    for (auto &[measureNumber, change] : laterTimeSignatures) {
+        if (time < change->time) {
+            document.setTimeSignature(movedTo(*change, timeTable.timeForMeasure(measureNumber)));
+        }
+    }
+    for (auto &[measureNumber, change] : keySignatures) {
+        document.setKeySignature(movedTo(*change, timeTable.timeForMeasure(measureNumber)));
+    }
+    for (auto &[measureNumber, change] : barlines) {
+        document.setBarline(movedTo(*change, timeTable.timeForMeasure(measureNumber)));
+    }
+    document.notify();
+}
+
+void TimeSignatureCommand::undo(Editor &editor)
+{
+    auto &document = *editor.document;
+    removeFromTime(document);
+    for (auto &[_, change] : oldTimeSignatures) {
+        document.setTimeSignature(change);
+    }
+    for (auto &[_, change] : oldKeySignatures) {
+        document.setKeySignature(change);
+    }
+    for (auto &[_, change] : oldBarlines) {
+        document.setBarline(change);
+    }
+    document.notify();
+}
+
+void TimeSignatureCommand::removeFromTime(Document &document)
+{
+    for (auto &[changeTime, _] : fromTime(document.timeTable.timeSignatures, time)) {
+        document.removeTimeSignature(changeTime);
+    }
+    for (auto &[changeTime, _] : fromTime(document.keySignatures, time)) {
+        document.removeKeySignature(changeTime);
+    }
+    for (auto &[changeTime, _] : fromTime(document.barlines, time)) {
+        document.removeBarline(changeTime);
+    }
+}
+
+std::string TimeSignatureCommand::description()
+{
+    if (!timeSignature) {
+        return std::format("Remove time signature at {}", time);
+    }
+    return std::format("Time signature {}/{} at {}", timeSignature->count, timeSignature->unit, time);
+}
+
+KeySignatureCommand::KeySignatureCommand(Editor &editor, Fraction time, std::shared_ptr<KeySignature> keySignature)
+    : time(time), keySignature(keySignature), oldKeySignature(at(editor.document->keySignatures, time))
+{
+}
+
+void KeySignatureCommand::execute(Editor &editor)
+{
+    if (keySignature) {
+        editor.document->setKeySignature(keySignature);
+    }
+    else {
+        editor.document->removeKeySignature(time);
+    }
+    editor.document->notify();
+}
+
+void KeySignatureCommand::undo(Editor &editor)
+{
+    if (oldKeySignature) {
+        editor.document->setKeySignature(oldKeySignature);
+    }
+    else {
+        editor.document->removeKeySignature(time);
+    }
+    editor.document->notify();
+}
+
+std::string KeySignatureCommand::description()
+{
+    if (!keySignature) {
+        return std::format("Remove key signature at {}", time);
+    }
+    return std::format("Key signature {} at {}", keySignature->fifths, time);
+}
+
+BarlineCommand::BarlineCommand(Editor &editor, Fraction time, std::shared_ptr<Barline> barline)
+    : time(time), barline(barline), oldBarline(at(editor.document->barlines, time))
+{
+}
+
+void BarlineCommand::execute(Editor &editor)
+{
+    if (barline) {
+        editor.document->setBarline(barline);
+    }
+    else {
+        editor.document->removeBarline(time);
+    }
+    editor.document->notify();
+}
+
+void BarlineCommand::undo(Editor &editor)
+{
+    if (oldBarline) {
+        editor.document->setBarline(oldBarline);
+    }
+    else {
+        editor.document->removeBarline(time);
+    }
+    editor.document->notify();
+}
+
+std::string BarlineCommand::description()
+{
+    if (!barline) {
+        return std::format("Remove barline at {}", time);
+    }
+    return std::format("Barline {} at {}", barline->barline, time);
+}
+
+ClefCommand::ClefCommand(std::shared_ptr<Staff> staff, Fraction time, std::shared_ptr<ClefEvent> clefEvent)
+    : staff(staff), time(time), clefEvent(clefEvent), oldClefEvent(at(staff->clefEvents, time))
+{
+}
+
+void ClefCommand::execute(Editor &editor)
+{
+    if (clefEvent) {
+        editor.document->setClef(staff, clefEvent);
+    }
+    else {
+        editor.document->removeClef(staff, time);
+    }
+    editor.document->notify();
+}
+
+void ClefCommand::undo(Editor &editor)
+{
+    if (oldClefEvent) {
+        editor.document->setClef(staff, oldClefEvent);
+    }
+    else {
+        editor.document->removeClef(staff, time);
+    }
+    editor.document->notify();
+}
+
+std::string ClefCommand::description()
+{
+    if (!clefEvent) {
+        return std::format("Remove clef at {}", time);
+    }
+    return std::format("Clef at {}", time);
 }

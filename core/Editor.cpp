@@ -10,6 +10,7 @@
 #include "Util.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <format>
 #include <iterator>
 #include <memory>
@@ -537,6 +538,86 @@ void Editor::cycleNotation()
         throw std::logic_error("Unknown StaffNotation");
     }();
     execute(std::make_shared<NotationCommand>(staff, next));
+}
+
+void Editor::setTimeSignature(int count, int unit)
+{
+    auto &timeTable = document->timeTable;
+    auto time = timeTable.timeForMeasure(timeTable.measureForTime(cursor.time));
+    auto sameAs = [&](const std::shared_ptr<TimeSignature> &timeSignature) {
+        return timeSignature && timeSignature->count == count && timeSignature->unit == unit;
+    };
+
+    auto &timeSignatures = timeTable.timeSignatures;
+    auto before = timeSignatures.lower_bound(time);
+    auto inEffect = before != timeSignatures.begin() && sameAs(std::prev(before)->second);
+    auto there = timeSignatures.contains(time) ? timeSignatures.at(time) : nullptr;
+    if (inEffect ? !there : sameAs(there)) {
+        return;
+    }
+    auto timeSignature = inEffect ? nullptr : std::make_shared<TimeSignature>(ID::generate(), time, int16_t(count), int16_t(unit));
+    execute(std::make_shared<TimeSignatureCommand>(time, timeSignature));
+}
+
+void Editor::setKeySignature(int fifths)
+{
+    auto &timeTable = document->timeTable;
+    auto time = timeTable.timeForMeasure(timeTable.measureForTime(cursor.time));
+
+    // Before the first key signature, the key is C major, as ContextResolver gives it.
+    auto inEffect = ContextResolver(*document).fifthsBefore(time) == fifths;
+    auto there = document->keySignatures.contains(time) ? document->keySignatures.at(time) : nullptr;
+    if (inEffect ? !there : there && there->fifths == fifths) {
+        return;
+    }
+    auto keySignature = inEffect ? nullptr : std::make_shared<KeySignature>(ID::generate(), time, int16_t(fifths));
+    execute(std::make_shared<KeySignatureCommand>(*this, time, keySignature));
+}
+
+void Editor::setClef(ClefSign sign, int staffPosition)
+{
+    auto staff = cursorStaff();
+    auto time = cursor.time;
+    auto sameAs = [&](const std::shared_ptr<ClefEvent> &clefEvent) {
+        return clefEvent && clefEvent->sign == sign && clefEvent->staffPosition == staffPosition;
+    };
+
+    // At the start of the piece, nothing is in effect before.
+    // After it, with no clef before, the one that ContextResolver gives is.
+    auto &clefEvents = staff->clefEvents;
+    auto inEffect = false;
+    if (Fraction::zero() < time) {
+        auto before = clefEvents.lower_bound(time);
+        auto clefEvent = before == clefEvents.begin() ? ContextResolver(*document).clefAt(*staff, Fraction::zero()) : *std::prev(before)->second;
+        inEffect = clefEvent.sign == sign && clefEvent.staffPosition == staffPosition;
+    }
+    auto there = clefEvents.contains(time) ? clefEvents.at(time) : nullptr;
+    if (inEffect ? !there : sameAs(there)) {
+        return;
+    }
+    auto clefEvent = inEffect ? nullptr : std::make_shared<ClefEvent>(ClefEvent{.id = ID::generate(), .time = time, .sign = sign, .staffPosition = staffPosition});
+    execute(std::make_shared<ClefCommand>(staff, time, clefEvent));
+}
+
+void Editor::setBarline(BarlineType barline)
+{
+    // The barline at the cursor at the start of a measure, or else the one at the end of its measure.
+    // It is stored at the start of the measure that it ends.
+    auto &timeTable = document->timeTable;
+    auto measureNumber = timeTable.measureForTime(cursor.time);
+    if (Fraction::zero() < cursor.time && timeTable.timeInMeasure(cursor.time) == Fraction::zero()) {
+        --measureNumber;
+    }
+    auto time = timeTable.timeForMeasure(measureNumber);
+
+    // Without one in the document, the layout draws a regular barline.
+    auto inEffect = barline == BarlineType::regular;
+    auto there = document->barlines.contains(time) ? document->barlines.at(time) : nullptr;
+    if (inEffect ? !there : there && there->barline == barline) {
+        return;
+    }
+    auto newBarline = inEffect ? nullptr : std::make_shared<Barline>(ID::generate(), time, barline);
+    execute(std::make_shared<BarlineCommand>(*this, time, newBarline));
 }
 
 // Holding Up or Down repeats the move, and one undo should take back all of it.

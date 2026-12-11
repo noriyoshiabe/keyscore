@@ -27,6 +27,7 @@ A status area shows the input state:
 
 - the note value, or the keys typed so far while a note value is being typed,
 - the accidental typed for the next note,
+- the keys typed in a field for a time signature, a key signature, a clef or a barline,
 - an error when the typed note value is not valid,
 - the octave of the current staff,
 - whether hold and slur are on.
@@ -249,6 +250,46 @@ A tuplet note value makes a tuplet group.
 - A different ratio inside a group, such as a triplet inside a triplet, needs nested groups.
   They come later.
 - See `docs/decisions/0027-filling-tuplets.md`.
+
+## Time signatures, key signatures, clefs and barlines
+
+| Keys | Action |
+| --- | --- |
+| `Shift` + `M` | Type a time signature, such as `3` `/` `4`. |
+| `Shift` + `K` | Type a key signature by the name of its major key, such as `-` `E` for E flat major. |
+| `Shift` + `C` | Type a clef: `G`, `F`, `C` or `P`, and the line as a digit if needed. |
+| `Shift` + `B` | Type a barline: `R` regular, `D` double, `F` final. |
+
+These keys open a field in the status area, as the popovers of Dorico do.
+See `docs/decisions/0060-fields-for-structure.md`.
+
+- The keys typed show in the field.
+  `Enter` confirms it, `Esc` cancels it, and `Backspace` takes back the last key.
+- While the field is open, its keys are text, and other commands do not work.
+- If the keys are not valid, confirming fails.
+  The keys stay, and the status area shows the error.
+- An open chord is finished first.
+- A time signature has a count from 1 to 99 and a unit of 1, 2, 4, 8, 16, 32 or 64.
+- A key signature is the major key from C flat to C sharp.
+  The accidental keys go before the note name, as for notes: `0`, `-` and `^`, or `=` on a US keyboard.
+- A clef line is counted from the bottom, from 1 to 5.
+  Without it, `G` is on line 2, `F` on line 4, and `C` and `P` on line 3.
+  So `C` is the alto clef and `C` `4` the tenor clef.
+
+Where they go:
+
+- A time signature and a key signature go to the start of the measure of the cursor, in all parts.
+- A clef goes to the time of the cursor, on the staff of the cursor.
+  It can be typed on a tab row too, and goes to the five-line staff of the staff.
+- A barline is the first one at the cursor or after it: the one before the cursor at the start of a measure, and the one at the end of the measure otherwise.
+- A value typed again at the same place takes the place of the old one.
+- A value that is already in effect before the place removes the one there.
+  For example, 4/4 in a measure after 4/4 removes the time signature there, and `R` removes a double barline.
+  At the start of the piece, there is nothing before, so the value there can only be replaced.
+
+The notes stay at their times.
+After a new time signature the barlines move, and the notes are written in the new measures.
+The time signatures, key signatures and barlines after it keep their measure numbers.
 
 ## Other keys
 

@@ -238,7 +238,7 @@ The order after this step is in `docs/tab.md`.
 - String assignment for notes entered by pitch.
 - `Shift` + `Up` and `Down` on a tab row to move a note to another string.
 
-## 15. Structure editing
+## 15. Structure editing (done)
 
 Step 15 is split in two.
 15a frees `Shift` with letters for the commands of 15b, and 15b adds those commands.
@@ -255,7 +255,7 @@ See `docs/decisions/0059-accidental-keys-and-shift-commands.md`.
 - While a chord is open, a note name with `Shift` is entered as without it.
 - See `docs/decisions/0059-accidental-keys-and-shift-commands.md`.
 
-## 15b. Time signatures, key signatures, clefs and barlines
+## 15b. Time signatures, key signatures, clefs and barlines (done)
 
 - `Shift` + `M`, `K`, `C` and `B` open a field in the status area for the time signature, the key signature, the clef and the barline, as the popovers of Dorico do.
   The keys typed in it show there.
@@ -309,6 +309,9 @@ Not in a numbered step yet.
   See `docs/decisions/0059-accidental-keys-and-shift-commands.md`.
 - Pickup measures, which are shorter than the time signature, at the start of the piece and of a section.
   A key change before a pickup inside the piece stands inside a measure.
+  With shorter measures, a new time signature could leave the later time signatures and key signatures at their times, as Dorico does, if needed.
+  See `docs/decisions/0060-fields-for-structure.md`.
+- A command to insert or remove time in every voice at once, such as to bring the notes back to their measures after a time signature changes.
 - Techniques for tablature, in the order of `docs/tab.md`.
 - Beams and tuplet brackets on the tab staff, and settings for no rhythm in `both`, tied frets in parentheses and double stems for half notes.
 - Commands to choose the notation of a staff and the tuning of a part.

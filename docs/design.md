@@ -330,6 +330,13 @@ graph LR
   An accidental key confirms a note value being typed first.
   `Esc` and `Backspace` take the accidental back, and any other key that is not a note name or an accidental drops it.
   On a tab row, the key of the natural types the digit `0`.
+- `Shift` + `M`, `K`, `C` and `B` open a field with `State::openField`, and `FieldState` holds its keys.
+  While it is the state, `Controller` passes it the keys as characters, without `keyMap`, so that every key is text.
+  `core/StructureInput.h` reads the keys, and `FieldState` calls `Editor::setTimeSignature`, `setKeySignature`, `setClef` or `setBarline`.
+  They find the place for the cursor, and put the value there, or remove the one there when the value is already in effect before it.
+  See `docs/decisions/0060-fields-for-structure.md`.
+  `TimeSignatureCommand` moves the time signatures, key signatures and barlines after it to the times of their measure numbers in the new time.
+  `KeySignatureCommand`, `BarlineCommand` and `ClefCommand` put or remove one at a time.
 - `Controller` looks up a note name with `Shift` as without it while `ChordState` is the state, so a `Shift` still down from `Shift` + `Up` does not turn it into a command.
 - `NormalState::fret` enters a chord of one note and finishes it at once, unless hold is on.
   `ChordState::fret` adds the note to the open chord, in place of a note on the same string.

@@ -4,6 +4,7 @@
 #include "Editor.h"
 #include "Event.h"
 #include "PitchSpelling.h"
+#include "StructureInput.h"
 #include "Type.h"
 #include "Util.h"
 
@@ -43,6 +44,7 @@ public:
     virtual std::shared_ptr<State> toggleHold();
     virtual std::shared_ptr<State> toggleSlur();
     virtual std::shared_ptr<State> cycleNotation();
+    virtual std::shared_ptr<State> openField(StructureField field);
 
     // `alter` is none to take the alter in effect.
     virtual std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) = 0;
@@ -110,6 +112,7 @@ public:
     std::shared_ptr<State> moveCursorToVoice(int direction) override;
     // Finishes the chord first, since the open chord must stay the last command.
     std::shared_ptr<State> cycleNotation() override;
+    std::shared_ptr<State> openField(StructureField field) override;
 
     std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) override;
     std::shared_ptr<State> fret(int fret) override;
@@ -147,4 +150,29 @@ public:
 
 private:
     bool confirmNoteValue();
+};
+
+// A field of the status area is open, for a time signature, a key signature, a clef or a barline.
+// Controller passes it the keys as characters, and no other action. See docs/decisions/0060-fields-for-structure.md.
+class FieldState : public State {
+public:
+    StructureField field;
+    std::string keys;
+    // Set when confirming failed. The keys stay, so they can be fixed.
+    std::optional<std::string> error;
+
+    // `key` is a character of the keys in StructureInput.h.
+    std::shared_ptr<State> typeKey(char key);
+
+    std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) override;
+    std::shared_ptr<State> rest() override;
+    std::shared_ptr<State> tie() override;
+    std::shared_ptr<State> typeNoteValue(char key) override;
+    std::shared_ptr<State> confirm() override;
+    std::shared_ptr<State> cancel() override;
+    std::shared_ptr<State> backspace() override;
+
+private:
+    // Puts the value in the document, or sets `error`.
+    bool confirmField();
 };

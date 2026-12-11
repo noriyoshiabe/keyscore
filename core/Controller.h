@@ -93,6 +93,7 @@ private:
     // `alter` is 0 for a natural, -1 for a flat and 1 for a sharp.
     std::shared_ptr<State> typeAccidental(int alter);
     std::shared_ptr<State> typeFret(char key);
+    void typeInField(FieldState &field, const KeyEvent &keyEvent);
     // Finishes the waiting fret with the key that follows it.
     // Returns whether the key is used up, or else it is then handled as usual.
     bool finishWaitingFret(const Action &action, Key key);

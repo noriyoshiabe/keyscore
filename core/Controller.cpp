@@ -12,6 +12,7 @@
 #include "PitchSpelling.h"
 #include "Responder.h"
 #include "State.h"
+#include "StructureInput.h"
 #include "Type.h"
 #include "View.h"
 #include "ViewContext.h"
@@ -79,6 +80,11 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::H), ActionHold});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::T), ActionTie});
     keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::S), ActionSlur});
+
+    keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::M), ActionTimeSignatureField});
+    keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::K), ActionKeySignatureField});
+    keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::C), ActionClefField});
+    keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::B), ActionBarlineField});
 
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Left), ActionPreviousEvent});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Right), ActionNextEvent});
@@ -166,6 +172,10 @@ bool ignoresRepeat(const Action &action)
     case ActionHold:
     case ActionTie:
     case ActionSlur:
+    case ActionTimeSignatureField:
+    case ActionKeySignatureField:
+    case ActionClefField:
+    case ActionBarlineField:
     case ActionCycleNotation:
     case ActionNewDocument:
     case ActionOpen:
@@ -186,6 +196,51 @@ bool isNoteAction(const Action &action)
 bool isAccidentalAction(const Action &action)
 {
     return action == ActionNatural || action == ActionFlat || action == ActionSharp;
+}
+
+// The character that a key types in a field. See StructureInput.h.
+std::optional<char> fieldKey(Key key)
+{
+    switch (key) {
+    case Key::Num0:
+    case Key::Num1:
+    case Key::Num2:
+    case Key::Num3:
+    case Key::Num4:
+    case Key::Num5:
+    case Key::Num6:
+    case Key::Num7:
+    case Key::Num8:
+    case Key::Num9:
+        return static_cast<char>('0' + (static_cast<int>(key) - static_cast<int>(Key::Num0)));
+    case Key::A:
+        return 'A';
+    case Key::B:
+        return 'B';
+    case Key::C:
+        return 'C';
+    case Key::D:
+        return 'D';
+    case Key::E:
+        return 'E';
+    case Key::F:
+        return 'F';
+    case Key::G:
+        return 'G';
+    case Key::P:
+        return 'P';
+    case Key::R:
+        return 'R';
+    case Key::Slash:
+        return '/';
+    case Key::Minus:
+        return '-';
+    case Key::AsciiCircum:
+    case Key::Equal:
+        return '^';
+    default:
+        return std::nullopt;
+    }
 }
 
 std::string accidentalName(int alter)
@@ -271,6 +326,10 @@ void Controller::keyDown(const KeyEvent &keyEvent)
 {
     if (keyEvent.key != Key::Unknown && !keyEvent.repeat) {
         pressedKeys.insert(keyEvent.key);
+    }
+    if (auto field = state->cast<FieldState>()) {
+        typeInField(*field, keyEvent);
+        return;
     }
 
     auto it = keyMap.find(KeyEquivalent(keyEvent.modifier, keyEvent.key));
@@ -369,6 +428,18 @@ void Controller::keyDown(const KeyEvent &keyEvent)
         break;
     case ActionSlur:
         nextState = state->toggleSlur();
+        break;
+    case ActionTimeSignatureField:
+        nextState = state->openField(StructureField::TimeSignature);
+        break;
+    case ActionKeySignatureField:
+        nextState = state->openField(StructureField::KeySignature);
+        break;
+    case ActionClefField:
+        nextState = state->openField(StructureField::Clef);
+        break;
+    case ActionBarlineField:
+        nextState = state->openField(StructureField::Barline);
         break;
     case ActionPreviousEvent:
         nextState = state->moveCursorByEvent(-1);
@@ -483,6 +554,34 @@ std::shared_ptr<State> Controller::moveCursorByScreen(int direction)
         window->scrollTo(window->scrollTop() + before->center().y - after->center().y);
     }
     return nextState;
+}
+
+// The keys of a field are its text, and are not looked up in the key map.
+// Keys with Ctrl or Alt type nothing, and Shift does not matter, so that it can still be down from the key that opened the field.
+void Controller::typeInField(FieldState &field, const KeyEvent &keyEvent)
+{
+    editor->notice.reset();
+    std::shared_ptr<State> nextState;
+    switch (keyEvent.key) {
+    case Key::Enter:
+        nextState = field.confirm();
+        break;
+    case Key::Escape:
+        nextState = field.cancel();
+        break;
+    case Key::Backspace:
+        nextState = field.backspace();
+        break;
+    default:
+        auto modifiers = keyEvent.modifier & KeyModifier::Control || keyEvent.modifier & KeyModifier::Alt;
+        if (auto key = fieldKey(keyEvent.key); key && !modifiers && !keyEvent.repeat) {
+            nextState = field.typeKey(*key);
+        }
+        break;
+    }
+    changeState(nextState);
+    window->revealCursor();
+    notify();
 }
 
 // On a tab row, the digits type frets, and a note value only after Q. See docs/decisions/0050-fret-keys.md.
@@ -608,6 +707,15 @@ std::string Controller::statusText()
     }
     if (pendingAlter) {
         text += "    Accidental: " + accidentalName(*pendingAlter);
+    }
+    if (auto field = state->cast<FieldState>()) {
+        text += std::format("    {}:", fieldName(field->field));
+        if (!field->keys.empty()) {
+            text += " " + field->keys;
+        }
+        if (field->error) {
+            text += std::format(" ({})", *field->error);
+        }
     }
     text += std::format("    Octave: {}    Voice: {}", editor->octave(), editor->cursor.voice + 1);
     // The digits type frets on a tab row and note values on a standard row, so a staff with a tab row tells which one the cursor is on.

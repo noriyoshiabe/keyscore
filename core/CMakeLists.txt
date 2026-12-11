@@ -47,6 +47,7 @@ set(SOURCES
   MNX.cpp
   MusicFont.cpp
   NoteValueInput.cpp
+  StructureInput.cpp
   PitchSpelling.cpp
   Responder.cpp
   RhythmSpelling.cpp

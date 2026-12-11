@@ -266,6 +266,10 @@ public:
     void setTimeSignature(std::shared_ptr<TimeSignature> timeSignature);
     void setKeySignature(std::shared_ptr<KeySignature> keySignature);
     void setBarline(std::shared_ptr<Barline> barline);
+    // These do nothing when there is none at `time`.
+    void removeTimeSignature(Fraction time);
+    void removeKeySignature(Fraction time);
+    void removeBarline(Fraction time);
     // The piece has at least this many measures, even when they are empty.
     // See docs/decisions/0034-number-of-measures.md.
     void setMinimumMeasureCount(int count);
@@ -276,6 +280,7 @@ public:
     void setOctaveTransposition(std::shared_ptr<Part> part, int octaves);
     void setNotation(std::shared_ptr<Staff> staff, StaffNotation notation);
     void setClef(std::shared_ptr<Staff> staff, std::shared_ptr<ClefEvent> clefEvent);
+    void removeClef(std::shared_ptr<Staff> staff, Fraction time);
     void insertEvent(std::shared_ptr<Voice> voice, std::shared_ptr<VoiceEvent> event);
     void removeEvent(std::shared_ptr<VoiceEvent> event);
     // Moves the events and the tuplets of the voice at or after `from`.

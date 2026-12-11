@@ -4,11 +4,13 @@
 #include "Event.h"
 #include "NoteValueInput.h"
 #include "PitchSpelling.h"
+#include "StructureInput.h"
 #include "Type.h"
 
 #include <algorithm>
 #include <memory>
 #include <optional>
+#include <string>
 #include <vector>
 
 namespace {
@@ -137,6 +139,13 @@ std::shared_ptr<State> State::cycleNotation()
 {
     editor->cycleNotation();
     return nullptr;
+}
+
+std::shared_ptr<State> State::openField(StructureField field)
+{
+    auto next = makeNext<FieldState>();
+    next->field = field;
+    return next;
 }
 
 std::shared_ptr<State> State::fret(int fret)
@@ -331,6 +340,12 @@ std::shared_ptr<State> ChordState::cycleNotation()
     return makeNext<NormalState>();
 }
 
+std::shared_ptr<State> ChordState::openField(StructureField field)
+{
+    editor->finishChord();
+    return State::openField(field);
+}
+
 std::shared_ptr<State> ChordState::toggleHold()
 {
     editor->toggleHold();
@@ -459,4 +474,96 @@ bool NoteValueState::confirmNoteValue()
     }
     editor->noteValue(noteValue->value, noteValue->tuplet);
     return true;
+}
+
+std::shared_ptr<State> FieldState::typeKey(char key)
+{
+    keys += key;
+    error.reset();
+    return nullptr;
+}
+
+std::shared_ptr<State> FieldState::note(NoteStep step, std::optional<int> alter)
+{
+    return nullptr;
+}
+
+std::shared_ptr<State> FieldState::rest()
+{
+    return nullptr;
+}
+
+std::shared_ptr<State> FieldState::tie()
+{
+    return nullptr;
+}
+
+std::shared_ptr<State> FieldState::typeNoteValue(char key)
+{
+    return nullptr;
+}
+
+std::shared_ptr<State> FieldState::confirm()
+{
+    return confirmField() ? makeNext<NormalState>() : nullptr;
+}
+
+std::shared_ptr<State> FieldState::cancel()
+{
+    return makeNext<NormalState>();
+}
+
+std::shared_ptr<State> FieldState::backspace()
+{
+    if (!keys.empty()) {
+        keys.pop_back();
+    }
+    error.reset();
+    return nullptr;
+}
+
+bool FieldState::confirmField()
+{
+    if (keys.empty()) {
+        error = "nothing is typed";
+        return false;
+    }
+
+    std::optional<std::string> failure;
+    switch (field) {
+    case StructureField::TimeSignature:
+        if (auto timeSignature = parseTimeSignature(keys)) {
+            editor->setTimeSignature(timeSignature->count, timeSignature->unit);
+        }
+        else {
+            failure = timeSignature.error();
+        }
+        break;
+    case StructureField::KeySignature:
+        if (auto fifths = parseKeySignature(keys)) {
+            editor->setKeySignature(*fifths);
+        }
+        else {
+            failure = fifths.error();
+        }
+        break;
+    case StructureField::Clef:
+        if (auto clef = parseClef(keys)) {
+            editor->setClef(clef->sign, clef->staffPosition);
+        }
+        else {
+            failure = clef.error();
+        }
+        break;
+    case StructureField::Barline:
+        if (auto barline = parseBarline(keys)) {
+            editor->setBarline(*barline);
+        }
+        else {
+            failure = barline.error();
+        }
+        break;
+    }
+    error = failure;
+    return !failure;
 }
