@@ -168,6 +168,27 @@ TEST(SnapshotTest, SlurInput)
     expectSameDocumentAfterSaving(*controller);
 }
 
+TEST(SnapshotTest, BarlineInput)
+{
+    auto controller = test::makeController(Document::newDocument(), {800, 200});
+
+    // A double barline after measure 1, and a final barline at the end.
+    for (auto key : {Key::Space, Key::Space, Key::Space}) {
+        type(*controller, key);
+    }
+    type(*controller, Key::Home, KeyModifier::Control);
+    type(*controller, Key::B, KeyModifier::Shift);
+    type(*controller, Key::D);
+    type(*controller, Key::Enter);
+    type(*controller, Key::End, KeyModifier::Control);
+    type(*controller, Key::B, KeyModifier::Shift);
+    type(*controller, Key::F);
+    type(*controller, Key::Enter);
+
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "barline-input"));
+    expectSameDocumentAfterSaving(*controller);
+}
+
 // The x of the cursor, the line drawn in its color.
 float cursorX(Controller &controller)
 {

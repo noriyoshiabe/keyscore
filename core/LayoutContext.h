@@ -6,6 +6,7 @@
 
 #include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 class LayoutContext {
@@ -44,7 +45,8 @@ public:
     float yForStaffPosition(int staffPosition);
     // The y of the line of `string` on a tab staff, from 1 for the top line.
     float yForString(int string);
-    float thicknessForBarlineType(BarlineType barlineType);
+    // The lines that draw a barline, from the left, as the x of the left edge of each and its thickness.
+    std::vector<std::pair<float, float>> barlineLines(BarlineType barlineType);
     float staffLineThickness();
     float legerLineExtension();
     float legerLineThickness();

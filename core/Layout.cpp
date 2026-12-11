@@ -568,20 +568,21 @@ Margin BarlineLayout::margin() const
 void BarlineLayout::measure()
 {
     auto &staff = staffOf(*this);
-    bBox = {{0, staff.bottomLine()}, {ctx->thicknessForBarlineType(barline->barline), staff.topLine()}};
+    auto [x, thickness] = ctx->barlineLines(barline->barline).back();
+    bBox = {{0, staff.bottomLine()}, {x + thickness, staff.topLine()}};
 }
 
 void BarlineLayout::draw(DrawContext &dc) const
 {
     dc.save();
 
-    auto thickness = ctx->thicknessForBarlineType(barline->barline);
-    auto x = thickness / 2;
     auto capExtra = ctx->staffLineThickness() / 2;
-
-    dc.setStrokeWidth(thickness);
     auto &staff = staffOf(*this);
-    dc.strokeLine({x, staff.bottomLine() - capExtra}, {x, staff.topLine() + capExtra});
+    for (auto [x, thickness] : ctx->barlineLines(barline->barline)) {
+        dc.setStrokeWidth(thickness);
+        auto center = x + thickness / 2;
+        dc.strokeLine({center, staff.bottomLine() - capExtra}, {center, staff.topLine() + capExtra});
+    }
 
     dc.restore();
 }

@@ -311,6 +311,7 @@ Not in a numbered step yet.
   A key change before a pickup inside the piece stands inside a measure.
   With shorter measures, a new time signature could leave the later time signatures and key signatures at their times, as Dorico does, if needed.
   See `docs/decisions/0060-fields-for-structure.md`.
+- The other barline types, such as dashed, dotted and heavy, which are drawn as regular barlines for now, and repeat barlines, which MNX keeps apart from the barline types.
 - A command to insert or remove time in every voice at once, such as to bring the notes back to their measures after a time signature changes.
 - Techniques for tablature, in the order of `docs/tab.md`.
 - Beams and tuplet brackets on the tab staff, and settings for no rhythm in `both`, tied frets in parentheses and double stems for half notes.

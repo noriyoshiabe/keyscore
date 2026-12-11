@@ -190,6 +190,9 @@ struct Glyph {
 struct EngravingDefaults {
     float staffLineThickness;
     float thinBarlineThickness;
+    float thickBarlineThickness;
+    float barlineSeparation;
+    float thinThickBarlineSeparation;
     float legerLineThickness;
     float legerLineExtension;
     float stemThickness;

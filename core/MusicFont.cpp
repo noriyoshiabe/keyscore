@@ -249,6 +249,9 @@ std::expected<void, std::string> assignEngravingDefaults(json &engravingDefaults
 
     Assign(staffLineThickness);
     Assign(thinBarlineThickness);
+    Assign(thickBarlineThickness);
+    Assign(barlineSeparation);
+    Assign(thinThickBarlineSeparation);
     Assign(legerLineThickness);
     Assign(legerLineExtension);
     Assign(stemThickness);

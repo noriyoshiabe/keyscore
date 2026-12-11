@@ -7,6 +7,7 @@
 #include <format>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 GlyphID LayoutContext::glyphIDFor(ClefSign clefSign)
@@ -192,13 +193,20 @@ float LayoutContext::yForString(int string)
     return 3 - TabLineDistance * static_cast<float>(string - 1);
 }
 
-float LayoutContext::thicknessForBarlineType(BarlineType barlineType)
+// The separations of SMuFL are from the right edge of a line to the left edge of the next.
+// See https://w3c.github.io/smufl/latest/specification/engravingdefaults.html.
+std::vector<std::pair<float, float>> LayoutContext::barlineLines(BarlineType barlineType)
 {
+    auto &defaults = font->engravingDefaults;
+    auto thin = defaults.thinBarlineThickness;
     switch (barlineType) {
-    case BarlineType::regular:
-        return font->engravingDefaults.thinBarlineThickness;
+    case BarlineType::_double:
+        return {{0, thin}, {thin + defaults.barlineSeparation, thin}};
+    case BarlineType::final:
+        return {{0, thin}, {thin + defaults.thinThickBarlineSeparation, defaults.thickBarlineThickness}};
+    // TODO: Draw the other types, such as dashed and dotted, which only come from MNX files.
     default:
-        return 0;
+        return {{0, thin}};
     }
 }
 
