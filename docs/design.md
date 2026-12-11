@@ -326,6 +326,11 @@ graph LR
   `Controller` keeps the first digit `1` or `2` of a fret as `waitingFret`.
   Before the next key it passes the fret of one or two digits on, and then does the key as usual.
   So `Enter`, `Up` and `Down` confirm the fret first, and `Esc` and `Backspace` only take it back.
+- `Controller` keeps the accidental typed for the next note name as `pendingAlter`, and passes it to `State::note` with the note name.
+  An accidental key confirms a note value being typed first.
+  `Esc` and `Backspace` take the accidental back, and any other key that is not a note name or an accidental drops it.
+  On a tab row, the key of the natural types the digit `0`.
+- `Controller` looks up a note name with `Shift` as without it while `ChordState` is the state, so a `Shift` still down from `Shift` + `Up` does not turn it into a command.
 - `NormalState::fret` enters a chord of one note and finishes it at once, unless hold is on.
   `ChordState::fret` adds the note to the open chord, in place of a note on the same string.
   `fretPitch` in `core/PitchSpelling.h` spells the pitch of the string and the fret by the key signature.
@@ -377,7 +382,7 @@ graph LR
   These changes are in the undo step of the chord.
   `SystemView` draws a slur in the color of the cursor from the chord before the cursor to the cursor.
   It takes the octave from `Editor::octave`.
-  The modifiers on the note name give the alter, and without them `ContextResolver` gives the one in effect.
+  The accidental typed before the note name gives the alter, and without it `ContextResolver` gives the one in effect.
 - `Editor` keeps an octave for each staff, by the staff ID.
   A staff without one uses the default of its clef.
   `Editor::moveOctave` changes only this octave, and leaves the notes entered.
@@ -422,7 +427,7 @@ graph LR
 The cursor takes the kind of the row that it is on, and goes to that row if the staff has it.
 `Tab` moves it to the other row of a staff in `Both`.
 On a tab row, `Controller` turns `Up` and `Down` into moves to the string above or below, instead of moves of the pitch.
-`V` and `Shift` + `V` move it around the four voices of the staff.
+`Shift` + `V` moves it around the four voices of the staff.
 The cursor keeps its time and voice number.
 
 ## Errors

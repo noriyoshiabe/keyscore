@@ -63,26 +63,25 @@ Current keys:
 | Key | Action |
 | --- | --- |
 | `C` `D` `E` `F` `G` `A` `B` | Enter a note at the cursor, in the octave of the staff. The key and the accidentals before it in the measure give the alter. |
+| `0` / `-` / `^` before a note name | Enter it with a natural / a flat / a sharp. The same key twice makes a double flat or a double sharp. The sharp is `=` on a US keyboard. |
 | Note names held together | Enter a chord. It is finished when all of the keys are up. |
 | `Space` | Enter a rest. In a chord, finish it first. |
 | `T` | Enter the chord before the cursor again, tied to it, with the current note value |
-| `S` | Turn slur on or off. In slur, each new chord is slurred to the one before, or tied when it has the same pitches. |
-| `H` | Turn hold on or off. In hold, a chord stays open when its keys are up. |
+| `Shift+S` | Turn slur on or off. In slur, each new chord is slurred to the one before, or tied when it has the same pitches. |
+| `Shift+H` | Turn hold on or off. In hold, a chord stays open when its keys are up. |
 | `Enter` / `Esc` | In hold, finish / cancel the open chord |
-| `Shift` / `Alt` + note name | Enter it with a sharp / a flat |
-| `Ctrl+Shift` / `Ctrl+Alt` + note name | Enter it with a double sharp / a double flat |
 | `Shift+Up` / `Shift+Down` | Move the octave that the next notes are entered in |
 | `Up` / `Down` | Move the selected notes, or the note before the cursor, by a semitone |
 | `Ctrl+Up` / `Ctrl+Down` | Move the selected notes, or the note before the cursor, by an octave |
 | `1` `2` `4` `8` `1 6` `3 2` `6 4` `1 2 8` | Type a note value: whole to 128th. Dots follow, as in `4 .` for a dotted quarter, and then `/` and a tuplet number, as in `8 / 3` for an eighth triplet. A note name or `Enter` confirms it. `Q` before the digits does the same on every row, and is needed on a tab row. |
 | `Backspace` / `Delete` | Delete the chord or rest before / after the cursor. While typing a note value, `Backspace` removes the last key. |
-| `Esc` | Cancel the note value being typed, or the chord in hold, or else clear the selection |
+| `Esc` | Cancel the note value or the accidental being typed, or the chord in hold, or else clear the selection |
 | `Left` / `Right` | Move the cursor to the previous / next event boundary in the voice |
 | `Ctrl+Left` / `Ctrl+Right` | Move the cursor to the start of the measure / of the next measure |
 | `Page Up` / `Page Down` | Move the cursor a window up / down, to the start of a measure |
 | `Ctrl+Home` / `Ctrl+End` | Move the cursor to the start / end of the piece |
 | `Alt+Up` / `Alt+Down` | Move the cursor to the staff above / below |
-| `V` / `Shift+V` | Move the cursor to the next / previous voice of the staff |
+| `Shift+V` | Move the cursor to the next voice of the staff |
 | `Tab` | Move the cursor to the other row of a staff with a five-line staff and a tab staff |
 | `Up` / `Down` on a tab row | Move the cursor to the string above / below |
 | `Shift+Up` / `Shift+Down` on a tab row | Move the note on the string of the cursor to the string above / below that plays it |

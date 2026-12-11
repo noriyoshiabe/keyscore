@@ -76,6 +76,9 @@ enum class Key : uint16_t {
     Z,
     Period,
     Slash,
+    Minus,
+    Equal,
+    AsciiCircum,
     Space,
     Tab,
     Enter,
@@ -225,6 +228,9 @@ struct std::formatter<Key> {
             CASE(Z);
             CASE(Period);
             CASE(Slash);
+            CASE(Minus);
+            CASE(Equal);
+            CASE(AsciiCircum);
             CASE(Space);
             CASE(Tab);
             CASE(Enter);

@@ -156,7 +156,10 @@ TEST(SnapshotTest, SlurInput)
     auto controller = test::makeController(Document::newDocument(), {800, 200});
 
     // C, D and E under one slur, D twice as one half note, and the slur to the cursor while slur is on.
-    for (auto key : {Key::Num4, Key::Enter, Key::S, Key::C, Key::D, Key::D, Key::E, Key::F}) {
+    type(*controller, Key::Num4);
+    type(*controller, Key::Enter);
+    type(*controller, Key::S, KeyModifier::Shift);
+    for (auto key : {Key::C, Key::D, Key::D, Key::E, Key::F}) {
         type(*controller, key);
     }
 
@@ -741,7 +744,7 @@ TEST(SnapshotTest, StringsForNoteNames)
     type(*controller, Key::Up, KeyModifier::Shift);
     type(*controller, Key::C);
     type(*controller, Key::Num2);
-    type(*controller, Key::H);
+    type(*controller, Key::H, KeyModifier::Shift);
     type(*controller, Key::Down, KeyModifier::Shift);
     for (auto key : {Key::C, Key::E, Key::G}) {
         type(*controller, key);

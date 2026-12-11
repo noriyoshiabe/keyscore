@@ -245,7 +245,7 @@ Step 15 is split in two.
 Their keys are meant to last until a review of the keys.
 See `docs/decisions/0059-accidental-keys-and-shift-commands.md`.
 
-## 15a. Accidentals before the note name, and commands on `Shift`
+## 15a. Accidentals before the note name, and commands on `Shift` (done)
 
 - An accidental is a key before the note name: `0` a natural, `-` a flat, `^` a sharp, `=` on a US keyboard.
   The same key twice makes a double accidental.

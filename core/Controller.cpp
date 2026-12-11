@@ -52,16 +52,21 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     window->viewInflater = std::make_unique<ViewInflater>();
     window->viewInflater->ctx = viewCtx;
 
-    // The modifiers give the accidental. See alterFor.
-    const std::pair<Key, Action> noteKeys[] = {
-        {Key::C, ActionNoteC}, {Key::D, ActionNoteD}, {Key::E, ActionNoteE}, {Key::F, ActionNoteF}, {Key::G, ActionNoteG}, {Key::A, ActionNoteA}, {Key::B, ActionNoteB}};
-    for (auto modifier : {KeyModifier::None, KeyModifier::Shift, KeyModifier::Alt, KeyModifier::Control | KeyModifier::Shift, KeyModifier::Control | KeyModifier::Alt}) {
-        for (auto &[key, action] : noteKeys) {
-            keyMap.insert({KeyEquivalent(modifier, key), action});
-        }
-    }
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::C), ActionNoteC});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::D), ActionNoteD});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::E), ActionNoteE});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::F), ActionNoteF});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::G), ActionNoteG});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::A), ActionNoteA});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::B), ActionNoteB});
 
-    for (auto key : {Key::Num0, Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6, Key::Num7, Key::Num8, Key::Num9, Key::Period, Key::Slash}) {
+    // `0` is a fret on a tab row. The sharp is `^` on a JIS keyboard and `=` on a US one, which are on the same place.
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Num0), ActionNatural});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Minus), ActionFlat});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::AsciiCircum), ActionSharp});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Equal), ActionSharp});
+
+    for (auto key : {Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6, Key::Num7, Key::Num8, Key::Num9, Key::Period, Key::Slash}) {
         keyMap.insert({KeyEquivalent(KeyModifier::None, key), ActionTypeNoteValue});
     }
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Q), ActionStartNoteValue});
@@ -71,9 +76,9 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Delete), ActionDelete});
 
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Space), ActionRest});
-    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::H), ActionHold});
+    keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::H), ActionHold});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::T), ActionTie});
-    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::S), ActionSlur});
+    keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::S), ActionSlur});
 
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Left), ActionPreviousEvent});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Right), ActionNextEvent});
@@ -86,8 +91,7 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
 
     keyMap.insert({KeyEquivalent(KeyModifier::Alt, Key::Up), ActionStaffAbove});
     keyMap.insert({KeyEquivalent(KeyModifier::Alt, Key::Down), ActionStaffBelow});
-    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::V), ActionNextVoice});
-    keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::V), ActionPreviousVoice});
+    keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::V), ActionNextVoice});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Tab), ActionSwitchRow});
 
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Up), ActionPitchUp});
@@ -153,6 +157,9 @@ bool ignoresRepeat(const Action &action)
     case ActionNoteG:
     case ActionNoteA:
     case ActionNoteB:
+    case ActionNatural:
+    case ActionFlat:
+    case ActionSharp:
     case ActionStartNoteValue:
     case ActionTypeNoteValue:
     case ActionRest:
@@ -171,18 +178,32 @@ bool ignoresRepeat(const Action &action)
     }
 }
 
-// The alter that the modifiers on a note name write, or none to take the one in effect.
-// See docs/input.md.
-std::optional<int> alterFor(KeyModifier modifier)
+bool isNoteAction(const Action &action)
 {
-    auto control = modifier & KeyModifier::Control;
-    if (modifier & KeyModifier::Shift) {
-        return control ? 2 : 1;
+    return action == ActionNoteC || action == ActionNoteD || action == ActionNoteE || action == ActionNoteF || action == ActionNoteG || action == ActionNoteA || action == ActionNoteB;
+}
+
+bool isAccidentalAction(const Action &action)
+{
+    return action == ActionNatural || action == ActionFlat || action == ActionSharp;
+}
+
+std::string accidentalName(int alter)
+{
+    switch (alter) {
+    case -2:
+        return "double flat";
+    case -1:
+        return "flat";
+    case 0:
+        return "natural";
+    case 1:
+        return "sharp";
+    case 2:
+        return "double sharp";
+    default:
+        throw std::logic_error("No accidental has this alter");
     }
-    if (modifier & KeyModifier::Alt) {
-        return control ? -2 : -1;
-    }
-    return std::nullopt;
 }
 
 char noteValueKey(Key key)
@@ -253,6 +274,14 @@ void Controller::keyDown(const KeyEvent &keyEvent)
     }
 
     auto it = keyMap.find(KeyEquivalent(keyEvent.modifier, keyEvent.key));
+    // A note name pressed before Shift is up, such as after Shift + Up in a chord, would be a command.
+    // While a chord is open, it enters the note as without Shift.
+    if (keyEvent.modifier == KeyModifier::Shift && state->is<ChordState>()) {
+        auto plain = keyMap.find(KeyEquivalent(KeyModifier::None, keyEvent.key));
+        if (plain != keyMap.end() && isNoteAction(plain->second)) {
+            it = plain;
+        }
+    }
     if (it == keyMap.end()) {
         return;
     }
@@ -267,42 +296,55 @@ void Controller::keyDown(const KeyEvent &keyEvent)
         return;
     }
 
+    if (pendingAlter && !isNoteAction(it->second) && !isAccidentalAction(it->second)) {
+        pendingAlter.reset();
+        // These take back the accidental, as they do for a note value being typed.
+        if (it->second == ActionCancel || it->second == ActionBackspace) {
+            notify();
+            return;
+        }
+    }
+
     std::shared_ptr<State> nextState;
     auto onTabRow = editor->cursorRow() == StaffRow::Tab;
 
     switch (it->second) {
     case ActionNoteC:
-        nextState = state->note(NoteStep::C, alterFor(keyEvent.modifier));
+        nextState = state->note(NoteStep::C, std::exchange(pendingAlter, std::nullopt));
         break;
     case ActionNoteD:
-        nextState = state->note(NoteStep::D, alterFor(keyEvent.modifier));
+        nextState = state->note(NoteStep::D, std::exchange(pendingAlter, std::nullopt));
         break;
     case ActionNoteE:
-        nextState = state->note(NoteStep::E, alterFor(keyEvent.modifier));
+        nextState = state->note(NoteStep::E, std::exchange(pendingAlter, std::nullopt));
         break;
     case ActionNoteF:
-        nextState = state->note(NoteStep::F, alterFor(keyEvent.modifier));
+        nextState = state->note(NoteStep::F, std::exchange(pendingAlter, std::nullopt));
         break;
     case ActionNoteG:
-        nextState = state->note(NoteStep::G, alterFor(keyEvent.modifier));
+        nextState = state->note(NoteStep::G, std::exchange(pendingAlter, std::nullopt));
         break;
     case ActionNoteA:
-        nextState = state->note(NoteStep::A, alterFor(keyEvent.modifier));
+        nextState = state->note(NoteStep::A, std::exchange(pendingAlter, std::nullopt));
         break;
     case ActionNoteB:
-        nextState = state->note(NoteStep::B, alterFor(keyEvent.modifier));
+        nextState = state->note(NoteStep::B, std::exchange(pendingAlter, std::nullopt));
+        break;
+    // The fret gives the pitch on a tab row, so there `0` is a digit, and the other accidentals do nothing.
+    case ActionNatural:
+        nextState = onTabRow ? typeDigit('0') : typeAccidental(0);
+        break;
+    case ActionFlat:
+        nextState = onTabRow ? nullptr : typeAccidental(-1);
+        break;
+    case ActionSharp:
+        nextState = onTabRow ? nullptr : typeAccidental(1);
         break;
     case ActionStartNoteValue:
         nextState = state->startNoteValue();
         break;
-    // On a tab row, the digits type frets, and a note value only after Q. See docs/decisions/0050-fret-keys.md.
     case ActionTypeNoteValue:
-        if (onTabRow && !state->is<NoteValueState>()) {
-            nextState = typeFret(noteValueKey(keyEvent.key));
-        }
-        else {
-            nextState = state->typeNoteValue(noteValueKey(keyEvent.key));
-        }
+        nextState = typeDigit(noteValueKey(keyEvent.key));
         break;
     case ActionConfirm:
         nextState = state->confirm();
@@ -360,9 +402,6 @@ void Controller::keyDown(const KeyEvent &keyEvent)
         break;
     case ActionNextVoice:
         nextState = state->moveCursorToVoice(1);
-        break;
-    case ActionPreviousVoice:
-        nextState = state->moveCursorToVoice(-1);
         break;
     case ActionSwitchRow:
         nextState = state->switchRow();
@@ -446,6 +485,35 @@ std::shared_ptr<State> Controller::moveCursorByScreen(int direction)
     return nextState;
 }
 
+// On a tab row, the digits type frets, and a note value only after Q. See docs/decisions/0050-fret-keys.md.
+std::shared_ptr<State> Controller::typeDigit(char key)
+{
+    if (editor->cursorRow() == StaffRow::Tab && !state->is<NoteValueState>()) {
+        return typeFret(key);
+    }
+    return state->typeNoteValue(key);
+}
+
+std::shared_ptr<State> Controller::typeAccidental(int alter)
+{
+    // An accidental confirms a note value being typed, as a note name does, and is ignored when that fails.
+    if (state->is<NoteValueState>()) {
+        auto normal = state->confirm();
+        if (!normal) {
+            return nullptr;
+        }
+        changeState(normal);
+    }
+    // The same key again doubles a flat or a sharp, and a third time keeps the double one.
+    if (alter != 0 && (pendingAlter == alter || pendingAlter == alter * 2)) {
+        pendingAlter = alter * 2;
+    }
+    else {
+        pendingAlter = alter;
+    }
+    return nullptr;
+}
+
 // `.` and `/` belong to note values, and do nothing on a tab row.
 std::shared_ptr<State> Controller::typeFret(char key)
 {
@@ -464,7 +532,7 @@ std::shared_ptr<State> Controller::typeFret(char key)
 bool Controller::finishWaitingFret(const Action &action, Key key)
 {
     auto first = *std::exchange(waitingFret, std::nullopt);
-    auto typed = action == ActionTypeNoteValue ? noteValueKey(key) : '\0';
+    auto typed = action == ActionTypeNoteValue || action == ActionNatural ? noteValueKey(key) : '\0';
     if ('0' <= typed && typed <= '9') {
         auto fret = first * 10 + (typed - '0');
         if (MaxFret < fret) {
@@ -537,6 +605,9 @@ std::string Controller::statusText()
         if (typing->error) {
             text += std::format(" ({})", *typing->error);
         }
+    }
+    if (pendingAlter) {
+        text += "    Accidental: " + accidentalName(*pendingAlter);
     }
     text += std::format("    Octave: {}    Voice: {}", editor->octave(), editor->cursor.voice + 1);
     // The digits type frets on a tab row and note values on a standard row, so a staff with a tab row tells which one the cursor is on.

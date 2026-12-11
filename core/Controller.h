@@ -78,6 +78,8 @@ private:
     std::unordered_set<Key> pressedKeys;
     // The first digit of a fret on a tab row, 1 or 2, which waits for a second digit. See docs/tab.md.
     std::optional<int> waitingFret;
+    // The alter of the accidental typed for the next note name.
+    std::optional<int> pendingAlter;
 
     void notify();
     void changeState(std::shared_ptr<State> nextState);
@@ -86,6 +88,10 @@ private:
     void keyUp(const KeyEvent &event);
     // `direction` is 1 down and -1 up.
     std::shared_ptr<State> moveCursorByScreen(int direction);
+    // A digit, '.' or '/': a fret on a tab row, or else a key of a note value.
+    std::shared_ptr<State> typeDigit(char key);
+    // `alter` is 0 for a natural, -1 for a flat and 1 for a sharp.
+    std::shared_ptr<State> typeAccidental(int alter);
     std::shared_ptr<State> typeFret(char key);
     // Finishes the waiting fret with the key that follows it.
     // Returns whether the key is used up, or else it is then handled as usual.

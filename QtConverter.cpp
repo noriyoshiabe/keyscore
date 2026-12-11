@@ -41,6 +41,9 @@ Key key(int key)
         CASE(Qt::Key_Z, Key::Z);
         CASE(Qt::Key_Period, Key::Period);
         CASE(Qt::Key_Slash, Key::Slash);
+        CASE(Qt::Key_Minus, Key::Minus);
+        CASE(Qt::Key_Equal, Key::Equal);
+        CASE(Qt::Key_AsciiCircum, Key::AsciiCircum);
         CASE(Qt::Key_Space, Key::Space);
         CASE(Qt::Key_Tab, Key::Tab);
         CASE(Qt::Key_Return, Key::Enter);

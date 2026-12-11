@@ -61,6 +61,11 @@ constexpr Action ActionNoteG = "NoteG"_Action;
 constexpr Action ActionNoteA = "NoteA"_Action;
 constexpr Action ActionNoteB = "NoteB"_Action;
 
+// Accidentals for the next note name. See docs/input.md.
+constexpr Action ActionNatural = "Natural"_Action;
+constexpr Action ActionFlat = "Flat"_Action;
+constexpr Action ActionSharp = "Sharp"_Action;
+
 // Starts a note value on every row, where the digits alone type frets on a tab row.
 constexpr Action ActionStartNoteValue = "StartNoteValue"_Action;
 // The key of the event gives the typed character.
@@ -87,7 +92,6 @@ constexpr Action ActionEndOfPiece = "EndOfPiece"_Action;
 constexpr Action ActionStaffAbove = "StaffAbove"_Action;
 constexpr Action ActionStaffBelow = "StaffBelow"_Action;
 constexpr Action ActionNextVoice = "NextVoice"_Action;
-constexpr Action ActionPreviousVoice = "PreviousVoice"_Action;
 constexpr Action ActionSwitchRow = "SwitchRow"_Action;
 
 constexpr Action ActionPitchUp = "PitchUp"_Action;
