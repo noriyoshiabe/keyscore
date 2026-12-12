@@ -31,6 +31,7 @@ The code has two layers.
   See `docs/decisions/0046-window-placement.md`.
   The app is the static library `keyscore-app` with its QML module, and `main.cpp` makes the executable.
   With `--keys` or `--grab`, `main.cpp` opens the files on the offscreen platform, types the keys with `keyscript::send`, saves the window as an image, and quits, without the local server.
+  The messages of its windows go to the log instead, so that they do not take the keys.
   See `docs/decisions/0042-scripted-runs.md`.
   The tests link the same library.
 
@@ -475,7 +476,8 @@ When no file opens at startup, an empty document opens.
 The files that do not open, at startup or from another instance, are listed in a message in the last window.
 The warnings of the files that open are in the same message, so that windows do not stack messages.
 A file opened from a window shows its warnings in its own window.
-The message has a line for each kind of warning, with how many there are and where the first is, and every warning with its place in the details.
+For one file, the message has a line for each kind of warning, with how many there are and where the first is, and every warning with its place in the details.
+For more than one, it has a line for each file, and the details list the warnings under the name of their file.
 `MessageWindow.qml` shows a message with details, with the details in a text area that scrolls and can be copied.
 `MessageDialog` shows them only in a dialog that Qt draws itself on macOS, so it is kept for messages without details, such as an error of a save.
 

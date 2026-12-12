@@ -53,10 +53,8 @@ QRect fitOnScreen(QRect geometry)
     return geometry;
 }
 
-// Adds a line for each kind of the warnings to `summary`, in the order that the kinds first come, with how many there are and where the first is.
-// Adds a line for each warning, with its place, to `details`.
-// `prefix`, such as the name of the file, starts each line.
-void describeWarnings(const QString &prefix, const std::vector<ParseWarning> &warnings, QStringList &summary, QStringList &details)
+// The kinds of the warnings, in the order that they first come.
+std::vector<ParseWarningKind> kindsOf(const std::vector<ParseWarning> &warnings)
 {
     std::vector<ParseWarningKind> kinds;
     for (auto &warning : warnings) {
@@ -64,21 +62,47 @@ void describeWarnings(const QString &prefix, const std::vector<ParseWarning> &wa
             kinds.push_back(warning.kind);
         }
     }
-    for (auto kind : kinds) {
+    return kinds;
+}
+
+// A line for each kind of the warnings, in the order that the kinds first come, with how many there are and where the first is.
+QStringList summarizeWarnings(const std::vector<ParseWarning> &warnings)
+{
+    QStringList lines;
+    for (auto kind : kindsOf(warnings)) {
         auto count = static_cast<int>(std::ranges::count(warnings, kind, &ParseWarning::kind));
         auto &first = *std::ranges::find(warnings, kind, &ParseWarning::kind);
         auto message = QString::fromStdString(parseWarningMessage(kind));
         auto place = QString::fromStdString(parseWarningPlace(first));
         if (count == 1) {
-            summary.append(DocumentManager::tr("%1%2, in %3.").arg(prefix, message, place));
+            lines.append(DocumentManager::tr("%1, in %2.").arg(message, place));
         }
         else {
-            summary.append(DocumentManager::tr("%1%2, in %n places from %3.", "", count).arg(prefix, message, place));
+            lines.append(DocumentManager::tr("%1, in %n places from %2.", "", count).arg(message, place));
         }
     }
-    for (auto &warning : warnings) {
-        details.append(QStringLiteral("%1%2: %3").arg(prefix, QString::fromStdString(parseWarningPlace(warning)), QString::fromStdString(parseWarningMessage(warning.kind))));
+    return lines;
+}
+
+// A line for each kind of notation that a file skips: how many kinds there are, and where the first warning is.
+QString summarizeFile(const QString &fileName, const std::vector<ParseWarning> &warnings)
+{
+    auto kinds = kindsOf(warnings).size();
+    auto place = QString::fromStdString(parseWarningPlace(warnings.front()));
+    if (kinds == 1) {
+        return DocumentManager::tr("%1: 1 kind of notation, in %2.").arg(fileName, place);
     }
+    return DocumentManager::tr("%1: %n kinds of notation, the first in %2.", "", static_cast<int>(kinds)).arg(fileName, place);
+}
+
+// A line for each warning, with its place, after `indent`.
+QStringList listWarnings(const std::vector<ParseWarning> &warnings, const QString &indent = QString())
+{
+    QStringList lines;
+    for (auto &warning : warnings) {
+        lines.append(QStringLiteral("%1%2: %3").arg(indent, QString::fromStdString(parseWarningPlace(warning)), QString::fromStdString(parseWarningMessage(warning.kind))));
+    }
+    return lines;
 }
 
 }
@@ -160,10 +184,19 @@ void DocumentManager::openFiles(const QStringList &filePaths)
     }
 
     // One message for all files, since a message for each window would stack them.
+    // With more than one file, the summary has a line for each file, and the details list the warnings under the name of their file.
     QStringList summary;
     QStringList details;
-    for (auto &[fileName, warnings] : warned) {
-        describeWarnings(warned.size() == 1 ? QString() : fileName + ": ", warnings, summary, details);
+    if (warned.size() == 1) {
+        summary = summarizeWarnings(warned.front().second);
+        details = listWarnings(warned.front().second);
+    }
+    else {
+        for (auto &[fileName, warnings] : warned) {
+            summary.append(summarizeFile(fileName, warnings));
+            details.append(fileName);
+            details.append(listWarnings(warnings, QStringLiteral("    ")));
+        }
     }
     QString text;
     if (!errors.isEmpty() && !warned.empty()) {
@@ -184,6 +217,11 @@ void DocumentManager::openFiles(const QStringList &filePaths)
 void DocumentManager::showMessage(QQuickWindow *window, const QString &text, const QString &informativeText, const QString &detailedText)
 {
     QMetaObject::invokeMethod(window, "showMessage", QVariant(text), QVariant(informativeText), QVariant(detailedText));
+}
+
+void DocumentManager::setLogsMessages(bool logs)
+{
+    logsMessages = logs;
 }
 
 void DocumentManager::newDocument()
@@ -213,10 +251,8 @@ QString DocumentManager::open(const QUrl &url, QQuickWindow *from)
         from->close();
     }
     if (!document->warnings.empty()) {
-        QStringList summary;
-        QStringList details;
-        describeWarnings(QString(), document->warnings, summary, details);
-        showMessage(window, tr("Some notation in %1 was skipped.").arg(QFileInfo(filePath).fileName()), summary.join("\n"), details.join("\n"));
+        auto text = tr("Some notation in %1 was skipped.").arg(QFileInfo(filePath).fileName());
+        showMessage(window, text, summarizeWarnings(document->warnings).join("\n"), listWarnings(document->warnings).join("\n"));
     }
     return {};
 }
@@ -324,7 +360,7 @@ QQuickWindow *DocumentManager::createWindow(Document document, const QString &fi
         throw util::runtime_error("QML Error.: {}", component.errorString().toStdString());
     }
 
-    auto *window = qobject_cast<QQuickWindow *>(component.createWithInitialProperties({{"documentManager", QVariant::fromValue(this)}}));
+    auto *window = qobject_cast<QQuickWindow *>(component.createWithInitialProperties({{"documentManager", QVariant::fromValue(this)}, {"logsMessages", logsMessages}}));
     if (!window) {
         throw util::runtime_error("qobject_cast<QQuickWindow *> failed.");
     }

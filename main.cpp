@@ -102,6 +102,7 @@ int main(int argc, char *argv[])
     // A scripted run neither reads nor changes the place of the windows, so that it gives the same image wherever it runs.
     if (scripted) {
         DocumentManager documentManager(&engine);
+        documentManager.setLogsMessages(true);
         return runScript(documentManager, parser);
     }
 

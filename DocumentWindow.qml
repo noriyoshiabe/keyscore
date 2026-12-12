@@ -6,6 +6,8 @@ import QtQuick.Window
 Window {
     id: rootWindow
     required property DocumentManager documentManager
+    // A scripted run writes the messages to the log, so that they do not take the keys.
+    property bool logsMessages: false
 
     width: 800
     height: 600
@@ -108,6 +110,10 @@ Window {
     // DocumentManager shows the errors and the warnings of the files that it opens here too.
     // A message with details goes to MessageWindow, and one without to the native MessageDialog.
     function showMessage(text, informativeText, detailedText) {
+        if (logsMessages) {
+            console.warn([text, informativeText, detailedText].filter(line => line !== "").join("\n"))
+            return
+        }
         if (detailedText === "") {
             messageDialog.text = text
             messageDialog.informativeText = informativeText

@@ -35,12 +35,16 @@ namespace {
 
 // A mistake in QML, such as a name that does not resolve, is only a warning at run time.
 QStringList qmlWarnings;
+QStringList warnings;
 QtMessageHandler defaultHandler = nullptr;
 
 void collectQmlWarnings(QtMsgType type, const QMessageLogContext &context, const QString &message)
 {
     if (type == QtWarningMsg && message.contains(".qml:")) {
         qmlWarnings.append(message);
+    }
+    if (type == QtWarningMsg) {
+        warnings.append(message);
     }
     defaultHandler(type, context, message);
 }
@@ -55,6 +59,7 @@ protected:
     {
         ASSERT_TRUE(dir.isValid());
         qmlWarnings.clear();
+        warnings.clear();
         defaultHandler = qInstallMessageHandler(collectQmlWarnings);
         manager = std::make_unique<DocumentManager>(&engine);
     }
@@ -412,6 +417,37 @@ TEST_F(AppTest, WarningsOfAFileAreShownWithTheirPlaces)
     EXPECT_TRUE(summary.contains("Grace notes are skipped, in part 1, measure 2.")) << summary.toStdString();
     auto details = dialog->property("detailedText").toString();
     EXPECT_EQ(details.split("\n").size(), 4) << details.toStdString();
+}
+
+TEST_F(AppTest, WarningsOfFilesAreListedUnderTheirNames)
+{
+    manager->openFiles({QStringLiteral(KEYSCORE_TEST_DATA_DIR "/skipped-notation.json"), QStringLiteral(KEYSCORE_TEST_DATA_DIR "/unknown-properties-and-content.json")});
+    auto *window = manager->windows().back().data();
+
+    ASSERT_TRUE(dialogVisible(window, "messageWindow"));
+    auto *dialog = window->findChild<QObject *>("messageWindow");
+    EXPECT_EQ(dialog->property("informativeText").toString(),
+              "skipped-notation.json: 4 kinds of notation, the first in measure 1.\n"
+              "unknown-properties-and-content.json: 1 kind of notation, in part 1, measure 1.");
+    auto details = dialog->property("detailedText").toString().split("\n");
+    ASSERT_EQ(details.size(), 7) << details.join("\n").toStdString();
+    EXPECT_EQ(details[0], "skipped-notation.json");
+    EXPECT_TRUE(details[1].startsWith("    measure 1: ")) << details[1].toStdString();
+    EXPECT_EQ(details[5], "unknown-properties-and-content.json");
+}
+
+TEST_F(AppTest, AManagerThatLogsMessagesShowsNone)
+{
+    manager->setLogsMessages(true);
+    manager->openFiles({QStringLiteral(KEYSCORE_TEST_DATA_DIR "/skipped-notation.json")});
+    auto *window = onlyWindow();
+    ASSERT_TRUE(window);
+
+    EXPECT_FALSE(dialogVisible(window, "messageWindow"));
+    EXPECT_FALSE(dialogVisible(window, "messageDialog"));
+    auto logged = warnings.filter("Some notation in skipped-notation.json was skipped.\n");
+    ASSERT_EQ(logged.size(), 1) << warnings.join("\n").toStdString();
+    EXPECT_TRUE(logged[0].contains("part 1, measure 2: Grace notes are skipped")) << logged[0].toStdString();
 }
 
 TEST_F(AppTest, FileWithNonASCIINameOpensAndSaves)

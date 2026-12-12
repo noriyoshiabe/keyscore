@@ -45,6 +45,10 @@ public:
     // With no window open after them, an empty document opens.
     void openFiles(const QStringList &filePaths);
 
+    // Writes the messages of the windows opened after this to the log, instead of showing them.
+    // A message takes the keys from the score, which a scripted run types.
+    void setLogsMessages(bool logs);
+
     Q_INVOKABLE void newDocument();
     // Opens the file in a new window, or brings forward the window that already has it.
     // When `from` is untitled and has no changes, the new window takes its place.
@@ -74,6 +78,7 @@ private:
     QString resourceDir;
     // Set from a quit until a window cancels it.
     bool quitting = false;
+    bool logsMessages = false;
 
     std::expected<ParsedDocument, QString> load(const QString &filePath);
     // Opens the file, or brings forward the window that already has it.
