@@ -281,13 +281,11 @@ Check a bug off when it is fixed.
 - [ ] `ChordCommand::description` still has a `PROVISIONAL` debug text.
 - [ ] The status bar does not say why a key was refused.
   See `docs/decisions/0027-filling-tuplets.md`.
-- [ ] The snapshots are only checked on macOS.
-  Check them on Windows and Linux.
 - [ ] A save loses the owner, the ACLs and the extended attributes of the file, such as the tags of the macOS Finder, and breaks hard links.
   See `docs/decisions/0041-keep-links-and-permissions.md`.
-  Copy them with `copyfile` on macOS, replace with `ReplaceFileW` on Windows, and copy the extended attributes on Linux.
+  Copy them with `copyfile` on macOS.
   Write a file with hard links in place, as GLib and Vim do.
-  Check it on all three systems.
+  Linux and Windows wait for the checks on those systems in "Later".
 - [ ] A file opens only if it passes the MNX schema, which allows no property that it does not know.
   A file with a newer MNX feature does not open at all.
   Read leniently: do not validate on load, or only warn, and keep the validation of saved files in the tests.
@@ -344,6 +342,11 @@ Not in a numbered step yet.
   The menu bar is in the window on Windows and Linux, and at the top of the screen on macOS.
   Check that `Alt` alone, which focuses a menu bar in the window on Windows, does not get in the way of `Alt` + note name.
   Decide whether the app keeps running on macOS when the last window closes.
+- Checks on Linux and Windows before a release.
+  Keyscore is built on macOS first, with the other systems in mind, and checked on them all at once.
+  - Build and test with GCC, Clang and MSVC, and check that the snapshots match.
+  - A GitHub Actions workflow for Linux and Windows.
+  - Keep the extended attributes of a saved file on Linux, and replace it with `ReplaceFileW` on Windows, as `copyfile` does on macOS.
 - Debug output that stays small for large scores.
   Print the document, the layout plan and the layout and view trees only when asked, such as by a key in debug builds, instead of on every layout.
   Let `util::debugln` take a category, such as layout or input, and print only the categories that an environment variable names.
