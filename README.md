@@ -58,6 +58,12 @@ To see what the app shows without a window on the screen, type keys and save the
 Keys are separated by spaces, and written as Qt writes them, such as `C`, `Enter`, `Space` or `Ctrl+S`.
 With these options, Keyscore runs on its own next to a running instance, and quits after the image.
 
+A debug build prints a trace to stderr when `KEYSCORE_DEBUG` names its categories, separated by commas: `input` for keys and actions, `edit` for the edits, `layout` for the layout trees, `mnx` for the files read, or `all`.
+
+```sh
+KEYSCORE_DEBUG=input,edit ./build/keyscore --keys "8 C D E" --grab out.png
+```
+
 Current keys:
 
 | Key | Action |

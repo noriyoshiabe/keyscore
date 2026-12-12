@@ -236,7 +236,7 @@ std::expected<Document, std::string> DocumentParser::parseFromFile(const std::fi
     if (!mnx) {
         return std::unexpected(mnx.error());
     }
-    util::debugln("{}", mnx->dump());
+    util::debugln(util::debug_category::mnx, "{}", mnx->dump());
 
     auto document = DocumentParser(mnx.value()).parse();
     if (!document) {

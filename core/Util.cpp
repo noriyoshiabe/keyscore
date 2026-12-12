@@ -1,6 +1,8 @@
 #include "Util.h"
 
+#include <algorithm>
 #include <cstddef>
+#include <cstdlib>
 #include <format>
 #include <functional>
 #include <ranges>
@@ -67,5 +69,40 @@ void indent_string_builder::list(const std::function<void()> &func, char bullet)
         func();
     });
 }
+
+std::vector<debug_category> parse_debug_categories(std::string_view names)
+{
+    static constexpr std::pair<std::string_view, debug_category> Names[] = {
+        {"input", debug_category::input},
+        {"edit", debug_category::edit},
+        {"layout", debug_category::layout},
+        {"mnx", debug_category::mnx},
+    };
+
+    std::vector<debug_category> categories;
+    for (auto &&part : names | std::views::split(',')) {
+        std::string_view name(part.begin(), part.end());
+        for (auto &[known, category] : Names) {
+            if (name == "all" || name == known) {
+                categories.push_back(category);
+            }
+        }
+    }
+    return categories;
+}
+
+#ifndef NDEBUG
+bool debug_enabled(debug_category category)
+{
+    static const auto categories = []() {
+#ifdef _MSC_VER
+#pragma warning(suppress : 4996)
+#endif
+        auto names = std::getenv("KEYSCORE_DEBUG");
+        return parse_debug_categories(names ? names : "");
+    }();
+    return std::ranges::contains(categories, category);
+}
+#endif
 
 }

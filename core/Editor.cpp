@@ -18,9 +18,20 @@
 #include <set>
 #include <stack>
 #include <stdexcept>
+#include <string_view>
 #include <tuple>
 #include <utility>
 #include <vector>
+
+namespace {
+
+// Prints `command` after `what` was done to it, or to a step of it.
+void trace(std::string_view what, const Command &command)
+{
+    util::debugln(util::debug_category::edit, "{}: {}", what, command.description());
+}
+
+}
 
 Editor::Editor()
 {
@@ -70,6 +81,7 @@ void Editor::execute(std::shared_ptr<Command> command)
     endJoining();
     redoStack = {};
     command->execute(*this);
+    trace("Execute", *command);
     undoStack.push(command);
     notify();
 }
@@ -105,6 +117,7 @@ void Editor::undo()
 {
     if (openChord && openChord->canUndoStep()) {
         openChord->undoStep(*this);
+        trace("Undo a step", *openChord);
         notify();
         return;
     }
@@ -120,6 +133,7 @@ void Editor::undo()
     auto command = undoStack.top();
     undoStack.pop();
     command->undo(*this);
+    trace("Undo", *command);
     redoStack.push(command);
 
     notify();
@@ -135,6 +149,7 @@ void Editor::redo()
     auto command = redoStack.top();
     redoStack.pop();
     command->redo(*this);
+    trace("Redo", *command);
     undoStack.push(command);
 
     notify();
@@ -171,6 +186,7 @@ std::optional<ID> Editor::beginChord(NoteStep step, std::optional<int> alter)
 ID Editor::addToChord(NoteStep step, std::optional<int> alter)
 {
     auto id = openChord->addNote(*this, step, alter);
+    trace("Add a note", *openChord);
     notify();
     return id;
 }
@@ -189,6 +205,7 @@ std::optional<ID> Editor::beginFretChord(int fret)
 ID Editor::addFretToChord(int fret)
 {
     auto id = openChord->addNote(*this, TabPosition{cursorString(), fret});
+    trace("Add a note", *openChord);
     notify();
     return id;
 }
@@ -196,6 +213,7 @@ ID Editor::addFretToChord(int fret)
 void Editor::finishChord()
 {
     openChord->finish(*this);
+    trace("Finish", *openChord);
     openChord.reset();
     notify();
 }
@@ -204,6 +222,7 @@ void Editor::cancelChord()
 {
     // The open chord is the last command: what changes it stays inside it.
     openChord->undo(*this);
+    trace("Cancel", *openChord);
     undoStack.pop();
     openChord.reset();
     notify();
@@ -510,9 +529,11 @@ void Editor::moveNoteToString(int direction)
 
     if (openChord) {
         openChord->moveNoteToString(*this, note, *tab);
+        trace("Move a note to a string", *openChord);
     }
     else if (lastStringMove && lastStringMove->changesSameNote(note)) {
         lastStringMove->changeAgain(*this, *tab);
+        trace("Join", *lastStringMove);
     }
     else {
         auto command = std::make_shared<TabPositionCommand>(*this, note, *tab);
@@ -625,6 +646,7 @@ void Editor::changePitches(std::vector<std::pair<std::shared_ptr<Note>, Pitch>> 
 {
     if (lastPitchMove && lastPitchMove->changesSameNotes(newPitches)) {
         lastPitchMove->changeAgain(*this, std::move(newPitches));
+        trace("Join", *lastPitchMove);
         notify();
         return;
     }
@@ -643,6 +665,7 @@ void Editor::endJoining()
 void Editor::moveChordNotes(const std::vector<ID> &noteIDs, int delta, PitchStep step)
 {
     openChord->moveNotes(*this, noteIDs, delta, step);
+    trace("Move notes", *openChord);
     notify();
 }
 

@@ -65,6 +65,16 @@ TEST(EditorTest, NoteInsertsAndUndoRemovesTheGap)
     EXPECT_EQ(editor->cursor.time, Fraction(1, 4));
 }
 
+TEST(EditorTest, ChordDescribesItsNotesAndPlace)
+{
+    auto editor = makeEditor();
+    editor->cursor.time = {1, 2};
+    editor->beginChord(NoteStep::B, -1);
+    editor->addToChord(NoteStep::D, 1);
+
+    EXPECT_EQ(editor->openChord->description(), "Chord Bb4 D#4, 1/4, at part 1, staff 1, voice 1, time 1/2");
+}
+
 TEST(EditorTest, NoteEntersTheOctaveOfTheStaff)
 {
     auto editor = makeEditor();

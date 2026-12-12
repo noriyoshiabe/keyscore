@@ -158,11 +158,11 @@ PageFormat PageFormat::a4()
 
 std::shared_ptr<Layout> LayoutInflater::inflate(const PageFormat &pageFormat)
 {
-    util::debugln("{}", *ctx->document);
+    util::debugln(util::debug_category::layout, "{}", *ctx->document);
 
     auto plan = LayoutPlan::build(*ctx->document);
 
-    util::debugln("{}", plan);
+    util::debugln(util::debug_category::layout, "{}", plan);
 
     auto measureLayoutFor = [&](const MeasurePlan &measurePlan, bool atLineStart) {
         auto key = measureLayoutKey(measurePlan, atLineStart);
@@ -285,7 +285,7 @@ std::shared_ptr<Layout> LayoutInflater::inflate(const PageFormat &pageFormat)
     LayoutSlurConnector().process(*ctx->document, systems);
     LayoutTupletConnector().process(*ctx->document, systems);
 
-    util::debugln("{}", layout->description());
+    util::debugln(util::debug_category::layout, "{}", layout->description());
 
     return layout;
 }

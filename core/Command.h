@@ -24,7 +24,8 @@ public:
     virtual void undo(Editor &editor) {}
     virtual void redo(Editor &editor) { execute(editor); }
 
-    virtual std::string description() = 0;
+    // One line for the trace of the edits, such as "Chord C4 E4 G4, 1/4, at part 1, staff 1, voice 1, time 3/4".
+    virtual std::string description() const = 0;
 };
 
 // Deletes a note event, and moves the later events of the voice forward.
@@ -37,7 +38,7 @@ public:
     void execute(Editor &editor) override;
     void undo(Editor &editor) override;
 
-    std::string description() override;
+    std::string description() const override;
 
 private:
     struct SlurChange {
@@ -90,7 +91,7 @@ public:
     void execute(Editor &editor) override;
     void undo(Editor &editor) override;
 
-    std::string description() override;
+    std::string description() const override;
 
 private:
     std::shared_ptr<Voice> voice;
@@ -115,7 +116,7 @@ public:
 
     bool fits() const { return entry.hasRoom; }
 
-    std::string description() override;
+    std::string description() const override;
 
 private:
     std::shared_ptr<Voice> voice;
@@ -134,7 +135,7 @@ public:
     void execute(Editor &editor) override;
     void undo(Editor &editor) override;
 
-    std::string description() override;
+    std::string description() const override;
 
 private:
     std::shared_ptr<Voice> voice;
@@ -154,7 +155,7 @@ public:
     void execute(Editor &editor) override;
     void undo(Editor &editor) override;
 
-    std::string description() override;
+    std::string description() const override;
 
 private:
     std::shared_ptr<Staff> staff;
@@ -177,7 +178,7 @@ public:
     void execute(Editor &editor) override;
     void undo(Editor &editor) override;
 
-    std::string description() override;
+    std::string description() const override;
 
 private:
     Fraction time;
@@ -198,7 +199,7 @@ public:
     void execute(Editor &editor) override;
     void undo(Editor &editor) override;
 
-    std::string description() override;
+    std::string description() const override;
 
 private:
     Fraction time;
@@ -215,7 +216,7 @@ public:
     void execute(Editor &editor) override;
     void undo(Editor &editor) override;
 
-    std::string description() override;
+    std::string description() const override;
 
 private:
     Fraction time;
@@ -231,7 +232,7 @@ public:
     void execute(Editor &editor) override;
     void undo(Editor &editor) override;
 
-    std::string description() override;
+    std::string description() const override;
 
 private:
     std::shared_ptr<Staff> staff;
@@ -253,7 +254,7 @@ public:
     // Changes the pitches again, within this undo step.
     void changeAgain(Editor &editor, std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches);
 
-    std::string description() override;
+    std::string description() const override;
 
 private:
     std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches;
@@ -274,7 +275,7 @@ public:
     // Moves the note again, within this undo step.
     void changeAgain(Editor &editor, TabPosition tab);
 
-    std::string description() override;
+    std::string description() const override;
 
 private:
     std::shared_ptr<Note> note;
@@ -320,7 +321,7 @@ public:
     std::shared_ptr<NoteEvent> chord() const { return noteEvent; }
     void finish(Editor &editor);
 
-    std::string description() override;
+    std::string description() const override;
 
 private:
     std::shared_ptr<Voice> voice;

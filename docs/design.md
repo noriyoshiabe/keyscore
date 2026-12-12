@@ -437,6 +437,14 @@ On a tab row, `Controller` turns `Up` and `Down` into moves to the string above 
 `Shift` + `V` moves it around the four voices of the staff.
 The cursor keeps its time and voice number.
 
+## Debug output
+
+`util::debugln` prints a line of a category to stderr in debug builds, when the environment variable `KEYSCORE_DEBUG` names it.
+`input` traces the key and mouse events that `Window` receives, and the actions that `Controller` finds for keys.
+`edit` traces the commands that `Editor` executes, undoes and redoes, and the changes to an open chord, each by its `description`.
+`layout` prints the document, the layout plan and the layout and view trees on every layout, and `mnx` the MNX of each file that is read.
+See `docs/decisions/0061-debug-output-by-category.md`.
+
 ## Errors
 
 Core functions that can fail return `std::expected`.

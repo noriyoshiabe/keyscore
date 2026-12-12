@@ -278,7 +278,8 @@ Check a bug off when it is fixed.
 - [ ] Stems and flags are drawn outside the bounding boxes.
   A flag can hit the next note, and only the gap between systems keeps them from being cut off.
   See the `FIXME` in `core/LayoutInflater.cpp`.
-- [ ] `ChordCommand::description` still has a `PROVISIONAL` debug text.
+- [x] `ChordCommand::description` still has a `PROVISIONAL` debug text.
+  Descriptions are now traced by category. See `docs/decisions/0061-debug-output-by-category.md`.
 - [ ] The status bar does not say why a key was refused.
   See `docs/decisions/0027-filling-tuplets.md`.
 - [ ] A save loses the owner, the ACLs and the extended attributes of the file, such as the tags of the macOS Finder, and breaks hard links.
@@ -349,5 +350,4 @@ Not in a numbered step yet.
   - Keep the extended attributes of a saved file on Linux, and replace it with `ReplaceFileW` on Windows, as `copyfile` does on macOS.
 - Debug output that stays small for large scores.
   Print the document, the layout plan and the layout and view trees only when asked, such as by a key in debug builds, instead of on every layout.
-  Let `util::debugln` take a category, such as layout or input, and print only the categories that an environment variable names.
   Keep it in `core/` without Qt.

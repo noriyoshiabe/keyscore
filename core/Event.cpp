@@ -3,6 +3,7 @@
 #include "Type.h"
 #include "View.h"
 
+#include <algorithm>
 #include <format>
 #include <string>
 
@@ -19,12 +20,16 @@ Point MouseEvent::pointInView(View &view) const
     return point;
 }
 
+// Such as "Mouse Down Left at 120.0, 48.5".
 std::string MouseEvent::description() const
 {
-    return std::format("MouseEvent(type={} button={} point={},{})", type, button, point.x, point.y);
+    return std::format("Mouse {} {} at {:.1f}, {:.1f}", type, button, point.x, point.y);
 }
 
+// Such as "Key Down Shift+C" or "Key Down Up (repeat)".
 std::string KeyEvent::description() const
 {
-    return std::format("KeyEvent(type={} key={} modifier={} repeat={})", type, key, modifier, repeat);
+    auto modifiers = modifier == KeyModifier::None ? "" : std::format("{}+", modifier);
+    std::ranges::replace(modifiers, ',', '+');
+    return std::format("Key {} {}{}{}", type, modifiers, key, repeat ? " (repeat)" : "");
 }

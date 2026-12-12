@@ -14,6 +14,7 @@
 #include "State.h"
 #include "StructureInput.h"
 #include "Type.h"
+#include "Util.h"
 #include "View.h"
 #include "ViewContext.h"
 #include "ViewInflater.h"
@@ -347,6 +348,7 @@ void Controller::keyDown(const KeyEvent &keyEvent)
     if (keyEvent.repeat && ignoresRepeat(it->second)) {
         return;
     }
+    util::debugln(util::debug_category::input, "Action {}", it->second);
 
     editor->notice.reset();
     if (waitingFret && finishWaitingFret(it->second, keyEvent.key)) {

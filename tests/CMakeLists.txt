@@ -15,6 +15,7 @@ add_executable(keyscore-tests
     TestSupport.cpp
     SvgContext.cpp
     FractionTest.cpp
+    UtilTest.cpp
     TimeTableTest.cpp
     DocumentTest.cpp
     DocumentParserTest.cpp

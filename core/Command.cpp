@@ -1,12 +1,14 @@
 #include "Command.h"
 
 #include "ContextResolver.h"
+#include "Cursor.h"
 #include "Document.h"
 #include "Editor.h"
 #include "PitchSpelling.h"
 #include "StringAssignment.h"
 #include "Tuning.h"
 #include "Type.h"
+#include "Util.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -20,6 +22,36 @@
 #include <string>
 #include <utility>
 #include <vector>
+
+namespace {
+
+// Such as "C#4" or "Bb3 (string 5, fret 1)".
+std::string noteText(const Note &note)
+{
+    auto accidental = note.pitch.alter < 0 ? std::string(-note.pitch.alter, 'b') : std::string(note.pitch.alter, '#');
+    auto text = std::format("{}{}{}", note.pitch.step, accidental, note.pitch.octave);
+    if (note.tab) {
+        text += std::format(" (string {}, fret {})", note.tab->string, note.tab->fret);
+    }
+    return text;
+}
+
+std::string notesText(const std::vector<std::shared_ptr<Note>> &notes)
+{
+    std::vector<std::string> texts;
+    for (auto &note : notes) {
+        texts.push_back(noteText(*note));
+    }
+    return util::join(texts, " ");
+}
+
+// The voice of `cursor`, numbered from 1 as the user sees them, at `time`.
+std::string place(const Cursor &cursor, Fraction time)
+{
+    return std::format("part {}, staff {}, voice {}, time {}", cursor.part + 1, cursor.staff + 1, cursor.voice + 1, time);
+}
+
+}
 
 Entry entryAtCursor(const Editor &editor)
 {
@@ -87,9 +119,9 @@ void ExtendCommand::undo(Editor &editor)
     editor.cursor = cursor;
 }
 
-std::string ExtendCommand::description()
+std::string ExtendCommand::description() const
 {
-    return std::format("Extend the chord at {}", before->time);
+    return std::format("Extend {} by {}, at {}", notesText(before->notes), entry.duration, place(cursor, before->time));
 }
 
 RestCommand::RestCommand(Editor &editor)
@@ -138,9 +170,9 @@ void RestCommand::undo(Editor &editor)
     editor.cursor = cursor;
 }
 
-std::string RestCommand::description()
+std::string RestCommand::description() const
 {
-    return std::format("Rest at {}", cursor.time);
+    return std::format("Rest {}, at {}", entry.duration, place(cursor, cursor.time));
 }
 
 RemoveTimeCommand::RemoveTimeCommand(Editor &editor, Fraction time, Fraction duration, std::shared_ptr<TupletGroup> emptyTuplet)
@@ -171,9 +203,9 @@ void RemoveTimeCommand::undo(Editor &editor)
     editor.cursor = cursor;
 }
 
-std::string RemoveTimeCommand::description()
+std::string RemoveTimeCommand::description() const
 {
-    return std::format("Remove the rest at {}", time);
+    return std::format("Remove the rest {}, at {}", duration, place(cursor, time));
 }
 
 ChordCommand::ChordCommand(Editor &editor)
@@ -486,10 +518,9 @@ void ChordCommand::applySlur(Editor &editor)
     }
 }
 
-std::string ChordCommand::description()
+std::string ChordCommand::description() const
 {
-    // PROVISIONAL: Debug-only description; does not describe the note itself.
-    return std::format("ChordCommand(noteEvent.id={})", noteEvent->id);
+    return std::format("Chord {}, {}, at {}", notesText(noteEvent->notes), noteEvent->duration, place(cursor, cursor.time));
 }
 
 std::shared_ptr<Note> ChordCommand::makeNote(Editor &editor, NoteStep step, std::optional<int> alter) const
@@ -597,9 +628,10 @@ void DeleteEventCommand::undo(Editor &editor)
     editor.cursor = cursor;
 }
 
-std::string DeleteEventCommand::description()
+std::string DeleteEventCommand::description() const
 {
-    return std::format("DeleteEventCommand(event.id={})", event->id);
+    auto noteEvent = event->cast<NoteEvent>();
+    return std::format("Delete {}, {}, at {}", noteEvent ? notesText(noteEvent->notes) : "the event", event->duration, place(cursor, event->time));
 }
 
 NotationCommand::NotationCommand(std::shared_ptr<Staff> staff, StaffNotation notation)
@@ -645,9 +677,9 @@ void NotationCommand::undo(Editor &editor)
     editor.document->notify();
 }
 
-std::string NotationCommand::description()
+std::string NotationCommand::description() const
 {
-    return std::format("Notation {}", notation);
+    return std::format("Notation {}, of staff {}", notation, staff->id);
 }
 
 TabPositionCommand::TabPositionCommand(Editor &editor, std::shared_ptr<Note> note, TabPosition tab)
@@ -674,9 +706,9 @@ void TabPositionCommand::changeAgain(Editor &editor, TabPosition tab)
     execute(editor);
 }
 
-std::string TabPositionCommand::description()
+std::string TabPositionCommand::description() const
 {
-    return std::format("Move the note to string {}", tab.string);
+    return std::format("Move {} to string {}, fret {}", noteText(*note), tab.string, tab.fret);
 }
 
 PitchCommand::PitchCommand(std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches)
@@ -718,9 +750,18 @@ void PitchCommand::changeAgain(Editor &editor, std::vector<std::pair<std::shared
     execute(editor);
 }
 
-std::string PitchCommand::description()
+std::string PitchCommand::description() const
 {
-    return std::format("PitchCommand(notes={})", newPitches.size());
+    std::vector<std::string> changes;
+    for (std::size_t i = 0; i < newPitches.size(); ++i) {
+        auto oldNote = *oldPitches[i].first;
+        oldNote.pitch = oldPitches[i].second;
+        oldNote.tab.reset();
+        auto newNote = oldNote;
+        newNote.pitch = newPitches[i].second;
+        changes.push_back(std::format("{} -> {}", noteText(oldNote), noteText(newNote)));
+    }
+    return std::format("Pitch {}", util::join(changes, ", "));
 }
 
 std::shared_ptr<Note> ChordCommand::makeNote(Editor &editor, TabPosition tab) const
@@ -833,12 +874,12 @@ void TimeSignatureCommand::removeFromTime(Document &document)
     }
 }
 
-std::string TimeSignatureCommand::description()
+std::string TimeSignatureCommand::description() const
 {
     if (!timeSignature) {
-        return std::format("Remove time signature at {}", time);
+        return std::format("Remove the time signature, at time {}", time);
     }
-    return std::format("Time signature {}/{} at {}", timeSignature->count, timeSignature->unit, time);
+    return std::format("Time signature {}/{}, at time {}", timeSignature->count, timeSignature->unit, time);
 }
 
 KeySignatureCommand::KeySignatureCommand(Editor &editor, Fraction time, std::shared_ptr<KeySignature> keySignature)
@@ -868,12 +909,12 @@ void KeySignatureCommand::undo(Editor &editor)
     editor.document->notify();
 }
 
-std::string KeySignatureCommand::description()
+std::string KeySignatureCommand::description() const
 {
     if (!keySignature) {
-        return std::format("Remove key signature at {}", time);
+        return std::format("Remove the key signature, at time {}", time);
     }
-    return std::format("Key signature {} at {}", keySignature->fifths, time);
+    return std::format("Key signature of {} fifths, at time {}", keySignature->fifths, time);
 }
 
 BarlineCommand::BarlineCommand(Editor &editor, Fraction time, std::shared_ptr<Barline> barline)
@@ -903,12 +944,12 @@ void BarlineCommand::undo(Editor &editor)
     editor.document->notify();
 }
 
-std::string BarlineCommand::description()
+std::string BarlineCommand::description() const
 {
     if (!barline) {
-        return std::format("Remove barline at {}", time);
+        return std::format("Remove the barline, at time {}", time);
     }
-    return std::format("Barline {} at {}", barline->barline, time);
+    return std::format("Barline {}, at time {}", barline->barline, time);
 }
 
 ClefCommand::ClefCommand(std::shared_ptr<Staff> staff, Fraction time, std::shared_ptr<ClefEvent> clefEvent)
@@ -938,10 +979,10 @@ void ClefCommand::undo(Editor &editor)
     editor.document->notify();
 }
 
-std::string ClefCommand::description()
+std::string ClefCommand::description() const
 {
     if (!clefEvent) {
-        return std::format("Remove clef at {}", time);
+        return std::format("Remove the clef of staff {}, at time {}", staff->id, time);
     }
-    return std::format("Clef at {}", time);
+    return std::format("Clef {} on staff position {} of staff {}, at time {}", clefEvent->sign, clefEvent->staffPosition, staff->id, time);
 }

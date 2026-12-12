@@ -205,7 +205,7 @@ void Window::layout()
     // The pages can be fewer than before.
     scrollTo(top);
 
-    util::debugln("{}", description());
+    util::debugln(util::debug_category::layout, "{}", description());
 }
 
 void Window::draw(DrawContext &dc)
@@ -238,6 +238,7 @@ void Window::draw(DrawContext &dc)
 void Window::dispatchMouseDown(const MouseEvent &_event)
 {
     auto event = transformMouseEvent(_event);
+    util::debugln(util::debug_category::input, "{}", event.description());
 
     if (auto view = rootView->hitTest(event.point)) {
         auto cunsumer = view->dispatchEvent(event);
@@ -251,6 +252,7 @@ void Window::dispatchMouseDown(const MouseEvent &_event)
 void Window::dispatchMouseUp(const MouseEvent &_event)
 {
     auto event = transformMouseEvent(_event);
+    util::debugln(util::debug_category::input, "{}", event.description());
 
     auto it = pointingViews.find(event.button);
     if (it != pointingViews.end()) {
@@ -272,6 +274,7 @@ void Window::dispatchMouseUp(const MouseEvent &_event)
 
 void Window::dispatchKeyEvent(const KeyEvent &event)
 {
+    util::debugln(util::debug_category::input, "{}", event.description());
     // TODO first responder
 
     this->dispatchEvent(event);
