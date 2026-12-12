@@ -18,7 +18,13 @@
 #include <optional>
 #include <string>
 #include <system_error>
+#include <utility>
 #include <vector>
+
+#ifdef __APPLE__
+#include <sys/types.h>
+#include <sys/xattr.h>
+#endif
 
 namespace {
 
@@ -243,6 +249,47 @@ TEST(DocumentWriterTest, SaveKeepsThePermissionsOfTheFile)
 
     EXPECT_EQ(std::filesystem::status(path).permissions() & std::filesystem::perms::all, permissions);
 }
+
+TEST(DocumentWriterTest, SaveWritesAFileWithHardLinksInPlace)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    std::filesystem::path path = dir.filePath("score.json").toStdString();
+    std::filesystem::path other = dir.filePath("other.json").toStdString();
+    ASSERT_TRUE(Document::newDocument().save(path));
+    std::error_code error;
+    std::filesystem::create_hard_link(path, other, error);
+    if (error) {
+        GTEST_SKIP() << "Cannot make a hard link: " << error.message();
+    }
+
+    auto document = Document::newDocument();
+    insertChord(document, document.parts[0]->staffs[0]->voices[0], {0, 1}, Quarter, {{0, 4, NoteStep::C}});
+    ASSERT_TRUE(document.save(path));
+
+    EXPECT_EQ(std::filesystem::hard_link_count(path), 2u);
+    auto saved = test::load(other);
+    ASSERT_TRUE(saved) << saved.error();
+    EXPECT_EQ(saved->parts[0]->staffs[0]->voices[0]->events.size(), 1u);
+}
+
+#ifdef __APPLE__
+TEST(DocumentWriterTest, SaveKeepsTheExtendedAttributesOfTheFile)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    std::filesystem::path path = dir.filePath("score.json").toStdString();
+    ASSERT_TRUE(Document::newDocument().save(path));
+    std::string value = "keyscore";
+    ASSERT_EQ(setxattr(path.c_str(), "com.keyscore.test", value.data(), value.size(), 0, 0), 0);
+
+    ASSERT_TRUE(Document::newDocument().save(path));
+
+    std::string read(value.size(), '\0');
+    EXPECT_TRUE(std::cmp_equal(getxattr(path.c_str(), "com.keyscore.test", read.data(), read.size(), 0, 0), value.size()));
+    EXPECT_EQ(read, value);
+}
+#endif
 
 TEST(DocumentWriterTest, WritesTablatureInSoundingPitch)
 {

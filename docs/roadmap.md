@@ -271,7 +271,7 @@ See `docs/decisions/0059-accidental-keys-and-shift-commands.md`.
   A change to what is already in effect before it removes the change.
 - An open chord is finished first.
 
-## 16. Bug fixes
+## 16. Bug fixes (done)
 
 Check a bug off when it is fixed.
 
@@ -282,10 +282,8 @@ Check a bug off when it is fixed.
   Descriptions are now traced by category. See `docs/decisions/0061-debug-output-by-category.md`.
 - [x] The status bar does not say why a key was refused.
   See `docs/decisions/0027-filling-tuplets.md`.
-- [ ] A save loses the owner, the ACLs and the extended attributes of the file, such as the tags of the macOS Finder, and breaks hard links.
-  See `docs/decisions/0041-keep-links-and-permissions.md`.
-  Copy them with `copyfile` on macOS.
-  Write a file with hard links in place, as GLib and Vim do.
+- [x] A save loses the owner, the ACLs and the extended attributes of the file, such as the tags of the macOS Finder, and breaks hard links.
+  See `docs/decisions/0065-keep-attributes-and-hard-links.md`.
   Linux and Windows wait for the checks on those systems in "Later".
 - [x] A file opens only if it passes the MNX schema, which allows no property that it does not know.
   A file with a newer MNX feature does not open at all.

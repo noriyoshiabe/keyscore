@@ -1,6 +1,7 @@
 # 0041. Keep the link and the permissions of a saved file
 
 Status: accepted.
+Superseded in part by `0065`: the owner, ACLs, extended attributes and hard links are kept now.
 Date: 2026-12-02.
 
 ## Context

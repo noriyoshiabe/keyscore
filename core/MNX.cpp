@@ -15,6 +15,13 @@
 #include <system_error>
 #include <vector>
 
+#ifdef __APPLE__
+#include <copyfile.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <unistd.h>
+#endif
+
 template <typename T>
 struct nlohmann::adl_serializer<std::optional<T>> {
     static void to_json(nlohmann::json &j, const std::optional<T> &opt)
@@ -399,11 +406,51 @@ std::string MNX::dump() const
     return j.dump(4);
 }
 
+namespace {
+
+// Gives the new file what the old one has besides its content, before the new one takes its place.
+// A failure leaves the new file without it, which is better than no save.
+void copyAttributes(const std::filesystem::path &from, const std::filesystem::path &to)
+{
+    std::error_code error;
+    if (auto status = std::filesystem::status(from, error); !error) {
+        std::filesystem::permissions(to, status.permissions(), error);
+    }
+#ifdef __APPLE__
+    copyfile(from.c_str(), to.c_str(), nullptr, COPYFILE_ACL | COPYFILE_XATTR);
+    // Only root can give a file to another user, so a file of another user is saved as the file of the user who saves it.
+    // The group is set apart from the owner, so that it stays when the owner cannot.
+    if (struct stat old; stat(from.c_str(), &old) == 0) {
+        chown(to.c_str(), -1, old.st_gid);
+        chown(to.c_str(), old.st_uid, -1);
+    }
+#else
+    // TODO: Keep the owner, the ACLs and the extended attributes on Linux and Windows, after the checks on those systems.
+#endif
+}
+
+std::expected<void, std::string> write(const std::filesystem::path &path, const std::string &content)
+{
+    std::ofstream file(path);
+    if (!file.is_open()) {
+        return std::unexpected(std::format("Failed to open file.: {}", util::utf8(path)));
+    }
+    file << content;
+    file.close();
+    if (!file) {
+        return std::unexpected(std::format("Failed to write file.: {}", util::utf8(path)));
+    }
+    return {};
+}
+
+} // namespace
+
 // Writes to a file next to the target, then renames it over the target.
 // So a failed save leaves the old file as it was.
 // A link is followed, so the file that it points to is replaced, and the link stays.
-// The new file takes the permissions of the old one.
-// Its owner, ACLs and extended attributes are not kept, and a hard link to the old file keeps the old content.
+// A file with hard links is written in place instead, so that every link has the new content, as GLib and Vim do.
+// A failed write can then leave it broken.
+// See docs/decisions/0065-keep-attributes-and-hard-links.md.
 std::expected<void, std::string> MNX::save(const std::filesystem::path &filepath) const
 {
     std::error_code error;
@@ -413,26 +460,21 @@ std::expected<void, std::string> MNX::save(const std::filesystem::path &filepath
         return std::unexpected(std::format("Failed to resolve path.: {}: {}", util::utf8(filepath), error.message()));
     }
 
-    auto tempPath = target;
-    tempPath += ".keyscore-tmp";
-    {
-        std::ofstream file(tempPath);
-        if (!file.is_open()) {
-            return std::unexpected(std::format("Failed to open file.: {}", util::utf8(tempPath)));
-        }
-
-        file << dump() << '\n';
-        file.close();
-        if (!file) {
-            std::error_code ignored;
-            std::filesystem::remove(tempPath, ignored);
-            return std::unexpected(std::format("Failed to write file.: {}", util::utf8(tempPath)));
-        }
+    auto content = dump() + '\n';
+    auto exists = std::filesystem::exists(target, error);
+    if (exists && std::filesystem::hard_link_count(target, error) > 1 && !error) {
+        return write(target, content);
     }
 
-    // A failure here leaves the new file with the default permissions, which is better than no save.
-    if (auto oldStatus = std::filesystem::status(target, error); !error && std::filesystem::exists(oldStatus)) {
-        std::filesystem::permissions(tempPath, oldStatus.permissions(), error);
+    auto tempPath = target;
+    tempPath += ".keyscore-tmp";
+    if (auto written = write(tempPath, content); !written) {
+        std::error_code ignored;
+        std::filesystem::remove(tempPath, ignored);
+        return written;
+    }
+    if (exists) {
+        copyAttributes(target, tempPath);
     }
 
     std::filesystem::rename(tempPath, target, error);
