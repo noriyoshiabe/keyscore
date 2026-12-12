@@ -138,11 +138,7 @@ struct KeyEvent : public Event {
 };
 
 template <>
-struct std::formatter<MouseEventType> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<MouseEventType> : util::plain_formatter {
     auto format(const MouseEventType type, std::format_context &ctx) const
     {
 #define CASE(v) case MouseEventType::v: return std::format_to(ctx.out(), "{}", #v)
@@ -157,11 +153,7 @@ struct std::formatter<MouseEventType> {
 };
 
 template <>
-struct std::formatter<MouseButton> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<MouseButton> : util::plain_formatter {
     auto format(const MouseButton button, std::format_context &ctx) const
     {
 #define CASE(v) case MouseButton::v: return std::format_to(ctx.out(), "{}", #v)
@@ -177,11 +169,7 @@ struct std::formatter<MouseButton> {
 };
 
 template <>
-struct std::formatter<KeyEventType> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<KeyEventType> : util::plain_formatter {
     auto format(const KeyEventType type, std::format_context &ctx) const
     {
 #define CASE(v) case KeyEventType::v: return std::format_to(ctx.out(), "{}", #v)
@@ -195,11 +183,7 @@ struct std::formatter<KeyEventType> {
 };
 
 template <>
-struct std::formatter<Key> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<Key> : util::plain_formatter {
     auto format(const Key key, std::format_context &ctx) const
     {
 #define CASE(v) case Key::v: return std::format_to(ctx.out(), "{}", #v)
@@ -261,11 +245,7 @@ struct std::formatter<Key> {
 };
 
 template <>
-struct std::formatter<KeyModifier> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<KeyModifier> : util::plain_formatter {
     auto format(const KeyModifier modifier, std::format_context &ctx) const
     {
         std::vector<std::string> keys;

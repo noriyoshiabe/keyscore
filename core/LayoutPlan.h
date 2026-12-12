@@ -61,11 +61,7 @@ private:
 };
 
 template <>
-struct std::formatter<NotePlan> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<NotePlan> : util::plain_formatter {
     auto format(const NotePlan &note, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();
@@ -81,11 +77,7 @@ struct std::formatter<NotePlan> {
 };
 
 template <>
-struct std::formatter<RestPlan> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<RestPlan> : util::plain_formatter {
     auto format(const RestPlan &rest, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();
@@ -99,11 +91,7 @@ struct std::formatter<RestPlan> {
 };
 
 template <>
-struct std::formatter<VoicePlan> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<VoicePlan> : util::plain_formatter {
     auto format(const VoicePlan &voice, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();
@@ -128,11 +116,7 @@ struct std::formatter<VoicePlan> {
 };
 
 template <>
-struct std::formatter<StaffPlan> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<StaffPlan> : util::plain_formatter {
     auto format(const StaffPlan &staff, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();
@@ -176,11 +160,7 @@ struct std::formatter<StaffPlan> {
 };
 
 template <>
-struct std::formatter<PartPlan> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<PartPlan> : util::plain_formatter {
     auto format(const PartPlan &part, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();
@@ -198,11 +178,7 @@ struct std::formatter<PartPlan> {
 };
 
 template <>
-struct std::formatter<MeasurePlan> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<MeasurePlan> : util::plain_formatter {
     auto format(const MeasurePlan &measure, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();
@@ -222,11 +198,7 @@ struct std::formatter<MeasurePlan> {
 };
 
 template <>
-struct std::formatter<LayoutPlan> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<LayoutPlan> : util::plain_formatter {
     auto format(const LayoutPlan &plan, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();

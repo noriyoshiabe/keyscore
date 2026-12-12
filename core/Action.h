@@ -40,11 +40,7 @@ constexpr Action operator""_Action(const char *name, size_t)
 }
 
 template <>
-struct std::formatter<Action> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<Action> : util::plain_formatter {
     auto format(const Action &action, std::format_context &ctx) const
     {
         return std::format_to(ctx.out(), "{}", action.c_str());

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Util.h"
+
 #include <algorithm>
 #include <cmath>
 #include <compare>
@@ -232,11 +234,7 @@ struct ID {
 };
 
 template <>
-struct std::formatter<ID> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<ID> : util::plain_formatter {
     auto format(const ID &id, std::format_context &ctx) const
     {
         uint16_t p1 = static_cast<uint16_t>((id.value >> 48) & 0xFFFF);
@@ -347,11 +345,7 @@ private:
 };
 
 template <>
-struct std::formatter<Fraction> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<Fraction> : util::plain_formatter {
     auto format(const Fraction &f, std::format_context &ctx) const
     {
         return f.denominator == 1 ? std::format_to(ctx.out(), "{}", f.numerator) : std::format_to(ctx.out(), "{}/{}", f.numerator, f.denominator);

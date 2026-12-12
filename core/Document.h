@@ -325,11 +325,7 @@ struct ParsedDocument {
 };
 
 template <>
-struct std::formatter<BarlineType> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<BarlineType> : util::plain_formatter {
     auto format(const BarlineType barlineType, std::format_context &ctx) const
     {
 #define CASE(v) case BarlineType::v: return std::format_to(ctx.out(), "{}", #v)
@@ -352,11 +348,7 @@ struct std::formatter<BarlineType> {
 };
 
 template <>
-struct std::formatter<ClefSign> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<ClefSign> : util::plain_formatter {
     auto format(const ClefSign clefSign, std::format_context &ctx) const
     {
 #define CASE(v) case ClefSign::v: return std::format_to(ctx.out(), "{}", #v)
@@ -372,11 +364,7 @@ struct std::formatter<ClefSign> {
 };
 
 template <>
-struct std::formatter<StaffNotation> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<StaffNotation> : util::plain_formatter {
     auto format(const StaffNotation notation, std::format_context &ctx) const
     {
 #define CASE(v) case StaffNotation::v: return std::format_to(ctx.out(), "{}", #v)
@@ -391,11 +379,7 @@ struct std::formatter<StaffNotation> {
 };
 
 template <>
-struct std::formatter<NoteValueBase> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<NoteValueBase> : util::plain_formatter {
     auto format(const NoteValueBase noteValueBase, std::format_context &ctx) const
     {
 #define CASE(v) case NoteValueBase::v: return std::format_to(ctx.out(), "{}", #v)
@@ -419,11 +403,7 @@ struct std::formatter<NoteValueBase> {
 };
 
 template <>
-struct std::formatter<NoteStep> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<NoteStep> : util::plain_formatter {
     auto format(const NoteStep noteStep, std::format_context &ctx) const
     {
 #define CASE(v) case NoteStep::v: return std::format_to(ctx.out(), "{}", #v)
@@ -442,11 +422,7 @@ struct std::formatter<NoteStep> {
 };
 
 template <>
-struct std::formatter<TimeSignature> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<TimeSignature> : util::plain_formatter {
     auto format(const TimeSignature &timeSignature, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();
@@ -459,11 +435,7 @@ struct std::formatter<TimeSignature> {
 };
 
 template <>
-struct std::formatter<KeySignature> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<KeySignature> : util::plain_formatter {
     auto format(const KeySignature &keySignature, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();
@@ -475,11 +447,7 @@ struct std::formatter<KeySignature> {
 };
 
 template <>
-struct std::formatter<Barline> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<Barline> : util::plain_formatter {
     auto format(const Barline &barline, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();
@@ -491,11 +459,7 @@ struct std::formatter<Barline> {
 };
 
 template <>
-struct std::formatter<TimeTable> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<TimeTable> : util::plain_formatter {
     auto format(const TimeTable &timeTable, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();
@@ -513,11 +477,7 @@ struct std::formatter<TimeTable> {
 };
 
 template <>
-struct std::formatter<ClefEvent> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<ClefEvent> : util::plain_formatter {
     auto format(const ClefEvent &clefEvent, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();
@@ -531,11 +491,7 @@ struct std::formatter<ClefEvent> {
 };
 
 template <>
-struct std::formatter<NoteValue> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<NoteValue> : util::plain_formatter {
     auto format(const NoteValue &noteValue, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();
@@ -547,11 +503,7 @@ struct std::formatter<NoteValue> {
 };
 
 template <>
-struct std::formatter<Pitch> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<Pitch> : util::plain_formatter {
     auto format(const Pitch &pitch, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();
@@ -563,11 +515,7 @@ struct std::formatter<Pitch> {
 };
 
 template <>
-struct std::formatter<Note> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<Note> : util::plain_formatter {
     auto format(const Note &note, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();
@@ -585,11 +533,7 @@ struct std::formatter<Note> {
 };
 
 template <>
-struct std::formatter<NoteEvent> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<NoteEvent> : util::plain_formatter {
     auto format(const NoteEvent &noteEvent, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();
@@ -610,11 +554,7 @@ struct std::formatter<NoteEvent> {
 };
 
 template <>
-struct std::formatter<VoiceEvent> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<VoiceEvent> : util::plain_formatter {
     auto format(const VoiceEvent &voiceEvent, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();
@@ -627,11 +567,7 @@ struct std::formatter<VoiceEvent> {
 };
 
 template <>
-struct std::formatter<Voice> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<Voice> : util::plain_formatter {
     auto format(const Voice &voice, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();
@@ -650,11 +586,7 @@ struct std::formatter<Voice> {
 };
 
 template <>
-struct std::formatter<Staff> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<Staff> : util::plain_formatter {
     auto format(const Staff &staff, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();
@@ -682,11 +614,7 @@ struct std::formatter<Staff> {
 };
 
 template <>
-struct std::formatter<Part> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<Part> : util::plain_formatter {
     auto format(const Part &part, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();
@@ -713,11 +641,7 @@ struct std::formatter<Part> {
 };
 
 template <>
-struct std::formatter<Document> {
-    constexpr auto parse(std::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
+struct std::formatter<Document> : util::plain_formatter {
     auto format(const Document &document, std::format_context &ctx) const
     {
         auto b = util::indent_string_builder();

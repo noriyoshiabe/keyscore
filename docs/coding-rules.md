@@ -107,6 +107,16 @@ See `docs/decisions/0003-error-handling.md`.
 - Put functions and types that only one `.cpp` file uses in an unnamed namespace, not `static`.
   `static` cannot apply to a type, so one form covers both.
 
+## Text for debugging
+
+- A value or a tree of plain data, such as `Fraction`, `Pitch`, `Document` and `LayoutPlan`, has a `std::formatter`.
+  It derives from `util::plain_formatter` and defines only `format`.
+  So `std::format` and `util::debugln` take it with `{}`.
+- A class with virtual methods, such as `Command`, `Event`, `Layout` and `View`, has `description()`.
+  A `std::formatter` cannot choose the text by the type of the object at run time.
+- `MNX::dump` is not text for debugging.
+  It writes the MNX JSON, which saving uses, and the `mnx` category of the debug output prints it.
+
 ## Numbers and units
 
 - Musical time is always a `Fraction`, where a whole note is 1.

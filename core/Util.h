@@ -73,6 +73,19 @@ public:
     const T *cast() const noexcept { return is<T>() ? &as<T>() : nullptr; }
 };
 
+// A base of the std::formatter specializations that take no format spec, so that they only define `format`:
+//
+//     template <>
+//     struct std::formatter<Pitch> : util::plain_formatter {
+//         auto format(const Pitch &pitch, std::format_context &ctx) const;
+//     };
+struct plain_formatter {
+    constexpr auto parse(std::format_parse_context &ctx)
+    {
+        return ctx.begin();
+    }
+};
+
 class indent_string_builder {
 public:
     template <typename... Args>
