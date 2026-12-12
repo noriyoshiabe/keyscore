@@ -10,6 +10,8 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <iterator>
 #include <memory>
@@ -222,6 +224,46 @@ TEST(LayoutTest, StacksLinesOnPages)
     EXPECT_FLOAT_EQ(layout->bBox.NE.y, PageHeight);
     EXPECT_FLOAT_EQ(layout->bBox.SW.y, lastPage.position.y);
     EXPECT_FLOAT_EQ(layout->bBox.width(), PageWidth);
+}
+
+TEST(LayoutTest, AnUpStemAndItsFlagAreInTheBoxOfTheNoteEvent)
+{
+    // An eighth note on C4, under the staff, has its stem up.
+    auto document = Document::newDocument();
+    insertNote(document, Fraction::zero(), {{1, 8}, NoteValueBase::eighth, 0});
+    auto &voice = *document.parts[0]->staffs[0]->voices[0];
+    document.setPitch(voice.events.begin()->second->as<NoteEvent>().notes[0], {0, 4, NoteStep::C});
+    document.notify();
+
+    auto systems = systemsOf(std::move(document));
+    auto &staff = *systems[0]->children[1]->children[0];
+    auto it = std::ranges::find_if(staff.children, [](auto &element) { return element->template is<NoteEventLayout>(); });
+    ASSERT_NE(it, staff.children.end());
+    auto &noteEvent = (*it)->as<NoteEventLayout>();
+    auto &note = noteEvent.children[0]->as<NoteLayout>();
+
+    ASSERT_TRUE(noteEvent.stemUp());
+    // The stem reaches more than three staff spaces above the notehead, and the flag hangs right of it.
+    EXPECT_GT(noteEvent.bBox.NE.y, note.bBox.NE.y + 3);
+    EXPECT_GT(noteEvent.bBox.NE.x, note.bBox.NE.x);
+}
+
+TEST(LayoutTest, KeepsSystemsApartByTheirBoxesAndTheirLines)
+{
+    auto layout = inflate(quarterNotes(), pageFormat(PageWidth));
+    auto &page = *layout->children[0];
+    ASSERT_GE(page.children.size(), 2u);
+
+    for (std::size_t i = 1; i < page.children.size(); ++i) {
+        auto &above = page.children[i - 1]->as<SystemLayout>();
+        auto &below = page.children[i]->as<SystemLayout>();
+        auto boxGap = (above.position.y + above.bBox.SW.y) - (below.position.y + below.bBox.NE.y);
+        auto lineGap = (above.position.y + above.bottomLine()) - (below.position.y + below.topLine());
+        EXPECT_GE(boxGap, 2 - 1e-4);
+        EXPECT_GE(lineGap, 8 - 1e-4);
+        // One of them decides the place.
+        EXPECT_TRUE(std::abs(boxGap - 2) < 1e-4 || std::abs(lineGap - 8) < 1e-4);
+    }
 }
 
 TEST(LayoutTest, TimesInAMeasureAreFromItsStart)

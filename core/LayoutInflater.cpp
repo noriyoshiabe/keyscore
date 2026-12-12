@@ -32,12 +32,10 @@ constexpr float StaffGap = 6;
 // It still leaves a staff space under the lowest note of a guitar, E3, which is written on the third ledger line under a treble staff.
 constexpr float RowGap = 5;
 
-// FIXME: Stems and flags are drawn outside the bounding boxes, so they would be cut off at the top.
-// Leave room for an up stem above each system until the layout includes them.
-constexpr float StemRoom = 4;
-
-// The space between the bounding boxes of two systems, which also holds the down stems of the upper one and the up stems of the lower one.
-constexpr float SystemGap = StemRoom + 2;
+// A system stands under the one before by both of these: the space between their bounding boxes,
+// and the distance from the bottom line of the one before to the top line of the next, so that systems with little above and below their staves do not come close.
+constexpr float SystemGap = 2;
+constexpr float SystemLineGap = 8;
 
 // The staff positions of the accidentals of a key with `fifths`, from left to right, under a clef where B4 is at `b4Position`.
 // In the treble clef the sharps are F5 C5 G5 D5 A4 E5 B4, and the flats B4 E5 A4 D5 G4 C5 F4.
@@ -223,7 +221,6 @@ std::shared_ptr<Layout> LayoutInflater::inflate(const PageFormat &pageFormat)
 
     auto layout = std::make_shared<Layout>();
     std::shared_ptr<PageLayout> page;
-    float top = 0;
     auto addPage = [&]() {
         page = std::make_shared<PageLayout>();
         page->ctx = ctx;
@@ -231,9 +228,7 @@ std::shared_ptr<Layout> LayoutInflater::inflate(const PageFormat &pageFormat)
         page->position = {0, -(pageSize.height + PageGap) * static_cast<float>(layout->children.size())};
         page->bBox = {{0, 0}, {pageSize.width, pageSize.height}};
         layout->children.push_back(page);
-        top = pageSize.height - pageMargin - StemRoom;
     };
-    addPage();
 
     std::vector<std::shared_ptr<SystemLayout>> systems;
     for (auto [line, start] : util::enumerate(starts)) {
@@ -264,26 +259,43 @@ std::shared_ptr<Layout> LayoutInflater::inflate(const PageFormat &pageFormat)
             }
         }
         system->arrange();
+        systems.push_back(system);
+    }
+
+    // The connectors work in the coordinates of the systems, so their ties, slurs and tuplet brackets can be in the boxes before the systems stand on pages.
+    LayoutTieConnector().process(systems);
+    LayoutSlurConnector().process(*ctx->document, systems);
+    LayoutTupletConnector().process(*ctx->document, systems);
+
+    addPage();
+    // Where the bounding box and the top line of the next system may reach, or none at the top of a page.
+    float boxTop = pageSize.height - pageMargin;
+    std::optional<float> lineTop;
+    for (auto &system : systems) {
+        system->fitConnections();
+        auto y = boxTop - system->bBox.NE.y;
+        if (lineTop) {
+            y = std::min(y, *lineTop - system->topLine());
+        }
 
         // A system that does not fit goes to the next page, unless it is alone on its page.
-        if (top - system->bBox.height() < pageMargin && !page->children.empty()) {
+        if (y + system->bBox.SW.y < pageMargin && !page->children.empty()) {
             addPage();
+            boxTop = pageSize.height - pageMargin;
+            lineTop.reset();
+            y = boxTop - system->bBox.NE.y;
         }
         system->parent = page;
-        system->position = {pageMargin, top - system->bBox.NE.y};
-        top = system->position.y + system->bBox.SW.y - SystemGap;
+        system->position = {pageMargin, y};
         page->children.push_back(system);
-        systems.push_back(system);
+        boxTop = y + system->bBox.SW.y - SystemGap;
+        lineTop = y + system->bottomLine() - SystemLineGap;
     }
 
     // The pages stand downwards from the first, which starts at the origin.
     for (auto &child : layout->children) {
         layout->bBox |= child->bBox + child->position;
     }
-
-    LayoutTieConnector().process(systems);
-    LayoutSlurConnector().process(*ctx->document, systems);
-    LayoutTupletConnector().process(*ctx->document, systems);
 
     util::debugln(util::debug_category::layout, "{}", layout->description());
 

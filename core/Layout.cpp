@@ -117,6 +117,33 @@ void drawCurve(DrawContext &dc, const Curve &curve, float depth, float endpoint,
     });
 }
 
+// What drawCurve draws stays within its ends and `depth` + `endpoint` / 2 beyond the chord on its side.
+// The outer control points are `endpoint` / 2 + `depth` * 4/3 from the chord, which moves the middle by 3/4 of it.
+BBox curveBox(const Curve &curve, float depth, float endpoint)
+{
+    auto low = std::min(curve.start.y, curve.end.y) - endpoint / 2;
+    auto high = std::max(curve.start.y, curve.end.y) + endpoint / 2;
+    if (curve.above) {
+        high += depth;
+    }
+    else {
+        low -= depth;
+    }
+    return {{curve.start.x, low}, {curve.end.x, high}};
+}
+
+constexpr float TieDepth = 0.5;
+constexpr float TupletHookLength = 0.6;
+
+// A longer slur bows deeper, within limits that keep short slurs visible and long ones flat.
+float slurDepth(const Curve &slur)
+{
+    constexpr float SlurDepthPerWidth = 0.1;
+    constexpr float MinSlurDepth = 0.6;
+    constexpr float MaxSlurDepth = 1.5;
+    return std::clamp((slur.end.x - slur.start.x) * SlurDepthPerWidth, MinSlurDepth, MaxSlurDepth);
+}
+
 }
 
 std::string Layout::name() const
@@ -203,6 +230,20 @@ void SystemLayout::arrange()
     }
 }
 
+float SystemLayout::topLine() const
+{
+    auto &header = children.front();
+    auto &staff = header->children.front();
+    return header->position.y + staff->position.y + staff->as<StaffLayout>().topLine();
+}
+
+float SystemLayout::bottomLine() const
+{
+    auto &header = children.front();
+    auto &staff = header->children.back();
+    return header->position.y + staff->position.y + staff->as<StaffLayout>().bottomLine();
+}
+
 float SystemLayout::headerRight() const
 {
     auto &header = children.front()->as<ColumnsLayout>();
@@ -216,9 +257,32 @@ float SystemLayout::right() const
     return measure.position.x + measure.width();
 }
 
+void SystemLayout::fitConnections()
+{
+    for (auto &tie : ties) {
+        bBox |= curveBox(tie, TieDepth, ctx->tieEndpointThickness());
+    }
+    for (auto &slur : slurs) {
+        bBox |= curveBox(slur, slurDepth(slur), ctx->slurEndpointThickness());
+    }
+    for (auto &tuplet : tuplets) {
+        bBox |= BBox{{tuplet.left, tuplet.y - TupletHookLength}, {tuplet.right, tuplet.y + tupletNumberHeight(tuplet) / 2}};
+    }
+}
+
+float SystemLayout::tupletNumberHeight(const TupletBracket &tuplet) const
+{
+    float height = 0;
+    if (tuplet.number) {
+        for (auto *digit : ctx->glyphsForTupletNumber(tuplet.number)) {
+            height = std::max(height, digit->bBox.height());
+        }
+    }
+    return height;
+}
+
 void SystemLayout::draw(DrawContext &dc) const
 {
-    constexpr float TieDepth = 0.5;
     for (auto &tie : ties) {
         drawCurve(dc, tie, TieDepth, ctx->tieEndpointThickness(), ctx->tieMidpointThickness());
     }
@@ -234,16 +298,14 @@ void SystemLayout::draw(DrawContext &dc) const
 // The number stands in a gap in the middle of the bracket, centered on its line.
 void SystemLayout::drawTuplet(DrawContext &dc, const TupletBracket &tuplet) const
 {
-    constexpr float HookLength = 0.6;
     constexpr float NumberGap = 0.3;
 
     auto digits = tuplet.number ? ctx->glyphsForTupletNumber(tuplet.number) : std::vector<const Glyph *>{};
     float numberWidth = 0;
-    float numberHeight = 0;
     for (auto *digit : digits) {
         numberWidth += digit->bBox.width();
-        numberHeight = std::max(numberHeight, digit->bBox.height());
     }
+    auto numberHeight = tupletNumberHeight(tuplet);
 
     auto middle = (tuplet.left + tuplet.right) / 2;
     auto gapLeft = digits.empty() ? middle : middle - numberWidth / 2 - NumberGap;
@@ -254,10 +316,10 @@ void SystemLayout::drawTuplet(DrawContext &dc, const TupletBracket &tuplet) cons
     dc.strokeLine({tuplet.left, tuplet.y}, {gapLeft, tuplet.y});
     dc.strokeLine({gapRight, tuplet.y}, {tuplet.right, tuplet.y});
     if (tuplet.leftHook) {
-        dc.strokeLine({tuplet.left, tuplet.y}, {tuplet.left, tuplet.y - HookLength});
+        dc.strokeLine({tuplet.left, tuplet.y}, {tuplet.left, tuplet.y - TupletHookLength});
     }
     if (tuplet.rightHook) {
-        dc.strokeLine({tuplet.right, tuplet.y}, {tuplet.right, tuplet.y - HookLength});
+        dc.strokeLine({tuplet.right, tuplet.y}, {tuplet.right, tuplet.y - TupletHookLength});
     }
     dc.restore();
 
@@ -270,12 +332,7 @@ void SystemLayout::drawTuplet(DrawContext &dc, const TupletBracket &tuplet) cons
 
 void SystemLayout::drawSlur(DrawContext &dc, const Curve &slur) const
 {
-    // A longer slur bows deeper, within limits that keep short slurs visible and long ones flat.
-    constexpr float SlurDepthPerWidth = 0.1;
-    constexpr float MinSlurDepth = 0.6;
-    constexpr float MaxSlurDepth = 1.5;
-    auto depth = std::clamp((slur.end.x - slur.start.x) * SlurDepthPerWidth, MinSlurDepth, MaxSlurDepth);
-    drawCurve(dc, slur, depth, ctx->slurEndpointThickness(), ctx->slurMidpointThickness());
+    drawCurve(dc, slur, slurDepth(slur), ctx->slurEndpointThickness(), ctx->slurMidpointThickness());
 }
 
 float ColumnsLayout::naturalWidth() const
@@ -776,6 +833,18 @@ void NoteEventLayout::measure()
         note.measure();
         bBox |= note.bBox;
     }
+    if (!hasStem()) {
+        return;
+    }
+
+    // The stem and the flag are in the box, so that the column leaves room for the flag, and the system for the stem.
+    auto halfThickness = ctx->stemThickness() / 2;
+    auto flag = this->flag();
+    auto [bottom, top] = std::minmax({stemStart(), flag ? stemEnd() + flag->stemAnchor.y : stemEnd()});
+    bBox |= BBox{{stemX() - halfThickness, bottom}, {stemX() + halfThickness, top}};
+    if (flag) {
+        bBox |= ctx->font->glyphs.at(flag->glyph).bBox + Point(stemX() - halfThickness - flag->stemAnchor.x, stemEnd());
+    }
 }
 
 // One stem for the whole chord, from the notehead furthest from its end.
@@ -787,30 +856,48 @@ void NoteEventLayout::draw(DrawContext &dc) const
         return;
     }
 
-    // SMuFL: stemUpSE and stemDownNW of a notehead are where the stem meets it, as the outer corner of the stem.
-    auto &anchors = ctx->font->glyphsWithAnchors;
-    auto half = duration.base == NoteValueBase::half;
-    auto up = stemUp();
-    auto anchor = up ? (half ? anchors.noteheadHalf.stemUpSE : anchors.noteheadBlack.stemUpSE)
-                     : (half ? anchors.noteheadHalf.stemDownNW : anchors.noteheadBlack.stemDownNW);
-    auto halfThickness = ctx->stemThickness() / 2;
-    float stemX = up ? anchor.x - halfThickness : anchor.x + halfThickness;
-    float start = ctx->yForStaffPosition(up ? lowestStaffPosition() : highestStaffPosition()) + anchor.y;
-    float end = stemEnd();
-
     // SMuFL: flags are registered so that "y=0 represents the end of a stem drawn at its normal length",
     // and the y of stemUpNW or stemDownSW is the amount by which the stem should be lengthened
     // "in order to ensure a good connection with a flag". The x of the anchor is the left edge of the stem.
     // https://smufl.formats.music/latest/specification/glyphswithanchors.html
-    auto flag = ctx->flagFor(duration.base, up);
+    auto halfThickness = ctx->stemThickness() / 2;
+    auto flag = this->flag();
 
     dc.save();
     dc.setStrokeWidth(ctx->stemThickness());
-    dc.strokeLine({stemX, start}, {stemX, flag ? end + flag->stemAnchor.y : end});
+    dc.strokeLine({stemX(), stemStart()}, {stemX(), flag ? stemEnd() + flag->stemAnchor.y : stemEnd()});
     if (flag) {
-        dc.fillGlyphAt(ctx->font->glyphs.at(flag->glyph), {stemX - halfThickness - flag->stemAnchor.x, end});
+        dc.fillGlyphAt(ctx->font->glyphs.at(flag->glyph), {stemX() - halfThickness - flag->stemAnchor.x, stemEnd()});
     }
     dc.restore();
+}
+
+// SMuFL: stemUpSE and stemDownNW of a notehead are where the stem meets it, as the outer corner of the stem.
+Point NoteEventLayout::stemAnchor() const
+{
+    auto &anchors = ctx->font->glyphsWithAnchors;
+    auto half = duration.base == NoteValueBase::half;
+    if (stemUp()) {
+        return half ? anchors.noteheadHalf.stemUpSE : anchors.noteheadBlack.stemUpSE;
+    }
+    return half ? anchors.noteheadHalf.stemDownNW : anchors.noteheadBlack.stemDownNW;
+}
+
+// The middle of the stem, which stands inside the outer corner of the anchor.
+float NoteEventLayout::stemX() const
+{
+    auto halfThickness = ctx->stemThickness() / 2;
+    return stemUp() ? stemAnchor().x - halfThickness : stemAnchor().x + halfThickness;
+}
+
+float NoteEventLayout::stemStart() const
+{
+    return ctx->yForStaffPosition(stemUp() ? lowestStaffPosition() : highestStaffPosition()) + stemAnchor().y;
+}
+
+std::optional<LayoutContext::Flag> NoteEventLayout::flag() const
+{
+    return ctx->flagFor(duration.base, stemUp());
 }
 
 // More than one voice: up for voices 1 and 3, and down for 2 and 4.
@@ -845,12 +932,12 @@ Point NoteEventLayout::slurPoint(bool above) const
 
 float NoteEventLayout::top() const
 {
-    return hasStem() && stemUp() ? std::max(bBox.NE.y, stemEnd()) : bBox.NE.y;
+    return bBox.NE.y;
 }
 
 float NoteEventLayout::bottom() const
 {
-    return hasStem() && !stemUp() ? std::min(bBox.SW.y, stemEnd()) : bBox.SW.y;
+    return bBox.SW.y;
 }
 
 bool NoteEventLayout::hasStem() const
@@ -1258,8 +1345,6 @@ float NoteLayout::leftBearing() const
 
 void NoteLayout::measure()
 {
-    // TODO: Include the stem and the flag, so that a flag does not run into the next note.
-    // Revisit with beams and stem directions, which change where flags go and how much space they need.
     auto y = ctx->yForStaffPosition(staffPosition);
     bBox = glyph.bBox + Point(0, y);
     bBox.NE.x += dotsWidth(*ctx, duration().dots);

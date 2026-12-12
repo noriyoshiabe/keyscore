@@ -150,12 +150,18 @@ public:
 
     void drawSlur(DrawContext &dc, const Curve &slur) const;
     void drawTuplet(DrawContext &dc, const TupletBracket &tuplet) const;
+    float tupletNumberHeight(const TupletBracket &tuplet) const;
 
     // Stretches the springs of all measures by one factor, so that the system becomes `width` wide.
     // A system that is too wide shrinks, down to no springs at all.
     void justify(float width);
     // Places the header, the measures and the courtesy key signature side by side and fits bBox around them.
     void arrange();
+    // Grows bBox over the ties, the slurs and the tuplet brackets, which the connectors add after arrange.
+    void fitConnections();
+    // The top line of the first staff and the bottom line of the last, in the coordinates of the system.
+    float topLine() const;
+    float bottomLine() const;
     // Where the header ends and where the last measure ends, before a courtesy key signature.
     float headerRight() const;
     float right() const;
@@ -360,14 +366,19 @@ public:
     bool curvesAbove() const;
     // Where a slur above or below meets this note event, in the coordinates of its staff.
     Point slurPoint(bool above) const;
-    // The ends of the stem and the noteheads, in the coordinates of its staff.
+    // The ends of the stem, the flag and the noteheads, in the coordinates of its staff.
     float top() const;
     float bottom() const;
 
 private:
     bool hasStem() const;
+    Point stemAnchor() const;
+    // Where the stem stands and starts, in the coordinates of the staff with x from the origin of the noteheads.
+    float stemX() const;
+    float stemStart() const;
     // The y where the stem ends, before a flag lengthens it.
     float stemEnd() const;
+    std::optional<LayoutContext::Flag> flag() const;
     int highestStaffPosition() const;
     int lowestStaffPosition() const;
     void placeAccidentals();

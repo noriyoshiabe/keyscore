@@ -202,6 +202,8 @@ graph LR
    See `docs/decisions/0053-drawing-tab-staves.md`.
 3. `LayoutDimensioner` measures each element with the font metrics.
    It sets the bounding box as if the element were at x = 0.
+   The box of a note event holds its stem and its flag, so that its column leaves room for the flag, and its system for the stem.
+   See `docs/decisions/0062-stems-in-the-bounding-boxes.md`.
 4. `LayoutAligner` puts the elements of all parts in a measure into shared columns (`Alignment`).
    Each `ElementLayout` gives its column with `alignmentKey`, and the space around it with `margin` and `spring`.
    `Spring` gives the space that a note event needs from its duration.
@@ -233,10 +235,6 @@ graph LR
    The rows of the staves of a measure stand one under the other, each 6 staff spaces under the bottom line of the row above.
    The tab staff of a staff in `Both` stands 5 staff spaces under its five-line staff.
    See `docs/decisions/0017-line-breaking.md`.
-   The systems stand one under the other in a `PageLayout`, inside the page margins.
-   A system that does not fit goes to a new page, and the pages stand one under the other.
-   The size of a page and its margins come from the `PageFormat` given to `LayoutInflater::inflate`, which is A4 paper in the app.
-   See `docs/decisions/0043-pages-on-paper.md`.
 8. `LayoutTieConnector` finds where each tie starts and ends, in the coordinates of the systems.
    It walks the note events of each voice in order.
    A tie between pieces of one note event ends on the same note of the next piece.
@@ -251,6 +249,12 @@ graph LR
    A tie over a line break becomes two halves, one in each system.
    `SystemLayout` draws the ties, the slurs and the tuplet brackets.
    See `docs/decisions/0015-elements-across-measures.md`.
+   `SystemLayout::fitConnections` then grows the box of each system over them.
+   The systems stand one under the other in a `PageLayout`, inside the page margins.
+   Each stands 2 staff spaces under the box of the one before, and its top line at least 8 staff spaces under the bottom line of the one before.
+   A system that does not fit goes to a new page, and the pages stand one under the other.
+   The size of a page and its margins come from the `PageFormat` given to `LayoutInflater::inflate`, which is A4 paper in the app.
+   See `docs/decisions/0043-pages-on-paper.md`.
 9. `ViewInflater` creates one `View` per `Layout`.
    Pages, systems, measures and staves get `PageView`, `SystemView`, `MeasureView` and `StaffView`.
    A system header and a courtesy key signature also get a `MeasureView`.

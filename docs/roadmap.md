@@ -275,9 +275,9 @@ See `docs/decisions/0059-accidental-keys-and-shift-commands.md`.
 
 Check a bug off when it is fixed.
 
-- [ ] Stems and flags are drawn outside the bounding boxes.
+- [x] Stems and flags are drawn outside the bounding boxes.
   A flag can hit the next note, and only the gap between systems keeps them from being cut off.
-  See the `FIXME` in `core/LayoutInflater.cpp`.
+  See `docs/decisions/0062-stems-in-the-bounding-boxes.md`.
 - [x] `ChordCommand::description` still has a `PROVISIONAL` debug text.
   Descriptions are now traced by category. See `docs/decisions/0061-debug-output-by-category.md`.
 - [x] The status bar does not say why a key was refused.
