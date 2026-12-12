@@ -106,11 +106,19 @@ Window {
     }
 
     // DocumentManager shows the errors and the warnings of the files that it opens here too.
+    // A message with details goes to MessageWindow, and one without to the native MessageDialog.
     function showMessage(text, informativeText, detailedText) {
-        messageDialog.text = text
-        messageDialog.informativeText = informativeText
-        messageDialog.detailedText = detailedText
-        messageDialog.open()
+        if (detailedText === "") {
+            messageDialog.text = text
+            messageDialog.informativeText = informativeText
+            messageDialog.open()
+            return
+        }
+        messageWindow.text = text
+        messageWindow.informativeText = informativeText
+        messageWindow.detailedText = detailedText
+        messageWindow.show()
+        messageWindow.requestActivate()
     }
 
     MainCanvas {
@@ -224,6 +232,13 @@ Window {
                 rootWindow.cancelClose()
             }
         }
+    }
+
+    MessageWindow {
+        id: messageWindow
+        objectName: "messageWindow"
+        transientParent: rootWindow
+        onVisibleChanged: rootWindow.restoreFocus(visible)
     }
 
     MessageDialog {

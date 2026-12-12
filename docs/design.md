@@ -473,7 +473,9 @@ When no file opens at startup, an empty document opens.
 The files that do not open, at startup or from another instance, are listed in a message in the last window.
 The warnings of the files that open are in the same message, so that windows do not stack messages.
 A file opened from a window shows its warnings in its own window.
-The message is the `MessageDialog` of `DocumentWindow.qml`: a line for each kind of warning, with how many there are and where the first is, and every warning with its place in the details.
+The message has a line for each kind of warning, with how many there are and where the first is, and every warning with its place in the details.
+`MessageWindow.qml` shows a message with details, with the details in a text area that scrolls and can be copied.
+`MessageDialog` shows them only in a dialog that Qt draws itself on macOS, so it is kept for messages without details, such as an error of a save.
 
 ## Tests
 

@@ -405,8 +405,8 @@ TEST_F(AppTest, WarningsOfAFileAreShownWithTheirPlaces)
     ASSERT_TRUE(window);
 
     EXPECT_EQ(window->title(), "skipped-notation.json");
-    ASSERT_TRUE(dialogVisible(window, "messageDialog"));
-    auto *dialog = window->findChild<QObject *>("messageDialog");
+    ASSERT_TRUE(dialogVisible(window, "messageWindow"));
+    auto *dialog = window->findChild<QObject *>("messageWindow");
     EXPECT_EQ(dialog->property("text").toString(), "Some notation in skipped-notation.json was skipped.");
     auto summary = dialog->property("informativeText").toString();
     EXPECT_TRUE(summary.contains("Grace notes are skipped, in part 1, measure 2.")) << summary.toStdString();

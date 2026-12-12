@@ -55,6 +55,7 @@ if(KEYSCORE_BUILD_APP)
         OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/Application
         QML_FILES
             DocumentWindow.qml
+            MessageWindow.qml
     )
 
     target_link_libraries(keyscore-app
