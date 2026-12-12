@@ -29,7 +29,7 @@ class MNXExamplesTest : public testing::TestWithParam<std::string> {};
 TEST_P(MNXExamplesTest, LoadsAndRenders)
 {
     auto path = std::string(KEYSCORE_MNX_EXAMPLES_DIR) + "/" + GetParam();
-    auto document = Document::fromFile(path, test::resourcePath("mnx-schema.json"));
+    auto document = Document::fromFile(path);
     ASSERT_TRUE(document) << document.error();
 
     auto controller = test::makeController(std::move(document.value()), {1200, 300});
@@ -41,7 +41,7 @@ TEST_P(MNXExamplesTest, LoadsAndRenders)
 TEST_P(MNXExamplesTest, SavesAndReadsBack)
 {
     auto path = std::string(KEYSCORE_MNX_EXAMPLES_DIR) + "/" + GetParam();
-    auto document = Document::fromFile(path, test::resourcePath("mnx-schema.json"));
+    auto document = Document::fromFile(path);
     ASSERT_TRUE(document) << document.error();
 
     auto reloaded = test::reloaded(*document);

@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 
 #include <expected>
+#include <filesystem>
 #include <memory>
 #include <string>
 
@@ -38,7 +39,10 @@ std::string mnx(const Document &document);
 // A slur is written by the times of its events.
 std::string describe(const Document &document);
 
-// Saves `document` to a temporary MNX file, and reads it back.
+// Validates the MNX file at `path` against the MNX schema, as every file that Keyscore saves must pass.
+std::expected<void, std::string> validateMNX(const std::filesystem::path &path);
+
+// Saves `document` to a temporary MNX file, validates it, and reads it back.
 std::expected<Document, std::string> reloaded(const Document &document);
 
 // Compares the drawing with tests/snapshots/<name>.svg.

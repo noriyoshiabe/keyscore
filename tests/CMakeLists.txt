@@ -10,6 +10,14 @@ set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
+# Keyscore reads files without the schema, and the tests validate the files that it saves.
+FetchContent_Declare(json_schema_validator
+    GIT_REPOSITORY https://github.com/pboettch/json-schema-validator.git
+    GIT_TAG 2.4.0
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(json_schema_validator)
+
 add_executable(keyscore-tests
     TestMain.cpp
     TestSupport.cpp
@@ -41,11 +49,13 @@ target_link_libraries(keyscore-tests
         GTest::gtest
         keyscore-painter
         keyscore-core
+        nlohmann_json_schema_validator::validator
 )
 
 target_compile_definitions(keyscore-tests
     PRIVATE
         KEYSCORE_MNX_EXAMPLES_DIR="${KEYSCORE_MNX_EXAMPLES_DIR}"
+        KEYSCORE_MNX_SCHEMA="${KEYSCORE_MNX_SCHEMA}"
         KEYSCORE_SNAPSHOT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/snapshots"
         KEYSCORE_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
 )

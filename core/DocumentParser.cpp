@@ -230,9 +230,9 @@ std::expected<Fraction, std::string> parseNoteValueQuantity(const MNX::NoteValue
 
 }
 
-std::expected<Document, std::string> DocumentParser::parseFromFile(const std::filesystem::path &filepath, const std::filesystem::path &schemaPath)
+std::expected<Document, std::string> DocumentParser::parseFromFile(const std::filesystem::path &filepath)
 {
-    auto mnx = MNX::load(filepath, schemaPath);
+    auto mnx = MNX::load(filepath);
     if (!mnx) {
         return std::unexpected(mnx.error());
     }
@@ -538,6 +538,8 @@ std::expected<void, std::string> DocumentParser::parseSequence(const MNX::Sequen
                                      [&](const MNX::Tuplet &mnxTuplet) { return parseTuplet(mnxTuplet); },
                                      [&](const MNX::MultiNoteTremolo &mnxTremolo) { return skip(parseNoteValueQuantity(mnxTremolo.outer)); },
                                      [&](const MNX::Space &mnxSpace) { return skip(parseFraction(mnxSpace.duration)); },
+                                     // Its time is not known, so the events after it come earlier than they should.
+                                     [&](const MNX::UnknownContent &) { return std::expected<void, std::string>{}; },
                                  },
                                  mnxSequenceContent);
         if (!result) {

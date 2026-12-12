@@ -116,7 +116,11 @@ graph TD
 It reads the document on each call and keeps nothing.
 See `docs/decisions/0007-context-resolver.md`.
 
-`MNX` in `core/MNX.h` maps the MNX JSON to C++ structs and validates it against the schema.
+`MNX` in `core/MNX.h` maps the MNX JSON to C++ structs.
+It does not validate a file against the MNX schema, and skips the properties that it does not know, so a file from a newer MNX still opens.
+A value of the wrong type, or a property that is missing, is an error that names its place in the JSON.
+The tests validate every file that Keyscore saves.
+See `docs/decisions/0063-read-mnx-leniently.md`.
 ### Reading and saving MNX
 
 `DocumentParser` converts `MNX` to `Document`.
@@ -133,6 +137,7 @@ Then it joins the note events that are tied in every note into one, unless they 
 A slur that started or ended on a joined event starts or ends on the event they become.
 It skips grace notes, the notes of a drum kit, multi-note tremolos and spaces, but keeps the time that they take.
 So the events after them stay in place, and the layout fills the empty time with rests.
+It also skips content of a type that it does not know, whose time it cannot know, so the events after it come earlier.
 
 `DocumentWriter` converts `Document` to `MNX`, and `Document::save` writes it with `MNX::save`.
 `MNX::save` writes to a file next to the target and renames it over the target, so a failed save leaves the old file.
@@ -154,7 +159,7 @@ See `docs/decisions/0032-mnx-writer.md`.
 - `DocumentParser` reads the rests of MNX as empty time, and joins tied notes into one event.
   So a saved document reads back as it was.
   Only a tuplet over a barline reads back as two tuplets.
-- What `DocumentParser` skips is lost: grace notes, the notes of a drum kit, transpositions that are not by octaves, string configs after the start, the vendor data of others, tremolos, beams, articulations, dynamics, lyrics, layouts, and the voice names of sequences.
+- What `DocumentParser` skips is lost: grace notes, the notes of a drum kit, transpositions that are not by octaves, string configs after the start, the vendor data of others, tremolos, beams, articulations, dynamics, lyrics, layouts, the voice names of sequences, and the properties and content that it does not know.
 
 ## Rendering pipeline
 
@@ -477,4 +482,5 @@ A warning from QML, such as a name that does not resolve, fails the test, becaus
 
 Saving is checked by reading back.
 Every MNX example and every document of the snapshot tests is saved and read back.
+The saved file must pass the MNX schema, which `test::validateMNX` checks with json-schema-validator, a library that only the tests link.
 The document read back must be saved as the same MNX, and must draw the same, unless the editor state or a tuplet over a barline is drawn.

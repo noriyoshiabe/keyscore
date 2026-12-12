@@ -169,9 +169,9 @@ Document Document::newDocument()
     return document;
 }
 
-std::expected<Document, std::string> Document::fromFile(const std::filesystem::path &filepath, const std::filesystem::path &schemaPath)
+std::expected<Document, std::string> Document::fromFile(const std::filesystem::path &filepath)
 {
-    return DocumentParser::parseFromFile(filepath, schemaPath);
+    return DocumentParser::parseFromFile(filepath);
 }
 
 std::expected<void, std::string> Document::save(const std::filesystem::path &filepath) const

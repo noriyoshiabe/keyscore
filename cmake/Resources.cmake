@@ -4,7 +4,8 @@
 # - MNX JSON schema and example documents (W3C Music Notation Community Group)
 #
 # Both are pinned to a commit so that layout and snapshot tests stay
-# reproducible. They are copied next to the executable under "resources/".
+# reproducible. The font is copied next to the executable under "resources/".
+# The tests read the schema and the examples where CMake fetched them.
 
 include(FetchContent)
 
@@ -26,8 +27,9 @@ set(KEYSCORE_RESOURCE_FILES
     ${bravura_SOURCE_DIR}/redist/otf/Bravura.otf
     ${bravura_SOURCE_DIR}/redist/Bravura.json
     ${bravura_SOURCE_DIR}/redist/OFL.txt
-    ${mnx_SOURCE_DIR}/docs/mnx-schema.json
 )
+
+set(KEYSCORE_MNX_SCHEMA ${mnx_SOURCE_DIR}/docs/mnx-schema.json)
 
 set(KEYSCORE_MNX_EXAMPLES_DIR ${mnx_SOURCE_DIR}/doctools/media/examples/json)
 

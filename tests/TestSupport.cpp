@@ -8,6 +8,7 @@
 #include "core/MusicFont.h"
 #include "core/Tuning.h"
 #include "core/Type.h"
+#include "core/Util.h"
 
 #include <QByteArray>
 #include <QCoreApplication>
@@ -19,10 +20,15 @@
 #include <QString>
 #include <QTemporaryDir>
 #include <gtest/gtest.h>
+#include <nlohmann/json-schema.hpp>
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <exception>
 #include <expected>
+#include <filesystem>
 #include <format>
+#include <fstream>
 #include <iterator>
 #include <memory>
 #include <stdexcept>
@@ -193,6 +199,37 @@ std::string describe(const Document &document)
     return text;
 }
 
+namespace {
+
+class SchemaErrors : public nlohmann::json_schema::basic_error_handler {
+public:
+    std::vector<std::string> errors;
+
+    void error(const nlohmann::json::json_pointer &pointer, const nlohmann::json &, const std::string &message) override
+    {
+        errors.push_back(pointer.to_string() + ": " + message);
+    }
+};
+
+}
+
+std::expected<void, std::string> validateMNX(const std::filesystem::path &path)
+{
+    try {
+        nlohmann::json_schema::json_validator validator;
+        validator.set_root_schema(nlohmann::json::parse(std::ifstream(KEYSCORE_MNX_SCHEMA)));
+        SchemaErrors errors;
+        validator.validate(nlohmann::json::parse(std::ifstream(path)), errors);
+        if (!errors.errors.empty()) {
+            return std::unexpected("Not valid MNX: " + util::join(errors.errors, ", "));
+        }
+        return {};
+    }
+    catch (const std::exception &e) {
+        return std::unexpected(std::string("Cannot validate MNX: ") + e.what());
+    }
+}
+
 std::expected<Document, std::string> reloaded(const Document &document)
 {
     QTemporaryDir dir;
@@ -203,7 +240,10 @@ std::expected<Document, std::string> reloaded(const Document &document)
     if (auto saved = document.save(path); !saved) {
         return std::unexpected(saved.error());
     }
-    return Document::fromFile(path, resourcePath("mnx-schema.json"));
+    if (auto valid = validateMNX(path); !valid) {
+        return std::unexpected(valid.error());
+    }
+    return Document::fromFile(path);
 }
 
 ::testing::AssertionResult matchesSnapshot(Controller &controller, const QString &name)

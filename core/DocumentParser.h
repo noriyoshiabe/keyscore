@@ -15,7 +15,7 @@
 
 class DocumentParser {
 public:
-    static std::expected<Document, std::string> parseFromFile(const std::filesystem::path &filepath, const std::filesystem::path &schemaPath);
+    static std::expected<Document, std::string> parseFromFile(const std::filesystem::path &filepath);
 
 private:
     DocumentParser(const MNX &mnx)

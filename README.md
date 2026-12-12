@@ -36,7 +36,7 @@ CMake options:
 | `KEYSCORE_BUILD_TESTS` | `ON` | Build the tests. |
 | `KEYSCORE_WARNINGS_AS_ERRORS` | `OFF` | Treat compiler warnings in Keyscore code as errors. |
 
-The build copies the font and the MNX schema into a `resources` folder next to each binary.
+The build copies the font into a `resources` folder next to each binary.
 
 ## Run
 

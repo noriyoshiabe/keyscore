@@ -2,7 +2,6 @@
 
 #include "Util.h"
 
-#include <nlohmann/json-schema.hpp>
 #include <nlohmann/json.hpp>
 
 #include <array>
@@ -12,7 +11,6 @@
 #include <format>
 #include <fstream>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <system_error>
 #include <vector>
@@ -233,7 +231,7 @@ struct nlohmann::adl_serializer<MNX::SequenceContent> {
             v = MNX::Space{j.at("duration").get<std::array<int64_t, 2>>()};
         }
         else {
-            throw std::runtime_error("Unknown content type: " + type);
+            v = MNX::UnknownContent{type};
         }
     }
 
@@ -245,6 +243,7 @@ struct nlohmann::adl_serializer<MNX::SequenceContent> {
                        [&](const MNX::Tuplet &tuplet) { j = {{"type", "tuplet"}, {"inner", tuplet.inner}, {"outer", tuplet.outer}, {"content", tuplet.content}}; },
                        [&](const MNX::MultiNoteTremolo &tremolo) { j = {{"type", "tremolo"}, {"outer", tremolo.outer}}; },
                        [&](const MNX::Space &space) { j = {{"type", "space"}, {"duration", space.duration}}; },
+                       [&](const MNX::UnknownContent &content) { j = {{"type", content.type}}; },
                    },
                    v);
     }
@@ -372,22 +371,7 @@ struct nlohmann::adl_serializer<MNX::Part> {
 };
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MNX, mnx, global, parts)
 
-namespace {
-
-class ErrorHandler : public nlohmann::json_schema::basic_error_handler {
-public:
-    std::vector<std::string> errors;
-
-    void error(const nlohmann::json::json_pointer &ptr, const nlohmann::json &instance, const std::string &message) override
-    {
-        std::string err_msg = "location: " + ptr.to_string() + ", error: " + message;
-        errors.push_back(err_msg);
-    }
-};
-
-}
-
-std::expected<MNX, std::string> MNX::load(const std::filesystem::path &filepath, const std::filesystem::path &schemaPath)
+std::expected<MNX, std::string> MNX::load(const std::filesystem::path &filepath)
 {
     std::ifstream file(filepath);
 
@@ -396,28 +380,13 @@ std::expected<MNX, std::string> MNX::load(const std::filesystem::path &filepath,
     }
 
     try {
-        std::ifstream schemaFile(schemaPath);
-        nlohmann::json schema;
-        schemaFile >> schema;
-
-        nlohmann::json_schema::json_validator validator;
-        validator.set_root_schema(schema);
-
-        auto jsonData = nlohmann::json::parse(file);
-
-        ErrorHandler errHandler;
-        validator.validate(jsonData, errHandler);
-
-        if (!errHandler.errors.empty()) {
-            return std::unexpected(std::format("Failed to validate MNX schema. filepath={}: e={}", util::utf8(filepath), util::join(errHandler.errors, ", ")));
-        }
-
-        return jsonData.get<MNX>();
+        return nlohmann::json::parse(file).get<MNX>();
     }
     catch (const nlohmann::json::parse_error &e) {
         return std::unexpected(std::format("Failed to parse document. filepath={}: e={}", util::utf8(filepath), e.what()));
     }
-    // The schema should rule these out, but a value can still not fit the C++ type it is read into.
+    // A value that does not fit the C++ type it is read into, or a property that is missing.
+    // JSON_DIAGNOSTICS puts the JSON pointer of the value in the message.
     catch (const nlohmann::json::exception &e) {
         return std::unexpected(std::format("Failed to read document. filepath={}: e={}", util::utf8(filepath), e.what()));
     }

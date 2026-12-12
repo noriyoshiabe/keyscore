@@ -13,16 +13,12 @@ FetchContent_Declare(json
     URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE
 )
+# Errors of the JSON library name the place of the value, such as /parts/0/measures/2.
+set(JSON_Diagnostics ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(json)
 
 set(nlohmann_json_VERSION "v3.12.0")
 
-FetchContent_Declare(json_schema_validator
-    GIT_REPOSITORY https://github.com/pboettch/json-schema-validator.git
-    GIT_TAG 2.4.0
-    GIT_SHALLOW TRUE
-)
-FetchContent_MakeAvailable(json_schema_validator)
 
 set(SOURCES
   Action.cpp
@@ -66,5 +62,4 @@ target_link_libraries(keyscore-core
     PUBLIC
         Freetype::Freetype
         nlohmann_json::nlohmann_json
-        nlohmann_json_schema_validator::validator
 )

@@ -260,7 +260,7 @@ public:
     std::vector<std::shared_ptr<Part>> parts;
 
     static Document newDocument();
-    static std::expected<Document, std::string> fromFile(const std::filesystem::path &filepath, const std::filesystem::path &schemaPath);
+    static std::expected<Document, std::string> fromFile(const std::filesystem::path &filepath);
     std::expected<void, std::string> save(const std::filesystem::path &filepath) const;
 
     void setTimeSignature(std::shared_ptr<TimeSignature> timeSignature);

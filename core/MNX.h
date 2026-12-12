@@ -123,7 +123,12 @@ struct MNX {
         std::array<int64_t, 2> duration;
     };
 
-    using SequenceContent = std::variant<Event, Grace, Tuplet, MultiNoteTremolo, Space>;
+    // Content of a type that Keyscore does not know, such as from a newer MNX. How long it takes is not known.
+    struct UnknownContent {
+        std::string type;
+    };
+
+    using SequenceContent = std::variant<Event, Grace, Tuplet, MultiNoteTremolo, Space, UnknownContent>;
 
     // A rest for the whole measure, whatever its length.
     // Keyscore reads the measure as empty, and the layout draws the rest.
@@ -178,7 +183,9 @@ struct MNX {
     GlobalData global;
     std::vector<Part> parts;
 
-    static std::expected<MNX, std::string> load(const std::filesystem::path &filepath, const std::filesystem::path &schemaPath);
+    // Reads a file without validating it against the MNX schema, so that a file with a property that Keyscore does not know still opens.
+    // The tests validate the files that Keyscore saves. See docs/decisions/0063-read-mnx-leniently.md.
+    static std::expected<MNX, std::string> load(const std::filesystem::path &filepath);
     std::string dump() const;
     std::expected<void, std::string> save(const std::filesystem::path &filepath) const;
 };

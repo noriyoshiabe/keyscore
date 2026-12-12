@@ -287,7 +287,7 @@ Check a bug off when it is fixed.
   Copy them with `copyfile` on macOS.
   Write a file with hard links in place, as GLib and Vim do.
   Linux and Windows wait for the checks on those systems in "Later".
-- [ ] A file opens only if it passes the MNX schema, which allows no property that it does not know.
+- [x] A file opens only if it passes the MNX schema, which allows no property that it does not know.
   A file with a newer MNX feature does not open at all.
   Read leniently: do not validate on load, or only warn, and keep the validation of saved files in the tests.
   `MNX::load` must then also catch the exception for an unknown content type.

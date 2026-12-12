@@ -209,7 +209,7 @@ std::expected<Document, QString> DocumentManager::load(const QString &filePath)
 {
     // A file that fails to open must not close the windows that are open. See docs/decisions/0003-error-handling.md.
     try {
-        auto document = Document::fromFile(qtconv::path(filePath), qtconv::path(resourceDir + "/mnx-schema.json"));
+        auto document = Document::fromFile(qtconv::path(filePath));
         if (!document) {
             qCritical("Cannot open %s: %s", qUtf8Printable(filePath), document.error().c_str());
             return std::unexpected(QString::fromStdString(document.error()));

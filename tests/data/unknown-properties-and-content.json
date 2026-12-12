@@ -1,0 +1,22 @@
+{
+  "mnx": {"version": 1},
+  "futureProperty": {"anything": true},
+  "global": {"measures": [{"time": {"count": 4, "unit": 4}, "futureProperty": 1}]},
+  "parts": [
+    {
+      "measures": [
+        {
+          "sequences": [
+            {
+              "content": [
+                {"duration": {"base": "quarter"}, "notes": [{"pitch": {"step": "C", "octave": 4}, "futureProperty": "x"}]},
+                {"type": "futureContent", "duration": {"base": "quarter"}},
+                {"duration": {"base": "quarter"}, "notes": [{"pitch": {"step": "D", "octave": 4}}]}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

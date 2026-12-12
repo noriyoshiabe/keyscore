@@ -154,7 +154,7 @@ TEST_F(AppTest, SaveWritesTheFileAndClearsTheMark)
 
     EXPECT_EQ(window->title(), "score.json");
     EXPECT_FALSE(canvas(window)->controller->editor->slur);
-    auto saved = Document::fromFile(qtconv::path(path), qtconv::path(QCoreApplication::applicationDirPath() + "/resources/mnx-schema.json"));
+    auto saved = Document::fromFile(qtconv::path(path));
     ASSERT_TRUE(saved) << saved.error();
     EXPECT_EQ(saved->parts[0]->staffs[0]->voices[0]->events.size(), 1u);
 }
@@ -294,7 +294,7 @@ TEST_F(AppTest, SaveAndCloseSavesToTheFile)
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 
     EXPECT_TRUE(manager->windows().empty());
-    auto saved = Document::fromFile(qtconv::path(path), qtconv::path(QCoreApplication::applicationDirPath() + "/resources/mnx-schema.json"));
+    auto saved = Document::fromFile(qtconv::path(path));
     ASSERT_TRUE(saved) << saved.error();
     EXPECT_EQ(saved->parts[0]->staffs[0]->voices[0]->events.size(), 1u);
 }

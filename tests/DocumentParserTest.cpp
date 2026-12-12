@@ -17,7 +17,7 @@ namespace {
 std::expected<Document, std::string> loadExample(const std::string &name)
 {
     auto path = std::string(KEYSCORE_MNX_EXAMPLES_DIR) + "/" + name + ".json";
-    return Document::fromFile(path, test::resourcePath("mnx-schema.json"));
+    return Document::fromFile(path);
 }
 
 }
@@ -25,10 +25,28 @@ std::expected<Document, std::string> loadExample(const std::string &name)
 TEST(DocumentParserTest, ReturnsAnErrorForAValueOfTheWrongType)
 {
     auto data = std::string(KEYSCORE_TEST_DATA_DIR) + "/";
-    auto document = Document::fromFile(data + "octave-as-text.json", data + "accept-anything.schema.json");
+    auto document = Document::fromFile(data + "octave-as-text.json");
 
     ASSERT_FALSE(document);
     EXPECT_NE(document.error().find("Failed to read document"), std::string::npos) << document.error();
+    // The error names the place of the value.
+    EXPECT_NE(document.error().find("/parts/0/measures/0/sequences/0/content/0/notes/0/pitch/octave"), std::string::npos) << document.error();
+}
+
+TEST(DocumentParserTest, ReadsAFileWithPropertiesAndContentThatItDoesNotKnow)
+{
+    auto data = std::string(KEYSCORE_TEST_DATA_DIR) + "/";
+    auto document = Document::fromFile(data + "unknown-properties-and-content.json");
+    ASSERT_TRUE(document) << document.error();
+
+    // The schema allows no property that it does not know, so only the tests validate files.
+    EXPECT_FALSE(test::validateMNX(data + "unknown-properties-and-content.json"));
+
+    // The content that it does not know takes no time.
+    auto &events = document->parts[0]->staffs[0]->voices[0]->events;
+    ASSERT_EQ(events.size(), 2u);
+    EXPECT_EQ(events.begin()->first, Fraction(0, 1));
+    EXPECT_EQ(std::next(events.begin())->first, Fraction(1, 4));
 }
 
 TEST(DocumentParserTest, ReadsKeySignatures)
@@ -199,7 +217,7 @@ TEST(DocumentParserTest, ReadsTheSlursOfTheNotesOfAChordAsOne)
 TEST(DocumentParserTest, ReadsTablatureInWrittenPitch)
 {
     auto data = std::string(KEYSCORE_TEST_DATA_DIR) + "/";
-    auto document = Document::fromFile(data + "guitar-tablature.json", test::resourcePath("mnx-schema.json"));
+    auto document = Document::fromFile(data + "guitar-tablature.json");
     ASSERT_TRUE(document) << document.error();
 
     auto &part = document->parts[0];
