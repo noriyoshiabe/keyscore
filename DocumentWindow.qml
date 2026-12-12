@@ -56,7 +56,7 @@ Window {
     // Returns whether it was saved.
     function showSaveError(error) {
         if (error !== "") {
-            showError(qsTr("The document could not be saved."), error)
+            showMessage(qsTr("The document could not be saved."), error, "")
         }
         return error === ""
     }
@@ -105,10 +105,12 @@ Window {
         }
     }
 
-    function showError(text, detail) {
-        errorDialog.text = text
-        errorDialog.informativeText = detail
-        errorDialog.open()
+    // DocumentManager shows the errors and the warnings of the files that it opens here too.
+    function showMessage(text, informativeText, detailedText) {
+        messageDialog.text = text
+        messageDialog.informativeText = informativeText
+        messageDialog.detailedText = detailedText
+        messageDialog.open()
     }
 
     MainCanvas {
@@ -181,7 +183,7 @@ Window {
         onAccepted: {
             const error = rootWindow.documentManager.open(selectedFile, rootWindow)
             if (error !== "") {
-                rootWindow.showError(qsTr("The file could not be opened."), error)
+                rootWindow.showMessage(qsTr("The file could not be opened."), error, "")
             }
         }
     }
@@ -225,8 +227,8 @@ Window {
     }
 
     MessageDialog {
-        id: errorDialog
-        objectName: "errorDialog"
+        id: messageDialog
+        objectName: "messageDialog"
         onVisibleChanged: rootWindow.restoreFocus(visible)
         buttons: MessageDialog.Ok
         modality: Qt.ApplicationModal

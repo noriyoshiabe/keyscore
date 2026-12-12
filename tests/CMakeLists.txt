@@ -85,6 +85,11 @@ if(KEYSCORE_BUILD_APP)
             keyscore-appplugin
     )
 
+    target_compile_definitions(keyscore-app-tests
+        PRIVATE
+            KEYSCORE_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
+    )
+
     keyscore_enable_warnings(keyscore-app-tests)
     keyscore_copy_resources(keyscore-app-tests)
 

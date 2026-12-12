@@ -6,6 +6,7 @@
 #include "core/Controller.h"
 #include "core/Document.h"
 #include "core/MusicFont.h"
+#include "core/ParseWarning.h"
 #include "core/Util.h"
 
 #include <QCoreApplication>
@@ -19,6 +20,8 @@
 #include <QRect>
 #include <QScreen>
 #include <QSettings>
+#include <QStringList>
+#include <QVariant>
 #include <QtLogging>
 #include <algorithm>
 #include <exception>
@@ -48,6 +51,34 @@ QRect fitOnScreen(QRect geometry)
     geometry.moveLeft(std::clamp(geometry.left(), available.left(), available.right() - geometry.width() + 1));
     geometry.moveTop(std::clamp(geometry.top(), available.top(), available.bottom() - geometry.height() + 1));
     return geometry;
+}
+
+// Adds a line for each kind of the warnings to `summary`, in the order that the kinds first come, with how many there are and where the first is.
+// Adds a line for each warning, with its place, to `details`.
+// `prefix`, such as the name of the file, starts each line.
+void describeWarnings(const QString &prefix, const std::vector<ParseWarning> &warnings, QStringList &summary, QStringList &details)
+{
+    std::vector<ParseWarningKind> kinds;
+    for (auto &warning : warnings) {
+        if (!std::ranges::contains(kinds, warning.kind)) {
+            kinds.push_back(warning.kind);
+        }
+    }
+    for (auto kind : kinds) {
+        auto count = static_cast<int>(std::ranges::count(warnings, kind, &ParseWarning::kind));
+        auto &first = *std::ranges::find(warnings, kind, &ParseWarning::kind);
+        auto message = QString::fromStdString(parseWarningMessage(kind));
+        auto place = QString::fromStdString(parseWarningPlace(first));
+        if (count == 1) {
+            summary.append(DocumentManager::tr("%1%2, in %3.").arg(prefix, message, place));
+        }
+        else {
+            summary.append(DocumentManager::tr("%1%2, in %n places from %3.", "", count).arg(prefix, message, place));
+        }
+    }
+    for (auto &warning : warnings) {
+        details.append(QStringLiteral("%1%2: %3").arg(prefix, QString::fromStdString(parseWarningPlace(warning)), QString::fromStdString(parseWarningMessage(warning.kind))));
+    }
 }
 
 }
@@ -112,9 +143,14 @@ void DocumentManager::listen()
 void DocumentManager::openFiles(const QStringList &filePaths)
 {
     QStringList errors;
+    std::vector<std::pair<QString, std::vector<ParseWarning>>> warned;
     for (const QString &path : filePaths) {
-        if (auto error = openFile(path); !error.isEmpty()) {
-            errors.append(error);
+        auto opened = openFile(path);
+        if (!opened) {
+            errors.append(opened.error());
+        }
+        else if (!opened->empty()) {
+            warned.emplace_back(QFileInfo(path).fileName(), std::move(*opened));
         }
     }
 
@@ -123,10 +159,31 @@ void DocumentManager::openFiles(const QStringList &filePaths)
         newDocument();
     }
 
-    if (!errors.isEmpty()) {
-        auto text = errors.size() == 1 ? tr("The file could not be opened.") : tr("Some files could not be opened.");
-        QMetaObject::invokeMethod(documentWindows.back(), "showError", QVariant(text), QVariant(errors.join("\n")));
+    // One message for all files, since a message for each window would stack them.
+    QStringList summary;
+    QStringList details;
+    for (auto &[fileName, warnings] : warned) {
+        describeWarnings(warned.size() == 1 ? QString() : fileName + ": ", warnings, summary, details);
     }
+    QString text;
+    if (!errors.isEmpty() && !warned.empty()) {
+        text = tr("Some files could not be opened, and some notation was skipped.");
+    }
+    else if (!errors.isEmpty()) {
+        text = errors.size() == 1 ? tr("The file could not be opened.") : tr("Some files could not be opened.");
+    }
+    else if (!warned.empty()) {
+        text = warned.size() == 1 ? tr("Some notation in %1 was skipped.").arg(warned.front().first) : tr("Some notation was skipped in %n files.", "", static_cast<int>(warned.size()));
+    }
+    else {
+        return;
+    }
+    showMessage(documentWindows.back(), text, (errors + summary).join("\n"), details.join("\n"));
+}
+
+void DocumentManager::showMessage(QQuickWindow *window, const QString &text, const QString &informativeText, const QString &detailedText)
+{
+    QMetaObject::invokeMethod(window, "showMessage", QVariant(text), QVariant(informativeText), QVariant(detailedText));
 }
 
 void DocumentManager::newDocument()
@@ -151,10 +208,15 @@ QString DocumentManager::open(const QUrl &url, QQuickWindow *from)
     auto *fromCanvas = from ? from->findChild<MainCanvas *>("mainCanvas") : nullptr;
     bool replaces = fromCanvas && fromCanvas->filePath().isEmpty() && !fromCanvas->modified();
 
-    // TODO: Show the warnings of the document.
-    createWindow(std::move(document->document), filePath, replaces ? std::optional(from->geometry()) : std::nullopt);
+    auto *window = createWindow(std::move(document->document), filePath, replaces ? std::optional(from->geometry()) : std::nullopt);
     if (replaces) {
         from->close();
+    }
+    if (!document->warnings.empty()) {
+        QStringList summary;
+        QStringList details;
+        describeWarnings(QString(), document->warnings, summary, details);
+        showMessage(window, tr("Some notation in %1 was skipped.").arg(QFileInfo(filePath).fileName()), summary.join("\n"), details.join("\n"));
     }
     return {};
 }
@@ -223,7 +285,7 @@ std::expected<ParsedDocument, QString> DocumentManager::load(const QString &file
     }
 }
 
-QString DocumentManager::openFile(const QString &filePath)
+std::expected<std::vector<ParseWarning>, QString> DocumentManager::openFile(const QString &filePath)
 {
     if (auto *window = findWindow(filePath)) {
         activateWindow(window);
@@ -232,11 +294,10 @@ QString DocumentManager::openFile(const QString &filePath)
 
     auto document = load(filePath);
     if (!document) {
-        return document.error();
+        return std::unexpected(document.error());
     }
-    // TODO: Show the warnings of the document.
     createWindow(std::move(document->document), filePath);
-    return {};
+    return std::move(document->warnings);
 }
 
 // Paths are compared with links and relative parts resolved, so that one file never opens in two windows.

@@ -2,6 +2,7 @@
 
 #include "core/Document.h"
 #include "core/MusicFont.h"
+#include "core/ParseWarning.h"
 
 #include <QLocalServer>
 #include <QObject>
@@ -40,13 +41,14 @@ public:
 
     // Receives the files that the next instances of the app forward.
     void listen();
-    // Opens each file in its own window, and shows the reasons of the files that do not open.
+    // Opens each file in its own window, and shows in one message the reasons of the files that do not open and the warnings of those that do.
     // With no window open after them, an empty document opens.
     void openFiles(const QStringList &filePaths);
 
     Q_INVOKABLE void newDocument();
     // Opens the file in a new window, or brings forward the window that already has it.
     // When `from` is untitled and has no changes, the new window takes its place.
+    // The new window shows the warnings of the file.
     // Returns the reason when the file does not open, or an empty string.
     Q_INVOKABLE QString open(const QUrl &url, QQuickWindow *from);
 
@@ -75,8 +77,10 @@ private:
 
     std::expected<ParsedDocument, QString> load(const QString &filePath);
     // Opens the file, or brings forward the window that already has it.
-    // Returns the reason when the file does not open, or an empty string.
-    QString openFile(const QString &filePath);
+    // Returns the warnings of the file, none when its window was open, or the reason when the file does not open.
+    std::expected<std::vector<ParseWarning>, QString> openFile(const QString &filePath);
+    // Shows a message in `window`. `detailedText` is shown on request, and can be long.
+    void showMessage(QQuickWindow *window, const QString &text, const QString &informativeText, const QString &detailedText = QString());
     QQuickWindow *findWindow(const QString &filePath);
     QQuickWindow *createWindow(Document document, const QString &filePath, std::optional<QRect> geometry = std::nullopt);
     // Where a new window goes: a little below and right of the last window, or where the last window was before the app quit.

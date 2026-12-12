@@ -181,7 +181,7 @@ TEST_F(AppTest, FailedSaveShowsTheError)
     ASSERT_TRUE(dialogVisible(window, "saveDialog"));
     chooseSaveFile(window, dir.filePath("missing/score.json"));
 
-    EXPECT_TRUE(dialogVisible(window, "errorDialog"));
+    EXPECT_TRUE(dialogVisible(window, "messageDialog"));
     EXPECT_EQ(window->title(), "Untitled*");
 }
 
@@ -393,9 +393,25 @@ TEST_F(AppTest, FilesThatDoNotOpenAtStartAreShown)
     ASSERT_TRUE(window);
 
     EXPECT_EQ(window->title(), "Untitled");
-    ASSERT_TRUE(dialogVisible(window, "errorDialog"));
-    auto detail = window->findChild<QObject *>("errorDialog")->property("informativeText").toString();
+    ASSERT_TRUE(dialogVisible(window, "messageDialog"));
+    auto detail = window->findChild<QObject *>("messageDialog")->property("informativeText").toString();
     EXPECT_TRUE(detail.contains("missing.json")) << detail.toStdString();
+}
+
+TEST_F(AppTest, WarningsOfAFileAreShownWithTheirPlaces)
+{
+    manager->openFiles({QStringLiteral(KEYSCORE_TEST_DATA_DIR "/skipped-notation.json")});
+    auto *window = onlyWindow();
+    ASSERT_TRUE(window);
+
+    EXPECT_EQ(window->title(), "skipped-notation.json");
+    ASSERT_TRUE(dialogVisible(window, "messageDialog"));
+    auto *dialog = window->findChild<QObject *>("messageDialog");
+    EXPECT_EQ(dialog->property("text").toString(), "Some notation in skipped-notation.json was skipped.");
+    auto summary = dialog->property("informativeText").toString();
+    EXPECT_TRUE(summary.contains("Grace notes are skipped, in part 1, measure 2.")) << summary.toStdString();
+    auto details = dialog->property("detailedText").toString();
+    EXPECT_EQ(details.split("\n").size(), 4) << details.toStdString();
 }
 
 TEST_F(AppTest, FileWithNonASCIINameOpensAndSaves)

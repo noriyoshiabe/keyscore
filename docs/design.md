@@ -470,7 +470,10 @@ See `docs/decisions/0064-warnings-when-reading.md`.
 `MainCanvas` and `DocumentManager` catch the exceptions at each entry point from Qt and log them with `qCritical`.
 A file that does not open leaves the other windows open.
 When no file opens at startup, an empty document opens.
-The files that do not open, at startup or from another instance, are listed in an error message in the last window.
+The files that do not open, at startup or from another instance, are listed in a message in the last window.
+The warnings of the files that open are in the same message, so that windows do not stack messages.
+A file opened from a window shows its warnings in its own window.
+The message is the `MessageDialog` of `DocumentWindow.qml`: a line for each kind of warning, with how many there are and where the first is, and every warning with its place in the details.
 
 ## Tests
 
