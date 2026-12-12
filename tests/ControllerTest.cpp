@@ -574,6 +574,36 @@ TEST(ControllerTest, SpaceWithATupletValueStartsAnEmptyTuplet)
     EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{1, 12}, {1, 6}}));
 }
 
+TEST(ControllerTest, NoteWithoutTheRatioOfTheTupletIsRefused)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num8, Key::Slash, Key::Num3, Key::Space, Key::Num4, Key::Enter, Key::C});
+
+    EXPECT_TRUE(cursorVoice(*controller).events.empty());
+    EXPECT_EQ(controller->statusText(), "Note value: quarter    Octave: 4    Voice: 1    The tuplet here is 3:2, so type a note value with / 3");
+
+    type(*controller, Key::Escape);
+    EXPECT_EQ(controller->statusText(), "Note value: quarter    Octave: 4    Voice: 1");
+}
+
+TEST(ControllerTest, NoteInAFullPartOfATupletIsRefused)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num8, Key::Slash, Key::Num3, Key::Enter, Key::C, Key::D, Key::E, Key::Left, Key::F});
+
+    EXPECT_EQ(cursorVoice(*controller).events.size(), 3u);
+    EXPECT_EQ(controller->editor->notice, "The tuplet has no empty part here");
+}
+
+TEST(ControllerTest, RestLongerThanTheEmptyPartOfATupletIsRefused)
+{
+    auto controller = makeController();
+    type(*controller, {Key::Num8, Key::Slash, Key::Num3, Key::Enter, Key::C, Key::Num2, Key::Slash, Key::Num3, Key::Space});
+
+    EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 12));
+    EXPECT_EQ(controller->editor->notice, "The note value is longer than the empty part of the tuplet");
+}
+
 TEST(ControllerTest, BackspaceTakesOutATupletWithOnlyRests)
 {
     auto controller = makeController();

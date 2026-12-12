@@ -280,7 +280,7 @@ Check a bug off when it is fixed.
   See the `FIXME` in `core/LayoutInflater.cpp`.
 - [x] `ChordCommand::description` still has a `PROVISIONAL` debug text.
   Descriptions are now traced by category. See `docs/decisions/0061-debug-output-by-category.md`.
-- [ ] The status bar does not say why a key was refused.
+- [x] The status bar does not say why a key was refused.
   See `docs/decisions/0027-filling-tuplets.md`.
 - [ ] A save loses the owner, the ACLs and the extended attributes of the file, such as the tags of the macOS Finder, and breaks hard links.
   See `docs/decisions/0041-keep-links-and-permissions.md`.

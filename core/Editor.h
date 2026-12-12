@@ -76,7 +76,7 @@ public:
 
     // `alter` is none to take the alter in effect.
     // Both return the ID of the note, which is the one already in the chord for a pitch it has.
-    // None when the chord has no room at the cursor, in a tuplet. See ChordCommand::fits.
+    // None when the chord does not fit at the cursor, in a tuplet, and then `notice` says why. See ChordCommand::refusal.
     std::optional<ID> beginChord(NoteStep step, std::optional<int> alter = std::nullopt);
     ID addToChord(NoteStep step, std::optional<int> alter = std::nullopt);
     // The note that `fret` plays on the string of the cursor, as beginChord and addToChord enter a note name.

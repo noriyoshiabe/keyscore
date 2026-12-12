@@ -175,7 +175,8 @@ void Editor::deselect()
 std::optional<ID> Editor::beginChord(NoteStep step, std::optional<int> alter)
 {
     auto command = std::make_shared<ChordCommand>(*this, step, alter);
-    if (!command->fits()) {
+    if (command->refusal()) {
+        notice = command->refusal();
         return std::nullopt;
     }
     openChord = command;
@@ -194,7 +195,8 @@ ID Editor::addToChord(NoteStep step, std::optional<int> alter)
 std::optional<ID> Editor::beginFretChord(int fret)
 {
     auto command = std::make_shared<ChordCommand>(*this, TabPosition{cursorString(), fret});
-    if (!command->fits()) {
+    if (command->refusal()) {
+        notice = command->refusal();
         return std::nullopt;
     }
     openChord = command;
@@ -243,9 +245,11 @@ void Editor::toggleSlur()
 void Editor::rest()
 {
     auto command = std::make_shared<RestCommand>(*this);
-    if (command->fits()) {
-        execute(command);
+    if (command->refusal()) {
+        notice = command->refusal();
+        return;
     }
+    execute(command);
 }
 
 void Editor::tie()
@@ -261,7 +265,8 @@ void Editor::tie()
         return;
     }
     auto command = std::make_shared<ChordCommand>(*this, *before);
-    if (!command->fits()) {
+    if (command->refusal()) {
+        notice = command->refusal();
         return;
     }
     openChord = command;

@@ -71,8 +71,15 @@ Entry entryAtCursor(const Editor &editor)
         // TODO: Nest a tuplet of another ratio, or of none, in the tuplet.
         auto next = voice->events.lower_bound(cursor.time);
         auto limit = next == voice->events.end() ? tuplet->end() : std::min(tuplet->end(), next->first);
-        auto sameRatio = ratio && *ratio == TupletRatio{tuplet->actual, tuplet->normal};
-        entry.hasRoom = sameRatio && cursor.time + entry.duration <= limit;
+        if (!ratio || *ratio != TupletRatio{tuplet->actual, tuplet->normal}) {
+            entry.refusal = std::format("The tuplet here is {}:{}, so type a note value with / {}", tuplet->actual, tuplet->normal, tuplet->actual);
+        }
+        else if (limit == cursor.time) {
+            entry.refusal = "The tuplet has no empty part here";
+        }
+        else if (limit < cursor.time + entry.duration) {
+            entry.refusal = "The note value is longer than the empty part of the tuplet";
+        }
         entry.shift = Fraction::zero();
     }
     else if (ratio) {
@@ -85,7 +92,7 @@ Entry entryAtCursor(const Editor &editor)
 
 bool canExtend(const Voice &voice, const NoteEvent &before, Fraction cursorTime, const Entry &entry)
 {
-    return entry.hasRoom && !entry.newTuplet && voice.tupletAt(before.time) == voice.tupletAt(cursorTime);
+    return !entry.refusal && !entry.newTuplet && voice.tupletAt(before.time) == voice.tupletAt(cursorTime);
 }
 
 ExtendCommand::ExtendCommand(Editor &editor, std::shared_ptr<NoteEvent> before, Entry entry)
@@ -347,11 +354,6 @@ ID ChordCommand::addNote(Editor &editor, TabPosition tab)
     placeOnStrings(editor);
     editor.document->notify();
     return note->id;
-}
-
-bool ChordCommand::fits() const
-{
-    return entry.hasRoom;
 }
 
 bool ChordCommand::canUndoStep() const

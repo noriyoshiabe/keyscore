@@ -242,6 +242,7 @@ A tuplet note value makes a tuplet group.
   So a group can start with a rest.
 - A note without a ratio, or with another ratio, is not entered inside a group.
   Neither is a note longer than the empty part of the group at the cursor.
+  The status area says why until the next key.
 - Deleting a note in a group leaves its place empty, and the later events do not move.
   Deleting the last note in a group deletes the group, and the later events move forward by its length.
   Deleting a rest in a group only moves the cursor, unless the group has no notes, which is then deleted the same way.

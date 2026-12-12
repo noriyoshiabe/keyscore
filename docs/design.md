@@ -373,6 +373,7 @@ graph LR
   When the chord is finished, the cursor moves past it.
   With a tuplet value, `ChordCommand` starts a `TupletGroup` at the cursor and moves the later events back by its length.
   Inside a group, it fills the empty part at the cursor and moves nothing, and it is not entered without room or with another ratio.
+  Then `Entry::refusal` says why, and `Editor` puts it in `notice`.
   `DeleteEventCommand` leaves the place of a note in a group empty, and deletes the group with its last note.
   See `docs/decisions/0027-filling-tuplets.md`.
   `entryAtCursor` gives the length, the shift and the new group of a chord or a rest at the cursor, for both commands.

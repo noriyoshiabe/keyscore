@@ -73,8 +73,9 @@ struct Entry {
     Fraction shift;
     // The tuplet that the first entry of a tuplet value starts.
     std::shared_ptr<TupletGroup> newTuplet;
+    // Why the entry does not fit at the cursor, for the status bar, or none when it fits.
     // In a tuplet, an entry fills an empty part with the same ratio, and there may be none.
-    bool hasRoom = true;
+    std::optional<std::string> refusal;
 };
 
 Entry entryAtCursor(const Editor &editor);
@@ -114,7 +115,7 @@ public:
     void execute(Editor &editor) override;
     void undo(Editor &editor) override;
 
-    bool fits() const { return entry.hasRoom; }
+    const std::optional<std::string> &refusal() const { return entry.refusal; }
 
     std::string description() const override;
 
@@ -299,9 +300,8 @@ public:
     void execute(Editor &editor) override;
     void undo(Editor &editor) override;
 
-    // Whether the chord has room at the cursor.
-    // In a tuplet, a chord fills an empty part with the same ratio, and there may be none.
-    bool fits() const;
+    // Why the chord does not fit at the cursor, or none when it fits.
+    const std::optional<std::string> &refusal() const { return entry.refusal; }
 
     // Returns the ID of the new note, or of the note in the chord that has the pitch already.
     ID addNote(Editor &editor, NoteStep step, std::optional<int> alter);
