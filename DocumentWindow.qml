@@ -123,8 +123,7 @@ Window {
         messageWindow.text = text
         messageWindow.informativeText = informativeText
         messageWindow.detailedText = detailedText
-        messageWindow.show()
-        messageWindow.requestActivate()
+        messageWindow.open()
     }
 
     MainCanvas {
