@@ -41,6 +41,7 @@ set(SOURCES
   LayoutTupletConnector.cpp
   LineBreaker.cpp
   MNX.cpp
+  ParseWarning.cpp
   MusicFont.cpp
   NoteValueInput.cpp
   StructureInput.cpp

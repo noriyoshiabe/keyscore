@@ -795,7 +795,7 @@ class MNXSnapshotTest : public testing::TestWithParam<std::string> {};
 TEST_P(MNXSnapshotTest, Renders)
 {
     auto path = std::string(KEYSCORE_MNX_EXAMPLES_DIR) + "/" + GetParam() + ".json";
-    auto document = Document::fromFile(path);
+    auto document = test::load(path);
     ASSERT_TRUE(document) << document.error();
 
     auto controller = test::makeController(std::move(document.value()), {800, 200});

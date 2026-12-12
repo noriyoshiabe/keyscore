@@ -1,6 +1,7 @@
 #include "TestSupport.h"
 
 #include "core/Document.h"
+#include "core/ParseWarning.h"
 #include "core/Tuning.h"
 #include "core/Type.h"
 
@@ -17,7 +18,7 @@ namespace {
 std::expected<Document, std::string> loadExample(const std::string &name)
 {
     auto path = std::string(KEYSCORE_MNX_EXAMPLES_DIR) + "/" + name + ".json";
-    return Document::fromFile(path);
+    return test::load(path);
 }
 
 }
@@ -43,10 +44,38 @@ TEST(DocumentParserTest, ReadsAFileWithPropertiesAndContentThatItDoesNotKnow)
     EXPECT_FALSE(test::validateMNX(data + "unknown-properties-and-content.json"));
 
     // The content that it does not know takes no time.
-    auto &events = document->parts[0]->staffs[0]->voices[0]->events;
+    auto &events = document->document.parts[0]->staffs[0]->voices[0]->events;
     ASSERT_EQ(events.size(), 2u);
     EXPECT_EQ(events.begin()->first, Fraction(0, 1));
     EXPECT_EQ(std::next(events.begin())->first, Fraction(1, 4));
+    EXPECT_EQ(document->warnings, (std::vector<ParseWarning>{{ParseWarningKind::UnknownContent, 1, 1}}));
+}
+
+TEST(DocumentParserTest, WarnsAboutWhatItSkipsWithThePlace)
+{
+    auto data = std::string(KEYSCORE_TEST_DATA_DIR) + "/";
+    auto document = Document::fromFile(data + "skipped-notation.json");
+    ASSERT_TRUE(document) << document.error();
+
+    EXPECT_EQ(document->warnings, (std::vector<ParseWarning>{
+                                      {ParseWarningKind::UnknownBarline, 0, 1},
+                                      {ParseWarningKind::UnknownClef, 1, 2},
+                                      {ParseWarningKind::GraceNotes, 1, 2},
+                                      {ParseWarningKind::SkippedTies, 1, 2},
+                                  }));
+    // A barline that it does not know is drawn as a regular one.
+    ASSERT_EQ(document->document.barlines.size(), 1u);
+    EXPECT_EQ(document->document.barlines.begin()->second->barline, BarlineType::regular);
+    EXPECT_EQ(parseWarningPlace(document->warnings[1]), "part 1, measure 2");
+}
+
+TEST(DocumentParserTest, AnErrorSaysWhereItIs)
+{
+    auto data = std::string(KEYSCORE_TEST_DATA_DIR) + "/";
+    auto document = Document::fromFile(data + "octave-out-of-range.json");
+
+    ASSERT_FALSE(document);
+    EXPECT_EQ(document.error(), "In part 1, measure 2: octave of Pitch is invalid.: 12");
 }
 
 TEST(DocumentParserTest, ReadsKeySignatures)
@@ -217,7 +246,7 @@ TEST(DocumentParserTest, ReadsTheSlursOfTheNotesOfAChordAsOne)
 TEST(DocumentParserTest, ReadsTablatureInWrittenPitch)
 {
     auto data = std::string(KEYSCORE_TEST_DATA_DIR) + "/";
-    auto document = Document::fromFile(data + "guitar-tablature.json");
+    auto document = test::load(data + "guitar-tablature.json");
     ASSERT_TRUE(document) << document.error();
 
     auto &part = document->parts[0];

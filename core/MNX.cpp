@@ -185,6 +185,7 @@ struct nlohmann::adl_serializer<MNX::Event> {
         v.notes = j.value("notes", std::optional<std::vector<MNX::Note>>(std::nullopt));
         v.rest = j.value("rest", std::optional<MNX::Rest>(std::nullopt));
         v.slurs = j.value("slurs", std::optional<std::vector<MNX::Slur>>(std::nullopt));
+        v.kitNotes = j.contains("kitNotes");
     }
 
     static void to_json(nlohmann::json &j, const auto &v)

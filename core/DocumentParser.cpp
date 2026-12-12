@@ -2,6 +2,7 @@
 
 #include "Document.h"
 #include "MNX.h"
+#include "ParseWarning.h"
 #include "PitchSpelling.h"
 #include "Type.h"
 #include "Util.h"
@@ -73,14 +74,14 @@ std::expected<Pitch, std::string> parsePitch(const MNX::Pitch &mnxPitch, int oct
     return pitch;
 }
 
-// The octaves that a part sounds above its written pitch, or 0 for a transposition that is not by octaves.
+// The octaves that a part sounds above its written pitch, or none for a transposition that is not by octaves.
 // Keyscore has one key for the whole piece, so it cannot write a part in another key.
 // See docs/decisions/0052-octave-transpositions.md.
-int octaveTransposition(const MNX::PartTransposition &mnxTransposition)
+std::optional<int> octaveTransposition(const MNX::PartTransposition &mnxTransposition)
 {
     auto [halfSteps, staffDistance] = mnxTransposition.interval;
     if (halfSteps % 12 != 0 || staffDistance != halfSteps / 12 * 7) {
-        return 0;
+        return std::nullopt;
     }
     // The interval goes from the sounding pitch to the written one, so a guitar, written an octave above, has 12.
     return -halfSteps / 12;
@@ -230,7 +231,7 @@ std::expected<Fraction, std::string> parseNoteValueQuantity(const MNX::NoteValue
 
 }
 
-std::expected<Document, std::string> DocumentParser::parseFromFile(const std::filesystem::path &filepath)
+std::expected<ParsedDocument, std::string> DocumentParser::parseFromFile(const std::filesystem::path &filepath)
 {
     auto mnx = MNX::load(filepath);
     if (!mnx) {
@@ -246,7 +247,23 @@ std::expected<Document, std::string> DocumentParser::parseFromFile(const std::fi
     return document;
 }
 
-std::expected<Document, std::string> DocumentParser::parse()
+ParseWarning DocumentParser::warningHere(ParseWarningKind kind) const
+{
+    return {kind, currentPartNumber, currentMeasure};
+}
+
+void DocumentParser::warn(ParseWarningKind kind)
+{
+    warnings.push_back(warningHere(kind));
+}
+
+std::string DocumentParser::placed(const std::string &message, bool inMeasure) const
+{
+    auto place = parseWarningPlace({ParseWarningKind::UnknownContent, currentPartNumber, inMeasure ? currentMeasure : 0});
+    return std::format("In {}: {}", place, message);
+}
+
+std::expected<ParsedDocument, std::string> DocumentParser::parse()
 {
     if (auto result = parseGlobal(); !result) {
         return std::unexpected(result.error());
@@ -266,7 +283,7 @@ std::expected<Document, std::string> DocumentParser::parse()
     // Nobody observes the document yet. This only drops the changes recorded while building it.
     document.notify();
 
-    return std::move(document);
+    return ParsedDocument{std::move(document), std::move(warnings)};
 }
 
 std::expected<void, std::string> DocumentParser::parseGlobal()
@@ -277,7 +294,7 @@ std::expected<void, std::string> DocumentParser::parseGlobal()
     for (auto mnxMeasureGlobal : mnx.global.measures) {
         auto result = parseMeasureGlobal(mnxMeasureGlobal);
         if (!result) {
-            return std::unexpected(result.error());
+            return std::unexpected(placed(result.error()));
         }
 
         ++currentMeasure;
@@ -316,9 +333,9 @@ std::expected<void, std::string> DocumentParser::parseMeasureGlobal(const MNX::M
     if (mnxMeasureGlobal.barline) {
         auto barlineType = convertBarLineType(mnxMeasureGlobal.barline.value().type);
         if (!barlineType) {
-            return std::unexpected(barlineType.error());
+            warn(ParseWarningKind::UnknownBarline);
         }
-        document.setBarline(std::make_shared<Barline>(ID::generate(), time, barlineType.value()));
+        document.setBarline(std::make_shared<Barline>(ID::generate(), time, barlineType.value_or(BarlineType::regular)));
     }
 
     if (mnxMeasureGlobal.key) {
@@ -353,6 +370,7 @@ std::expected<void, std::string> DocumentParser::parseMeasureGlobal(const MNX::M
 std::expected<void, std::string> DocumentParser::parseParts()
 {
     for (auto mnxPart : mnx.parts) {
+        ++currentPartNumber;
         auto result = parsePart(mnxPart);
         if (!result) {
             return std::unexpected(result.error());
@@ -372,7 +390,7 @@ std::expected<void, std::string> DocumentParser::parsePart(const MNX::Part &mnxP
 
     auto staves = mnxPart.staves.value_or(1);
     if (!between(staves, 1, 16)) {
-        return std::unexpected(std::format("staves of Part is invalid.: {}", staves));
+        return std::unexpected(placed(std::format("staves of Part is invalid.: {}", staves), false));
     }
     for (int i = 0; i < staves; ++i) {
         auto staff = std::make_shared<Staff>();
@@ -380,30 +398,37 @@ std::expected<void, std::string> DocumentParser::parsePart(const MNX::Part &mnxP
         document.addStaff(part, staff);
     }
 
+    currentPart = part;
+    currentMeasure = 0;
+
     if (mnxPart.transposition) {
-        document.setOctaveTransposition(part, octaveTransposition(*mnxPart.transposition));
+        auto octaves = octaveTransposition(*mnxPart.transposition);
+        if (!octaves) {
+            warn(ParseWarningKind::OtherTransposition);
+        }
+        document.setOctaveTransposition(part, octaves.value_or(0));
     }
 
-    currentPart = part;
     currentMeasure = 1;
 
     for (auto mnxPartMeasure : mnxPart.measures) {
         auto result = parsePartMeasure(mnxPartMeasure);
         if (!result) {
-            return std::unexpected(result.error());
+            return std::unexpected(placed(result.error()));
         }
 
         ++currentMeasure;
     }
 
     // A tab staff needs a tuning. See docs/decisions/0049-tab-as-staff-notation.md.
+    currentMeasure = 0;
     if (mnxPart.staffNotations && !part->tuning.empty()) {
         for (auto [staff, name] : std::views::zip(part->staffs, *mnxPart.staffNotations)) {
             auto notation = parseStaffNotation(name);
             if (!notation) {
-                return std::unexpected(notation.error());
+                warn(ParseWarningKind::UnknownStaffNotation);
             }
-            document.setNotation(staff, notation.value());
+            document.setNotation(staff, notation.value_or(StaffNotation::Standard));
         }
     }
 
@@ -414,10 +439,14 @@ std::expected<void, std::string> DocumentParser::parsePartMeasure(const MNX::Par
 {
     // Keyscore keeps one tuning for the whole part, so it reads only the one at the start of the piece.
     // The tuning comes before the sequences, whose tabs need it.
+    auto atStartOfPiece = [&](auto &config) {
+        return currentMeasure == 1 && (!config.position || config.position->fraction[0] == 0);
+    };
+    if (mnxPartMeasure.stringConfigs && !std::ranges::all_of(*mnxPartMeasure.stringConfigs, atStartOfPiece)) {
+        warn(ParseWarningKind::LaterStringConfigs);
+    }
     if (currentMeasure == 1 && mnxPartMeasure.stringConfigs) {
-        auto atStart = std::ranges::find_if(*mnxPartMeasure.stringConfigs, [](auto &config) {
-            return !config.position || config.position->fraction[0] == 0;
-        });
+        auto atStart = std::ranges::find_if(*mnxPartMeasure.stringConfigs, atStartOfPiece);
         if (atStart != mnxPartMeasure.stringConfigs->end()) {
             std::vector<Pitch> tuning;
             for (auto &mnxPitch : atStart->config.strings) {
@@ -491,7 +520,8 @@ std::expected<void, std::string> DocumentParser::parsePositionedClef(const MNX::
 
     auto clefSign = convertClefSign(mnxPositionedClef.clef.sign);
     if (!clefSign) {
-        return std::unexpected(clefSign.error());
+        warn(ParseWarningKind::UnknownClef);
+        return {};
     }
     clef.sign = clefSign.value();
 
@@ -520,8 +550,8 @@ std::expected<void, std::string> DocumentParser::parsePositionedClef(const MNX::
 std::expected<void, std::string> DocumentParser::parseSequence(const MNX::Sequence &mnxSequence, size_t voiceIndex)
 {
     // TODO: Match the sequences of different measures by their MNX `voice` property, when they have one.
-    // TODO: Collect a warning for the sequences beyond the voices of a staff, which are skipped.
     if (currentStaff->voices.size() <= voiceIndex) {
+        warn(ParseWarningKind::ExtraVoices);
         return {};
     }
 
@@ -529,17 +559,29 @@ std::expected<void, std::string> DocumentParser::parseSequence(const MNX::Sequen
     currentTimeOnMeasure = Fraction{};
 
     for (auto mnxSequenceContent : mnxSequence.content) {
-        // TODO: Draw a placeholder for grace notes, tremolos and spaces, and collect a warning.
-        // See docs/decisions/0003-error-handling.md. Until then they are skipped, and the time they take stays empty.
+        // TODO: Draw a placeholder for grace notes and tremolos. See docs/decisions/0003-error-handling.md.
+        // Until then they are skipped, and the time they take stays empty.
         auto result = std::visit(util::overloaded{
                                      [&](const MNX::Event &mnxEvent) { return parseEvent(mnxEvent); },
                                      // Grace notes take no time in the measure.
-                                     [&](const MNX::Grace &) { return std::expected<void, std::string>{}; },
+                                     [&](const MNX::Grace &) {
+                                         warn(ParseWarningKind::GraceNotes);
+                                         return std::expected<void, std::string>{};
+                                     },
                                      [&](const MNX::Tuplet &mnxTuplet) { return parseTuplet(mnxTuplet); },
-                                     [&](const MNX::MultiNoteTremolo &mnxTremolo) { return skip(parseNoteValueQuantity(mnxTremolo.outer)); },
-                                     [&](const MNX::Space &mnxSpace) { return skip(parseFraction(mnxSpace.duration)); },
+                                     [&](const MNX::MultiNoteTremolo &mnxTremolo) {
+                                         warn(ParseWarningKind::Tremolos);
+                                         return skip(parseNoteValueQuantity(mnxTremolo.outer));
+                                     },
+                                     [&](const MNX::Space &mnxSpace) {
+                                         warn(ParseWarningKind::Spaces);
+                                         return skip(parseFraction(mnxSpace.duration));
+                                     },
                                      // Its time is not known, so the events after it come earlier than they should.
-                                     [&](const MNX::UnknownContent &) { return std::expected<void, std::string>{}; },
+                                     [&](const MNX::UnknownContent &) {
+                                         warn(ParseWarningKind::UnknownContent);
+                                         return std::expected<void, std::string>{};
+                                     },
                                  },
                                  mnxSequenceContent);
         if (!result) {
@@ -570,6 +612,9 @@ std::expected<void, std::string> DocumentParser::parseEvent(const MNX::Event &mn
         return std::unexpected(duration.error());
     }
 
+    if (mnxEvent.kitNotes) {
+        warn(ParseWarningKind::KitNotes);
+    }
     // Rests are not stored. Their time stays empty, and the layout draws rests there.
     // See docs/decisions/0036-implicit-rests.md.
     if (!mnxEvent.notes || mnxEvent.notes->empty()) {
@@ -590,7 +635,7 @@ std::expected<void, std::string> DocumentParser::parseEvent(const MNX::Event &mn
     }
     if (mnxEvent.slurs) {
         for (auto &mnxSlur : *mnxEvent.slurs) {
-            pendingSlurs.push_back({noteEvent, mnxSlur.target});
+            pendingSlurs.push_back({noteEvent, mnxSlur.target, warningHere(ParseWarningKind::SkippedSlurs)});
         }
     }
 
@@ -631,8 +676,12 @@ std::expected<void, std::string> DocumentParser::parseNote(const MNX::Note &mnxN
     }
     if (mnxNote.ties) {
         for (auto &mnxTie : *mnxNote.ties) {
+            // A tie without a target lets the note ring, which Keyscore cannot store.
             if (mnxTie.target) {
-                pendingTies.push_back({note, *mnxTie.target});
+                pendingTies.push_back({note, *mnxTie.target, warningHere(ParseWarningKind::SkippedTies)});
+            }
+            else {
+                warn(ParseWarningKind::SkippedTies);
             }
         }
     }
@@ -694,37 +743,41 @@ void DocumentParser::joinTieChains(const std::shared_ptr<Voice> &voice)
     }
 }
 
-// TODO: Collect a warning for the ties and slurs that are skipped. See docs/decisions/0003-error-handling.md.
 void DocumentParser::connectTiesAndSlurs()
 {
-    for (auto &[note, target] : pendingTies) {
+    for (auto &[note, target, skipped] : pendingTies) {
         auto it = notesByID.find(target);
         if (it == notesByID.end()) {
+            warnings.push_back(skipped);
             continue;
         }
         auto &end = it->second;
         auto start = note->parent.lock();
         auto voice = start ? start->parent.lock() : nullptr;
         if (!voice || note->pitch != end->pitch) {
+            warnings.push_back(skipped);
             continue;
         }
         // A tie to another voice, or past the next event, as in an arpeggio, cannot be stored.
         auto next = voice->events.upper_bound(start->time);
         if (next == voice->events.end() || next->second != end->parent.lock()) {
+            warnings.push_back(skipped);
             continue;
         }
         document.setTied(note, true);
     }
 
-    for (auto &[start, target] : pendingSlurs) {
+    for (auto &[start, target, skipped] : pendingSlurs) {
         auto it = noteEventsByID.find(target);
         if (it == noteEventsByID.end()) {
+            warnings.push_back(skipped);
             continue;
         }
         auto &end = it->second;
         auto voice = start->parent.lock();
         // Slurs to other voices cannot be stored.
         if (!voice || voice != end->parent.lock() || end->time <= start->time) {
+            warnings.push_back(skipped);
             continue;
         }
         // MNX can have one slur for each note of a chord, which Keyscore draws as one.

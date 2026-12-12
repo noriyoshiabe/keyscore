@@ -97,6 +97,8 @@ struct MNX {
         std::optional<std::vector<Note>> notes;
         std::optional<Rest> rest;
         std::optional<std::vector<Slur>> slurs;
+        // Whether the event has the notes of a drum kit, which Keyscore skips.
+        bool kitNotes = false;
     };
 
     struct NoteValueQuantity {

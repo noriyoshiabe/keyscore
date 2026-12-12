@@ -169,7 +169,7 @@ Document Document::newDocument()
     return document;
 }
 
-std::expected<Document, std::string> Document::fromFile(const std::filesystem::path &filepath)
+std::expected<ParsedDocument, std::string> Document::fromFile(const std::filesystem::path &filepath)
 {
     return DocumentParser::parseFromFile(filepath);
 }

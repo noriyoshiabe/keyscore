@@ -151,7 +151,8 @@ QString DocumentManager::open(const QUrl &url, QQuickWindow *from)
     auto *fromCanvas = from ? from->findChild<MainCanvas *>("mainCanvas") : nullptr;
     bool replaces = fromCanvas && fromCanvas->filePath().isEmpty() && !fromCanvas->modified();
 
-    createWindow(std::move(document.value()), filePath, replaces ? std::optional(from->geometry()) : std::nullopt);
+    // TODO: Show the warnings of the document.
+    createWindow(std::move(document->document), filePath, replaces ? std::optional(from->geometry()) : std::nullopt);
     if (replaces) {
         from->close();
     }
@@ -205,7 +206,7 @@ void DocumentManager::onReadyRead()
     }
 }
 
-std::expected<Document, QString> DocumentManager::load(const QString &filePath)
+std::expected<ParsedDocument, QString> DocumentManager::load(const QString &filePath)
 {
     // A file that fails to open must not close the windows that are open. See docs/decisions/0003-error-handling.md.
     try {
@@ -233,7 +234,8 @@ QString DocumentManager::openFile(const QString &filePath)
     if (!document) {
         return document.error();
     }
-    createWindow(std::move(document.value()), filePath);
+    // TODO: Show the warnings of the document.
+    createWindow(std::move(document->document), filePath);
     return {};
 }
 

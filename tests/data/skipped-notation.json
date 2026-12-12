@@ -1,0 +1,26 @@
+{
+  "mnx": {"version": 1},
+  "global": {"measures": [{"time": {"count": 4, "unit": 4}, "barline": {"type": "futureBarline"}}, {}]},
+  "parts": [
+    {
+      "measures": [
+        {
+          "sequences": [
+            {"content": [{"duration": {"base": "whole"}, "notes": [{"pitch": {"step": "C", "octave": 4}}]}]}
+          ]
+        },
+        {
+          "clefs": [{"clef": {"sign": "X", "staffPosition": 0}}],
+          "sequences": [
+            {
+              "content": [
+                {"type": "grace", "content": [{"duration": {"base": "eighth"}, "notes": [{"pitch": {"step": "D", "octave": 4}}]}]},
+                {"duration": {"base": "whole"}, "notes": [{"pitch": {"step": "C", "octave": 4}, "ties": [{"lv": true}]}]}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

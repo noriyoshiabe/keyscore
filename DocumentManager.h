@@ -73,7 +73,7 @@ private:
     // Set from a quit until a window cancels it.
     bool quitting = false;
 
-    std::expected<Document, QString> load(const QString &filePath);
+    std::expected<ParsedDocument, QString> load(const QString &filePath);
     // Opens the file, or brings forward the window that already has it.
     // Returns the reason when the file does not open, or an empty string.
     QString openFile(const QString &filePath);

@@ -6,6 +6,7 @@
 #include "core/Document.h"
 #include "core/DocumentWriter.h"
 #include "core/MusicFont.h"
+#include "core/ParseWarning.h"
 #include "core/Tuning.h"
 #include "core/Type.h"
 #include "core/Util.h"
@@ -230,6 +231,15 @@ std::expected<void, std::string> validateMNX(const std::filesystem::path &path)
     }
 }
 
+std::expected<Document, std::string> load(const std::filesystem::path &path)
+{
+    auto parsed = Document::fromFile(path);
+    if (!parsed) {
+        return std::unexpected(parsed.error());
+    }
+    return std::move(parsed->document);
+}
+
 std::expected<Document, std::string> reloaded(const Document &document)
 {
     QTemporaryDir dir;
@@ -243,7 +253,14 @@ std::expected<Document, std::string> reloaded(const Document &document)
     if (auto valid = validateMNX(path); !valid) {
         return std::unexpected(valid.error());
     }
-    return Document::fromFile(path);
+    auto parsed = Document::fromFile(path);
+    if (!parsed) {
+        return std::unexpected(parsed.error());
+    }
+    if (!parsed->warnings.empty()) {
+        return std::unexpected("Read back with warnings: " + parseWarningMessage(parsed->warnings.front().kind));
+    }
+    return std::move(parsed->document);
 }
 
 ::testing::AssertionResult matchesSnapshot(Controller &controller, const QString &name)

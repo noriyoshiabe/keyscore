@@ -138,6 +138,7 @@ A slur that started or ended on a joined event starts or ends on the event they 
 It skips grace notes, the notes of a drum kit, multi-note tremolos and spaces, but keeps the time that they take.
 So the events after them stay in place, and the layout fills the empty time with rests.
 It also skips content of a type that it does not know, whose time it cannot know, so the events after it come earlier.
+A barline of a type that it does not know becomes a regular one, a staff notation that it does not know becomes standard, and a clef of a sign that it does not know is skipped.
 
 `DocumentWriter` converts `Document` to `MNX`, and `Document::save` writes it with `MNX::save`.
 `MNX::save` writes to a file next to the target and renames it over the target, so a failed save leaves the old file.
@@ -460,7 +461,12 @@ See `docs/decisions/0061-debug-output-by-category.md`.
 Core functions that can fail return `std::expected`.
 See `docs/decisions/0003-error-handling.md` for the full policy.
 Every example in the MNX repository loads and renders.
-Notation that Keyscore does not support is skipped or drawn simply, without a placeholder or a warning yet.
+Notation that Keyscore does not support is skipped or drawn simply, without a placeholder yet.
+`DocumentParser` collects a `ParseWarning` for what it skips or reads as something close, with its kind and the numbers of its part and measure.
+`Document::fromFile` returns them with the document as a `ParsedDocument`.
+`core/ParseWarning.h` writes the text of each kind in one place.
+An error of `DocumentParser` starts with its part and measure, such as `In part 1, measure 2:`.
+See `docs/decisions/0064-warnings-when-reading.md`.
 `MainCanvas` and `DocumentManager` catch the exceptions at each entry point from Qt and log them with `qCritical`.
 A file that does not open leaves the other windows open.
 When no file opens at startup, an empty document opens.

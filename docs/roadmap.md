@@ -291,7 +291,7 @@ Check a bug off when it is fixed.
   A file with a newer MNX feature does not open at all.
   Read leniently: do not validate on load, or only warn, and keep the validation of saved files in the tests.
   `MNX::load` must then also catch the exception for an unknown content type.
-- [ ] An error in a file does not say where it is.
+- [x] An error in a file does not say where it is.
   Add the part and the measure to the errors of `DocumentParser`.
 
 ## Later
@@ -299,6 +299,8 @@ Check a bug off when it is fixed.
 Not in a numbered step yet.
 
 - Beams. The split of notes by beat came in step 10b.
+  With them, a minimum gap between columns, so that a flag that no beam takes away does not touch the next note.
+  See `docs/decisions/0062-stems-in-the-bounding-boxes.md`.
 - A review of the keys, with a setting to choose them.
   The keys of steps 15a and 15b are meant to last until then.
   - A key map that lays the piano keyboard over the two lower rows of letters, next to the note names.
@@ -321,6 +323,10 @@ Not in a numbered step yet.
 - Range selection, copy and paste.
 - Articulations, dynamics, tempo, lyrics and grace notes.
 - Printing and PDF.
+- Localization.
+  The core writes the text of the status bar, the notices and the warnings of a file, and the app writes the text of its menus and dialogs.
+  Decide whether the core translates its text with a catalog of its own, so that another front end than Qt can share it, or gives the front end the kinds and the values to translate.
+  The warnings of a file are kept as kinds and numbers for this.
 - Zoom keys, and a horizontal scroll for a page wider than the window.
   The pages fill the width of the window until then.
 - A setting for the paper and the staff size, likely saved in the file.

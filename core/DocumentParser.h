@@ -2,6 +2,7 @@
 
 #include "Document.h"
 #include "MNX.h"
+#include "ParseWarning.h"
 #include "Type.h"
 
 #include <cstddef>
@@ -15,7 +16,8 @@
 
 class DocumentParser {
 public:
-    static std::expected<Document, std::string> parseFromFile(const std::filesystem::path &filepath);
+    // An error names the part and the measure where it is, and the warnings name theirs.
+    static std::expected<ParsedDocument, std::string> parseFromFile(const std::filesystem::path &filepath);
 
 private:
     DocumentParser(const MNX &mnx)
@@ -24,7 +26,9 @@ private:
     const MNX &mnx;
     Document document;
 
+    // From 1.
     int currentMeasure;
+    int currentPartNumber = 0;
     std::shared_ptr<Part> currentPart;
     std::shared_ptr<Staff> currentStaff;
     std::shared_ptr<Voice> currentVoice;
@@ -34,20 +38,30 @@ private:
 
     // MNX names the notes that ties end on and the events that slurs end on by their IDs.
     // They are connected after all parts are read, because they can point forward.
+    // Each keeps the place of its start, for a warning when it cannot be stored.
     struct PendingTie {
         std::shared_ptr<Note> note;
         std::string target;
+        ParseWarning skipped;
     };
     struct PendingSlur {
         std::shared_ptr<NoteEvent> start;
         std::string target;
+        ParseWarning skipped;
     };
     std::unordered_map<std::string, std::shared_ptr<NoteEvent>> noteEventsByID;
     std::unordered_map<std::string, std::shared_ptr<Note>> notesByID;
     std::vector<PendingTie> pendingTies;
     std::vector<PendingSlur> pendingSlurs;
+    std::vector<ParseWarning> warnings;
 
-    std::expected<Document, std::string> parse();
+    // A warning of `kind` at the current part and measure.
+    ParseWarning warningHere(ParseWarningKind kind) const;
+    void warn(ParseWarningKind kind);
+    // `message` with the current part and measure before it.
+    std::string placed(const std::string &message, bool inMeasure = true) const;
+
+    std::expected<ParsedDocument, std::string> parse();
     std::expected<void, std::string> parseGlobal();
     std::expected<void, std::string> parseMeasureGlobal(const MNX::MeasureGlobal &mnxMeasureGlobal);
     std::expected<void, std::string> parseParts();

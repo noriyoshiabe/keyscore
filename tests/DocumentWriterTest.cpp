@@ -222,7 +222,7 @@ TEST(DocumentWriterTest, SaveThroughALinkReplacesTheFileItPointsTo)
     ASSERT_TRUE(document.save(link));
 
     EXPECT_TRUE(std::filesystem::is_symlink(link));
-    auto saved = Document::fromFile(real);
+    auto saved = test::load(real);
     ASSERT_TRUE(saved) << saved.error();
     EXPECT_EQ(saved->parts[0]->staffs[0]->voices[0]->events.size(), 1u);
 }
@@ -292,7 +292,7 @@ TEST(DocumentWriterTest, LeavesOutTheNotationOfStandardStaves)
 TEST(DocumentWriterTest, TablatureReadsBack)
 {
     auto data = std::string(KEYSCORE_TEST_DATA_DIR) + "/";
-    auto document = Document::fromFile(data + "guitar-tablature.json");
+    auto document = test::load(data + "guitar-tablature.json");
     ASSERT_TRUE(document) << document.error();
 
     auto reloaded = test::reloaded(*document);

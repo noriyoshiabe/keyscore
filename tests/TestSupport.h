@@ -42,7 +42,11 @@ std::string describe(const Document &document);
 // Validates the MNX file at `path` against the MNX schema, as every file that Keyscore saves must pass.
 std::expected<void, std::string> validateMNX(const std::filesystem::path &path);
 
+// Reads a document, for the tests that do not look at its warnings.
+std::expected<Document, std::string> load(const std::filesystem::path &path);
+
 // Saves `document` to a temporary MNX file, validates it, and reads it back.
+// What Keyscore saves reads back without warnings.
 std::expected<Document, std::string> reloaded(const Document &document);
 
 // Compares the drawing with tests/snapshots/<name>.svg.

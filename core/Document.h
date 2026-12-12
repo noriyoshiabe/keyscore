@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ParseWarning.h"
 #include "Type.h"
 #include "Util.h"
 
@@ -245,6 +246,8 @@ struct ChangeSet {
     bool operator==(const ChangeSet &other) const = default;
 };
 
+struct ParsedDocument;
+
 // The mutation methods only record the ChangeSet. Call `notify` once after all of them to send it.
 class Document {
 public:
@@ -260,7 +263,7 @@ public:
     std::vector<std::shared_ptr<Part>> parts;
 
     static Document newDocument();
-    static std::expected<Document, std::string> fromFile(const std::filesystem::path &filepath);
+    static std::expected<ParsedDocument, std::string> fromFile(const std::filesystem::path &filepath);
     std::expected<void, std::string> save(const std::filesystem::path &filepath) const;
 
     void setTimeSignature(std::shared_ptr<TimeSignature> timeSignature);
@@ -313,6 +316,12 @@ private:
 
     void recordChange(const ChangeSet &change);
     void recordSlurChange(const Slur &slur);
+};
+
+// A document read from a file, with what was skipped in it.
+struct ParsedDocument {
+    Document document;
+    std::vector<ParseWarning> warnings;
 };
 
 template <>
