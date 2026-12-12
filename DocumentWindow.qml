@@ -1,4 +1,6 @@
 import QtQuick
+// The first style that is imported becomes the style of the app, so the style of the platform comes before Basic.
+import QtQuick.Controls
 import QtQuick.Controls.Basic as Basic
 import QtQuick.Dialogs
 import QtQuick.Window
