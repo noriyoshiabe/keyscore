@@ -1,6 +1,7 @@
 # 0028. Set the octave before a note, move entered notes by octave with Ctrl, and move between staves with Alt
 
 Status: accepted.
+Superseded in part by 0066: `<` and `>` move the octave of the next notes, instead of `Shift` + `Up` and `Down`.
 Date: 2026-11-08.
 
 ## Context

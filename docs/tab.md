@@ -151,9 +151,8 @@ On a tab row, the digit keys type frets instead of note values.
   So the usual way to fix a fret is `Alt` + `Down` to the tab row, `Up` or `Down` to its string, then `Shift` + `Up` or `Down`.
 - A string that another note of the chord uses is skipped.
   If no string is left, nothing changes, and the status area says why.
-- `Shift` + `Up` and `Down` move the octave of the next notes on a standard row.
-  On a tab row the fret gives the pitch, so they are free there.
-  `<` and `>` move the octave on every row.
+- `Shift` + `Up` and `Down` do this on a tab row only.
+  `<` and `>` move the octave of the next notes on every row.
 - A moved note keeps its new string.
   The next notes entered by pitch start from its hand position.
 - A key to change the fret of an entered note on the same string comes later.

@@ -309,7 +309,7 @@ The reasons are in `docs/decisions/0066-piano-key-map.md` to `0068-piano-keys-by
 - Spell the pitch of a note key by the rules in "Spelling" in `docs/input.md`, and spell frets by the same rules.
 - `-` and `^` before a note key for a spelling with a flat or a sharp.
   `0` is no longer a key on a standard row.
-- `<` and `>` move the octave.
+- `<` and `>` move the octave, instead of `Shift` + `Up` and `Down` on a standard row.
 - `Tab` is the tie, and `Alt` + `Up` and `Down` move between rows.
 - Update the keys in `README.md`.
 - Check by hand that fast melodies and chords feel right, on JIS and US keyboards if possible.

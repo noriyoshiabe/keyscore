@@ -170,11 +170,11 @@ The octave does not depend on the notes before.
 | Keys | Action |
 | --- | --- |
 | `<` / `>` | Move the octave down / up. |
-| `Shift` + `Down` / `Up` | The same on a standard row. On a tab row they move a note to another string (`docs/tab.md`). |
 
 `<` and `>` are `Shift` with the keys `,` and `.`, on US and JIS keyboards alike.
 `.` without `Shift` is still the dot of a note value.
-See `docs/decisions/0066-piano-key-map.md` and `docs/decisions/0028-octave-keys.md`.
+The arrows act only on notes already entered, and `<` and `>` only on the next notes.
+See `docs/decisions/0066-piano-key-map.md`.
 
 The octave stays where it is moved.
 It only changes where the next notes go.
@@ -237,12 +237,13 @@ It is not saved with the document.
 | `Alt` + `Up` / `Down` | To the row above or below, in score order, at the same time: the other row of a staff with a tab staff (`docs/tab.md`), or else the staff above or below. |
 | `Shift` + `V` | To the next voice of the staff: 1, 2, 3, 4, then 1. |
 
-`Shift` with `Left` and `Right` is kept for range selection.
+`Shift` with `Left` and `Right` is kept for range selection, and so is `Shift` with `Up` and `Down` on a standard row.
 The keys to extend the selection, and to choose one note in a chord, are decided with the selection.
 
 `Ctrl` with an arrow does the same as the arrow by a larger unit: a measure instead of an event, and an octave instead of a semitone.
-`Alt` with `Up` or `Down` moves between rows and staves, and `Shift` with `Up` or `Down` moves the octave of the next notes.
-See `docs/decisions/0028-octave-keys.md`.
+`Alt` with `Up` or `Down` moves between rows and staves.
+The octave of the next notes has its own keys, `<` and `>`.
+See `docs/decisions/0028-octave-keys.md` and `0066-piano-key-map.md`.
 
 - The cursor does not go past the end of the piece.
 - After every key, the window scrolls as little as it takes to show the system of the cursor.

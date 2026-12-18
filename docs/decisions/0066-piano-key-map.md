@@ -29,7 +29,10 @@ Both move the octave with `Z` and `X`.
   A second press of the same key does nothing.
   `0` is no longer a key on a standard row, since a white key gives a natural.
 - `<` and `>`, which are `Shift` with `,` and `.`, move the octave down and up.
-  `Shift` + `Up` and `Down` keep doing the same (`0028`).
+  `Shift` + `Up` and `Down` no longer move the octave (`0028`).
+  So the arrows act only on notes already entered: `Up` and `Down` by a semitone, and `Ctrl` + `Up` and `Down` by an octave.
+  `<` and `>` act only on the octave of the next notes.
+  `Shift` + `Up` and `Down` stay for moving a note to another string on a tab row, and are kept for range selection on a standard row.
 - `Q` still starts a note value, and the digits still type it on a standard row.
   `Shift` with a letter is still a command, as in `0059`.
 - In an open chord, a note key with `Shift` is still entered as without `Shift`, so `<` and `>` can move the octave while notes are held.
@@ -44,6 +47,8 @@ Both move the octave with `Z` and `X`.
 - `Z` and `X` for the octave, as Logic Pro and Ableton Live have them.
   They are not tied to a direction by their look, and abechan found them hard to remember.
   `<` and `>` point the way.
+- Keep `Shift` + `Up` and `Down` for the octave too.
+  Two keys would do one thing, and the arrows would mix the next notes with the notes entered.
 - `,` and `.` without `Shift` for the octave.
   `.` is the dot of a note value.
 - Spell the black keys by a fixed list in C major, such as E flat and B flat.
