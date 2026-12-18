@@ -1,6 +1,7 @@
 # 0012. Match keys by key code and treat Command as Ctrl on macOS
 
 Status: accepted.
+Superseded in part by 0068: the note keys are matched by their place on the keyboard.
 Date: 2026-11-03.
 
 ## Context

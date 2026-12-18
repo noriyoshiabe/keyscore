@@ -89,11 +89,10 @@ There are two ways to enter notes, and both work on the same notes.
 
 | Keys | Action |
 | --- | --- |
-| `Tab` | In `both`, to the other row of the staff: from the standard row to the tab row, and back. |
-| `Alt` + `Up` / `Down` | To the staff above or below, as in `docs/input.md`. The cursor goes to the same kind of row if the staff has it, and to its only row otherwise. |
+| `Alt` + `Up` / `Down` | To the row above or below, as in `docs/input.md`. In `both`, the tab row is below the standard row, so `Alt` + `Down` goes from the standard row to the tab row, and on to the first row of the staff below. |
 
-The kind of row is the one that the cursor is on.
-So from a staff with only a five-line staff, the cursor comes to the standard row of a staff in `both`.
+`Tab` is the tie, as in `docs/input.md`.
+See `docs/decisions/0067-tie-on-tab.md`.
 
 The cursor of a tab row also has a string.
 It is shown by the line of that string drawn in the color of the cursor, in the measures from the chord before the cursor to the cursor.
@@ -117,7 +116,7 @@ On a tab row, the digit keys type frets instead of note values.
   The note value is confirmed and cancelled as in `docs/input.md`, and the next digit after that is a fret again.
 - On a standard row the plain digits still type note values.
   So `Q` and the digits always mean a note value, and a user who learns only that is never wrong.
-- Since `T` makes the chord before longer, note values change less often than notes are entered, so a key before them costs little.
+- Since `Tab` makes the chord before longer, note values change less often than notes are entered, so a key before them costs little.
 - A fret is typed as one or two digits.
   `0` and `3` to `9` are a fret at once.
   After `1`, the fret waits for the next key: a digit makes it 10 to 19, and any other key makes it 1 and is then done as usual.
@@ -130,12 +129,9 @@ On a tab row, the digit keys type frets instead of note values.
   `Esc` and `Backspace` take back the waiting digit, and do nothing else.
   The status area shows the waiting digit.
 - When the fret is known, the note is inserted at the cursor with the pitch of the string and the fret, and the cursor moves on by the note value.
-- The spelling of the pitch is chosen as follows.
-  If the key signature has one of the spellings, that one is used: in F major, the fret that gives A sharp or B flat writes B flat.
-  Otherwise the note needs an accidental anyway.
-  It is a natural if it can be, as the open B string in F major.
-  If not, it is a sharp, or a flat in a key with flats: in C major it writes C sharp, and in F major D flat.
-  The accidentals before it in the measure do not count.
+- The pitch is spelled as a note key spells it, by "Spelling" in `docs/input.md`.
+  In F major, the fret that gives A sharp or B flat writes B flat, and the open B string writes B with a natural.
+  The accidentals before it in the measure count too, from roadmap step 17.
 - In hold, each fret adds a note to the open chord, and `Up` and `Down` change the string in between.
   A fret on a string that already has a note in the chord replaces that note.
 - A fret past 24, such as `2` `5`, is refused, and the status area says why until the next key.
@@ -152,11 +148,12 @@ On a tab row, the digit keys type frets instead of note values.
 | `Shift` + `Up` / `Down` | On a tab row, move the note on the string of the cursor to the next string above or below that can play its pitch. The cursor goes with it. |
 
 - The note is the one on the string of the cursor in the chord before the cursor, or in the open chord.
-  So the usual way to fix a fret is `Tab`, `Up` or `Down` to its string, then `Shift` + `Up` or `Down`.
+  So the usual way to fix a fret is `Alt` + `Down` to the tab row, `Up` or `Down` to its string, then `Shift` + `Up` or `Down`.
 - A string that another note of the chord uses is skipped.
   If no string is left, nothing changes, and the status area says why.
 - `Shift` + `Up` and `Down` move the octave of the next notes on a standard row.
   On a tab row the fret gives the pitch, so they are free there.
+  `<` and `>` move the octave on every row.
 - A moved note keeps its new string.
   The next notes entered by pitch start from its hand position.
 - A key to change the fret of an entered note on the same string comes later.
@@ -174,7 +171,7 @@ They do not change when other notes change.
   At the start, it is fret 0.
 - A note that no string can play gets no tab position.
 - While a chord is open, its strings are chosen again whenever a note is added, taken out or moved.
-  A note entered by fret keeps its string, and so does a note tied from the chord before, as `T` enters it.
+  A note entered by fret keeps its string, and so does a note tied from the chord before, as `Tab` enters it.
 - A part that gets a tuning, such as by the debug key of the notation, gives strings to the notes that it has.
 
 ## Saving

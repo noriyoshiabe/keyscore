@@ -1,6 +1,7 @@
 # 0056. Take back a waiting fret digit, spell a fret with a natural first, and say why a key was refused
 
 Status: accepted.
+Superseded in part by 0066: the accidentals before a fret in the measure count for its spelling.
 Date: 2026-12-10.
 
 ## Context

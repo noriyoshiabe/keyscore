@@ -3,6 +3,7 @@
 Status: accepted.
 The keys of `Up` and `Down` with modifiers are superseded by 0028.
 The accidentals by modifiers and the keys of hold, slur and voice are superseded by 0059.
+The note names on the letters are superseded by 0066.
 Date: 2026-11-03.
 
 ## Context

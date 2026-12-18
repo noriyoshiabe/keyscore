@@ -292,6 +292,28 @@ Check a bug off when it is fixed.
 - [x] An error in a file does not say where it is.
   Add the part and the measure to the errors of `DocumentParser`.
 
+## Phase 3: from step 17
+
+The order of this phase is still being planned.
+It starts with the keys, since they are used in every session.
+
+## 17. Keys of a piano keyboard
+
+Implement the keys of `docs/input.md` and `docs/tab.md` that this step names.
+The reasons are in `docs/decisions/0066-piano-key-map.md` to `0068-piano-keys-by-place.md`.
+
+- Match the note keys by their place on the keyboard, with a table of native key codes for macOS first.
+  Windows and Linux follow with the checks in "Later".
+- The home row and the row above as a piano keyboard, from C in the octave of the staff, on standard and tab rows.
+  Remove the note names on the letters.
+- Spell the pitch of a note key by the rules in "Spelling" in `docs/input.md`, and spell frets by the same rules.
+- `-` and `^` before a note key for a spelling with a flat or a sharp.
+  `0` is no longer a key on a standard row.
+- `<` and `>` move the octave.
+- `Tab` is the tie, and `Alt` + `Up` and `Down` move between rows.
+- Update the keys in `README.md`.
+- Check by hand that fast melodies and chords feel right, on JIS and US keyboards if possible.
+
 ## Later
 
 Not in a numbered step yet.
@@ -299,13 +321,12 @@ Not in a numbered step yet.
 - Beams. The split of notes by beat came in step 10b.
   With them, a minimum gap between columns, so that a flag that no beam takes away does not touch the next note.
   See `docs/decisions/0062-stems-in-the-bounding-boxes.md`.
-- A review of the keys, with a setting to choose them.
-  The keys of steps 15a and 15b are meant to last until then.
-  - A key map that lays the piano keyboard over the two lower rows of letters, next to the note names.
-    It needs keys matched by their place on the keyboard, with code for each system, because keys are matched by key code now (`docs/decisions/0012-key-matching.md`).
-  - Keys for the tie and for moving between the rows of a staff, such as `Tab` for the tie.
+- More of the review of the keys that step 17 starts.
+  - A setting to choose the keys.
   - A key for the voice before, and whether a note value always starts with `Q`.
-  See `docs/decisions/0059-accidental-keys-and-shift-commands.md`.
+  - A key to change the spelling of a note already entered.
+  - Uses for the free plain letters `Z` `X` `C` `V` `B` `N` `M` `R` `I`, and for `0` on a standard row.
+  See `docs/decisions/0059-accidental-keys-and-shift-commands.md` and `0066-piano-key-map.md`.
 - Pickup measures, which are shorter than the time signature, at the start of the piece and of a section.
   A key change before a pickup inside the piece stands inside a measure.
   With shorter measures, a new time signature could leave the later time signatures and key signatures at their times, as Dorico does, if needed.

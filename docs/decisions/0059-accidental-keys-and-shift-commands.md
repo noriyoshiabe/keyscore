@@ -1,6 +1,8 @@
 # 0059. Type accidentals before the note name, and move hold, slur and voice to `Shift`
 
 Status: accepted.
+Superseded in part by 0066: the accidental keys choose the spelling of a note key, and `0` is no longer one.
+Superseded in part by 0067: the tie is `Tab`.
 Date: 2026-12-11.
 
 ## Context

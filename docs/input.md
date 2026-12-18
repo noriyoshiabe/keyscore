@@ -3,7 +3,10 @@
 This document describes how keyboard input works.
 What it says comes later is not implemented yet.
 `docs/design.md` describes how the code does it.
-The reasons are in `docs/decisions/0009-keyboard-input-model.md` to `0012-key-matching.md`.
+The reasons are in `docs/decisions/0009-keyboard-input-model.md` to `0012-key-matching.md`, and the keys of a piano keyboard in `0066-piano-key-map.md` to `0068-piano-keys-by-place.md`.
+
+Roadmap step 17 lays the keys of a piano keyboard over the letter keys, as this document says.
+Until then, the letters `C` to `B` are note names, and `T` is the tie.
 
 In this document, `Ctrl` means the Command key on macOS.
 `Alt` means the Option key on macOS.
@@ -18,7 +21,8 @@ The usual flow is:
 
 1. Type a note value, for example `8` for an eighth note.
    It stays in effect until the next note value.
-2. Press note names, for example `C`, `D`, `E`.
+2. Press note keys, for example `A`, `S`, `D` for C, D and E.
+   The letter keys are laid out as a piano keyboard (see "Notes and chords").
    Each note is inserted at the cursor, and the cursor moves on by the note value.
 
 ## Status display
@@ -26,7 +30,7 @@ The usual flow is:
 A status area shows the input state:
 
 - the note value, or the keys typed so far while a note value is being typed,
-- the accidental typed for the next note,
+- the spelling typed for the next note,
 - the keys typed in a field for a time signature, a key signature, a clef or a barline,
 - an error when the typed note value is not valid,
 - the octave of the current staff,
@@ -64,28 +68,47 @@ A note value is typed as a sequence of keys.
 - `Backspace` removes the last typed key.
 - `Esc` cancels the typing and keeps the old note value.
 - `Enter` confirms the note value without inserting a note.
-- A note name key or `Space` confirms the note value and then inserts a note or a rest.
-  On a standard row, an accidental key confirms it too, and then waits for the note name.
+- A note key or `Space` confirms the note value and then inserts a note or a rest.
+  On a standard row, a spelling key confirms it too, and then waits for the note key.
 - If the typed keys are not a note value, for example `3` or `4` `/` `2`, confirming fails.
   The typed keys stay, and the status area shows the error.
-  The note name key or `Space` that tried to confirm is ignored.
+  The note key or `Space` that tried to confirm is ignored.
 
 ## Notes and chords
 
+The letter keys are laid out as a piano keyboard, as in the musical typing of Logic Pro and the computer keyboard of Ableton Live.
+The home row has the white keys, and the row above it the black keys.
+See `docs/decisions/0066-piano-key-map.md`.
+
+| Row | Keys | Pitches |
+| --- | --- | --- |
+| Above | `W` `E` `T` `Y` `U` `O` `P` | C sharp, D sharp, F sharp, G sharp, A sharp, C sharp, D sharp |
+| Home | `A` `S` `D` `F` `G` `H` `J` `K` `L` `;` `'` | C, D, E, F, G, A, B, C, D, E, F |
+
+- The keys are named as on a US keyboard.
+  They are matched by their place on the keyboard, not by their labels, so `'` is the key labeled `:` on a JIS keyboard.
+  See `docs/decisions/0068-piano-keys-by-place.md`.
+- `A` is C in the octave of the staff (see "Octave").
+  `K` to `'`, `O` and `P` are in the octave above it.
+- A key gives a pitch, and the pitch gets its spelling by the rules in "Spelling".
+- The other letters are not notes.
+  `Q` starts a note value, and `Shift` with a letter is a command.
+  The other plain letters do nothing.
+
 | Keys | Action |
 | --- | --- |
-| `C` `D` `E` `F` `G` `A` `B` | Insert a note. The key signature and the accidentals before it in the measure decide the alteration. |
-| `0` / `-` / `^` before a note name | Insert it with a natural / a flat / a sharp. |
+| Note keys | Insert a note. |
+| `-` / `^` before a note key | Insert it spelled with a flat / a sharp. |
 | `Space` | Insert a rest: empty time of the note value. |
 | `Shift` + `H` | Turn hold on or off. |
 | `Enter` | In hold, finish the chord. |
 
 - A note is inserted when its key goes down, so it can be heard and seen at once.
-- While a note name key is down, more note name keys add notes to the same chord.
-- When all note name keys are up, the chord is finished and the cursor moves on by the note value.
+- While a note key is down, more note keys add notes to the same chord.
+- When all note keys are up, the chord is finished and the cursor moves on by the note value.
 - In hold, the chord is not finished when the keys go up.
   `Enter` finishes it.
-- `Space` while a note name key is down finishes the chord, then inserts a rest.
+- `Space` while a note key is down finishes the chord, then inserts a rest.
 - Rests are not stored.
   `Space` inserts empty time and moves the later events back, and the layout draws rests in it by the rules of the meter.
   So two quarter rests in a row are drawn as one half rest where the rules allow it.
@@ -100,49 +123,70 @@ A note value is typed as a sequence of keys.
 - Key repeat is ignored.
 - When the window loses focus, all held keys count as released.
 
-### Accidentals
+### Spelling
 
-An accidental key is typed before the note name, as in Dorico.
-See `docs/decisions/0059-accidental-keys-and-shift-commands.md`.
+A note key gives a pitch, and Keyscore chooses how to write it.
+The first of these that fits is used:
 
-- `0` is a natural, `-` is a flat and `^` is a sharp.
+1. A spelling that needs no accidental where the note stands, by the key signature and the accidentals before it in the measure.
+   So in F major the black key between A and B writes B flat, and after a C sharp in the measure, the same key writes C sharp again.
+2. A natural, for a white key.
+   So the B key in F major writes B with a natural.
+3. A sharp, or a flat in a key signature with flats.
+   So in C major the black keys write C sharp, D sharp, F sharp, G sharp and A sharp.
+
+Frets on a tab row are spelled by the same rules (`docs/tab.md`).
+
+A spelling key before the note key writes it another way, as the accidental keys of Dorico do.
+See `docs/decisions/0066-piano-key-map.md`.
+
+- `-` writes the note with a flat, or with a double flat if no letter takes a single flat for that pitch.
+  For example, `-` `W` is D flat, `-` `D` is F flat, and `-` `S` is E double flat.
+- `^` writes it with a sharp, or a double sharp if no letter takes a single sharp.
+  For example, `^` `O` is C sharp, `^` `A` is B sharp, and `^` `S` is C double sharp.
   On a US keyboard the sharp is `=`, which is on the same place as `^` on a JIS keyboard.
-- The same key twice makes a double flat or a double sharp, as in `^` `^` `F`.
-  A third time does nothing.
-  Another accidental key takes the place of the one typed.
-- The accidental applies to the next note name only.
+- The spelling applies to the next note key only.
   In a chord, it applies to the next note added.
+- The other spelling key takes the place of the one typed.
+  The same key again does nothing.
 - `Esc` and `Backspace` take it back.
-  Any other key that is not a note name drops it.
-- A natural enters the note without an alteration, whatever the key signature and the accidentals before it.
-  So a natural against the key signature is `0` and the note name.
-- On a tab row the fret gives the pitch, so `-` and `^` do nothing there, and `0` is a fret.
+  Any other key that is not a note key drops it.
+- On a tab row the fret gives the pitch and its spelling, so `-` and `^` do nothing there, and `0` is a fret.
+- A key to change the spelling of a note already entered comes later.
 
 ## Octave
 
 Each staff has an octave.
-A note name enters the note in that octave, from C up to B.
+`A` enters C of that octave, and the other note keys the pitches from there up to the F above the next C.
 The octave does not depend on the notes before.
 
-| Clef | Default octave |
+| Clef | Default octave: `A` to `J` |
 | --- | --- |
 | G clef | C4 to B4 |
 | C clef | C4 to B4 |
 | F clef | C3 to B3 |
 | Percussion | C4 to B4 |
 
-`Shift` + `Up` or `Shift` + `Down` moves the octave up or down, and it stays there.
+| Keys | Action |
+| --- | --- |
+| `<` / `>` | Move the octave down / up. |
+| `Shift` + `Down` / `Up` | The same on a standard row. On a tab row they move a note to another string (`docs/tab.md`). |
+
+`<` and `>` are `Shift` with the keys `,` and `.`, on US and JIS keyboards alike.
+`.` without `Shift` is still the dot of a note value.
+See `docs/decisions/0066-piano-key-map.md` and `docs/decisions/0028-octave-keys.md`.
+
+The octave stays where it is moved.
 It only changes where the next notes go.
 The notes already entered stay, and `Ctrl` + `Up` or `Ctrl` + `Down` moves them by an octave (see "Changing the pitch").
 
-For example, B4, C5, D5 is `B`, `Shift` + `Up`, `C`, `D`.
+For example, B4, C5, D5 from the octave of a G clef is `J`, `K`, `L`, and G5, A5 is `>`, `G`, `H`.
 
-The notes of an open chord stay too, so a chord can span octaves.
-For example, C4, G4, C5 is `C` down, `G` down, `C` up, `Shift` + `Up`, `C` down, then all keys up.
+The notes of an open chord stay too, so a chord can span more than the keys reach.
+For example, C4, G4, C5 is `A`, `G` and `K` held together, and C4, C6 is `A` down, `>`, `K` down, then all keys up.
 
-The note names are under the left hand, and the right `Shift` is next to the arrow keys.
-So the right hand can move the octave while the left hand holds a chord.
-While a chord is open, a note name pressed while `Shift` is down is entered as without `Shift`.
+The right hand reaches `Shift` with `,` and `.` while the left hand holds notes.
+While a chord is open, a note key pressed while `Shift` is down is entered as without `Shift`.
 Otherwise `Shift` with a letter is a command, so `Shift` has to be up before the next note.
 
 The octave is part of the editor state.
@@ -169,17 +213,18 @@ It is not saved with the document.
 
 | Keys | Action |
 | --- | --- |
-| `T` | Make the chord before the cursor longer by the note value, as if a chord tied to it were entered. |
+| `Tab` | Make the chord before the cursor longer by the note value, as if a chord tied to it were entered. |
 | `Shift` + `S` | Turn slur on or off. |
 
-- `T` uses the current note value, which can differ from the chord before.
+- `Tab` uses the current note value, which can differ from the chord before.
+  See `docs/decisions/0067-tie-on-tab.md`.
 - Tied notes are one event, which the layout writes as tied notes by the rules of the meter.
-  So a quarter and `T` with a quarter on beat 1 of 4/4 is drawn as a half note.
+  So a quarter and `Tab` with a quarter on beat 1 of 4/4 is drawn as a half note.
   See `docs/decisions/0037-tie-chains.md`.
-- Across the edge of a tuplet, `T` enters a new chord with the same pitches, tied to the chord before.
+- Across the edge of a tuplet, `Tab` enters a new chord with the same pitches, tied to the chord before.
 - While slur is on, each new chord is slurred to the one before.
   Consecutive chords share one slur.
-- If the new chord has the same pitches as the one before, it makes the chord before longer instead, as `T` does.
+- If the new chord has the same pitches as the one before, it makes the chord before longer instead, as `Tab` does.
 
 ## Moving the cursor
 
@@ -189,14 +234,14 @@ It is not saved with the document.
 | `Ctrl` + `Left` / `Right` | To the start of the measure, or of the previous one when the cursor is at a start / to the start of the next measure. |
 | `Page Up` / `Page Down` | To the start of the measure that is one window higher / lower than the cursor on the screen. The window scrolls with it, so the cursor keeps its place on the screen as far as the pages allow. |
 | `Ctrl` + `Home` / `End` | To the start / the end of the piece. |
-| `Alt` + `Up` / `Down` | To the staff above or below, in score order, at the same time. |
+| `Alt` + `Up` / `Down` | To the row above or below, in score order, at the same time: the other row of a staff with a tab staff (`docs/tab.md`), or else the staff above or below. |
 | `Shift` + `V` | To the next voice of the staff: 1, 2, 3, 4, then 1. |
 
 `Shift` with `Left` and `Right` is kept for range selection.
 The keys to extend the selection, and to choose one note in a chord, are decided with the selection.
 
 `Ctrl` with an arrow does the same as the arrow by a larger unit: a measure instead of an event, and an octave instead of a semitone.
-`Alt` with `Up` or `Down` moves between staves, and `Shift` with `Up` or `Down` moves the octave of the next notes.
+`Alt` with `Up` or `Down` moves between rows and staves, and `Shift` with `Up` or `Down` moves the octave of the next notes.
 See `docs/decisions/0028-octave-keys.md`.
 
 - The cursor does not go past the end of the piece.
@@ -272,7 +317,8 @@ See `docs/decisions/0060-fields-for-structure.md`.
 - An open chord is finished first.
 - A time signature has a count from 1 to 99 and a unit of 1, 2, 4, 8, 16, 32 or 64.
 - A key signature is the major key from C flat to C sharp.
-  The accidental keys go before the note name, as for notes: `0`, `-` and `^`, or `=` on a US keyboard.
+  The accidental keys go before the note name: `0`, `-` and `^`, or `=` on a US keyboard.
+  The keys of a field are text, so the letters there are the note names on their labels, not the piano keyboard.
 - A clef line is counted from the bottom, from 1 to 5.
   Without it, `G` is on line 2, `F` on line 4, and `C` and `P` on line 3.
   So `C` is the alto clef and `C` `4` the tenor clef.
@@ -296,7 +342,7 @@ The time signatures, key signatures and barlines after it keep their measure num
 
 | Keys | Action |
 | --- | --- |
-| `Esc` | Cancel the note value being typed, or the accidental typed for the next note. In hold, cancel the chord being entered. Otherwise, clear the selection. |
+| `Esc` | Cancel the note value being typed, or the spelling typed for the next note. In hold, cancel the chord being entered. Otherwise, clear the selection. |
 | `Ctrl` + `Z` | Undo. |
 | `Ctrl` + `Shift` + `Z` | Redo. |
 

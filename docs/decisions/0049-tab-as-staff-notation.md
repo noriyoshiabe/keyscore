@@ -1,6 +1,7 @@
 # 0049. Draw tablature as a notation of a staff
 
 Status: accepted.
+Superseded in part by 0067: `Alt` + `Up` and `Down` move between the rows, and `Tab` is the tie.
 Date: 2026-12-03.
 
 ## Context
