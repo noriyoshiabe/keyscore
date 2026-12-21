@@ -33,7 +33,7 @@ The free letters, such as `R`, `Z` and `C`, mean nothing for a tie, and `R` read
 
 ## Consequences
 
-- The keys of the tie and of the rows are those of Later in `docs/roadmap.md`.
+- The keys of the tie and of the rows are the ones that "Later" in `docs/roadmap.md` suggested.
 - A move from a five-line staff to the staff below in `both` comes to its standard row, and then its tab row, one row at a time.
   The rule that keeps the kind of row across staves goes away.
 - `Tab` is taken from the focus chain of Qt on the score, as it is now.
