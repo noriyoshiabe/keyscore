@@ -6,10 +6,20 @@ Snapshots should not change unless the step is meant to change the output.
 
 When a step is done, add `(done)` to its heading and keep the step.
 Update `docs/design.md` in the same commit.
-Do not renumber the steps.
+Do not renumber the steps that are done or in progress.
 Other notes refer to them by number.
-To split a step that has not started, give the parts letters, such as `10a` and `10b`.
+Steps that have not started may be renumbered to fit a new step between them.
+Then fix every note that refers to a moved step, such as "step 19", in the same commit.
+Use letters, such as `10a` and `10b`, only to split one step into parts.
 Add the steps of a new phase after the old ones, and keep the old ones.
+
+When something new comes up during a step:
+
+- A bug goes into the "Bug fixes and refactoring" step at the end of the current phase, unless it is urgent.
+- Work that belongs to a step that has not started goes into that step.
+- Anything else goes into "Later".
+
+At the last step of each phase, go through "Later" and move what is due into the steps of the next phase.
 If the file gets long, shorten each finished step to one line.
 Git history keeps the full text.
 
@@ -530,7 +540,9 @@ No code in this step.
 ## Phase 6: steps 49 to 52
 
 Goal: use Keyscore on real songs, and fix and polish what comes up.
-No new features.
+No new features are planned.
+A feature that the user test shows the release cannot do without is added in this phase as a new step.
+Other features go into "Later" for after the release.
 
 ## 49. Code review
 
@@ -540,7 +552,7 @@ No new features.
 
 - Enter real songs from the start to the end: a song led by guitar, a band song with drums, and a song with vocals and keyboard.
 - If needed, ask a few people to try it.
-- List the problems that come up.
+- List the problems that come up, and sort the missing features into those the release needs and those that can wait.
 
 ## 51. Fixes and polish
 
