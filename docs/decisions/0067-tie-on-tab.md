@@ -1,6 +1,6 @@
 # 0067. Put the tie on `Tab`, and move between rows with `Alt` + `Up` and `Down`
 
-Status: proposed.
+Status: accepted.
 Date: 2026-12-18.
 
 ## Context
