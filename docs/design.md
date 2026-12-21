@@ -442,7 +442,7 @@ graph LR
 - In debug builds, `Ctrl` + `Shift` + `T` changes the notation of the staff of the cursor: standard, both, tab, then standard again.
   It finishes an open chord first, because the open chord must stay the last command on the undo stack.
   `NotationCommand` gives a part without a tuning the guitar preset, and undo takes it back.
-  It stands in for the commands to choose the notation and the tuning, which `docs/roadmap.md` lists under "Later".
+  It stands in for the commands to choose the notation and the tuning, which `docs/roadmap.md` plans in step 19.
 
 `Alt` + `Up` and `Down` move the cursor to the staff above or below, through all parts in score order.
 The cursor takes the kind of the row that it is on, and goes to that row if the staff has it.
