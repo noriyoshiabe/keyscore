@@ -306,8 +306,7 @@ The reasons are in `docs/decisions/0066-piano-key-map.md` to `0068-piano-keys-by
 - The home row and the row above as a piano keyboard, from C in the octave of the staff, on standard and tab rows.
   Remove the note names on the letters.
 - Spell the pitch of a note key by the rules in "Spelling" in `docs/input.md`, and spell frets by the same rules.
-- `-` and `^` before a note key for a spelling with a flat or a sharp.
-  `0` is no longer a key on a standard row.
+- `-`, `^` and `0` change the spelling of notes already entered, instead of coming before a note.
 - `<` and `>` move the octave, instead of `Shift` + `Up` and `Down` on a standard row.
 - `Tab` is the tie, and `Alt` + `Up` and `Down` move between rows.
 - Update the keys in `README.md`.
@@ -411,9 +410,8 @@ Split into lettered steps when it starts.
 
 ## 32. More of the review of the keys
 
-- A key to change the spelling of a note already entered.
 - A key for the voice before, and whether a note value always starts with `Q`.
-- Uses for the free plain letters `Z` `X` `C` `V` `B` `N` `M` `R` `I`, and for `0` on a standard row.
+- Uses for the free plain letters `Z` `X` `C` `V` `B` `N` `M` `R` `I`.
   See `docs/decisions/0059-accidental-keys-and-shift-commands.md` and `0066-piano-key-map.md`.
 
 ## 33. Bug fixes and refactoring

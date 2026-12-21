@@ -130,6 +130,7 @@ On a tab row, the digit keys type frets instead of note values.
   The status area shows the waiting digit.
 - When the fret is known, the note is inserted at the cursor with the pitch of the string and the fret, and the cursor moves on by the note value.
 - The pitch is spelled as a note key spells it, by "Spelling" in `docs/input.md`.
+  `-` and `^` change the spelling afterwards, as there.
   In F major, the fret that gives A sharp or B flat writes B flat, and the open B string writes B with a natural.
   The accidentals before it in the measure count too, from roadmap step 17.
 - In hold, each fret adds a note to the open chord, and `Up` and `Down` change the string in between.

@@ -30,7 +30,6 @@ The usual flow is:
 A status area shows the input state:
 
 - the note value, or the keys typed so far while a note value is being typed,
-- the spelling typed for the next note,
 - the keys typed in a field for a time signature, a key signature, a clef or a barline,
 - an error when the typed note value is not valid,
 - the octave of the current staff,
@@ -69,7 +68,6 @@ A note value is typed as a sequence of keys.
 - `Esc` cancels the typing and keeps the old note value.
 - `Enter` confirms the note value without inserting a note.
 - A note key or `Space` confirms the note value and then inserts a note or a rest.
-  On a standard row, a spelling key confirms it too, and then waits for the note key.
 - If the typed keys are not a note value, for example `3` or `4` `/` `2`, confirming fails.
   The typed keys stay, and the status area shows the error.
   The note key or `Space` that tried to confirm is ignored.
@@ -98,7 +96,6 @@ See `docs/decisions/0066-piano-key-map.md`.
 | Keys | Action |
 | --- | --- |
 | Note keys | Insert a note. |
-| `-` / `^` before a note key | Insert it spelled with a flat / a sharp. |
 | `Space` | Insert a rest: empty time of the note value. |
 | `Shift` + `H` | Turn hold on or off. |
 | `Enter` | In hold, finish the chord. |
@@ -137,22 +134,28 @@ The first of these that fits is used:
 
 Frets on a tab row are spelled by the same rules (`docs/tab.md`).
 
-A spelling key before the note key writes it another way, as the accidental keys of Dorico do.
+The spelling of a note already entered can be changed, as `J` does in MuseScore and the commands to respell do in Dorico.
+The pitch does not change.
 See `docs/decisions/0066-piano-key-map.md`.
 
-- `-` writes the note with a flat, or with a double flat if no letter takes a single flat for that pitch.
-  For example, `-` `W` is D flat, `-` `D` is F flat, and `-` `S` is E double flat.
-- `^` writes it with a sharp, or a double sharp if no letter takes a single sharp.
-  For example, `^` `O` is C sharp, `^` `A` is B sharp, and `^` `S` is C double sharp.
-  On a US keyboard the sharp is `=`, which is on the same place as `^` on a JIS keyboard.
-- The spelling applies to the next note key only.
-  In a chord, it applies to the next note added.
-- The other spelling key takes the place of the one typed.
-  The same key again does nothing.
-- `Esc` and `Backspace` take it back.
-  Any other key that is not a note key drops it.
-- On a tab row the fret gives the pitch and its spelling, so `-` and `^` do nothing there, and `0` is a fret.
-- A key to change the spelling of a note already entered comes later.
+| Keys | Action |
+| --- | --- |
+| `-` | Write the note with the next letter name above, such as C sharp as D flat, and E as F flat. |
+| `^` | Write the note with the next letter name below, such as D flat as C sharp, and C as B sharp. |
+| `0` | Write the note by the rules above again. |
+
+- They act on the same notes as `Up` and `Down` (see "Changing the pitch"): the selected notes, or else the chord before the cursor.
+  While a chord is open, they act on the notes whose keys are down, or on the note added last.
+- A spelling needs at most a double flat or a double sharp.
+  A key that would need more does nothing for that note.
+  So pressing `-` again goes on, as E sharp, F, G double flat, and stops there.
+- On a US keyboard `^` is `=`, which is on the same place as `^` on a JIS keyboard.
+- `0` brings back the spelling that the rules give where the note stands now.
+  It also fits notes to a key signature that was changed after they were entered.
+- On a tab row `-` and `^` work the same, and change only how the standard staff writes the note.
+  The string, the fret and the tab staff stay.
+  `0` is a fret there, so a tab row has no key to bring the spelling back.
+- Changes of spelling one after another on the same notes join one undo step, as moves of the pitch do.
 
 ## Octave
 
@@ -207,7 +210,7 @@ It is not saved with the document.
 - The new spelling uses no accidental if it can.
   Otherwise it uses the natural, then a sharp going up or a flat going down.
   For example, C sharp up is D, and D down is D flat.
-- A key to change the spelling, such as C sharp to D flat, comes later.
+- `-`, `^` and `0` change the spelling without the pitch (see "Spelling").
 
 ## Ties and slurs
 
@@ -343,7 +346,7 @@ The time signatures, key signatures and barlines after it keep their measure num
 
 | Keys | Action |
 | --- | --- |
-| `Esc` | Cancel the note value being typed, or the spelling typed for the next note. In hold, cancel the chord being entered. Otherwise, clear the selection. |
+| `Esc` | Cancel the note value being typed. In hold, cancel the chord being entered. Otherwise, clear the selection. |
 | `Ctrl` + `Z` | Undo. |
 | `Ctrl` + `Shift` + `Z` | Redo. |
 
