@@ -358,11 +358,25 @@ Build the design of step 20.
 
 ## 24. Tablature, second version
 
-Split into lettered steps when it starts, if it is large.
+Step 24 is split in two.
+24a designs the techniques, and 24b builds them with the rest of the tab staff.
+
+## 24a. Techniques of tablature: design
+
+Discuss in the project, then extend `docs/tab.md` and write decision records, as was done in step 13.
+No code in this step.
+
+- How to enter each technique of `docs/tab.md`, such as bends with their amounts, hammer-ons, slides, dead notes and palm mutes.
+- How each is kept in the model and saved in MNX, likely in vendor data in `_x`.
+- How bends are written on the standard staff.
+
+## 24b. Tablature, second version
+
+Split into more lettered steps when it starts, if it is large.
 
 - Beams and tuplet brackets on the tab staff.
 - Settings for no rhythm in `both`, tied frets in parentheses and double stems for half notes.
-- Techniques, in the order of `docs/tab.md`.
+- The techniques of step 24a, in the order of `docs/tab.md`.
 
 ## 25. Bug fixes and refactoring
 
