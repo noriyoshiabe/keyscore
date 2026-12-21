@@ -69,5 +69,8 @@ Both move the octave with `Z` and `X`.
   The tie moves to `Tab` (`0067`).
 - The plain letters `Z` `X` `C` `V` `B` `N` `M` `R` `I` do nothing for now.
 - The editor no longer keeps an accidental typed for the next note.
+- `H`, `S` and `K` are note keys, so in an open chord `Shift` + `H`, `S` and `K` enter notes instead of their commands.
+  The rule for an open chord is still needed, since `Shift` may still be down after `<` or `>`.
+  These commands are rarely needed while notes are held.
 - The field of a key signature (`0060`) still takes note names, because its keys are text.
 - The user documents, such as `README.md`, list the new keys.
