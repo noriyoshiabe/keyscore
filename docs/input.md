@@ -126,7 +126,9 @@ A note key gives a pitch, and Keyscore chooses how to write it.
 The first of these that fits is used:
 
 1. A spelling that needs no accidental where the note stands, by the key signature and the accidentals before it in the measure.
-   So in F major the black key between A and B writes B flat, and after a C sharp in the measure, the same key writes C sharp again.
+   So in F major the black key between A and B writes B flat, and after a D flat in the measure, the black key between C and D writes D flat again.
+   If two spellings fit, the one of an accidental before it in the measure wins, since the note is likely the same one again.
+   So after an E sharp in C major, the F key writes E sharp.
 2. A natural, for a white key.
    So the B key in F major writes B with a natural.
 3. A sharp, or a flat in a key signature with flats.
