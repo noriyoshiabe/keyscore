@@ -12,3 +12,5 @@ Diagnostics:
       - ".*Qt.*"
       - ".*nlohmann.*"
       - ".*freetype.*"
+      # The private headers of libstdc++, which clangd names for some functions of <algorithm>.
+      - ".*bits/.*"
