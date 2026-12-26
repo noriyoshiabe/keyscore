@@ -1,6 +1,6 @@
 # 0069. Allow for rounding in the snapshots
 
-Status: proposed.
+Status: accepted.
 Date: 2026-12-27.
 
 ## Context
