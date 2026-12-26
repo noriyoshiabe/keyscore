@@ -8,6 +8,7 @@
 #include <QGuiApplication>
 #include <QImage>
 #include <QQmlApplicationEngine>
+#include <QQmlFileSelector>
 #include <QQuickWindow>
 #include <QSettings>
 #include <QString>
@@ -91,6 +92,10 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationDomain("abechan0212.com");
     QCoreApplication::setApplicationName("Keyscore");
     QQmlApplicationEngine engine;
+    // Picks the files of the current style for the dialogs that Qt draws, such as the message dialogs on Linux.
+    // The engine sets one up only when it loads a file itself, and DocumentManager creates the windows with QQmlComponent.
+    // Without it, these dialogs take the Basic style, which cuts off long button texts.
+    QQmlFileSelector fileSelector(&engine);
 
     QCommandLineParser parser;
     parser.addHelpOption();
