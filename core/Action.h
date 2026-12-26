@@ -17,7 +17,8 @@ public:
 
     constexpr const char *c_str() const { return name; }
     constexpr operator uint32_t() const { return hash; }
-    constexpr bool operator==(const Action &other) const = default;
+    // The name is left out, because equal string literals can have different addresses in different translation units.
+    constexpr bool operator==(const Action &other) const { return hash == other.hash; }
 
     static bool send(Responder &from, const Action &action);
 
