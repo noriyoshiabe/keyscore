@@ -23,6 +23,7 @@
 #ifdef __APPLE__
 #include <sys/types.h>
 #include <sys/xattr.h>
+#include <utility>
 #endif
 
 namespace {
