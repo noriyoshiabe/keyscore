@@ -49,8 +49,8 @@ std::expected<Document, std::string> load(const std::filesystem::path &path);
 // What Keyscore saves reads back without warnings.
 std::expected<Document, std::string> reloaded(const Document &document);
 
-// Compares the drawing with tests/snapshots/<name>.svg.
-// With KEYSCORE_UPDATE_SNAPSHOTS=1 the snapshot is (re)written instead.
+// Compares the drawing with tests/snapshots/<name>.svg, up to the rounding of the numbers.
+// With KEYSCORE_UPDATE_SNAPSHOTS=1 the snapshot is (re)written instead, unless it matches.
 // The drawing is always written to snapshot-output/<name>.png next to the test executable, to check it by eye.
 // On mismatch the actual SVG is written next to it.
 ::testing::AssertionResult matchesSnapshot(Controller &controller, const QString &name);

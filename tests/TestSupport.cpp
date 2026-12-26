@@ -18,6 +18,7 @@
 #include <QImage>
 #include <QList>
 #include <QPainter>
+#include <QRegularExpression>
 #include <QString>
 #include <QTemporaryDir>
 #include <gtest/gtest.h>
@@ -25,6 +26,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cstdlib>
 #include <exception>
 #include <expected>
 #include <filesystem>
@@ -32,6 +34,7 @@
 #include <fstream>
 #include <iterator>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -46,11 +49,43 @@ bool writeFile(const QString &path, const QByteArray &content)
     return file.open(QIODevice::WriteOnly) && file.write(content) == content.size();
 }
 
-std::string firstDifference(const QByteArray &expected, const QByteArray &actual)
+// Whether the lines differ at most by one in the last decimal of their numbers, as rounding differs between platforms.
+// See docs/decisions/0069-rounding-in-snapshots.md.
+bool matchesUpToRounding(const QByteArray &expectedLine, const QByteArray &actualLine)
+{
+    if (expectedLine == actualLine) {
+        return true;
+    }
+
+    static const QRegularExpression Decimal(R"(-?\d+\.(\d+))");
+    auto expected = QString::fromUtf8(expectedLine);
+    auto actual = QString::fromUtf8(actualLine);
+    if (QString(expected).replace(Decimal, "0.0") != QString(actual).replace(Decimal, "0.0")) {
+        return false;
+    }
+
+    // Without the point, a number counts the units of its last decimal.
+    auto units = [](const QRegularExpressionMatch &match) { return match.captured(0).remove('.').toLongLong(); };
+    auto expectedNumbers = Decimal.globalMatch(expected);
+    auto actualNumbers = Decimal.globalMatch(actual);
+    while (expectedNumbers.hasNext()) {
+        auto expectedNumber = expectedNumbers.next();
+        auto actualNumber = actualNumbers.next();
+        if (expectedNumber.capturedLength(1) != actualNumber.capturedLength(1) || std::abs(units(expectedNumber) - units(actualNumber)) > 1) {
+            return false;
+        }
+    }
+    return true;
+}
+
+std::optional<std::string> firstDifference(const QByteArray &expected, const QByteArray &actual)
 {
     auto expectedLines = expected.split('\n');
     auto actualLines = actual.split('\n');
-    auto [expectedLine, actualLine] = std::ranges::mismatch(expectedLines, actualLines);
+    auto [expectedLine, actualLine] = std::ranges::mismatch(expectedLines, actualLines, matchesUpToRounding);
+    if (expectedLine == expectedLines.end() && actualLine == actualLines.end()) {
+        return std::nullopt;
+    }
     auto text = [](const QList<QByteArray> &lines, auto line) {
         return line == lines.end() ? std::string("(end of file)") : line->toStdString();
     };
@@ -278,8 +313,13 @@ std::expected<Document, std::string> reloaded(const Document &document)
 
     auto snapshotPath = QString(KEYSCORE_SNAPSHOT_DIR) + "/" + name + ".svg";
 
+    QFile snapshot(snapshotPath);
+    auto exists = snapshot.open(QIODevice::ReadOnly);
+    auto difference = exists ? firstDifference(snapshot.readAll(), actual) : std::nullopt;
+    snapshot.close();
+
     if (qEnvironmentVariableIntValue("KEYSCORE_UPDATE_SNAPSHOTS") == 1) {
-        if (!writeFile(snapshotPath, actual)) {
+        if ((!exists || difference) && !writeFile(snapshotPath, actual)) {
             return ::testing::AssertionFailure() << "failed to write " << snapshotPath.toStdString();
         }
         return ::testing::AssertionSuccess();
@@ -287,18 +327,16 @@ std::expected<Document, std::string> reloaded(const Document &document)
 
     auto actualPath = outputDir + "/" + name + ".svg";
 
-    QFile snapshot(snapshotPath);
-    if (!snapshot.open(QIODevice::ReadOnly)) {
+    if (!exists) {
         writeFile(actualPath, actual);
         return ::testing::AssertionFailure() << "snapshot not found: " << snapshotPath.toStdString()
                                              << " (run with KEYSCORE_UPDATE_SNAPSHOTS=1 to create it; actual: " << actualPath.toStdString() << ")";
     }
 
-    auto expected = snapshot.readAll();
-    if (actual != expected) {
+    if (difference) {
         writeFile(actualPath, actual);
         return ::testing::AssertionFailure() << "differs from " << snapshotPath.toStdString() << " (actual: " << actualPath.toStdString() << ", image: " << imagePath.toStdString() << ")\n"
-                                             << firstDifference(expected, actual);
+                                             << *difference;
     }
 
     return ::testing::AssertionSuccess();

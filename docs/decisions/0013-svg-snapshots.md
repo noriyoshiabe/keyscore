@@ -1,6 +1,7 @@
 # 0013. Record snapshots as SVG text
 
 Status: accepted.
+The exact comparison of the numbers is superseded by 0069.
 Date: 2026-11-03.
 
 ## Context

@@ -489,7 +489,8 @@ Tests are in `tests/` and use GoogleTest.
 It writes the final shapes in absolute pixels, so a change in how the views call `DrawContext` does not change a snapshot if the output stays the same.
 The tests also write a PNG from `PainterContext` to the build directory, to check by eye.
 `tests/PainterContextTest.cpp` checks `PainterContext` by reading pixels.
-See `docs/decisions/0013-svg-snapshots.md`.
+The numbers may differ by one in their last decimal, because rounding differs between platforms.
+See `docs/decisions/0013-svg-snapshots.md` and `docs/decisions/0069-rounding-in-snapshots.md`.
 
 `tests/AppTest.cpp` opens the windows of the app with `DocumentManager` on the offscreen platform, and types keys with `QTest`.
 It checks the titles, the dialogs and the windows that the keys of files open and close.
