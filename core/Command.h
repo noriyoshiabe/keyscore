@@ -350,10 +350,10 @@ private:
         // A note added, or else a note moved to another string.
         bool added;
         // The note on the same string that an added note took the place of, with its index in the chord.
-        std::shared_ptr<Note> replaced;
+        std::shared_ptr<Note> replaced{};
         std::size_t replacedIndex = 0;
         // Where a moved note was, and whether it kept its string.
-        std::optional<TabPosition> oldTab;
+        std::optional<TabPosition> oldTab{};
         bool wasFixed = false;
     };
     std::vector<Step> steps;

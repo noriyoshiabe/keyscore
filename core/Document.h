@@ -74,7 +74,7 @@ struct TimeSignature {
 };
 
 struct KeySignature {
-    ID id;
+    ID id{};
     Fraction time;
     // The number of sharps when positive, and of flats when negative.
     int16_t fifths;
@@ -96,11 +96,11 @@ struct TimeTable {
 };
 
 struct ClefEvent {
-    ID id;
+    ID id{};
     Fraction time;
     ClefSign sign;
     int staffPosition;
-    std::weak_ptr<Staff> parent;
+    std::weak_ptr<Staff> parent{};
 };
 
 struct NoteValue {

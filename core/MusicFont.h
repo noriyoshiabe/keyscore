@@ -183,8 +183,8 @@ struct Glyph {
     GlyphID id;
     std::string_view name;
     Path path;
-    double advanceWidth;
-    BBox bBox;
+    double advanceWidth{};
+    BBox bBox{};
 };
 
 struct EngravingDefaults {

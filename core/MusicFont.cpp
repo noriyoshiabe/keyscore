@@ -20,7 +20,7 @@ namespace {
 
 struct OutlineContext {
     float upm;
-    Path path;
+    Path path{};
 };
 
 float toEM(OutlineContext *ctx, long ftVal)
@@ -181,7 +181,7 @@ std::expected<MusicFont, std::string> MusicFont::load(const std::filesystem::pat
         font.glyphs.emplace(glyph.id, glyph);
     }
 
-    return std::move(font);
+    return font;
 }
 
 namespace {
