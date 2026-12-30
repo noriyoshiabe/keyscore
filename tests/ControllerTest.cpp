@@ -259,9 +259,9 @@ TEST(ControllerTest, NoteKeyWithShiftJoinsAnOpenChord)
     auto controller = makeController();
     type(*controller, {Key::Num4, Key::Enter});
 
-    // Shift is still down from Shift + Up when the next note key goes down.
+    // Shift is still down from `>` when the next note key goes down.
     down(*controller, NoteC);
-    type(*controller, Key::Up, KeyModifier::Shift);
+    type(*controller, Key::Greater, KeyModifier::Shift);
     down(*controller, NoteE, KeyModifier::Shift);
     up(*controller, NoteC);
     up(*controller, NoteE);
@@ -391,7 +391,7 @@ TEST(ControllerTest, ChordIsOneUndoStep)
     EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
 }
 
-TEST(ControllerTest, ShiftUpInAnOpenChordMovesOnlyTheOctave)
+TEST(ControllerTest, GreaterInAnOpenChordMovesOnlyTheOctave)
 {
     auto controller = makeController();
 
@@ -399,7 +399,7 @@ TEST(ControllerTest, ShiftUpInAnOpenChordMovesOnlyTheOctave)
     down(*controller, NoteC);
     down(*controller, NoteG);
     up(*controller, NoteC);
-    type(*controller, Key::Up, KeyModifier::Shift);
+    type(*controller, Key::Greater, KeyModifier::Shift);
     down(*controller, NoteC);
     up(*controller, NoteG);
     up(*controller, NoteC);
@@ -414,12 +414,12 @@ TEST(ControllerTest, ShiftUpInAnOpenChordMovesOnlyTheOctave)
     EXPECT_EQ(controller->editor->octave(), 5);
 }
 
-TEST(ControllerTest, ShiftUpMovesOnlyTheOctaveForTheNextNotes)
+TEST(ControllerTest, GreaterMovesOnlyTheOctaveForTheNextNotes)
 {
     auto controller = makeController();
 
     type(*controller, {NoteC});
-    type(*controller, Key::Up, KeyModifier::Shift);
+    type(*controller, Key::Greater, KeyModifier::Shift);
     type(*controller, {NoteC});
 
     std::vector<int> octaves;
@@ -610,12 +610,38 @@ TEST(ControllerTest, SpaceInAChordFinishesItThenInsertsARest)
     EXPECT_EQ(controller->editor->cursor.time, Fraction(3, 4));
 }
 
-TEST(ControllerTest, ShiftUpAfterARestMovesOnlyTheOctave)
+TEST(ControllerTest, LessAndGreaterMoveTheOctaveOnEveryRow)
+{
+    auto controller = makeGuitarController();
+    auto &editor = *controller->editor;
+
+    type(*controller, Key::Greater, KeyModifier::Shift);
+    EXPECT_EQ(editor.octave(), 5);
+    // `<` is a key without Shift on a German keyboard.
+    type(*controller, Key::Less);
+    type(*controller, Key::Less, KeyModifier::Shift);
+    EXPECT_EQ(editor.octave(), 3);
+}
+
+TEST(ControllerTest, ShiftUpAndDownDoNothingOnAStandardRow)
+{
+    auto controller = makeController();
+    type(*controller, NoteC);
+
+    type(*controller, Key::Up, KeyModifier::Shift);
+    type(*controller, Key::Down, KeyModifier::Shift);
+    type(*controller, Key::Up, KeyModifier::Shift);
+
+    EXPECT_EQ(controller->editor->octave(), 4);
+    EXPECT_EQ(chordPitches(*cursorVoice(*controller).events.begin()->second), (std::vector{Pitch{0, 4, NoteStep::C}}));
+}
+
+TEST(ControllerTest, GreaterAfterARestMovesOnlyTheOctave)
 {
     auto controller = makeController();
 
     type(*controller, Key::Space);
-    type(*controller, Key::Up, KeyModifier::Shift);
+    type(*controller, Key::Greater, KeyModifier::Shift);
 
     EXPECT_EQ(controller->editor->octave(), 5);
     controller->editor->undo();
@@ -651,7 +677,7 @@ TEST(ControllerTest, ChordInHoldSpansOctaves)
     type(*controller, Key::H, KeyModifier::Shift);
 
     type(*controller, {NoteC, NoteG});
-    type(*controller, Key::Up, KeyModifier::Shift);
+    type(*controller, Key::Greater, KeyModifier::Shift);
     type(*controller, {NoteC, NoteC, Key::Enter});
 
     std::vector<int> octaves;
@@ -1564,7 +1590,7 @@ TEST(ControllerTest, ChordOfNoteKeysGetsStringsAsAWhole)
     type(*controller, Key::Down, KeyModifier::Alt);
     type(*controller, Key::H, KeyModifier::Shift);
     type(*controller, {NoteC, NoteE, NoteG});
-    type(*controller, Key::Up, KeyModifier::Shift);
+    type(*controller, Key::Greater, KeyModifier::Shift);
     type(*controller, {NoteC, NoteE, Key::Enter});
 
     EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{5, 3}, {4, 2}, {3, 0}, {2, 1}, {1, 0}}));

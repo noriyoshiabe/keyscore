@@ -120,6 +120,8 @@ Key key(int key)
         CASE(Qt::Key_Minus, Key::Minus);
         CASE(Qt::Key_Equal, Key::Equal);
         CASE(Qt::Key_AsciiCircum, Key::AsciiCircum);
+        CASE(Qt::Key_Less, Key::Less);
+        CASE(Qt::Key_Greater, Key::Greater);
         CASE(Qt::Key_Space, Key::Space);
         CASE(Qt::Key_Tab, Key::Tab);
         CASE(Qt::Key_Return, Key::Enter);

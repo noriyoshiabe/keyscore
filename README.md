@@ -52,7 +52,7 @@ A file that does not open is reported in a message.
 To see what the app shows without a window on the screen, type keys and save the window as an image:
 
 ```sh
-./build/keyscore --keys "8 Enter A S D Shift+Up A" --grab out.png [file.json ...]
+./build/keyscore --keys "8 Enter A S D > A" --grab out.png [file.json ...]
 ```
 
 Keys are separated by spaces, and written as Qt writes them, such as `A`, `Enter`, `Space` or `Ctrl+S`.
@@ -78,7 +78,7 @@ Current keys:
 | `Shift+S` | Turn slur on or off. In slur, each new chord is slurred to the one before, or tied when it has the same pitches. |
 | `Shift+H` | Turn hold on or off. In hold, a chord stays open when its keys are up. |
 | `Enter` / `Esc` | In hold, finish / cancel the open chord |
-| `Shift+Up` / `Shift+Down` | Move the octave that the next notes are entered in |
+| `<` / `>` | Move the octave that the next notes are entered in down / up |
 | `Up` / `Down` | Move the selected notes, or the note before the cursor, by a semitone |
 | `Ctrl+Up` / `Ctrl+Down` | Move the selected notes, or the note before the cursor, by an octave |
 | `1` `2` `4` `8` `1 6` `3 2` `6 4` `1 2 8` | Type a note value: whole to 128th. Dots follow, as in `4 .` for a dotted quarter, and then `/` and a tuplet number, as in `8 / 3` for an eighth triplet. A note key or `Enter` confirms it. `Q` before the digits does the same on every row, and is needed on a tab row. |

@@ -477,7 +477,7 @@ TEST_F(AppTest, KeyScriptTypesTheKeys)
     auto *window = onlyWindow();
     ASSERT_TRUE(window);
 
-    auto sent = keyscript::send(window, "8 Enter A ; Ctrl+Shift+S");
+    auto sent = keyscript::send(window, "8 Enter A > D Ctrl+Shift+S");
 
     ASSERT_TRUE(sent) << sent.error().toStdString();
     auto &events = canvas(window)->controller->editor->cursorVoice()->events;

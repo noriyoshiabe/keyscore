@@ -5,8 +5,7 @@ What it says comes later is not implemented yet.
 `docs/design.md` describes how the code does it.
 The reasons are in `docs/decisions/0009-keyboard-input-model.md` to `0012-key-matching.md`, and the keys of a piano keyboard in `0066-piano-key-map.md` to `0068-piano-keys-by-place.md`.
 
-Roadmap step 17 still has to add `<` and `>` for the octave, and `-`, `^` and `0` for the spelling.
-Until then, `Shift` + `Up` and `Down` move the octave on a standard row.
+Roadmap step 17 still has to add `-`, `^` and `0` for the spelling.
 
 In this document, `Ctrl` means the Command key on macOS.
 `Alt` means the Option key on macOS.

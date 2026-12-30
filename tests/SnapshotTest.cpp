@@ -762,26 +762,26 @@ TEST(SnapshotTest, StringsForNoteKeys)
     for (auto key : {test::NoteC, test::NoteD, test::NoteE, test::NoteF, test::NoteG, test::NoteA, test::NoteB}) {
         type(*controller, key);
     }
-    type(*controller, Key::Up, KeyModifier::Shift);
+    type(*controller, Key::Greater, KeyModifier::Shift);
     type(*controller, test::NoteC);
     type(*controller, Key::Num2);
     type(*controller, Key::H, KeyModifier::Shift);
-    type(*controller, Key::Down, KeyModifier::Shift);
+    type(*controller, Key::Less, KeyModifier::Shift);
     for (auto key : {test::NoteC, test::NoteE, test::NoteG}) {
         type(*controller, key);
     }
-    type(*controller, Key::Up, KeyModifier::Shift);
+    type(*controller, Key::Greater, KeyModifier::Shift);
     for (test::Press key : std::initializer_list<test::Press>{test::NoteC, test::NoteE, Key::Enter}) {
         type(*controller, key);
     }
-    type(*controller, Key::Down, KeyModifier::Shift);
-    type(*controller, Key::Down, KeyModifier::Shift);
+    type(*controller, Key::Less, KeyModifier::Shift);
+    type(*controller, Key::Less, KeyModifier::Shift);
     type(*controller, test::NoteA);
-    type(*controller, Key::Up, KeyModifier::Shift);
+    type(*controller, Key::Greater, KeyModifier::Shift);
     for (auto key : {test::NoteE, test::NoteA}) {
         type(*controller, key);
     }
-    type(*controller, Key::Up, KeyModifier::Shift);
+    type(*controller, Key::Greater, KeyModifier::Shift);
     for (test::Press key : std::initializer_list<test::Press>{test::NoteC, test::NoteE, Key::Enter}) {
         type(*controller, key);
     }

@@ -92,8 +92,13 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Down), ActionPitchDown});
     keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::Up), ActionPitchOctaveUp});
     keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::Down), ActionPitchOctaveDown});
-    keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::Up), ActionOctaveUp});
-    keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::Down), ActionOctaveDown});
+    // `<` and `>` need Shift on US and JIS keyboards, and `<` is a key of its own on German ones.
+    for (auto modifier : {KeyModifier::None, KeyModifier::Shift}) {
+        keyMap.insert({KeyEquivalent(modifier, Key::Less), ActionOctaveDown});
+        keyMap.insert({KeyEquivalent(modifier, Key::Greater), ActionOctaveUp});
+    }
+    keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::Up), ActionNoteToStringAbove});
+    keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::Down), ActionNoteToStringBelow});
 
 #ifndef NDEBUG
     keyMap.insert({KeyEquivalent(KeyModifier::Control | KeyModifier::Shift, Key::T), ActionCycleNotation});
@@ -275,7 +280,7 @@ bool Controller::handleEvent(const Event &event)
 
 std::optional<Action> Controller::actionFor(const KeyEvent &keyEvent) const
 {
-    // While a chord is open, Shift can still be down from the last command, so a note key with it is a note and not a command.
+    // While a chord is open, Shift can still be down from `<` or `>`, so a note key with it is a note and not a command.
     auto noteModifier = keyEvent.modifier == KeyModifier::None || (keyEvent.modifier == KeyModifier::Shift && state->is<ChordState>());
     if (keyEvent.place && noteModifier) {
         return ActionNote;
@@ -405,12 +410,18 @@ void Controller::keyDown(const KeyEvent &keyEvent)
     case ActionPitchOctaveDown:
         nextState = state->movePitch(-1, PitchStep::Octave);
         break;
-    // On a tab row the fret gives the pitch, so there is no octave for the next notes, and Shift moves a note to another string.
     case ActionOctaveUp:
-        nextState = onTabRow ? state->moveNoteToString(-1) : state->moveOctave(1);
+        nextState = state->moveOctave(1);
         break;
     case ActionOctaveDown:
-        nextState = onTabRow ? state->moveNoteToString(1) : state->moveOctave(-1);
+        nextState = state->moveOctave(-1);
+        break;
+    // On a standard row, these keys are kept for range selection.
+    case ActionNoteToStringAbove:
+        nextState = onTabRow ? state->moveNoteToString(-1) : nullptr;
+        break;
+    case ActionNoteToStringBelow:
+        nextState = onTabRow ? state->moveNoteToString(1) : nullptr;
         break;
     case ActionCycleNotation:
         nextState = state->cycleNotation();

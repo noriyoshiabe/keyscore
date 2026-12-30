@@ -84,6 +84,8 @@ enum class Key : uint16_t {
     Minus,
     Equal,
     AsciiCircum,
+    Less,
+    Greater,
     Space,
     Tab,
     Enter,
@@ -249,6 +251,8 @@ struct std::formatter<Key> : util::plain_formatter {
             CASE(Minus);
             CASE(Equal);
             CASE(AsciiCircum);
+            CASE(Less);
+            CASE(Greater);
             CASE(Space);
             CASE(Tab);
             CASE(Enter);

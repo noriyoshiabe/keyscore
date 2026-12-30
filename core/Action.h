@@ -95,6 +95,8 @@ constexpr Action ActionPitchOctaveUp = "PitchOctaveUp"_Action;
 constexpr Action ActionPitchOctaveDown = "PitchOctaveDown"_Action;
 constexpr Action ActionOctaveUp = "OctaveUp"_Action;
 constexpr Action ActionOctaveDown = "OctaveDown"_Action;
+constexpr Action ActionNoteToStringAbove = "NoteToStringAbove"_Action;
+constexpr Action ActionNoteToStringBelow = "NoteToStringBelow"_Action;
 
 // Only debug builds have a key for it. See Editor::cycleNotation.
 constexpr Action ActionCycleNotation = "CycleNotation"_Action;
