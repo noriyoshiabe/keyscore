@@ -15,6 +15,16 @@ enum class PitchStep {
     Octave,
 };
 
+// How the keys that change the spelling of entered notes write them.
+enum class Spelling {
+    // With the next letter name above, such as C sharp as D flat.
+    LetterAbove,
+    // With the next letter name below, such as D flat as C sharp.
+    LetterBelow,
+    // By usualPitch.
+    Usual,
+};
+
 // The number of semitones from C0.
 int semitones(const Pitch &pitch);
 
@@ -33,3 +43,7 @@ Pitch fretPitch(const Document &document, const Staff &staff, Fraction time, Tab
 // The pitch of `note` moved by `delta` steps.
 // A semitone move spells the pitch for where the note is, and an octave move keeps the spelling, within MinOctave and MaxOctave.
 Pitch movedPitch(const Document &document, const Note &note, int delta, PitchStep step);
+
+// The pitch of `note` in another spelling, which sounds the same.
+// It stays as it is when the letter name would need more than a double flat or a double sharp.
+Pitch respelledPitch(const Document &document, const Note &note, Spelling spelling);

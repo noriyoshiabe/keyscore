@@ -102,6 +102,12 @@ std::shared_ptr<State> State::movePitch(int delta, PitchStep step)
     return nullptr;
 }
 
+std::shared_ptr<State> State::respell(Spelling spelling)
+{
+    editor->respell(spelling);
+    return nullptr;
+}
+
 std::shared_ptr<State> State::toggleHold()
 {
     editor->toggleHold();
@@ -242,16 +248,27 @@ std::shared_ptr<State> ChordState::redo()
     return nullptr;
 }
 
+std::vector<ID> ChordState::changedNotes() const
+{
+    if (pressedNotes.empty()) {
+        return {lastNote};
+    }
+    std::vector<ID> noteIDs;
+    for (auto &[place, id] : pressedNotes) {
+        noteIDs.push_back(id);
+    }
+    return noteIDs;
+}
+
 std::shared_ptr<State> ChordState::movePitch(int delta, PitchStep step)
 {
-    std::vector<ID> noteIDs = {lastNote};
-    if (!pressedNotes.empty()) {
-        noteIDs.clear();
-        for (auto &[place, id] : pressedNotes) {
-            noteIDs.push_back(id);
-        }
-    }
-    editor->moveChordNotes(noteIDs, delta, step);
+    editor->moveChordNotes(changedNotes(), delta, step);
+    return nullptr;
+}
+
+std::shared_ptr<State> ChordState::respell(Spelling spelling)
+{
+    editor->respellChordNotes(changedNotes(), spelling);
     return nullptr;
 }
 

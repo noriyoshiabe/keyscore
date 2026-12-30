@@ -55,6 +55,10 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     window->viewInflater = std::make_unique<ViewInflater>();
     window->viewInflater->ctx = viewCtx;
 
+    // `^` on a JIS keyboard and `=` on a US one are on the same place.
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Minus), ActionLetterAbove});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::AsciiCircum), ActionLetterBelow});
+    keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Equal), ActionLetterBelow});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Num0), ActionUsualSpelling});
     for (auto key : {Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6, Key::Num7, Key::Num8, Key::Num9, Key::Period, Key::Slash}) {
         keyMap.insert({KeyEquivalent(KeyModifier::None, key), ActionTypeNoteValue});
@@ -150,6 +154,8 @@ bool ignoresRepeat(const Action &action)
 {
     switch (action) {
     case ActionNote:
+    case ActionLetterAbove:
+    case ActionLetterBelow:
     case ActionUsualSpelling:
     case ActionStartNoteValue:
     case ActionTypeNoteValue:
@@ -320,7 +326,13 @@ void Controller::keyDown(const KeyEvent &keyEvent)
         nextState = state->note(*keyEvent.place);
         break;
     case ActionUsualSpelling:
-        nextState = onTabRow ? typeDigit('0') : nullptr;
+        nextState = onTabRow ? typeDigit('0') : state->respell(Spelling::Usual);
+        break;
+    case ActionLetterAbove:
+        nextState = state->respell(Spelling::LetterAbove);
+        break;
+    case ActionLetterBelow:
+        nextState = state->respell(Spelling::LetterBelow);
         break;
     case ActionStartNoteValue:
         nextState = state->startNoteValue();

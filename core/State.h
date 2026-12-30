@@ -11,6 +11,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 // What an action means in the current mode of input.
 // Each method returns the next state, or nullptr to stay.
@@ -39,6 +40,7 @@ public:
     virtual std::shared_ptr<State> moveOctave(int delta);
     virtual std::shared_ptr<State> moveNoteToString(int direction);
     virtual std::shared_ptr<State> movePitch(int delta, PitchStep step);
+    virtual std::shared_ptr<State> respell(Spelling spelling);
     virtual std::shared_ptr<State> toggleHold();
     virtual std::shared_ptr<State> toggleSlur();
     virtual std::shared_ptr<State> cycleNotation();
@@ -101,6 +103,8 @@ public:
     // Moves the notes whose keys are down.
     // With no key down, as in hold, it moves the note added last.
     std::shared_ptr<State> movePitch(int delta, PitchStep step) override;
+    // Changes the notes that movePitch moves.
+    std::shared_ptr<State> respell(Spelling spelling) override;
     std::shared_ptr<State> toggleHold() override;
     // The cursor stays at the open chord.
     std::shared_ptr<State> moveCursorByEvent(int direction) override;
@@ -128,6 +132,8 @@ public:
     std::shared_ptr<State> finishChord() override;
 
 private:
+    // The notes whose keys are down, or else the note added last.
+    std::vector<ID> changedNotes() const;
     std::shared_ptr<State> finishIfReleased();
 };
 

@@ -2,10 +2,10 @@
 
 #include "Cursor.h"
 #include "Document.h"
-#include "PitchSpelling.h"
 #include "Type.h"
 
 #include <cstddef>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -287,7 +287,7 @@ private:
 
 // Enters a chord at the cursor, and moves the later events of the voice back.
 // The chord stays open while its keys are down.
-// addNote, undoStep, moveNotes and moveNoteToString change it within the same undo step, and finish moves the cursor past it.
+// addNote, undoStep, changePitches and moveNoteToString change it within the same undo step, and finish moves the cursor past it.
 class ChordCommand : public Command {
 public:
     // A chord of the note `semitones` from C0.
@@ -315,7 +315,8 @@ public:
     ID firstNoteID() const;
     // The note added last that is still in the chord.
     ID lastNoteID() const;
-    void moveNotes(Editor &editor, const std::vector<ID> &noteIDs, int delta, PitchStep step);
+    // Gives the notes the pitches that `newPitch` returns for them.
+    void changePitches(Editor &editor, const std::vector<ID> &noteIDs, const std::function<Pitch(const Note &)> &newPitch);
     // Moves a note of the chord to another string, which it then keeps.
     void moveNoteToString(Editor &editor, std::shared_ptr<Note> note, TabPosition tab);
     std::shared_ptr<NoteEvent> chord() const { return noteEvent; }

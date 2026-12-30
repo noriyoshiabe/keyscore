@@ -84,6 +84,8 @@ public:
     ID addFretToChord(int fret);
     // Moves notes of the open chord by `delta` steps, within its undo step.
     void moveChordNotes(const std::vector<ID> &noteIDs, int delta, PitchStep step);
+    // Changes the spelling of notes of the open chord, within its undo step.
+    void respellChordNotes(const std::vector<ID> &noteIDs, Spelling spelling);
     void finishChord();
     // Takes the open chord out, as if it had never been entered.
     void cancelChord();
@@ -119,6 +121,8 @@ public:
     void moveOctave(int delta);
     // Moves the selected notes, or the chord before the cursor, by `delta` steps.
     void movePitch(int delta, PitchStep step);
+    // Changes the spelling of the notes that movePitch moves. It adds no undo step when every note keeps its spelling.
+    void respell(Spelling spelling);
     // Moves the note on the string of the cursor, in the open chord or else in the chord before the cursor, to the next string that plays its pitch.
     // `direction` is 1 to the strings below and -1 to those above. Strings that other notes of the chord use are skipped.
     // The cursor goes with the note. When no string is left, nothing changes, and `notice` says why.
@@ -146,12 +150,16 @@ private:
     void notify();
     // The last command when it moved pitches, so that the next move of the same notes joins its undo step.
     std::shared_ptr<PitchCommand> lastPitchMove;
+    // The last command when it changed spellings, which the next change of the same notes joins.
+    // It is apart from lastPitchMove, so that undo takes back a spelling without the move before it.
+    std::shared_ptr<PitchCommand> lastRespelling;
     // The last command when it moved a note to another string, so that the next move of the same note joins its undo step.
     std::shared_ptr<TabPositionCommand> lastStringMove;
     void endJoining();
 
     void execute(std::shared_ptr<Command> command);
-    void changePitches(std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches);
+    // Joins `last` when it changed the same notes, and makes the command `last` otherwise.
+    void changePitches(std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches, std::shared_ptr<PitchCommand> &last);
     std::vector<std::shared_ptr<Note>> pitchTargets() const;
     // The end of the piece, where the cursor can go to enter a note after everything.
     Fraction endTime() const;

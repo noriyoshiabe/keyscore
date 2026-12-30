@@ -433,6 +433,8 @@ graph LR
   `Editor::movePitch` uses it to move the selected notes, or the chord before the cursor, by a semitone or an octave.
   `spellPitch` in `core/PitchSpelling.h` spells the pitch after a semitone, and an octave keeps the spelling.
   Moves of the same notes one after another, such as from a held arrow key, join one `PitchCommand`, so one undo takes them all back.
+  `Editor::respell` uses it too, for `-`, `^` and `0`, with the pitches of `respelledPitch`.
+  Changes of spelling join in the same way, but not with moves.
 - `Editor::isModified` tells whether the document differs from the last save.
   `Editor::markSaved` keeps the command at the top of the undo stack, and the document is modified while the top is another one.
   So undo back to the place of the save makes it unmodified again.

@@ -338,6 +338,84 @@ TEST(ControllerTest, LettersAwayFromTheNoteKeysEnterNoNotes)
     EXPECT_TRUE(cursorVoice(*controller).events.empty());
 }
 
+TEST(ControllerTest, SpellingKeysRespellTheChordBeforeTheCursor)
+{
+    auto controller = makeController();
+    type(*controller, KeyPlace::W);
+    auto &event = *cursorVoice(*controller).events.begin()->second;
+    auto cSharp = Pitch{1, 4, NoteStep::C};
+    auto dFlat = Pitch{-1, 4, NoteStep::D};
+
+    type(*controller, Key::Minus);
+    EXPECT_EQ(chordPitches(event), std::vector{dFlat});
+    type(*controller, Key::AsciiCircum);
+    EXPECT_EQ(chordPitches(event), std::vector{cSharp});
+    type(*controller, Key::Equal);
+    EXPECT_EQ(chordPitches(event), (std::vector{Pitch{2, 3, NoteStep::B}}));
+    type(*controller, Key::Num0);
+    EXPECT_EQ(chordPitches(event), std::vector{cSharp});
+
+    // The changes are one undo step, and the note is another.
+    type(*controller, Key::Minus);
+    type(*controller, Key::Z, KeyModifier::Control);
+    EXPECT_EQ(chordPitches(event), std::vector{cSharp});
+    type(*controller, Key::Z, KeyModifier::Control);
+    EXPECT_TRUE(cursorVoice(*controller).events.empty());
+}
+
+TEST(ControllerTest, SpellingAfterAPitchMoveIsAnotherUndoStep)
+{
+    auto controller = makeController();
+    type(*controller, {NoteC, Key::Up, Key::Minus});
+    auto &event = *cursorVoice(*controller).events.begin()->second;
+    ASSERT_EQ(chordPitches(event), (std::vector{Pitch{-1, 4, NoteStep::D}}));
+
+    type(*controller, Key::Z, KeyModifier::Control);
+    EXPECT_EQ(chordPitches(event), (std::vector{Pitch{1, 4, NoteStep::C}}));
+}
+
+TEST(ControllerTest, SpellingThatChangesNothingIsNoUndoStep)
+{
+    auto controller = makeController();
+    type(*controller, {NoteC, Key::Num0});
+
+    type(*controller, Key::Z, KeyModifier::Control);
+
+    EXPECT_TRUE(cursorVoice(*controller).events.empty());
+}
+
+TEST(ControllerTest, SpellingKeysInAChordChangeThePressedNotes)
+{
+    auto controller = makeController();
+
+    down(*controller, KeyPlace::W);
+    down(*controller, KeyPlace::T);
+    up(*controller, KeyPlace::W);
+    type(*controller, Key::Minus);
+    // The key plays the pitch that the chord has already.
+    down(*controller, KeyPlace::W);
+    up(*controller, KeyPlace::W);
+    up(*controller, KeyPlace::T);
+
+    auto &events = cursorVoice(*controller).events;
+    ASSERT_EQ(events.size(), 1u);
+    EXPECT_EQ(chordPitches(*events.begin()->second), (std::vector{Pitch{1, 4, NoteStep::C}, Pitch{-1, 4, NoteStep::G}}));
+}
+
+TEST(ControllerTest, SpellingKeysOnATabRowKeepTheFret)
+{
+    auto controller = makeGuitarController();
+    // The G string, and a waiting digit that `-` confirms first.
+    type(*controller, {Key::Down, Key::Down, Key::Num1, Key::Minus});
+
+    EXPECT_EQ(chordPitches(*cursorVoice(*controller).events.begin()->second), (std::vector{Pitch{-1, 4, NoteStep::A}}));
+    EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{3, 1}}));
+
+    // `0` is a fret.
+    type(*controller, Key::Num0);
+    EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{3, 1}, {3, 0}}));
+}
+
 TEST(ControllerTest, HeldNoteKeysEnterAChord)
 {
     auto controller = makeController();

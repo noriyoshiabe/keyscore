@@ -53,7 +53,9 @@ constexpr Action ActionClick = "Click"_Action;
 // The place of the key of the event gives the pitch.
 constexpr Action ActionNote = "Note"_Action;
 
-// `0`, which is a fret on a tab row.
+// Change the spelling of entered notes. The key of the usual one is `0`, which is a fret on a tab row.
+constexpr Action ActionLetterAbove = "LetterAbove"_Action;
+constexpr Action ActionLetterBelow = "LetterBelow"_Action;
 constexpr Action ActionUsualSpelling = "UsualSpelling"_Action;
 
 // Starts a note value on every row, where the digits alone type frets on a tab row.

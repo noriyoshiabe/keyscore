@@ -8,8 +8,11 @@
 #include <cstdint>
 #include <cstdlib>
 #include <functional>
+#include <iterator>
 #include <limits>
+#include <memory>
 #include <optional>
+#include <ranges>
 #include <stdexcept>
 
 namespace {
@@ -93,6 +96,22 @@ Pitch spellAt(const Document &document, const Staff &staff, Fraction time, int s
     return spellPitch(semitones, direction, alterInEffect, keyAlter);
 }
 
+struct NotePlace {
+    std::shared_ptr<const Staff> staff;
+    Fraction time;
+};
+
+NotePlace placeOf(const Note &note)
+{
+    auto noteEvent = note.parent.lock();
+    auto voice = noteEvent ? noteEvent->parent.lock() : nullptr;
+    auto staff = voice ? voice->parent.lock() : nullptr;
+    if (!staff) {
+        throw std::logic_error("The note is not in a staff.");
+    }
+    return {staff, noteEvent->time};
+}
+
 }
 
 Pitch usualPitch(const Document &document, const Staff &staff, Fraction time, int semitones)
@@ -119,12 +138,31 @@ Pitch movedPitch(const Document &document, const Note &note, int delta, PitchSte
         return pitch;
     }
 
-    auto noteEvent = note.parent.lock();
-    auto voice = noteEvent ? noteEvent->parent.lock() : nullptr;
-    auto staff = voice ? voice->parent.lock() : nullptr;
-    if (!staff) {
-        throw std::logic_error("The note is not in a staff.");
+    auto place = placeOf(note);
+    return spellAt(document, *place.staff, place.time, semitones(note.pitch) + delta, delta < 0 ? -1 : 1);
+}
+
+Pitch respelledPitch(const Document &document, const Note &note, Spelling spelling)
+{
+    if (spelling == Spelling::Usual) {
+        auto place = placeOf(note);
+        return usualPitch(document, *place.staff, place.time, semitones(note.pitch));
     }
 
-    return spellAt(document, *staff, noteEvent->time, semitones(note.pitch) + delta, delta < 0 ? -1 : 1);
+    constexpr int StepCount = std::size(Steps);
+    auto index = static_cast<int>(std::ranges::find(Steps, note.pitch.step) - std::ranges::begin(Steps)) + (spelling == Spelling::LetterAbove ? 1 : -1);
+    auto pitch = Pitch{.alter = 0, .octave = note.pitch.octave, .step = Steps[(index + StepCount) % StepCount]};
+    if (index < 0) {
+        --pitch.octave;
+    }
+    else if (index == StepCount) {
+        ++pitch.octave;
+    }
+
+    auto alter = semitones(note.pitch) - semitones(pitch);
+    if (2 < std::abs(alter)) {
+        return note.pitch;
+    }
+    pitch.alter = static_cast<int16_t>(alter);
+    return pitch;
 }

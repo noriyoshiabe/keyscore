@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <format>
+#include <functional>
 #include <iterator>
 #include <map>
 #include <memory>
@@ -406,13 +407,13 @@ ID ChordCommand::lastNoteID() const
     return noteEvent->notes.back()->id;
 }
 
-void ChordCommand::moveNotes(Editor &editor, const std::vector<ID> &noteIDs, int delta, PitchStep step)
+void ChordCommand::changePitches(Editor &editor, const std::vector<ID> &noteIDs, const std::function<Pitch(const Note &)> &newPitch)
 {
     for (auto &note : noteEvent->notes) {
         if (std::ranges::find(noteIDs, note->id) == noteIDs.end()) {
             continue;
         }
-        editor.document->setPitch(note, movedPitch(*editor.document, *note, delta, step));
+        editor.document->setPitch(note, newPitch(*note));
         // A note that keeps its string goes on keeping it while the string plays its pitch.
         if (fixedNotes.contains(note->id)) {
             auto tab = tabAfterPitchChange(*note);

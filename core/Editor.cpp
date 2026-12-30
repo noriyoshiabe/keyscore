@@ -488,7 +488,20 @@ void Editor::movePitch(int delta, PitchStep step)
     }
 
     if (!newPitches.empty()) {
-        changePitches(std::move(newPitches));
+        changePitches(std::move(newPitches), lastPitchMove);
+    }
+}
+
+void Editor::respell(Spelling spelling)
+{
+    std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches;
+    for (auto &note : pitchTargets()) {
+        newPitches.push_back({note, respelledPitch(*document, *note, spelling)});
+    }
+
+    auto changes = std::ranges::any_of(newPitches, [](auto &pair) { return pair.first->pitch != pair.second; });
+    if (changes) {
+        changePitches(std::move(newPitches), lastRespelling);
     }
 }
 
@@ -638,30 +651,38 @@ void Editor::setBarline(BarlineType barline)
 }
 
 // Holding Up or Down repeats the move, and one undo should take back all of it.
-void Editor::changePitches(std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches)
+void Editor::changePitches(std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches, std::shared_ptr<PitchCommand> &last)
 {
-    if (lastPitchMove && lastPitchMove->changesSameNotes(newPitches)) {
-        lastPitchMove->changeAgain(*this, std::move(newPitches));
-        trace("Join", *lastPitchMove);
+    if (last && last->changesSameNotes(newPitches)) {
+        last->changeAgain(*this, std::move(newPitches));
+        trace("Join", *last);
         notify();
         return;
     }
 
     auto command = std::make_shared<PitchCommand>(std::move(newPitches));
     execute(command);
-    lastPitchMove = command;
+    last = command;
 }
 
 void Editor::endJoining()
 {
     lastPitchMove.reset();
+    lastRespelling.reset();
     lastStringMove.reset();
 }
 
 void Editor::moveChordNotes(const std::vector<ID> &noteIDs, int delta, PitchStep step)
 {
-    openChord->moveNotes(*this, noteIDs, delta, step);
+    openChord->changePitches(*this, noteIDs, [&](const Note &note) { return movedPitch(*document, note, delta, step); });
     trace("Move notes", *openChord);
+    notify();
+}
+
+void Editor::respellChordNotes(const std::vector<ID> &noteIDs, Spelling spelling)
+{
+    openChord->changePitches(*this, noteIDs, [&](const Note &note) { return respelledPitch(*document, note, spelling); });
+    trace("Respell notes", *openChord);
     notify();
 }
 

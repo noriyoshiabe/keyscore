@@ -129,3 +129,25 @@ TEST(PitchSpellingTest, AccidentalOfTheMeasureWinsWhenTwoSpellingsNeedNone)
     EXPECT_EQ(usualPitch(document, *staff, {1, 2}, semitones({0, 4, NoteStep::F})), eSharp);
     EXPECT_EQ(usualPitch(document, *staff, {1, 2}, semitones({0, 4, NoteStep::C})), bSharp);
 }
+
+TEST(PitchSpellingTest, RespellingGoesFromLetterToLetterUpToADoubleAccidental)
+{
+    auto document = Document::newDocument();
+    auto staff = staffWith(document, 0, {{1, 4, NoteStep::E}});
+    auto note = staff->voices[0]->events.begin()->second->as<NoteEvent>().notes[0];
+    auto respell = [&](Spelling spelling) {
+        document.setPitch(note, respelledPitch(document, *note, spelling));
+        return note->pitch;
+    };
+
+    EXPECT_EQ(respell(Spelling::LetterAbove), (Pitch{0, 4, NoteStep::F}));
+    EXPECT_EQ(respell(Spelling::LetterAbove), (Pitch{-2, 4, NoteStep::G}));
+    EXPECT_EQ(respell(Spelling::LetterAbove), (Pitch{-2, 4, NoteStep::G}));
+    EXPECT_EQ(respell(Spelling::Usual), (Pitch{0, 4, NoteStep::F}));
+    EXPECT_EQ(respell(Spelling::LetterBelow), (Pitch{1, 4, NoteStep::E}));
+
+    // The octave belongs to the letter name.
+    document.setPitch(note, {0, 4, NoteStep::C});
+    EXPECT_EQ(respell(Spelling::LetterBelow), (Pitch{1, 3, NoteStep::B}));
+    EXPECT_EQ(respell(Spelling::LetterAbove), (Pitch{0, 4, NoteStep::C}));
+}
