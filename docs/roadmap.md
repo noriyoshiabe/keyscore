@@ -306,7 +306,7 @@ Check a bug off when it is fixed.
 
 Goal: enter a song with several parts, such as guitar and bass, from the start to the end, in a score that reads well.
 
-## 17. Keys of a piano keyboard
+## 17. Keys of a piano keyboard (done)
 
 Implement the keys of `docs/input.md` and `docs/tab.md` that this step names.
 The reasons are in `docs/decisions/0066-piano-key-map.md` to `0068-piano-keys-by-place.md`.
