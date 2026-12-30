@@ -742,29 +742,111 @@ void KeySignatureLayout::draw(DrawContext &dc) const
     }
 }
 
-std::string NoteEventLayout::name() const
-{
-    return "NoteEventLayout";
-}
-
-ID NoteEventLayout::modelID() const
+ID StemmedLayout::modelID() const
 {
     return noteEvent->id;
 }
 
-AlignmentKey NoteEventLayout::alignmentKey() const
+AlignmentKey StemmedLayout::alignmentKey() const
 {
     return {time, AlignmentType::NoteEvent};
 }
 
-Margin NoteEventLayout::margin() const
+Margin StemmedLayout::margin() const
 {
     return marginOfVoiceEvent(time);
 }
 
-Spring NoteEventLayout::spring() const
+Spring StemmedLayout::spring() const
 {
     return springOfVoiceEvent(duration);
+}
+
+void StemmedLayout::measure()
+{
+    bBox = measureNotes();
+    if (!hasStem()) {
+        return;
+    }
+
+    // The stem and the flag are in the box, so that the column leaves room for the flag, and the system for the stem.
+    auto halfThickness = ctx->stemThickness() / 2;
+    auto flag = this->flag();
+    auto [bottom, top] = std::minmax({stemStart(), flag ? stemEnd() + flag->stemAnchor.y : stemEnd()});
+    bBox |= BBox{{stemX() - halfThickness, bottom}, {stemX() + halfThickness, top}};
+    if (flag) {
+        bBox |= ctx->font->glyphs.at(flag->glyph).bBox + Point(stemX() - halfThickness - flag->stemAnchor.x, stemEnd());
+    }
+}
+
+// It draws in the coordinates of its staff, with x from the origin.
+void StemmedLayout::draw(DrawContext &dc) const
+{
+    if (!hasStem()) {
+        return;
+    }
+
+    // SMuFL: flags are registered so that "y=0 represents the end of a stem drawn at its normal length",
+    // and the y of stemUpNW or stemDownSW is the amount by which the stem should be lengthened
+    // "in order to ensure a good connection with a flag". The x of the anchor is the left edge of the stem.
+    // https://smufl.formats.music/latest/specification/glyphswithanchors.html
+    auto halfThickness = ctx->stemThickness() / 2;
+    auto flag = this->flag();
+
+    dc.save();
+    dc.setStrokeWidth(ctx->stemThickness());
+    dc.strokeLine({stemX(), stemStart()}, {stemX(), flag ? stemEnd() + flag->stemAnchor.y : stemEnd()});
+    if (flag) {
+        dc.fillGlyphAt(ctx->font->glyphs.at(flag->glyph), {stemX() - halfThickness - flag->stemAnchor.x, stemEnd()});
+    }
+    dc.restore();
+}
+
+// More than one voice: up for voices 1 and 3, and down for 2 and 4.
+// One voice: the note furthest from the middle of the staff decides, and a chord as far above it as below has its stem down.
+bool StemmedLayout::stemUp() const
+{
+    if (multipleVoices) {
+        return voiceIndex % 2 == 0;
+    }
+    auto middle = staffOf(*this).middle();
+    return highestY() - middle < middle - lowestY();
+}
+
+float StemmedLayout::top() const
+{
+    return bBox.NE.y;
+}
+
+float StemmedLayout::bottom() const
+{
+    return bBox.SW.y;
+}
+
+// A whole note and longer have no stem.
+bool StemmedLayout::hasStem() const
+{
+    return duration.base < NoteValueBase::whole;
+}
+
+// A stem reaches at least the middle of the staff, so that the stem of a note on ledger lines does not stand off the staff.
+float StemmedLayout::stemEnd() const
+{
+    auto middle = staffOf(*this).middle();
+    if (stemUp()) {
+        return std::max(highestY() + StemLength, middle);
+    }
+    return std::min(lowestY() - StemLength, middle);
+}
+
+std::optional<LayoutContext::Flag> StemmedLayout::flag() const
+{
+    return ctx->flagFor(duration.base, stemUp());
+}
+
+std::string NoteEventLayout::name() const
+{
+    return "NoteEventLayout";
 }
 
 float NoteEventLayout::leftBearing() const
@@ -823,53 +905,17 @@ void NoteEventLayout::placeAccidentals()
     }
 }
 
-void NoteEventLayout::measure()
+BBox NoteEventLayout::measureNotes()
 {
     placeAccidentals();
 
-    bBox = {};
+    BBox box;
     for (auto &child : children) {
         auto &note = child->as<NoteLayout>();
         note.measure();
-        bBox |= note.bBox;
+        box |= note.bBox;
     }
-    if (!hasStem()) {
-        return;
-    }
-
-    // The stem and the flag are in the box, so that the column leaves room for the flag, and the system for the stem.
-    auto halfThickness = ctx->stemThickness() / 2;
-    auto flag = this->flag();
-    auto [bottom, top] = std::minmax({stemStart(), flag ? stemEnd() + flag->stemAnchor.y : stemEnd()});
-    bBox |= BBox{{stemX() - halfThickness, bottom}, {stemX() + halfThickness, top}};
-    if (flag) {
-        bBox |= ctx->font->glyphs.at(flag->glyph).bBox + Point(stemX() - halfThickness - flag->stemAnchor.x, stemEnd());
-    }
-}
-
-// One stem for the whole chord, from the notehead furthest from its end.
-// It draws in the coordinates of its staff, with x from the origin of the noteheads.
-// TODO: Follow SMuFL engraving defaults and beams for the length of the stem.
-void NoteEventLayout::draw(DrawContext &dc) const
-{
-    if (!hasStem()) {
-        return;
-    }
-
-    // SMuFL: flags are registered so that "y=0 represents the end of a stem drawn at its normal length",
-    // and the y of stemUpNW or stemDownSW is the amount by which the stem should be lengthened
-    // "in order to ensure a good connection with a flag". The x of the anchor is the left edge of the stem.
-    // https://smufl.formats.music/latest/specification/glyphswithanchors.html
-    auto halfThickness = ctx->stemThickness() / 2;
-    auto flag = this->flag();
-
-    dc.save();
-    dc.setStrokeWidth(ctx->stemThickness());
-    dc.strokeLine({stemX(), stemStart()}, {stemX(), flag ? stemEnd() + flag->stemAnchor.y : stemEnd()});
-    if (flag) {
-        dc.fillGlyphAt(ctx->font->glyphs.at(flag->glyph), {stemX() - halfThickness - flag->stemAnchor.x, stemEnd()});
-    }
-    dc.restore();
+    return box;
 }
 
 // SMuFL: stemUpSE and stemDownNW of a notehead are where the stem meets it, as the outer corner of the stem.
@@ -892,22 +938,7 @@ float NoteEventLayout::stemX() const
 
 float NoteEventLayout::stemStart() const
 {
-    return ctx->yForStaffPosition(stemUp() ? lowestStaffPosition() : highestStaffPosition()) + stemAnchor().y;
-}
-
-std::optional<LayoutContext::Flag> NoteEventLayout::flag() const
-{
-    return ctx->flagFor(duration.base, stemUp());
-}
-
-// More than one voice: up for voices 1 and 3, and down for 2 and 4.
-// One voice: the note furthest from the middle line decides, and a chord as far above it as below has its stem down.
-bool NoteEventLayout::stemUp() const
-{
-    if (multipleVoices) {
-        return voiceIndex % 2 == 0;
-    }
-    return highestStaffPosition() < -lowestStaffPosition();
+    return (stemUp() ? lowestY() : highestY()) + stemAnchor().y;
 }
 
 // More than one voice: on the side of the stems, away from the other voice.
@@ -930,29 +961,14 @@ Point NoteEventLayout::slurPoint(bool above) const
     return {x, above ? top() + Gap : bottom() - Gap};
 }
 
-float NoteEventLayout::top() const
+float NoteEventLayout::highestY() const
 {
-    return bBox.NE.y;
+    return ctx->yForStaffPosition(highestStaffPosition());
 }
 
-float NoteEventLayout::bottom() const
+float NoteEventLayout::lowestY() const
 {
-    return bBox.SW.y;
-}
-
-bool NoteEventLayout::hasStem() const
-{
-    return duration.base < NoteValueBase::whole;
-}
-
-// A stem reaches at least the middle line, so that the stem of a note on ledger lines does not stand off the staff.
-float NoteEventLayout::stemEnd() const
-{
-    auto middle = ctx->yForStaffPosition(0);
-    if (stemUp()) {
-        return std::max(ctx->yForStaffPosition(highestStaffPosition()) + StemLength, middle);
-    }
-    return std::min(ctx->yForStaffPosition(lowestStaffPosition()) - StemLength, middle);
+    return ctx->yForStaffPosition(lowestStaffPosition());
 }
 
 int NoteEventLayout::highestStaffPosition() const
@@ -1016,70 +1032,21 @@ std::string TabNoteEventLayout::name() const
     return "TabNoteEventLayout";
 }
 
-ID TabNoteEventLayout::modelID() const
-{
-    return noteEvent->id;
-}
-
-AlignmentKey TabNoteEventLayout::alignmentKey() const
-{
-    return {time, AlignmentType::NoteEvent};
-}
-
-Margin TabNoteEventLayout::margin() const
-{
-    return marginOfVoiceEvent(time);
-}
-
-Spring TabNoteEventLayout::spring() const
-{
-    return springOfVoiceEvent(duration);
-}
-
 // A fret can reach left of the origin, or start right of it, as it is centered under the notehead.
 float TabNoteEventLayout::leftBearing() const
 {
     return std::ranges::max(children | std::views::transform([](auto &child) { return child->template as<FretLayout>().leftBearing(); }));
 }
 
-void TabNoteEventLayout::measure()
+BBox TabNoteEventLayout::measureNotes()
 {
-    bBox = {};
+    BBox box;
     for (auto &child : children) {
         auto &fret = child->as<FretLayout>();
         fret.measure();
-        bBox |= fret.bBox;
+        box |= fret.bBox;
     }
-    if (!hasStem()) {
-        return;
-    }
-    auto halfThickness = ctx->stemThickness() / 2;
-    auto [bottom, top] = std::minmax({stemStart(), stemEnd()});
-    bBox |= BBox{{centerX() - halfThickness, bottom}, {centerX() + halfThickness, top}};
-    if (auto flag = this->flag()) {
-        auto &glyph = ctx->font->glyphs.at(flag->glyph);
-        bBox |= glyph.bBox + Point(centerX() - halfThickness - flag->stemAnchor.x, stemEnd());
-    }
-}
-
-void TabNoteEventLayout::draw(DrawContext &dc) const
-{
-    if (!hasStem()) {
-        return;
-    }
-
-    // See NoteEventLayout::draw for how SMuFL places a flag on a stem.
-    auto halfThickness = ctx->stemThickness() / 2;
-    auto x = centerX();
-    auto flag = this->flag();
-
-    dc.save();
-    dc.setStrokeWidth(ctx->stemThickness());
-    dc.strokeLine({x, stemStart()}, {x, flag ? stemEnd() + flag->stemAnchor.y : stemEnd()});
-    if (flag) {
-        dc.fillGlyphAt(ctx->font->glyphs.at(flag->glyph), {x - halfThickness - flag->stemAnchor.x, stemEnd()});
-    }
-    dc.restore();
+    return box;
 }
 
 float TabNoteEventLayout::centerX() const
@@ -1093,22 +1060,9 @@ bool TabNoteEventLayout::circlesFrets() const
     return NoteValueBase::half <= duration.base;
 }
 
-// The same rule as NoteEventLayout::stemUp, on the lines of the tab staff.
-// More than one voice: up for voices 1 and 3, and down for 2 and 4.
-// One voice: the fret furthest from the middle of the staff decides, and a chord as far above it as below has its stem down.
-bool TabNoteEventLayout::stemUp() const
+float TabNoteEventLayout::stemX() const
 {
-    if (multipleVoices) {
-        return voiceIndex % 2 == 0;
-    }
-    auto middle = staffOf(*this).middle();
-    return highestFretY() - middle < middle - lowestFretY();
-}
-
-// A whole note and longer have no stem, as on the five-line staff.
-bool TabNoteEventLayout::hasStem() const
-{
-    return duration.base < NoteValueBase::whole;
+    return centerX();
 }
 
 // The stem starts just outside the outer fret on its side, so it does not cross the frets of a chord.
@@ -1121,29 +1075,14 @@ float TabNoteEventLayout::stemStart() const
     return std::ranges::min(children | std::views::transform([](auto &child) { return child->bBox.SW.y; })) - Gap;
 }
 
-// As on the five-line staff, the stem is StemLength from the outer fret, and reaches at least the middle of the staff.
-float TabNoteEventLayout::stemEnd() const
-{
-    auto middle = staffOf(*this).middle();
-    if (stemUp()) {
-        return std::max(highestFretY() + StemLength, middle);
-    }
-    return std::min(lowestFretY() - StemLength, middle);
-}
-
-float TabNoteEventLayout::highestFretY() const
+float TabNoteEventLayout::highestY() const
 {
     return std::ranges::max(children | std::views::transform([&](auto &child) { return ctx->yForString(child->template as<FretLayout>().string); }));
 }
 
-float TabNoteEventLayout::lowestFretY() const
+float TabNoteEventLayout::lowestY() const
 {
     return std::ranges::min(children | std::views::transform([&](auto &child) { return ctx->yForString(child->template as<FretLayout>().string); }));
-}
-
-std::optional<LayoutContext::Flag> TabNoteEventLayout::flag() const
-{
-    return ctx->flagFor(duration.base, stemUp());
 }
 
 std::string FretLayout::name() const

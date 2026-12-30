@@ -199,6 +199,7 @@ graph LR
    `NoteEventLayout` decides its stem direction from that, its voice and its notes, and draws one stem and one flag for the chord.
    Ties and slurs go on the side that `NoteEventLayout::curvesAbove` gives.
    See `docs/decisions/0030-stem-directions.md`.
+   `StemmedLayout`, the base of `NoteEventLayout` and `TabNoteEventLayout`, has the stem and the flag, which follow the same rules on both rows.
    A staff gets one `StaffLayout` for each of its rows: a five-line staff for `Standard`, a tab staff for `Tab`, and both, the tab staff under, for `Both`.
    A staff of a part without a tuning draws a five-line staff whatever its notation.
    The row of a tab staff has the time signature, the barline, the rests, and a `TabNoteEventLayout` for each note event of any voice with a tab position.

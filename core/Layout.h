@@ -339,46 +339,70 @@ private:
     std::vector<Sign> signs() const;
 };
 
-class NoteEventLayout : public ElementLayout {
+// A note event on a row of a staff: one stem and one flag for all of its notes.
+// The subclasses give the notes on their rows, the noteheads or the frets, and where the stem stands on them.
+class StemmedLayout : public ElementLayout {
 public:
     int voiceIndex;
     std::shared_ptr<const NoteEvent> noteEvent;
     Fraction time;
     NoteValue duration;
-    bool tiedToNext = false;
     // Whether another voice of the staff is drawn in the measure.
     bool multipleVoices = false;
-
-    std::string name() const override;
 
     ID modelID() const override;
     AlignmentKey alignmentKey() const override;
     Margin margin() const override;
     Spring spring() const override;
-    float leftBearing() const override;
 
     void measure() override;
     void draw(DrawContext &dc) const override;
 
     // See docs/decisions/0030-stem-directions.md.
     bool stemUp() const;
+    // The ends of the stem, the flag and the notes, in the coordinates of its staff.
+    float top() const;
+    float bottom() const;
+
+protected:
+    // Measures the notes, and gives their box.
+    virtual BBox measureNotes() = 0;
+    // The y of the highest and the lowest note, in the coordinates of the staff.
+    virtual float highestY() const = 0;
+    virtual float lowestY() const = 0;
+    // Where the stem stands, from the origin, and where it starts, in the coordinates of the staff.
+    virtual float stemX() const = 0;
+    virtual float stemStart() const = 0;
+
+private:
+    bool hasStem() const;
+    // The y where the stem ends, before a flag lengthens it.
+    float stemEnd() const;
+    std::optional<LayoutContext::Flag> flag() const;
+};
+
+class NoteEventLayout : public StemmedLayout {
+public:
+    bool tiedToNext = false;
+
+    std::string name() const override;
+
+    float leftBearing() const override;
+
     // Whether ties and slurs go above the notes.
     bool curvesAbove() const;
     // Where a slur above or below meets this note event, in the coordinates of its staff.
     Point slurPoint(bool above) const;
-    // The ends of the stem, the flag and the noteheads, in the coordinates of its staff.
-    float top() const;
-    float bottom() const;
+
+protected:
+    BBox measureNotes() override;
+    float highestY() const override;
+    float lowestY() const override;
+    float stemX() const override;
+    float stemStart() const override;
 
 private:
-    bool hasStem() const;
     Point stemAnchor() const;
-    // Where the stem stands and starts, in the coordinates of the staff with x from the origin of the noteheads.
-    float stemX() const;
-    float stemStart() const;
-    // The y where the stem ends, before a flag lengthens it.
-    float stemEnd() const;
-    std::optional<LayoutContext::Flag> flag() const;
     int highestStaffPosition() const;
     int lowestStaffPosition() const;
     void placeAccidentals();
@@ -410,42 +434,24 @@ private:
 // A note event on a tab staff: the frets of its notes that have a tab position, and its rhythm.
 // It shares the column of the note event on the five-line staff above.
 // See docs/decisions/0055-stems-on-the-frets.md.
-class TabNoteEventLayout : public ElementLayout {
+class TabNoteEventLayout : public StemmedLayout {
 public:
-    int voiceIndex;
-    std::shared_ptr<const NoteEvent> noteEvent;
-    Fraction time;
-    NoteValue duration;
-    // Whether another voice of the staff is drawn in the measure.
-    bool multipleVoices = false;
-
     std::string name() const override;
 
-    ID modelID() const override;
-    AlignmentKey alignmentKey() const override;
-    Margin margin() const override;
-    Spring spring() const override;
     float leftBearing() const override;
-
-    void measure() override;
-    void draw(DrawContext &dc) const override;
 
     // The x of the middle of the notehead that the five-line staff draws, from the origin.
     // The frets and the stem stand on it.
     float centerX() const;
     // A half note and longer draw their frets in circles.
     bool circlesFrets() const;
-    bool stemUp() const;
 
-private:
-    bool hasStem() const;
-    // Where the stem starts and ends, in the coordinates of the staff, and the flag at its end.
-    float stemStart() const;
-    float stemEnd() const;
-    std::optional<LayoutContext::Flag> flag() const;
-    // The lines of the highest and the lowest string with a fret.
-    float highestFretY() const;
-    float lowestFretY() const;
+protected:
+    BBox measureNotes() override;
+    float highestY() const override;
+    float lowestY() const override;
+    float stemX() const override;
+    float stemStart() const override;
 };
 
 // The fret of a note on the line of its string, centered under the notehead that the five-line staff draws.
