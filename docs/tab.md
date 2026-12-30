@@ -11,7 +11,7 @@ In this document, `Ctrl` means the Command key on macOS, and `Alt` means the Opt
 ## Goal
 
 Keyscore aims to write everything that a printed band score uses for guitar and bass.
-A band score shows a guitar as a standard staff with a tab staff under it, and a bass often as a tab staff alone.
+A band score shows a guitar and a bass as a standard staff with a tab staff under it.
 
 ## Model
 

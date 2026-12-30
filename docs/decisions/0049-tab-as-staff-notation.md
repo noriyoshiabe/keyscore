@@ -2,6 +2,7 @@
 
 Status: accepted.
 Superseded in part by 0067: `Alt` + `Up` and `Down` move between the rows, and `Tab` is the tie.
+Corrected on 2026-12-30: Japanese band scores show a bass with a standard staff and a tab staff too, not often as a tab staff alone. The decision stays.
 Date: 2026-12-03.
 
 ## Context

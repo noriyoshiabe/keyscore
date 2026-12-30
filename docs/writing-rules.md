@@ -34,6 +34,7 @@ These rules are for the documents in this repository.
   This keeps one record per decision while the design is still being discussed.
 - After that, do not rewrite a record.
   To change a decision, write a new record, and add "Superseded by NNNN" to the old one.
+- If a fact in a record is wrong but the decision stays, keep the text and add a line "Corrected on DATE: ..." under the status.
 
 ## Style
 
