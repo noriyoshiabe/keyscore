@@ -2,6 +2,7 @@
 
 Status: accepted.
 Supersedes 0018.
+Superseded in part by 0076: a staff is 6 mm high.
 Date: 2026-12-02.
 
 ## Context

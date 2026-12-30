@@ -15,7 +15,7 @@ struct PageFormat {
     Size size;
     float margin = 0;
 
-    // A4 paper, 210 by 297 mm, with a staff space of 1.75 mm, so a staff is 7 mm high, and margins of 15 mm.
+    // A4 paper, 210 by 297 mm, with a staff space of 1.5 mm, so a staff is 6 mm high, and margins of 15 mm.
     // TODO: Let the user choose the paper and the staff size.
     static PageFormat a4();
 };

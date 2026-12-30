@@ -175,7 +175,7 @@ std::optional<int> writtenAlter(const ContextResolver &resolver, const Staff &st
 
 PageFormat PageFormat::a4()
 {
-    constexpr float StaffSpace = 1.75;
+    constexpr float StaffSpace = 1.5;
     return {{210 / StaffSpace, 297 / StaffSpace}, 15 / StaffSpace};
 }
 

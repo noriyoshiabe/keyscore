@@ -517,7 +517,6 @@ No code in this step.
 
 - Print, and export PDF.
 - A setting for the paper and the staff size, likely saved in the file.
-  Reconsider the default staff height, which is 7 mm now.
 - Headers and footers: the title, the composer and the page numbers.
 
 ## 41. Layout control
