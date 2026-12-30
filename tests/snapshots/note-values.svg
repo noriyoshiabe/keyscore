@@ -26,16 +26,16 @@
 <use href="#timeSig1" transform="translate(64.88 63.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#noteheadDoubleWhole" transform="translate(93.08 53.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <line x1="183.47" y1="74.57" x2="183.47" y2="33.27" stroke="#000000" stroke-width="1.60"/>
-<line x1="184.27" y1="73.92" x2="435.27" y2="73.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="184.27" y1="63.92" x2="435.27" y2="63.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="184.27" y1="53.92" x2="435.27" y2="53.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="184.27" y1="43.92" x2="435.27" y2="43.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="184.27" y1="33.92" x2="435.27" y2="33.92" stroke="#000000" stroke-width="1.30"/>
-<path d="M 318.55 106.42 L 394.31 106.42 L 394.31 101.42 L 318.55 101.42 Z" fill="#000000"/>
-<path d="M 341.84 98.92 L 394.31 98.92 L 394.31 93.92 L 341.84 93.92 Z" fill="#000000"/>
-<path d="M 361.22 91.42 L 394.31 91.42 L 394.31 86.42 L 361.22 86.42 Z" fill="#000000"/>
-<path d="M 378.02 83.92 L 394.31 83.92 L 394.31 78.92 L 378.02 78.92 Z" fill="#000000"/>
-<path d="M 386.16 76.42 L 394.31 76.42 L 394.31 71.42 L 386.16 71.42 Z" fill="#000000"/>
+<line x1="184.27" y1="73.92" x2="442.62" y2="73.92" stroke="#000000" stroke-width="1.30"/>
+<line x1="184.27" y1="63.92" x2="442.62" y2="63.92" stroke="#000000" stroke-width="1.30"/>
+<line x1="184.27" y1="53.92" x2="442.62" y2="53.92" stroke="#000000" stroke-width="1.30"/>
+<line x1="184.27" y1="43.92" x2="442.62" y2="43.92" stroke="#000000" stroke-width="1.30"/>
+<line x1="184.27" y1="33.92" x2="442.62" y2="33.92" stroke="#000000" stroke-width="1.30"/>
+<path d="M 318.55 106.42 L 396.02 106.42 L 396.02 101.42 L 318.55 101.42 Z" fill="#000000"/>
+<path d="M 341.84 98.92 L 396.02 98.92 L 396.02 93.92 L 341.84 93.92 Z" fill="#000000"/>
+<path d="M 361.22 91.42 L 396.02 91.42 L 396.02 86.42 L 361.22 86.42 Z" fill="#000000"/>
+<path d="M 378.02 83.92 L 396.02 83.92 L 396.02 78.92 L 378.02 78.92 Z" fill="#000000"/>
+<path d="M 387.02 76.42 L 396.02 76.42 L 396.02 71.42 L 387.02 71.42 Z" fill="#000000"/>
 <use href="#noteheadWhole" transform="translate(194.27 53.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <line x1="251.75" y1="55.60" x2="251.75" y2="88.92" stroke="#000000" stroke-width="1.20"/>
 <use href="#noteheadHalf" transform="translate(251.15 53.92) scale(10.0000 -10.0000)" fill="#000000"/>
@@ -49,8 +49,8 @@
 <use href="#noteheadBlack" transform="translate(361.22 53.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <line x1="378.62" y1="55.60" x2="378.62" y2="106.42" stroke="#000000" stroke-width="1.20"/>
 <use href="#noteheadBlack" transform="translate(378.02 53.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<line x1="393.71" y1="55.60" x2="393.71" y2="106.42" stroke="#000000" stroke-width="1.20"/>
-<use href="#noteheadBlack" transform="translate(393.11 53.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<use href="#rest128th" transform="translate(407.09 53.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<line x1="434.47" y1="74.57" x2="434.47" y2="33.27" stroke="#000000" stroke-width="1.60"/>
+<line x1="395.42" y1="55.60" x2="395.42" y2="106.42" stroke="#000000" stroke-width="1.20"/>
+<use href="#noteheadBlack" transform="translate(394.82 53.92) scale(10.0000 -10.0000)" fill="#000000"/>
+<use href="#rest128th" transform="translate(411.62 53.92) scale(10.0000 -10.0000)" fill="#000000"/>
+<line x1="441.82" y1="74.57" x2="441.82" y2="33.27" stroke="#000000" stroke-width="1.60"/>
 </svg>

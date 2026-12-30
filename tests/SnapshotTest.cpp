@@ -510,6 +510,30 @@ TEST(SnapshotTest, Beams)
     expectSameAfterSaving(*controller, "beams");
 }
 
+TEST(SnapshotTest, ShortNotes)
+{
+    // Notes with flags on both sides, which beams do not join over the rests, and 64ths and 128ths side by side, on ledger lines too.
+    auto document = Document::newDocument();
+    auto voice = document.parts[0]->staffs[0]->voices[0];
+    const NoteValue ThirtySecond = {{1, 32}, NoteValueBase::_32nd, 0};
+    const NoteValue SixtyFourth = {{1, 64}, NoteValueBase::_64th, 0};
+    const NoteValue HundredTwentyEighth = {{1, 128}, NoteValueBase::_128th, 0};
+    for (int i = 0; i < 4; ++i) {
+        insertNote(document, voice, Fraction(i, 16), ThirtySecond, NoteStep::D, 5);
+        insertNote(document, voice, Fraction(1, 4) + Fraction(i, 16), ThirtySecond, NoteStep::F, 4);
+    }
+    for (int i = 0; i < 8; ++i) {
+        insertNote(document, voice, Fraction(1, 2) + Fraction(i, 64), SixtyFourth, NoteStep::A, 4);
+        insertNote(document, voice, Fraction(5, 8) + Fraction(i, 128), HundredTwentyEighth, NoteStep::A, 5);
+        insertNote(document, voice, Fraction(3, 4) + Fraction(i, 64), SixtyFourth, NoteStep::C, 6);
+    }
+    document.notify();
+
+    auto controller = test::makeController(std::move(document), {1600, 300});
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "short-notes"));
+    expectSameAfterSaving(*controller, "short-notes");
+}
+
 TEST(SnapshotTest, Tuplets)
 {
     auto document = Document::newDocument();

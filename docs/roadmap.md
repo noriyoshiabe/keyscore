@@ -343,7 +343,7 @@ Step 18 is split in four.
 - Tuplet brackets on the tab staff.
 - See `docs/decisions/0072-tuplet-numbers-at-beams.md`.
 
-## 18d. A minimum gap between columns
+## 18d. A minimum gap between columns (done)
 
 - A minimum gap between columns, so that a flag that no beam takes away does not touch the next note.
   See `docs/decisions/0062-stems-in-the-bounding-boxes.md`.
@@ -409,6 +409,8 @@ Split into more lettered steps when it starts, if it is large.
 ## 25. Bug fixes and refactoring
 
 - Fix the bugs found in this phase.
+- [ ] The ledger lines of neighboring 16ths and shorter notes touch.
+  See `docs/decisions/0073-minimum-gap-between-notes.md`.
 - Review the code added in this phase, and refactor where it has grown.
   `Controller` and `Editor` are likely candidates after steps 17 and 19.
 

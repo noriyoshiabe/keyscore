@@ -47,17 +47,19 @@ float clefMiddle(const Glyph &glyph)
     return (glyph.bBox.SW.x + glyph.bBox.NE.x) / 2;
 }
 
+// The space after a note or a rest that does not shrink with the springs, so that short notes and their flags stay apart.
+constexpr float MinNoteGap = 0.5;
+
 Margin marginOfVoiceEvent(Fraction time)
 {
-    if (time == Fraction::zero()) {
-        return {DefaultMargin * 2, 0};
-    }
-    return {};
+    return {time == Fraction::zero() ? DefaultMargin * 2 : 0, MinNoteGap};
 }
 
+// MinNoteGap is a part of the space that the duration gives.
 Spring springOfVoiceEvent(const NoteValue &duration)
 {
-    return {0, DefaultNoteSpacing * std::pow(duration.time.toFloat(), SpacingFactor)};
+    float space = DefaultNoteSpacing * std::pow(duration.time.toFloat(), SpacingFactor);
+    return {0, std::max(0.0f, space - MinNoteGap)};
 }
 
 // Draws the dots from `left` to the right, centered on y.

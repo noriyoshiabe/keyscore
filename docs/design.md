@@ -221,7 +221,8 @@ graph LR
    See `docs/decisions/0062-stems-in-the-bounding-boxes.md`.
 4. `LayoutAligner` puts the elements of all parts in a measure into shared columns (`Alignment`).
    Each `ElementLayout` gives its column with `alignmentKey`, and the space around it with `margin` and `spring`.
-   `Spring` gives the space that a note event needs from its duration.
+   `Spring` gives the space that a note event needs from its duration, less a minimum gap, which is its right margin and never shrinks.
+   See `docs/decisions/0073-minimum-gap-between-notes.md`.
    A column aligns the origins of its elements, such as noteheads.
    A clef has its origin in its middle, so the clefs of the staves stand centered on one line.
    See `docs/decisions/0054-serif-tab-clefs-centered.md`.

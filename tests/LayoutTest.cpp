@@ -272,6 +272,32 @@ TEST(LayoutTest, StemsEndAtTheirBeamInAStretchedLine)
     }
 }
 
+TEST(LayoutTest, KeepsAGapBetweenNotesWhoseSpringsShrinkToNothing)
+{
+    auto document = Document::newDocument();
+    for (int i = 0; i < 16; ++i) {
+        insertNote(document, Fraction(i, 16), {{1, 16}, NoteValueBase::_16th, 0});
+    }
+    // Only the lines before the last one are fitted to the page.
+    insertNote(document, {1, 1}, {{1, 1}, NoteValueBase::whole, 0});
+    document.notify();
+
+    auto layout = inflate(std::move(document), pageFormat(25));
+    auto &measure = layout->children[0]->children[0]->children[1]->as<MeasureLayout>();
+    ASSERT_EQ(measure.springFactor, 0);
+    const NoteEventLayout *previous = nullptr;
+    for (auto &element : measure.children[0]->children) {
+        if (!element->is<NoteEventLayout>()) {
+            continue;
+        }
+        auto &noteEvent = element->as<NoteEventLayout>();
+        if (previous) {
+            EXPECT_LE(0.49f, noteEvent.bBox.SW.x - previous->bBox.NE.x);
+        }
+        previous = &noteEvent;
+    }
+}
+
 TEST(LayoutTest, RebuildsTheMeasuresWhoseBeamsChangeWithTheMeter)
 {
     // A measure of 3/4 and one of 6/8 have the same length and the same notes, but other beams.
