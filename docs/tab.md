@@ -60,7 +60,9 @@ The rows of a staff are the staves that it draws: one for `standard` and `tab`, 
 - The notes of all voices go on the same tab staff.
 - The tab staff draws the rhythm, in `both` too.
   Players in bands mostly read the tab staff, not the standard staff.
-  - A quarter note and shorter have a stem, and flags until there are beams.
+  - A quarter note and shorter have a stem, with flags or beams.
+    The beams join the same notes as on the five-line staff (`docs/decisions/0070-beams-by-the-beats.md`).
+    A note without a tab position breaks a beam, as a rest does, because the tab staff shows nothing for it.
   - The stem stands on the middle of the frets, as LilyPond draws it.
     It goes up or down by the rules of the five-line staff, on the lines of the tab staff: by the fret furthest from the middle, or by the voice when the staff has more than one.
     It starts outside the outer fret on its side, and does not cross the frets of a chord.
@@ -74,7 +76,7 @@ The rows of a staff are the staves that it draws: one for `standard` and `tab`, 
 - Settings will switch these: a tab staff without rhythm in `both`, tied frets in parentheses, a half note with a double stem instead of a circle, as many scores outside Japan and LilyPond do, and the sans-serif tab clefs of SMuFL.
   The defaults are the Japanese style above.
   The settings come later.
-- Beams and tuplet brackets on the tab staff come with beams on the standard staff.
+- Tuplet brackets on the tab staff come in roadmap step 18c.
 
 ## Input
 

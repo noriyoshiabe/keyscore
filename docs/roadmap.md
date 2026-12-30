@@ -332,7 +332,7 @@ Step 18 is split in four.
   The split of notes by beat came in step 10b.
 - See `docs/decisions/0070-beams-by-the-beats.md` and `0071-place-beams-after-the-columns.md`.
 
-## 18b. Beams on the tab staff
+## 18b. Beams on the tab staff (done)
 
 - The same beams, on the stems of the frets.
 - A note without a tab position draws nothing on the tab staff, so it breaks the beam there, as a rest does.

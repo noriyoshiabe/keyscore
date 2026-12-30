@@ -16,6 +16,7 @@
 #include "Util.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdlib>
 #include <format>
 #include <iterator>
@@ -120,13 +121,16 @@ void addStaff(std::shared_ptr<ColumnsLayout> columns, std::shared_ptr<StaffLayou
 }
 
 // Joins the note events of a voice, in order of time, with the beams that their plans give.
+// A nullptr stands for a note event that the row does not show, and breaks the beam.
 void addBeams(StaffLayout &staff, const std::vector<std::shared_ptr<StemmedLayout>> &noteEvents)
 {
     std::vector<std::shared_ptr<StemmedLayout>> joined;
-    for (auto &noteEvent : noteEvents) {
-        joined.push_back(noteEvent);
-        if (0 < noteEvent->beamsToNext) {
-            continue;
+    for (std::size_t i = 0; i < noteEvents.size(); ++i) {
+        if (noteEvents[i]) {
+            joined.push_back(noteEvents[i]);
+            if (0 < noteEvents[i]->beamsToNext && i + 1 < noteEvents.size() && noteEvents[i + 1]) {
+                continue;
+            }
         }
         if (1 < joined.size()) {
             auto beam = std::make_shared<Beam>(staff.ctx, joined);
@@ -583,14 +587,18 @@ void LayoutInflater::inflateTabStaffLayout(StaffLayout &layout, const StaffPlan 
     auto start = measurePlan.start;
     auto drawnVoices = std::ranges::count_if(staffPlan.voices, [](auto &pair) { return !pair.second.notes.empty() || !pair.second.rests.empty(); });
     for (auto &[voiceIndex, voice] : staffPlan.voices) {
+        std::vector<std::shared_ptr<StemmedLayout>> noteEvents;
         for (auto &notePlan : voice.notes) {
-            if (auto tabNoteEventLayout = inflateTabNoteEventLayout(notePlan, layout.stringCount, start)) {
+            auto tabNoteEventLayout = inflateTabNoteEventLayout(notePlan, layout.stringCount, start);
+            noteEvents.push_back(tabNoteEventLayout);
+            if (tabNoteEventLayout) {
                 tabNoteEventLayout->parent = layout.weak_from_this();
                 tabNoteEventLayout->voiceIndex = voiceIndex;
                 tabNoteEventLayout->multipleVoices = 1 < drawnVoices;
                 layout.children.push_back(tabNoteEventLayout);
             }
         }
+        addBeams(layout, noteEvents);
 
         for (auto &restPlan : voice.rests) {
             auto restLayout = inflateRestLayout(restPlan, start);
@@ -655,6 +663,8 @@ std::shared_ptr<TabNoteEventLayout> LayoutInflater::inflateTabNoteEventLayout(co
     layout->noteEvent = notePlan.noteEvent;
     layout->time = notePlan.time - measureStart;
     layout->duration = notePlan.duration;
+    layout->beamsToNext = notePlan.beamsToNext;
+    layout->hookForward = notePlan.hookForward;
 
     for (auto &note : notePlan.noteEvent->notes) {
         // A tuning can change after the tab positions were given, and then a string may be gone.

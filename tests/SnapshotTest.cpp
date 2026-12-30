@@ -746,7 +746,7 @@ TEST(SnapshotTest, TabRhythm)
 
     // Measure 1: a whole note, circled without a stem.
     // Measure 2: a half note with a fret of two digits, a dotted quarter, and an eighth.
-    // Measure 3: a 16th and a 32nd with flags, the rests after them, and a half note over the barline, which draws its fret again.
+    // Measure 3: a 16th and a 32nd, the rests after them, and a half note over the barline, which draws its fret again.
     // Measure 4: the rest of that note, a dotted half chord, and a quarter rest.
     auto voice = guitar->voices[0];
     insertTabChord(document, voice, {0, 1}, {{1, 1}, NoteValueBase::whole, 0}, {{{0, 4, NoteStep::G}, 3, 0}});
@@ -769,6 +769,48 @@ TEST(SnapshotTest, TabRhythm)
     auto controller = test::makeController(std::move(document), {800, 400});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "tab-rhythm"));
     expectSameAfterSaving(*controller, "tab-rhythm");
+}
+
+TEST(SnapshotTest, TabBeams)
+{
+    Document document;
+    document.setTimeSignature(std::make_shared<TimeSignature>(ID::generate(), Fraction(0, 1), int16_t(4), int16_t(4)));
+    auto guitar = test::addTabPart(document, GuitarTuning, StaffNotation::Both);
+    document.setClef(guitar, std::make_shared<ClefEvent>(ID::generate(), Fraction(0, 1), ClefSign::G, -2));
+    const NoteValue Eighth = {{1, 8}, NoteValueBase::eighth, 0};
+    const NoteValue Sixteenth = {{1, 16}, NoteValueBase::_16th, 0};
+    auto voice1 = guitar->voices[0];
+    auto voice2 = guitar->voices[1];
+
+    // Measure 1: eighths on the low strings, and on the high strings with a chord.
+    insertTabChord(document, voice1, {0, 8}, Eighth, {{{0, 3, NoteStep::E}, 6, 0}});
+    insertTabChord(document, voice1, {1, 8}, Eighth, {{{0, 3, NoteStep::G}, 6, 3}});
+    insertTabChord(document, voice1, {2, 8}, Eighth, {{{0, 3, NoteStep::A}, 5, 0}});
+    insertTabChord(document, voice1, {3, 8}, Eighth, {{{0, 4, NoteStep::C}, 5, 3}});
+    insertTabChord(document, voice1, {4, 8}, Eighth, {{{0, 5, NoteStep::E}, 1, 0}});
+    insertTabChord(document, voice1, {5, 8}, Eighth, {{{0, 5, NoteStep::C}, 2, 1}, {{0, 5, NoteStep::E}, 1, 0}});
+    insertTabChord(document, voice1, {6, 8}, Eighth, {{{0, 4, NoteStep::B}, 2, 0}});
+    insertTabChord(document, voice1, {7, 8}, Eighth, {{{0, 4, NoteStep::G}, 3, 0}});
+
+    // Measure 2: the C3 is under the lowest string, so the tab staff leaves it out and breaks the beam there.
+    insertTabChord(document, voice1, {8, 8}, Eighth, {{{0, 3, NoteStep::E}, 6, 0}});
+    insertTabChord(document, voice1, {9, 8}, Eighth, {{{0, 3, NoteStep::F}, 6, 1}});
+    insertNote(document, voice1, {10, 8}, Eighth, NoteStep::C, 3);
+    insertTabChord(document, voice1, {11, 8}, Eighth, {{{0, 3, NoteStep::G}, 6, 3}});
+    for (int i = 0; i < 8; ++i) {
+        insertTabChord(document, voice1, Fraction(3, 2) + Fraction(i, 16), Sixteenth, {{{0, 4, NoteStep::A}, 3, 2}});
+    }
+
+    // Measure 3: two voices, with their beams on either side.
+    for (int i = 0; i < 8; ++i) {
+        insertTabChord(document, voice1, Fraction(2, 1) + Fraction(i, 8), Eighth, {{{0, 5, NoteStep::E}, 1, 0}});
+        insertTabChord(document, voice2, Fraction(2, 1) + Fraction(i, 8), Eighth, {{{0, 5, NoteStep::C}, 2, 1}});
+    }
+    document.notify();
+
+    auto controller = test::makeController(std::move(document), {1200, 500});
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "tab-beams"));
+    expectSameAfterSaving(*controller, "tab-beams");
 }
 
 TEST(SnapshotTest, CursorOnATabRow)
