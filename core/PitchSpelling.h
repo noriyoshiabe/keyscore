@@ -19,13 +19,15 @@ enum class PitchStep {
 int semitones(const Pitch &pitch);
 
 // The pitch `semitones` from C0, spelled for a move in `direction`, 1 up or -1 down.
-// `alterInEffect` gives the alter that a step in an octave gets without a written accidental.
+// `alterInEffect` gives the alter that a step in an octave gets without a written accidental, and `keyAlter` the one of the key signature alone.
 // The spelling that needs no accidental comes first, then the natural, then a sharp going up or a flat going down.
-Pitch spellPitch(int semitones, int direction, const std::function<int(NoteStep, int)> &alterInEffect);
+// Of two that need none, the one of an accidental before it in the measure comes first.
+Pitch spellPitch(int semitones, int direction, const std::function<int(NoteStep, int)> &alterInEffect, const std::function<int(NoteStep)> &keyAlter);
 
-// The pitch that `tab` plays on the part of `staff`, spelled for a note at `time`.
-// The spelling of the key signature comes first, then the natural, then a sharp, or a flat in a key with flats.
-// The accidentals before it in the measure do not count. See docs/tab.md.
+// The pitch `semitones` from C0, spelled for a note entered on `staff` at `time`, by "Spelling" in docs/input.md.
+Pitch usualPitch(const Document &document, const Staff &staff, Fraction time, int semitones);
+
+// The pitch that `tab` plays on the part of `staff`, spelled by usualPitch.
 Pitch fretPitch(const Document &document, const Staff &staff, Fraction time, TabPosition tab);
 
 // The pitch of `note` moved by `delta` steps.

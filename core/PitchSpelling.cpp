@@ -44,7 +44,7 @@ int semitones(const Pitch &pitch)
     return pitch.octave * 12 + stepSemitones(pitch.step) + pitch.alter;
 }
 
-Pitch spellPitch(int semitones, int direction, const std::function<int(NoteStep, int)> &alterInEffect)
+Pitch spellPitch(int semitones, int direction, const std::function<int(NoteStep, int)> &alterInEffect, const std::function<int(NoteStep)> &keyAlter)
 {
     std::optional<Pitch> best;
     auto bestRank = std::numeric_limits<int>::max();
@@ -60,16 +60,16 @@ Pitch spellPitch(int semitones, int direction, const std::function<int(NoteStep,
 
             int rank;
             if (alter == alterInEffect(step, octave)) {
-                rank = 0;
+                rank = alter == keyAlter(step) ? 1 : 0;
             }
             else if (alter == 0) {
-                rank = 1;
-            }
-            else if (alter == direction) {
                 rank = 2;
             }
+            else if (alter == direction) {
+                rank = 3;
+            }
             else {
-                rank = 3 + std::abs(alter);
+                rank = 4 + std::abs(alter);
             }
 
             if (rank < bestRank) {
@@ -83,6 +83,24 @@ Pitch spellPitch(int semitones, int direction, const std::function<int(NoteStep,
     return *best;
 }
 
+namespace {
+
+Pitch spellAt(const Document &document, const Staff &staff, Fraction time, int semitones, int direction)
+{
+    auto resolver = ContextResolver(document);
+    auto alterInEffect = [&](NoteStep step, int octave) { return resolver.alterAt(staff, time, step, octave); };
+    auto keyAlter = [&](NoteStep step) { return resolver.keyAlterAt(time, step); };
+    return spellPitch(semitones, direction, alterInEffect, keyAlter);
+}
+
+}
+
+Pitch usualPitch(const Document &document, const Staff &staff, Fraction time, int semitones)
+{
+    auto resolver = ContextResolver(document);
+    return spellAt(document, staff, time, semitones, resolver.fifthsAt(time) < 0 ? -1 : 1);
+}
+
 Pitch fretPitch(const Document &document, const Staff &staff, Fraction time, TabPosition tab)
 {
     auto part = staff.parent.lock();
@@ -90,11 +108,7 @@ Pitch fretPitch(const Document &document, const Staff &staff, Fraction time, Tab
         throw std::logic_error("The tuning has no such string.");
     }
 
-    auto resolver = ContextResolver(document);
-    auto keyAlter = [&](NoteStep step, int octave) {
-        return resolver.keyAlterAt(time, step);
-    };
-    return spellPitch(semitones(part->tuning[tab.string - 1]) + tab.fret, resolver.fifthsAt(time) < 0 ? -1 : 1, keyAlter);
+    return usualPitch(document, staff, time, semitones(part->tuning[tab.string - 1]) + tab.fret);
 }
 
 Pitch movedPitch(const Document &document, const Note &note, int delta, PitchStep step)
@@ -112,9 +126,5 @@ Pitch movedPitch(const Document &document, const Note &note, int delta, PitchSte
         throw std::logic_error("The note is not in a staff.");
     }
 
-    auto resolver = ContextResolver(document);
-    auto alterInEffect = [&](NoteStep step, int octave) {
-        return resolver.alterAt(*staff, noteEvent->time, step, octave);
-    };
-    return spellPitch(semitones(note.pitch) + delta, delta < 0 ? -1 : 1, alterInEffect);
+    return spellAt(document, *staff, noteEvent->time, semitones(note.pitch) + delta, delta < 0 ? -1 : 1);
 }

@@ -353,7 +353,7 @@ graph LR
 - `Controller` looks up a note name with `Shift` as without it while `ChordState` is the state, so a `Shift` still down from `Shift` + `Up` does not turn it into a command.
 - `NormalState::fret` enters a chord of one note and finishes it at once, unless hold is on.
   `ChordState::fret` adds the note to the open chord, in place of a note on the same string.
-  `fretPitch` in `core/PitchSpelling.h` spells the pitch of the string and the fret by the key signature.
+  `fretPitch` in `core/PitchSpelling.h` spells the pitch of the string and the fret with `usualPitch`, which follows "Spelling" in `docs/input.md`.
 - `Editor::notice` says why the last key did nothing, such as a fret past 24.
   The status bar shows it, and `Controller` clears it at the next key.
   See `docs/decisions/0056-details-of-fret-input.md`.

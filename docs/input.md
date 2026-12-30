@@ -212,6 +212,7 @@ It is not saved with the document.
 - The new spelling uses no accidental if it can.
   Otherwise it uses the natural, then a sharp going up or a flat going down.
   For example, C sharp up is D, and D down is D flat.
+  If two spellings need no accidental, the one of an accidental before it in the measure is used, as in "Spelling".
 - `-`, `^` and `0` change the spelling without the pitch (see "Spelling").
 
 ## Ties and slurs
