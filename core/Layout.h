@@ -122,16 +122,19 @@ struct Curve {
     bool above = false;
 };
 
-// A tuplet bracket above the notes, or a part of one over a line break, in the coordinates of its system.
+// The bracket and the number of a tuplet, or a part of them over a line break, in the coordinates of its system.
 struct TupletBracket {
     float left;
     float right;
+    // The line of the bracket, which the number is centered on.
     float y;
     // 0 for the part after a line break, which shows no number.
     int number;
     // A part of a bracket over a line break has no hook at the break.
     bool leftHook;
     bool rightHook;
+    // A tuplet with a beam of its own shows only its number, in the middle between left and right.
+    bool numberOnly = false;
 };
 
 // A page, with its bBox from the origin to its size.
@@ -151,7 +154,8 @@ public:
 
     void drawSlur(DrawContext &dc, const Curve &slur) const;
     void drawTuplet(DrawContext &dc, const TupletBracket &tuplet) const;
-    float tupletNumberHeight(const TupletBracket &tuplet) const;
+    // The digits of the number side by side, or an empty size without a number.
+    Size tupletNumberSize(int number) const;
 
     // Stretches the springs of all measures by one factor, so that the system becomes `width` wide.
     // A system that is too wide shrinks, down to no springs at all.

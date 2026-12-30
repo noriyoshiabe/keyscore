@@ -813,6 +813,46 @@ TEST(SnapshotTest, TabBeams)
     expectSameAfterSaving(*controller, "tab-beams");
 }
 
+TEST(SnapshotTest, TupletsWithBeams)
+{
+    Document document;
+    document.setTimeSignature(std::make_shared<TimeSignature>(ID::generate(), Fraction(0, 1), int16_t(4), int16_t(4)));
+    auto guitar = test::addTabPart(document, GuitarTuning, StaffNotation::Both);
+    document.setClef(guitar, std::make_shared<ClefEvent>(ID::generate(), Fraction(0, 1), ClefSign::G, -2));
+    auto voice = guitar->voices[0];
+    const NoteValue EighthOfTriplet = {{1, 12}, NoteValueBase::eighth, 0};
+    const NoteValue SixteenthOfTriplet = {{1, 24}, NoteValueBase::_16th, 0};
+    auto tuplet = [&](Fraction time, Fraction duration, int actual, int normal) {
+        document.addTuplet(voice, std::make_shared<TupletGroup>(ID::generate(), time, duration, actual, normal));
+    };
+
+    // Triplets with their own beams, stems up and down, on the low and the high strings.
+    tuplet({0, 1}, {1, 4}, 3, 2);
+    insertTabChord(document, voice, {0, 12}, EighthOfTriplet, {{{0, 3, NoteStep::A}, 5, 0}});
+    insertTabChord(document, voice, {1, 12}, EighthOfTriplet, {{{0, 4, NoteStep::C}, 5, 3}});
+    insertTabChord(document, voice, {2, 12}, EighthOfTriplet, {{{0, 4, NoteStep::E}, 4, 2}});
+    tuplet({1, 4}, {1, 4}, 3, 2);
+    insertTabChord(document, voice, {3, 12}, EighthOfTriplet, {{{0, 5, NoteStep::A}, 1, 5}});
+    insertTabChord(document, voice, {4, 12}, EighthOfTriplet, {{{0, 5, NoteStep::G}, 1, 3}});
+    insertTabChord(document, voice, {5, 12}, EighthOfTriplet, {{{0, 5, NoteStep::E}, 1, 0}});
+    // A triplet of 16ths that shares the beam of its beat keeps its bracket.
+    insertTabChord(document, voice, {4, 8}, {{1, 8}, NoteValueBase::eighth, 0}, {{{0, 4, NoteStep::G}, 3, 0}});
+    tuplet({5, 8}, {1, 8}, 3, 2);
+    insertTabChord(document, voice, {15, 24}, SixteenthOfTriplet, {{{0, 4, NoteStep::A}, 3, 2}});
+    insertTabChord(document, voice, {16, 24}, SixteenthOfTriplet, {{{0, 4, NoteStep::B}, 2, 0}});
+    insertTabChord(document, voice, {17, 24}, SixteenthOfTriplet, {{{0, 5, NoteStep::C}, 2, 1}});
+    // The tab staff leaves out the first note, which no string plays, so it has a bracket there.
+    tuplet({3, 4}, {1, 4}, 3, 2);
+    insertNote(document, voice, {9, 12}, EighthOfTriplet, NoteStep::C, 3);
+    insertTabChord(document, voice, {10, 12}, EighthOfTriplet, {{{0, 3, NoteStep::E}, 6, 0}});
+    insertTabChord(document, voice, {11, 12}, EighthOfTriplet, {{{0, 3, NoteStep::G}, 6, 3}});
+    document.notify();
+
+    auto controller = test::makeController(std::move(document), {1000, 400});
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "tuplets-with-beams"));
+    expectSameAfterSaving(*controller, "tuplets-with-beams");
+}
+
 TEST(SnapshotTest, CursorOnATabRow)
 {
     Document document;

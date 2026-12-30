@@ -76,7 +76,7 @@ The rows of a staff are the staves that it draws: one for `standard` and `tab`, 
 - Settings will switch these: a tab staff without rhythm in `both`, tied frets in parentheses, a half note with a double stem instead of a circle, as many scores outside Japan and LilyPond do, and the sans-serif tab clefs of SMuFL.
   The defaults are the Japanese style above.
   The settings come later.
-- Tuplet brackets on the tab staff come in roadmap step 18c.
+- Tuplets have their numbers and brackets on the tab staff too (`docs/decisions/0072-tuplet-numbers-at-beams.md`).
 
 ## Input
 

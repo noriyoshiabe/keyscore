@@ -213,7 +213,7 @@ graph LR
    It decides the direction of the stem by the rules of `NoteEventLayout`, on the lines of the tab staff.
    See `docs/decisions/0055-stems-on-the-frets.md`.
    A note without a tab position, or on a string that the tuning does not have, draws nothing there.
-   The tab staff has no clef changes, key signatures, ties, slurs or tuplet brackets.
+   The tab staff has no clef changes, key signatures, ties or slurs.
    See `docs/decisions/0053-drawing-tab-staves.md`.
 3. `LayoutDimensioner` measures each element with the font metrics.
    It sets the bounding box as if the element were at x = 0.
@@ -260,7 +260,9 @@ graph LR
    A slur goes below only when every note event under it has its curves below, and above otherwise.
    Its ends clear the noteheads, or the ends of the stems on the side of the stems.
    A slur over a line break becomes two halves, as a tie does.
-   `LayoutTupletConnector` finds the note events and rests of each tuplet, and puts a bracket with its number above them.
+   `LayoutTupletConnector` finds the note events and rests of each tuplet on each row, and puts a bracket with its number above them.
+   A tuplet with a beam of its own gets only the number, at the beam.
+   See `docs/decisions/0072-tuplet-numbers-at-beams.md`.
    A tuplet over a barline keeps one bracket, and over a line break it is written in parts, with the number in the first.
    A tie over a line break becomes two halves, one in each system.
    `SystemLayout` draws the ties, the slurs and the tuplet brackets.

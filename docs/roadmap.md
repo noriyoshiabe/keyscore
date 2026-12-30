@@ -337,10 +337,11 @@ Step 18 is split in four.
 - The same beams, on the stems of the frets.
 - A note without a tab position draws nothing on the tab staff, so it breaks the beam there, as a rest does.
 
-## 18c. Tuplet brackets with beams
+## 18c. Tuplet brackets with beams (done)
 
 - Only the number, without a bracket, for a tuplet whose notes are all joined by one beam.
 - Tuplet brackets on the tab staff.
+- See `docs/decisions/0072-tuplet-numbers-at-beams.md`.
 
 ## 18d. A minimum gap between columns
 

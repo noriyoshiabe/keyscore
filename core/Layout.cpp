@@ -266,19 +266,27 @@ void SystemLayout::fitConnections()
         bBox |= curveBox(slur, slurDepth(slur), ctx->slurEndpointThickness());
     }
     for (auto &tuplet : tuplets) {
-        bBox |= BBox{{tuplet.left, tuplet.y - TupletHookLength}, {tuplet.right, tuplet.y + tupletNumberHeight(tuplet) / 2}};
+        auto number = tupletNumberSize(tuplet.number);
+        if (tuplet.numberOnly) {
+            auto middle = (tuplet.left + tuplet.right) / 2;
+            bBox |= BBox{{middle - number.width / 2, tuplet.y - number.height / 2}, {middle + number.width / 2, tuplet.y + number.height / 2}};
+        }
+        else {
+            bBox |= BBox{{tuplet.left, tuplet.y - TupletHookLength}, {tuplet.right, tuplet.y + number.height / 2}};
+        }
     }
 }
 
-float SystemLayout::tupletNumberHeight(const TupletBracket &tuplet) const
+Size SystemLayout::tupletNumberSize(int number) const
 {
-    float height = 0;
-    if (tuplet.number) {
-        for (auto *digit : ctx->glyphsForTupletNumber(tuplet.number)) {
-            height = std::max(height, digit->bBox.height());
+    Size size = {0, 0};
+    if (number) {
+        for (auto *digit : ctx->glyphsForTupletNumber(number)) {
+            size.width += digit->bBox.width();
+            size.height = std::max(size.height, digit->bBox.height());
         }
     }
-    return height;
+    return size;
 }
 
 void SystemLayout::draw(DrawContext &dc) const
@@ -301,27 +309,25 @@ void SystemLayout::drawTuplet(DrawContext &dc, const TupletBracket &tuplet) cons
     constexpr float NumberGap = 0.3;
 
     auto digits = tuplet.number ? ctx->glyphsForTupletNumber(tuplet.number) : std::vector<const Glyph *>{};
-    float numberWidth = 0;
-    for (auto *digit : digits) {
-        numberWidth += digit->bBox.width();
-    }
-    auto numberHeight = tupletNumberHeight(tuplet);
+    auto [numberWidth, numberHeight] = tupletNumberSize(tuplet.number);
 
     auto middle = (tuplet.left + tuplet.right) / 2;
     auto gapLeft = digits.empty() ? middle : middle - numberWidth / 2 - NumberGap;
     auto gapRight = digits.empty() ? middle : middle + numberWidth / 2 + NumberGap;
 
-    dc.save();
-    dc.setStrokeWidth(ctx->tupletBracketThickness());
-    dc.strokeLine({tuplet.left, tuplet.y}, {gapLeft, tuplet.y});
-    dc.strokeLine({gapRight, tuplet.y}, {tuplet.right, tuplet.y});
-    if (tuplet.leftHook) {
-        dc.strokeLine({tuplet.left, tuplet.y}, {tuplet.left, tuplet.y - TupletHookLength});
+    if (!tuplet.numberOnly) {
+        dc.save();
+        dc.setStrokeWidth(ctx->tupletBracketThickness());
+        dc.strokeLine({tuplet.left, tuplet.y}, {gapLeft, tuplet.y});
+        dc.strokeLine({gapRight, tuplet.y}, {tuplet.right, tuplet.y});
+        if (tuplet.leftHook) {
+            dc.strokeLine({tuplet.left, tuplet.y}, {tuplet.left, tuplet.y - TupletHookLength});
+        }
+        if (tuplet.rightHook) {
+            dc.strokeLine({tuplet.right, tuplet.y}, {tuplet.right, tuplet.y - TupletHookLength});
+        }
+        dc.restore();
     }
-    if (tuplet.rightHook) {
-        dc.strokeLine({tuplet.right, tuplet.y}, {tuplet.right, tuplet.y - TupletHookLength});
-    }
-    dc.restore();
 
     auto x = middle - numberWidth / 2;
     for (auto *digit : digits) {
