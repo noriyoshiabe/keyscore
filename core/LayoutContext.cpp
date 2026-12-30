@@ -230,6 +230,16 @@ float LayoutContext::stemThickness()
     return font->engravingDefaults.stemThickness;
 }
 
+float LayoutContext::beamThickness()
+{
+    return font->engravingDefaults.beamThickness;
+}
+
+float LayoutContext::beamSpacing()
+{
+    return font->engravingDefaults.beamSpacing;
+}
+
 float LayoutContext::tieEndpointThickness()
 {
     return font->engravingDefaults.tieEndpointThickness;

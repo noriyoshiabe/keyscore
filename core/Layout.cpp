@@ -1,5 +1,6 @@
 #include "Layout.h"
 
+#include "Beam.h"
 #include "Document.h"
 #include "DrawContext.h"
 #include "LayoutContext.h"
@@ -22,7 +23,6 @@
 #include <vector>
 
 constexpr float DefaultMargin = 0.5;
-constexpr float StemLength = 3.5;
 constexpr float DefaultNoteSpacing = 4;
 constexpr float SpacingFactor = 0.6;
 constexpr float DotGap = 0.25;
@@ -380,6 +380,7 @@ void ColumnsLayout::placeColumns(float factor)
                 centerInMeasure(*element);
             }
         }
+        staff->as<StaffLayout>().placeBeams();
         // A tab staff has no key signature, so its row of a courtesy key signature is empty.
         if (staff->children.empty()) {
             auto &staffLayout = staff->as<StaffLayout>();
@@ -498,6 +499,20 @@ void StaffLayout::draw(DrawContext &dc) const
     }
 
     dc.restore();
+
+    for (auto &beam : beams) {
+        beam->draw(dc);
+    }
+}
+
+void StaffLayout::placeBeams()
+{
+    for (auto &beam : beams) {
+        beam->place();
+        for (auto &noteEvent : beam->noteEvents) {
+            noteEvent->fitStem(beam->yAt(noteEvent->stemPosition()));
+        }
+    }
 }
 
 void StaffLayout::drawString(DrawContext &dc, int string) const
@@ -806,11 +821,13 @@ void StemmedLayout::draw(DrawContext &dc) const
 // One voice: the note furthest from the middle of the staff decides, and a chord as far above it as below has its stem down.
 bool StemmedLayout::stemUp() const
 {
+    if (auto beam = this->beam.lock()) {
+        return beam->stemUp();
+    }
     if (multipleVoices) {
         return voiceIndex % 2 == 0;
     }
-    auto middle = staffOf(*this).middle();
-    return highestY() - middle < middle - lowestY();
+    return highestY() - middleY() < middleY() - lowestY();
 }
 
 float StemmedLayout::top() const
@@ -823,25 +840,46 @@ float StemmedLayout::bottom() const
     return bBox.SW.y;
 }
 
+float StemmedLayout::stemPosition() const
+{
+    return origin().x + stemX();
+}
+
+float StemmedLayout::middleY() const
+{
+    return staffOf(*this).middle();
+}
+
+void StemmedLayout::fitStem(float y)
+{
+    beamY = y;
+    auto x = origin().x;
+    measure();
+    bBox += Point(x, 0);
+}
+
 // A whole note and longer have no stem.
 bool StemmedLayout::hasStem() const
 {
     return duration.base < NoteValueBase::whole;
 }
 
-// A stem reaches at least the middle of the staff, so that the stem of a note on ledger lines does not stand off the staff.
+// A stem with a beam ends at the beam.
+// Another one reaches at least the middle of the staff, so that the stem of a note on ledger lines does not stand off the staff.
 float StemmedLayout::stemEnd() const
 {
-    auto middle = staffOf(*this).middle();
-    if (stemUp()) {
-        return std::max(highestY() + StemLength, middle);
+    if (beamY) {
+        return *beamY;
     }
-    return std::min(lowestY() - StemLength, middle);
+    if (stemUp()) {
+        return std::max(highestY() + StemLength, middleY());
+    }
+    return std::min(lowestY() - StemLength, middleY());
 }
 
 std::optional<LayoutContext::Flag> StemmedLayout::flag() const
 {
-    return ctx->flagFor(duration.base, stemUp());
+    return beam.expired() ? ctx->flagFor(duration.base, stemUp()) : std::nullopt;
 }
 
 std::string NoteEventLayout::name() const

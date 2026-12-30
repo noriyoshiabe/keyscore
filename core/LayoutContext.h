@@ -51,6 +51,9 @@ public:
     float legerLineExtension();
     float legerLineThickness();
     float stemThickness();
+    float beamThickness();
+    // From the inner edge of a beam to the outer edge of the next.
+    float beamSpacing();
     float tieEndpointThickness();
     float tieMidpointThickness();
     float slurEndpointThickness();

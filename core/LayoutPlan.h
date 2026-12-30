@@ -16,6 +16,10 @@ struct NotePlan {
     Fraction time;
     NoteValue duration;
     bool tiedToNext = false;
+    // How many beams join this note to the next one. A note joined on neither side has a flag.
+    int beamsToNext = 0;
+    // Where the beams that no neighbor shares point, as short hooks.
+    bool hookForward = false;
 };
 
 // Rests are not in the document, so they have no ID. See docs/decisions/0036-implicit-rests.md.
@@ -72,6 +76,7 @@ struct std::formatter<NotePlan> : util::plain_formatter {
             b.appendln("{}", note.duration);
         });
         b.appendln("tiedToNext: {}", note.tiedToNext);
+        b.appendln("beamsToNext: {}", note.beamsToNext);
         return std::format_to(ctx.out(), "{}", b.str());
     }
 };

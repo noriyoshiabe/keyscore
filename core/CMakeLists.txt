@@ -22,6 +22,8 @@ set(nlohmann_json_VERSION "v3.12.0")
 
 set(SOURCES
   Action.cpp
+  Beam.cpp
+  Beaming.cpp
   Command.cpp
   ContextResolver.cpp
   Controller.cpp

@@ -14,6 +14,7 @@
 #include <utility>
 #include <vector>
 
+class Beam;
 class Layout;
 
 enum class AlignmentType : int {
@@ -222,6 +223,7 @@ public:
     int rowIndex = 0;
     // The strings of the tuning, one line each on a tab staff.
     int stringCount = 0;
+    std::vector<std::shared_ptr<Beam>> beams;
 
     std::string name() const override;
     std::string attributes() const override;
@@ -234,6 +236,9 @@ public:
     void draw(DrawContext &dc) const override;
     // The line of `string` on a tab staff, with the gaps around the frets, in the pen of `dc`.
     void drawString(DrawContext &dc, int string) const;
+
+    // Places the beams where the columns stand now, and makes the stems reach them.
+    void placeBeams();
 
 private:
     // The ranges of x on the line of each string that the frets cut out, by string.
@@ -339,16 +344,23 @@ private:
     std::vector<Sign> signs() const;
 };
 
-// A note event on a row of a staff: one stem and one flag for all of its notes.
+// A note event on a row of a staff: one stem for all of its notes, with a flag, or with a beam to other note events.
 // The subclasses give the notes on their rows, the noteheads or the frets, and where the stem stands on them.
 class StemmedLayout : public ElementLayout {
 public:
+    static constexpr float StemLength = 3.5;
+
     int voiceIndex;
     std::shared_ptr<const NoteEvent> noteEvent;
     Fraction time;
     NoteValue duration;
     // Whether another voice of the staff is drawn in the measure.
     bool multipleVoices = false;
+    // See NotePlan.
+    int beamsToNext = 0;
+    bool hookForward = false;
+    // The beam that joins it to its neighbors, which its staff owns. Without one it has a flag.
+    std::weak_ptr<const Beam> beam;
 
     ID modelID() const override;
     AlignmentKey alignmentKey() const override;
@@ -363,18 +375,27 @@ public:
     // The ends of the stem, the flag and the notes, in the coordinates of its staff.
     float top() const;
     float bottom() const;
+    // The x of the stem, and the y of the middle of the staff, in the coordinates of its staff.
+    float stemPosition() const;
+    float middleY() const;
+    // The y of the highest and the lowest note, in the coordinates of the staff.
+    virtual float highestY() const = 0;
+    virtual float lowestY() const = 0;
+
+    // Ends the stem at `y`, where its beam is, and measures again where the note event stands.
+    void fitStem(float y);
 
 protected:
     // Measures the notes, and gives their box.
     virtual BBox measureNotes() = 0;
-    // The y of the highest and the lowest note, in the coordinates of the staff.
-    virtual float highestY() const = 0;
-    virtual float lowestY() const = 0;
     // Where the stem stands, from the origin, and where it starts, in the coordinates of the staff.
     virtual float stemX() const = 0;
     virtual float stemStart() const = 0;
 
 private:
+    // Where the beam ends the stem, once it is placed.
+    std::optional<float> beamY;
+
     bool hasStem() const;
     // The y where the stem ends, before a flag lengthens it.
     float stemEnd() const;
@@ -393,11 +414,11 @@ public:
     bool curvesAbove() const;
     // Where a slur above or below meets this note event, in the coordinates of its staff.
     Point slurPoint(bool above) const;
+    float highestY() const override;
+    float lowestY() const override;
 
 protected:
     BBox measureNotes() override;
-    float highestY() const override;
-    float lowestY() const override;
     float stemX() const override;
     float stemStart() const override;
 
@@ -445,11 +466,11 @@ public:
     float centerX() const;
     // A half note and longer draw their frets in circles.
     bool circlesFrets() const;
+    float highestY() const override;
+    float lowestY() const override;
 
 protected:
     BBox measureNotes() override;
-    float highestY() const override;
-    float lowestY() const override;
     float stemX() const override;
     float stemStart() const override;
 };

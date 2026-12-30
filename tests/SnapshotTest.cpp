@@ -451,6 +451,65 @@ TEST(SnapshotTest, StemDirections)
     expectSameAfterSaving(*controller, "stem-directions");
 }
 
+TEST(SnapshotTest, Beams)
+{
+    auto document = Document::newDocument();
+    auto voice1 = document.parts[0]->staffs[0]->voices[0];
+    auto voice2 = document.parts[0]->staffs[0]->voices[1];
+    const NoteValue Eighth = {{1, 8}, NoteValueBase::eighth, 0};
+    const NoteValue DottedEighth = {{3, 16}, NoteValueBase::eighth, 1};
+    const NoteValue Sixteenth = {{1, 16}, NoteValueBase::_16th, 0};
+    const NoteValue ThirtySecond = {{1, 32}, NoteValueBase::_32nd, 0};
+    Fraction time(0, 1);
+    auto add = [&](NoteValue duration, std::initializer_list<Pitch> pitches) {
+        insertChord(document, voice1, time, duration, pitches);
+        time += duration.time;
+    };
+
+    // Measure 1: eighths going up, and a wide leap down, which slants no more than the usual limit.
+    add(Eighth, {{0, 4, NoteStep::C}});
+    add(Eighth, {{0, 4, NoteStep::D}});
+    add(Eighth, {{0, 4, NoteStep::E}});
+    add(Eighth, {{0, 4, NoteStep::F}});
+    add(Eighth, {{0, 5, NoteStep::G}});
+    add(Eighth, {{0, 5, NoteStep::E}});
+    add(Eighth, {{0, 5, NoteStep::C}});
+    add(Eighth, {{0, 4, NoteStep::A}});
+
+    // Measure 2: hooks on both sides, and an inner note close to the beam, which makes it flat.
+    add(DottedEighth, {{0, 4, NoteStep::A}});
+    add(Sixteenth, {{0, 4, NoteStep::G}});
+    add(Sixteenth, {{0, 5, NoteStep::D}});
+    add(Eighth, {{0, 5, NoteStep::E}});
+    add(Sixteenth, {{0, 5, NoteStep::D}});
+    add(Eighth, {{0, 4, NoteStep::D}});
+    add(Sixteenth, {{0, 4, NoteStep::G}});
+    add(Sixteenth, {{0, 4, NoteStep::E}});
+    add(Eighth, {{0, 6, NoteStep::C}});
+    add(Eighth, {{0, 6, NoteStep::E}});
+
+    // Measure 3: 32nds with their inner beams broken at the eighth, chords, and accidentals.
+    for (auto step : {NoteStep::C, NoteStep::D, NoteStep::E, NoteStep::F, NoteStep::G, NoteStep::F, NoteStep::E, NoteStep::D}) {
+        add(ThirtySecond, {{0, 4, step}});
+    }
+    add(Eighth, {{0, 4, NoteStep::C}, {0, 4, NoteStep::E}, {0, 4, NoteStep::G}});
+    add(Eighth, {{0, 4, NoteStep::D}, {1, 4, NoteStep::F}, {0, 4, NoteStep::A}});
+    for (auto step : {NoteStep::C, NoteStep::D, NoteStep::C, NoteStep::D, NoteStep::C, NoteStep::D, NoteStep::C, NoteStep::D}) {
+        add(Sixteenth, {{0, 5, step}});
+    }
+
+    // Measure 4: two voices, with their beams on either side.
+    for (int i = 0; i < 8; ++i) {
+        add(Eighth, {{0, 5, i % 2 ? NoteStep::E : NoteStep::C}});
+        insertChord(document, voice2, Fraction(3, 1) + Fraction(i, 8), Eighth, {{0, 4, i % 2 ? NoteStep::F : NoteStep::A}});
+    }
+    document.notify();
+
+    auto controller = test::makeController(std::move(document), {1600, 600});
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "beams"));
+    expectSameAfterSaving(*controller, "beams");
+}
+
 TEST(SnapshotTest, Tuplets)
 {
     auto document = Document::newDocument();

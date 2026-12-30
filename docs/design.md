@@ -184,6 +184,8 @@ graph LR
    The first voice of a staff is filled in every measure, and the others only in the measures where they have events.
    Inside a tuplet, the pieces of a note and the rests in a gap take the note values written in the tuplet, scaled to real time.
    So an empty part of a triplet is drawn as rests of the triplet.
+   `joinWithBeams` in `core/Beaming.h` then decides which notes are joined by beams, from the time signature.
+   See `docs/decisions/0070-beams-by-the-beats.md`.
    See `docs/decisions/0014-measure-split-in-layout-plan.md`.
    A clef change at a barline goes to the end of the measure before, in front of the barline.
    The clef at the start of the piece goes to no measure.
@@ -200,6 +202,8 @@ graph LR
    Ties and slurs go on the side that `NoteEventLayout::curvesAbove` gives.
    See `docs/decisions/0030-stem-directions.md`.
    `StemmedLayout`, the base of `NoteEventLayout` and `TabNoteEventLayout`, has the stem and the flag, which follow the same rules on both rows.
+   A `Beam` joins the note events of a five-line staff in place of their flags, and gives all of them one stem direction.
+   The `StaffLayout` keeps its beams and draws them.
    A staff gets one `StaffLayout` for each of its rows: a five-line staff for `Standard`, a tab staff for `Tab`, and both, the tab staff under, for `Both`.
    A staff of a part without a tuning draws a five-line staff whatever its notation.
    The row of a tab staff has the time signature, the barline, the rests, and a `TabNoteEventLayout` for each note event of any voice with a tab position.
@@ -223,7 +227,8 @@ graph LR
    What stands left of an origin, such as an accidental, is its `leftBearing`, and the largest one sets the `leading` of the column.
    The widest parts left and right of the origins set the width of a column.
    See `docs/decisions/0022-align-element-origins.md`.
-   Then `ColumnsLayout::placeColumns` moves each element to the x of its column and sizes the staves and measures.
+   Then `ColumnsLayout::placeColumns` moves each element to the x of its column, places the beams and the ends of their stems, and sizes the staves and measures.
+   See `docs/decisions/0071-place-beams-after-the-columns.md`.
    Steps 3 and 4 work on one measure at a time, and a measure layout does not read other measures.
 5. `LayoutInflater` makes a `SystemHeaderLayout` for the start of each measure.
    A header shows the clef and the key signature of each staff in effect at that time, aligned in columns like a measure.

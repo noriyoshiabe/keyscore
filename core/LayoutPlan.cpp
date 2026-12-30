@@ -1,10 +1,12 @@
 #include "LayoutPlan.h"
 
+#include "Beaming.h"
 #include "Document.h"
 #include "RhythmSpelling.h"
 #include "Type.h"
 #include "Util.h"
 
+#include <iterator>
 #include <map>
 #include <memory>
 #include <ranges>
@@ -133,6 +135,13 @@ void LayoutPlan::assignTimeEvents(const Document &document)
                         else {
                             voicePlan.notes.emplace_back(piece.noteEvent, piece.time, piece.duration, piece.tiedToNext);
                         }
+                    }
+
+                    // Without a time signature, there are no beats to show.
+                    auto measureStart = document.timeTable.timeForMeasure(measureNumber);
+                    auto timeSignature = document.timeTable.timeSignatures.upper_bound(measureStart);
+                    if (timeSignature != document.timeTable.timeSignatures.begin()) {
+                        joinWithBeams(voicePlan.notes, *voice, *std::prev(timeSignature)->second, measureStart);
                     }
                 }
             }

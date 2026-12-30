@@ -324,8 +324,26 @@ The reasons are in `docs/decisions/0066-piano-key-map.md` to `0068-piano-keys-by
 
 ## 18. Beams
 
+Step 18 is split in four.
+
+## 18a. Beams on the five-line staff (done)
+
 - Beams by the beats of the meter.
   The split of notes by beat came in step 10b.
+- See `docs/decisions/0070-beams-by-the-beats.md` and `0071-place-beams-after-the-columns.md`.
+
+## 18b. Beams on the tab staff
+
+- The same beams, on the stems of the frets.
+- A note without a tab position draws nothing on the tab staff, so it breaks the beam there, as a rest does.
+
+## 18c. Tuplet brackets with beams
+
+- Only the number, without a bracket, for a tuplet whose notes are all joined by one beam.
+- Tuplet brackets on the tab staff.
+
+## 18d. A minimum gap between columns
+
 - A minimum gap between columns, so that a flag that no beam takes away does not touch the next note.
   See `docs/decisions/0062-stems-in-the-bounding-boxes.md`.
 
@@ -384,7 +402,6 @@ No code in this step.
 
 Split into more lettered steps when it starts, if it is large.
 
-- Beams and tuplet brackets on the tab staff.
 - Settings for no rhythm in `both`, tied frets in parentheses and double stems for half notes.
 - The techniques of step 24a, in the order of `docs/tab.md`.
 
@@ -496,6 +513,8 @@ No code in this step.
 
 - System breaks and page breaks set by the user.
 - Moving items by hand.
+- Breaking and joining beams by hand, and the groups of beats in a meter, such as 2 + 3 in 5/8.
+  See `docs/decisions/0070-beams-by-the-beats.md`.
 - Hiding empty staves.
 
 ## 42. Parts
@@ -557,6 +576,7 @@ Other features go into "Later" for after the release.
 ## 51. Fixes and polish
 
 - Fix the bugs of step 50, and polish the feel of the keys and the look of the score.
+- Move the ends of beams to sit on, hang from or straddle the staff lines, so that no thin gap is left between them.
 
 ## 52. Speed
 

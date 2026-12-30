@@ -1,5 +1,6 @@
 #include "TestSupport.h"
 
+#include "core/Beam.h"
 #include "core/Document.h"
 #include "core/Layout.h"
 #include "core/LayoutContext.h"
@@ -246,6 +247,51 @@ TEST(LayoutTest, AnUpStemAndItsFlagAreInTheBoxOfTheNoteEvent)
     // The stem reaches more than three staff spaces above the notehead, and the flag hangs right of it.
     EXPECT_GT(noteEvent.bBox.NE.y, note.bBox.NE.y + 3);
     EXPECT_GT(noteEvent.bBox.NE.x, note.bBox.NE.x);
+}
+
+TEST(LayoutTest, StemsEndAtTheirBeamInAStretchedLine)
+{
+    auto document = Document::newDocument();
+    for (int i = 0; i < 12 * 8; ++i) {
+        insertNote(document, Fraction(i, 8), {{1, 8}, NoteValueBase::eighth, 0});
+    }
+    document.notify();
+
+    auto systems = systemsOf(std::move(document));
+    ASSERT_LT(1, systems.size());
+    auto &measure = systems[0]->children[1]->as<MeasureLayout>();
+    EXPECT_NE(measure.springFactor, 1);
+    auto &staff = measure.children[0]->as<StaffLayout>();
+    ASSERT_EQ(staff.beams.size(), 2);
+    for (const std::shared_ptr<Beam> &beam : staff.beams) {
+        ASSERT_EQ(beam->noteEvents.size(), 4);
+        EXPECT_FALSE(beam->stemUp());
+        for (auto &noteEvent : beam->noteEvents) {
+            EXPECT_FLOAT_EQ(noteEvent->bottom(), beam->yAt(noteEvent->stemPosition()));
+        }
+    }
+}
+
+TEST(LayoutTest, RebuildsTheMeasuresWhoseBeamsChangeWithTheMeter)
+{
+    // A measure of 3/4 and one of 6/8 have the same length and the same notes, but other beams.
+    auto document = Document::newDocument();
+    auto setMeter = [](Document &document, int count, int unit) {
+        document.setTimeSignature(std::make_shared<TimeSignature>(ID::generate(), Fraction(0, 1), static_cast<int16_t>(count), static_cast<int16_t>(unit)));
+    };
+    setMeter(document, 3, 4);
+    for (int i = 0; i < 12; ++i) {
+        insertNote(document, Fraction(i, 8), {{1, 8}, NoteValueBase::eighth, 0});
+    }
+    document.notify();
+
+    Relayout relayout(std::move(document));
+    auto beamsOfMeasure2 = [&]() { return relayout.columns()[2]->children[0]->as<StaffLayout>().beams.size(); };
+    EXPECT_EQ(beamsOfMeasure2(), 1);
+
+    setMeter(*relayout.document, 6, 8);
+    relayout.document->notify();
+    EXPECT_EQ(beamsOfMeasure2(), 2);
 }
 
 TEST(LayoutTest, KeepsSystemsApartByTheirBoxesAndTheirLines)

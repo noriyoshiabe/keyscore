@@ -29,6 +29,7 @@ add_executable(keyscore-tests
     DocumentParserTest.cpp
     DocumentWriterTest.cpp
     ContextResolverTest.cpp
+    BeamingTest.cpp
     LayoutPlanTest.cpp
     LineBreakerTest.cpp
     LayoutTest.cpp

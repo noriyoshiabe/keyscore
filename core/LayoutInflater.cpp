@@ -1,5 +1,6 @@
 #include "LayoutInflater.h"
 
+#include "Beam.h"
 #include "ContextResolver.h"
 #include "Document.h"
 #include "Layout.h"
@@ -116,6 +117,26 @@ void addStaff(std::shared_ptr<ColumnsLayout> columns, std::shared_ptr<StaffLayou
         staff->position = {0, above.position.y + above.bottomLine() - gap - staff->topLine()};
     }
     columns->children.push_back(staff);
+}
+
+// Joins the note events of a voice, in order of time, with the beams that their plans give.
+void addBeams(StaffLayout &staff, const std::vector<std::shared_ptr<StemmedLayout>> &noteEvents)
+{
+    std::vector<std::shared_ptr<StemmedLayout>> joined;
+    for (auto &noteEvent : noteEvents) {
+        joined.push_back(noteEvent);
+        if (0 < noteEvent->beamsToNext) {
+            continue;
+        }
+        if (1 < joined.size()) {
+            auto beam = std::make_shared<Beam>(staff.ctx, joined);
+            for (auto &member : joined) {
+                member->beam = beam;
+            }
+            staff.beams.push_back(beam);
+        }
+        joined.clear();
+    }
 }
 
 // Whether a note of the note event before in the voice is tied to `note`.
@@ -338,7 +359,7 @@ std::string LayoutInflater::measureLayoutKey(const MeasurePlan &measurePlan, boo
             for (auto &[voiceIndex, voice] : staff.voices) {
                 std::format_to(out, "voice {}\n", voiceIndex);
                 for (auto &note : voice.notes) {
-                    std::format_to(out, "note {} {} {} {} {} {}", note.noteEvent->id, note.time - start, note.duration.time, note.duration.base, note.duration.dots, note.tiedToNext);
+                    std::format_to(out, "note {} {} {} {} {} {} {} {}", note.noteEvent->id, note.time - start, note.duration.time, note.duration.base, note.duration.dots, note.tiedToNext, note.beamsToNext, note.hookForward);
                     for (auto &n : note.noteEvent->notes) {
                         auto alter = writtenAlter(resolver, *staff.staff, note, *n);
                         std::format_to(out, " {} {} {} {}", n->id, resolver.staffPosition(*staff.staff, note.time, n->pitch), alter ? std::format("{}", *alter) : "-",
@@ -532,13 +553,16 @@ void LayoutInflater::inflateStaffLayout(StaffLayout &layout, const StaffPlan &st
     // Voice 1 is drawn in every measure, with rests where it is empty, so any other voice with events makes more than one.
     auto drawnVoices = std::ranges::count_if(staffPlan.voices, [](auto &pair) { return !pair.second.notes.empty() || !pair.second.rests.empty(); });
     for (auto &[voiceIndex, voice] : staffPlan.voices) {
+        std::vector<std::shared_ptr<StemmedLayout>> noteEvents;
         for (auto &notePlan : voice.notes) {
             auto noteEventLayout = inflateNoteEventLayout(notePlan, *staffPlan.staff, start);
             noteEventLayout->parent = layout.weak_from_this();
             noteEventLayout->voiceIndex = voiceIndex;
             noteEventLayout->multipleVoices = 1 < drawnVoices;
             layout.children.push_back(noteEventLayout);
+            noteEvents.push_back(noteEventLayout);
         }
+        addBeams(layout, noteEvents);
 
         for (auto &restPlan : voice.rests) {
             auto restLayout = inflateRestLayout(restPlan, start);
@@ -611,6 +635,8 @@ std::shared_ptr<NoteEventLayout> LayoutInflater::inflateNoteEventLayout(const No
     layout->time = notePlan.time - measureStart;
     layout->duration = notePlan.duration;
     layout->tiedToNext = notePlan.tiedToNext;
+    layout->beamsToNext = notePlan.beamsToNext;
+    layout->hookForward = notePlan.hookForward;
 
     for (auto &note : notePlan.noteEvent->notes) {
         auto noteLayout = inflateNoteLayout(note, notePlan, staff);

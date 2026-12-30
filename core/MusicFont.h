@@ -196,6 +196,8 @@ struct EngravingDefaults {
     float legerLineThickness;
     float legerLineExtension;
     float stemThickness;
+    float beamThickness;
+    float beamSpacing;
     float tieEndpointThickness;
     float tieMidpointThickness;
     float slurEndpointThickness;
