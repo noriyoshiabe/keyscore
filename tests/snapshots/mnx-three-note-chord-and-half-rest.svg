@@ -12,11 +12,11 @@
 <line x1="20.00" y1="43.92" x2="56.84" y2="43.92" stroke="#000000" stroke-width="1.30"/>
 <line x1="20.00" y1="33.92" x2="56.84" y2="33.92" stroke="#000000" stroke-width="1.30"/>
 <use href="#gClef" transform="translate(25.00 63.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<line x1="56.84" y1="73.92" x2="176.50" y2="73.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="56.84" y1="63.92" x2="176.50" y2="63.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="56.84" y1="53.92" x2="176.50" y2="53.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="56.84" y1="43.92" x2="176.50" y2="43.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="56.84" y1="33.92" x2="176.50" y2="33.92" stroke="#000000" stroke-width="1.30"/>
+<line x1="56.84" y1="73.92" x2="261.61" y2="73.92" stroke="#000000" stroke-width="1.30"/>
+<line x1="56.84" y1="63.92" x2="261.61" y2="63.92" stroke="#000000" stroke-width="1.30"/>
+<line x1="56.84" y1="53.92" x2="261.61" y2="53.92" stroke="#000000" stroke-width="1.30"/>
+<line x1="56.84" y1="43.92" x2="261.61" y2="43.92" stroke="#000000" stroke-width="1.30"/>
+<line x1="56.84" y1="33.92" x2="261.61" y2="33.92" stroke="#000000" stroke-width="1.30"/>
 <line x1="91.04" y1="83.92" x2="91.04" y2="23.92" stroke="#0066ff" stroke-width="2.00"/>
 <use href="#timeSig4" transform="translate(62.64 43.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#timeSig4" transform="translate(62.64 63.92) scale(10.0000 -10.0000)" fill="#000000"/>
@@ -25,6 +25,6 @@
 <line x1="90.04" y1="83.92" x2="109.84" y2="83.92" stroke="#000000" stroke-width="1.60"/>
 <use href="#noteheadHalf" transform="translate(94.04 73.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#noteheadHalf" transform="translate(94.04 63.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<use href="#restHalf" transform="translate(132.23 53.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<line x1="175.70" y1="74.57" x2="175.70" y2="33.27" stroke="#000000" stroke-width="1.60"/>
+<use href="#restHalf" transform="translate(174.53 53.92) scale(10.0000 -10.0000)" fill="#000000"/>
+<line x1="260.81" y1="74.57" x2="260.81" y2="33.27" stroke="#000000" stroke-width="1.60"/>
 </svg>

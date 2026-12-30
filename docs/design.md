@@ -220,9 +220,11 @@ graph LR
    The box of a note event holds its stem and its flag, so that its column leaves room for the flag, and its system for the stem.
    See `docs/decisions/0062-stems-in-the-bounding-boxes.md`.
 4. `LayoutAligner` puts the elements of all parts in a measure into shared columns (`Alignment`).
-   Each `ElementLayout` gives its column with `alignmentKey`, and the space around it with `margin` and `spring`.
-   `Spring` gives the space that a note event needs from its duration, less a minimum gap, which is its right margin and never shrinks.
-   See `docs/decisions/0073-minimum-gap-between-notes.md`.
+   Each `ElementLayout` gives its column with `alignmentKey`, and the space around it with `margin` and `length`, how long a note event or a rest lasts.
+   The shortest note or rest that sounds at a column sets the distance to the next column, by the golden ratio.
+   The `spring` of the column is what is left of this distance after the noteheads, the accidentals of the next column and a minimum gap.
+   The gap is the right margin of a note event, and never shrinks.
+   See `docs/decisions/0073-minimum-gap-between-notes.md` and `docs/decisions/0074-golden-ratio-spacing.md`.
    A column aligns the origins of its elements, such as noteheads.
    A clef has its origin in its middle, so the clefs of the staves stand centered on one line.
    See `docs/decisions/0054-serif-tab-clefs-centered.md`.
@@ -295,7 +297,7 @@ A measure whose key was in the last run reuses that layout, and skips steps 2 to
 See `docs/decisions/0019-measure-layout-cache.md`.
 
 The elements of a staff, such as clefs, barlines and note events, derive from `ElementLayout`.
-They give their model ID, alignment key, margin and spring, and measure and draw themselves.
+They give their model ID, alignment key, margin and length, and measure and draw themselves.
 `LayoutDimensioner` and `LayoutAligner` are plain loops over these methods.
 A new element type is mostly one new `ElementLayout` class, plus its creation in `LayoutInflater`.
 See `docs/decisions/0002-virtual-methods-instead-of-visitor.md`.

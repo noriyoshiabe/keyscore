@@ -23,8 +23,6 @@
 #include <vector>
 
 constexpr float DefaultMargin = 0.5;
-constexpr float DefaultNoteSpacing = 4;
-constexpr float SpacingFactor = 0.6;
 constexpr float DotGap = 0.25;
 
 namespace {
@@ -53,13 +51,6 @@ constexpr float MinNoteGap = 0.5;
 Margin marginOfVoiceEvent(Fraction time)
 {
     return {time == Fraction::zero() ? DefaultMargin * 2 : 0, MinNoteGap};
-}
-
-// MinNoteGap is a part of the space that the duration gives.
-Spring springOfVoiceEvent(const NoteValue &duration)
-{
-    float space = DefaultNoteSpacing * std::pow(duration.time.toFloat(), SpacingFactor);
-    return {0, std::max(0.0f, space - MinNoteGap)};
 }
 
 // Draws the dots from `left` to the right, centered on y.
@@ -356,10 +347,10 @@ float ColumnsLayout::springLength() const
 
     float length = 0;
     for (auto &[_, alignment] : alignments) {
-        length += alignment->spring.left + alignment->spring.right;
+        length += alignment->spring;
     }
     // The space after the last column is not part of the width.
-    return length - alignments.rbegin()->second->spring.right;
+    return length - alignments.rbegin()->second->spring;
 }
 
 void ColumnsLayout::placeColumns(float factor)
@@ -369,10 +360,10 @@ void ColumnsLayout::placeColumns(float factor)
     std::map<AlignmentKey, float> moves;
     float x = 0;
     for (auto &[key, alignment] : alignments) {
-        auto newX = x + alignment->margin.left + alignment->spring.left * factor;
+        auto newX = x + alignment->margin.left;
         moves[key] = newX - alignment->x;
         alignment->x = newX;
-        x = alignment->x + alignment->width + alignment->margin.right + alignment->spring.right * factor;
+        x = alignment->x + alignment->width + alignment->margin.right + alignment->spring * factor;
     }
 
     auto fit = [](Layout &layout, float width) {
@@ -780,9 +771,9 @@ Margin StemmedLayout::margin() const
     return marginOfVoiceEvent(time);
 }
 
-Spring StemmedLayout::spring() const
+Fraction StemmedLayout::length() const
 {
-    return springOfVoiceEvent(duration);
+    return duration.time;
 }
 
 void StemmedLayout::measure()
@@ -1261,9 +1252,9 @@ Margin RestLayout::margin() const
     return marginOfVoiceEvent(time);
 }
 
-Spring RestLayout::spring() const
+Fraction RestLayout::length() const
 {
-    return springOfVoiceEvent(duration);
+    return duration.time;
 }
 
 // The origins of the SMuFL rest glyphs are on the line that the rest is written on:

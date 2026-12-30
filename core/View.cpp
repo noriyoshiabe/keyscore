@@ -73,7 +73,7 @@ std::optional<float> cursorX(const StaffLayout &staffLayout, const ViewContext &
         }
         // Where a note at the start would be: after the clef, key and time signature, with their springs.
         else if (key.first == Fraction::zero()) {
-            afterStart = alignment->x + alignment->width + alignment->margin.right + alignment->spring.right * measureLayout->springFactor - Gap;
+            afterStart = alignment->x + alignment->width + alignment->margin.right + alignment->spring * measureLayout->springFactor - Gap;
         }
     }
 

@@ -11,14 +11,14 @@
 <line x1="20.00" y1="43.92" x2="56.84" y2="43.92" stroke="#000000" stroke-width="1.30"/>
 <line x1="20.00" y1="33.92" x2="56.84" y2="33.92" stroke="#000000" stroke-width="1.30"/>
 <use href="#gClef" transform="translate(25.00 63.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<line x1="56.84" y1="73.92" x2="151.92" y2="73.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="56.84" y1="63.92" x2="151.92" y2="63.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="56.84" y1="53.92" x2="151.92" y2="53.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="56.84" y1="43.92" x2="151.92" y2="43.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="56.84" y1="33.92" x2="151.92" y2="33.92" stroke="#000000" stroke-width="1.30"/>
-<line x1="98.07" y1="83.92" x2="98.07" y2="23.92" stroke="#0066ff" stroke-width="2.00"/>
+<line x1="56.84" y1="73.92" x2="230.87" y2="73.92" stroke="#000000" stroke-width="1.30"/>
+<line x1="56.84" y1="63.92" x2="230.87" y2="63.92" stroke="#000000" stroke-width="1.30"/>
+<line x1="56.84" y1="53.92" x2="230.87" y2="53.92" stroke="#000000" stroke-width="1.30"/>
+<line x1="56.84" y1="43.92" x2="230.87" y2="43.92" stroke="#000000" stroke-width="1.30"/>
+<line x1="56.84" y1="33.92" x2="230.87" y2="33.92" stroke="#000000" stroke-width="1.30"/>
+<line x1="107.94" y1="83.92" x2="107.94" y2="23.92" stroke="#0066ff" stroke-width="2.00"/>
 <use href="#timeSig4" transform="translate(62.64 43.92) scale(10.0000 -10.0000)" fill="#000000"/>
 <use href="#timeSig4" transform="translate(62.64 63.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<use href="#restWhole" transform="translate(111.54 43.92) scale(10.0000 -10.0000)" fill="#000000"/>
-<line x1="151.12" y1="74.57" x2="151.12" y2="33.27" stroke="#000000" stroke-width="1.60"/>
+<use href="#restWhole" transform="translate(151.01 43.92) scale(10.0000 -10.0000)" fill="#000000"/>
+<line x1="230.07" y1="74.57" x2="230.07" y2="33.27" stroke="#000000" stroke-width="1.60"/>
 </svg>

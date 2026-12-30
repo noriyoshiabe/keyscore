@@ -32,11 +32,6 @@ struct Margin {
     float right = 0.0;
 };
 
-struct Spring {
-    float left = 0.0;
-    float right = 0.0;
-};
-
 struct Alignment {
     Fraction time;
     AlignmentType type;
@@ -47,7 +42,8 @@ struct Alignment {
     float leading = 0;
     std::vector<std::weak_ptr<const Layout>> layouts;
     Margin margin;
-    Spring spring;
+    // The space after the right margin at a springFactor of 1, which stretches and shrinks with the line.
+    float spring = 0;
 
     inline AlignmentKey key()
     {
@@ -100,7 +96,8 @@ public:
     virtual ID modelID() const = 0;
     virtual AlignmentKey alignmentKey() const = 0;
     virtual Margin margin() const { return {}; }
-    virtual Spring spring() const { return {}; }
+    // How long a note event or a rest lasts, which sets the space after its column, and zero for other elements.
+    virtual Fraction length() const { return Fraction::zero(); }
     // The width of what stands left of the origin, such as accidentals.
     // The column aligns the origins of its elements, so noteheads line up with or without accidentals.
     virtual float leftBearing() const { return 0; }
@@ -369,7 +366,7 @@ public:
     ID modelID() const override;
     AlignmentKey alignmentKey() const override;
     Margin margin() const override;
-    Spring spring() const override;
+    Fraction length() const override;
 
     void measure() override;
     void draw(DrawContext &dc) const override;
@@ -536,7 +533,7 @@ public:
     ID modelID() const override;
     AlignmentKey alignmentKey() const override;
     Margin margin() const override;
-    Spring spring() const override;
+    Fraction length() const override;
 
     void measure() override;
     void draw(DrawContext &dc) const override;

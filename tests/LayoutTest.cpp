@@ -30,7 +30,7 @@ PageFormat pageFormat(float width, float height = 1000)
     return {{width, height}, 2};
 }
 
-void insertNote(Document &document, Fraction time, NoteValue duration)
+void insertNote(Document &document, Fraction time, NoteValue duration, std::shared_ptr<Voice> voice = nullptr)
 {
     auto noteEvent = std::make_shared<NoteEvent>();
     noteEvent->id = ID::generate();
@@ -42,7 +42,7 @@ void insertNote(Document &document, Fraction time, NoteValue duration)
     note->pitch = {0, 5, NoteStep::C};
     noteEvent->notes.push_back(note);
 
-    document.insertEvent(document.parts[0]->staffs[0]->voices[0], noteEvent);
+    document.insertEvent(voice ? voice : document.parts[0]->staffs[0]->voices[0], noteEvent);
 }
 
 // Twelve measures of quarter notes in 4/4. With `halfAt`, a half note starts there instead of two quarter notes.
@@ -83,6 +83,24 @@ std::vector<std::shared_ptr<SystemLayout>> systemsOf(Document document)
         }
     }
     return systems;
+}
+
+// The distances between the notes of voice 1 in the first measure, from notehead to notehead.
+// The document has one line, which is not stretched.
+std::vector<float> noteDistances(Document document)
+{
+    auto systems = systemsOf(std::move(document));
+    std::vector<float> positions;
+    for (auto &element : systems[0]->children[1]->children[0]->children) {
+        if (element->is<NoteEventLayout>() && element->as<NoteEventLayout>().voiceIndex == 0) {
+            positions.push_back(element->as<NoteEventLayout>().origin().x);
+        }
+    }
+    std::vector<float> distances;
+    for (std::size_t i = 1; i < positions.size(); ++i) {
+        distances.push_back(positions[i] - positions[i - 1]);
+    }
+    return distances;
 }
 
 // Lays out one document again and again with the same inflater, as the window does.
@@ -217,7 +235,7 @@ TEST(LayoutTest, StacksLinesOnPages)
             firstMeasures.push_back(firstMeasureOf(system->as<SystemLayout>()));
         }
     }
-    EXPECT_EQ(firstMeasures, (std::vector<int>{1, 6, 11}));
+    EXPECT_EQ(firstMeasures, (std::vector<int>{1, 4, 7, 10}));
 
     // The pages stand one under the other, and the bounds of the layout cover them all.
     EXPECT_LT(layout->children[1]->position.y + PageHeight, layout->children[0]->position.y);
@@ -296,6 +314,57 @@ TEST(LayoutTest, KeepsAGapBetweenNotesWhoseSpringsShrinkToNothing)
         }
         previous = &noteEvent;
     }
+}
+
+TEST(LayoutTest, SpacesNotesByTheGoldenRatio)
+{
+    auto document = Document::newDocument();
+    insertNote(document, {0, 1}, {{1, 2}, NoteValueBase::half, 0});
+    insertNote(document, {1, 2}, {{1, 4}, NoteValueBase::quarter, 0});
+    insertNote(document, {3, 4}, {{1, 8}, NoteValueBase::eighth, 0});
+    insertNote(document, {7, 8}, {{1, 16}, NoteValueBase::_16th, 0});
+    insertNote(document, {15, 16}, {{1, 16}, NoteValueBase::_16th, 0});
+    document.notify();
+
+    auto distances = noteDistances(std::move(document));
+    ASSERT_EQ(distances.size(), 4);
+    EXPECT_NEAR(distances[0] / distances[1], 1.618, 0.001);
+    EXPECT_NEAR(distances[1] / distances[2], 1.618, 0.001);
+    EXPECT_NEAR(distances[2] / distances[3], 1.618, 0.001);
+}
+
+TEST(LayoutTest, SpacesNotesByTheShortestOfAllVoices)
+{
+    auto document = Document::newDocument();
+    for (int i = 0; i < 8; ++i) {
+        insertNote(document, Fraction(i, 8), {{1, 8}, NoteValueBase::eighth, 0});
+    }
+    insertNote(document, {0, 1}, {{1, 1}, NoteValueBase::whole, 0}, document.parts[0]->staffs[0]->voices[1]);
+    document.notify();
+
+    auto distances = noteDistances(std::move(document));
+    ASSERT_EQ(distances.size(), 7);
+    for (auto distance : distances) {
+        EXPECT_NEAR(distance, distances[0], 0.001);
+    }
+}
+
+TEST(LayoutTest, AnAccidentalWidensOnlyADistanceThatItDoesNotFitIn)
+{
+    // The second note of four is a sharp.
+    auto distances = [](Fraction length, NoteValueBase base) {
+        auto document = Document::newDocument();
+        for (int i = 0; i < 4; ++i) {
+            insertNote(document, length * Fraction(i, 1), {length, base, 0});
+        }
+        std::next(document.parts[0]->staffs[0]->voices[0]->events.begin())->second->as<NoteEvent>().notes[0]->pitch.alter = 1;
+        document.notify();
+        return noteDistances(std::move(document));
+    };
+    auto quarters = distances({1, 4}, NoteValueBase::quarter);
+    EXPECT_NEAR(quarters[0], quarters[2], 0.001);
+    auto sixteenths = distances({1, 16}, NoteValueBase::_16th);
+    EXPECT_LT(sixteenths[2] + 0.5f, sixteenths[0]);
 }
 
 TEST(LayoutTest, RebuildsTheMeasuresWhoseBeamsChangeWithTheMeter)
@@ -531,13 +600,13 @@ TEST(LayoutTest, TurnsTheStemsOfATabStaffByTheFretsOrTheVoices)
 TEST(LayoutTest, LeavesAKeyChangeAtTheLineStartToTheHeader)
 {
     auto document = quarterNotes();
-    for (auto measure : {3, 5}) {
+    for (auto measure : {2, 3}) {
         document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(measure - 1, 1), int16_t(2)));
     }
     auto systems = systemsOf(std::move(document));
 
-    // Measure 5 starts the second line, and measure 3 is inside the first.
-    ASSERT_EQ(firstMeasureOf(*systems[1]), 5);
+    // Measure 3 starts the second line, and measure 2 is inside the first.
+    ASSERT_EQ(firstMeasureOf(*systems[1]), 3);
 
     auto hasKeySignature = [](const Layout &columns) {
         return std::ranges::any_of(columns.children[0]->children, [](auto &element) { return element->template is<KeySignatureLayout>(); });
@@ -546,7 +615,7 @@ TEST(LayoutTest, LeavesAKeyChangeAtTheLineStartToTheHeader)
         for (auto &child : system->children) {
             if (child->is<MeasureLayout>()) {
                 auto number = child->as<MeasureLayout>().measureNumber;
-                EXPECT_EQ(hasKeySignature(*child), number == 3) << "measure " << number;
+                EXPECT_EQ(hasKeySignature(*child), number == 2) << "measure " << number;
             }
         }
     }

@@ -343,7 +343,7 @@ TEST(SnapshotTest, Accidentals)
     insertChord(document, voice, {7, 4}, {{1, 2}, NoteValueBase::half, 0}, {{1, 4, NoteStep::G}});
     document.notify();
 
-    auto controller = test::makeController(std::move(document), {800, 200});
+    auto controller = test::makeController(std::move(document), {800, 300});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "accidentals"));
     expectSameAfterSaving(*controller, "accidentals");
 }
@@ -384,7 +384,7 @@ TEST(SnapshotTest, Slurs)
     auto document = Document::newDocument();
     auto voice = document.parts[0]->staffs[0]->voices[0];
 
-    // A scale up and down over six measures, so the line breaks after measure 5.
+    // A scale up and down over six measures, so the line breaks after measure 3.
     static constexpr NoteStep Steps[] = {NoteStep::C, NoteStep::D, NoteStep::E, NoteStep::F, NoteStep::G, NoteStep::A, NoteStep::B};
     for (int i = 0; i < 6 * 4; ++i) {
         auto step = i % 14 < 7 ? i % 7 : 6 - i % 7;
@@ -398,7 +398,7 @@ TEST(SnapshotTest, Slurs)
     // From a low note to a high one in a measure, over a barline, over the line break, and to an event that is not there.
     slur({0, 1}, idAt({3, 4}));
     slur({5, 4}, idAt({2, 1}));
-    slur({19, 4}, idAt({21, 4}));
+    slur({11, 4}, idAt({13, 4}));
     slur({7, 2}, ID::generate());
     document.notify();
 
@@ -614,14 +614,14 @@ TEST(SnapshotTest, KeyChanges)
         insertNote(document, bass, {i, 2}, {{1, 2}, NoteValueBase::half, 0}, NoteStep::D, 3);
     }
 
-    // Three flats in measure 3, inside the first line, one sharp in measure 6, which starts the second line, and C major in measure 8.
-    // The first line ends with a courtesy key signature for measure 6.
-    document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(2, 1), int16_t(-3)));
-    document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(5, 1), int16_t(1)));
-    document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(7, 1), int16_t(0)));
+    // Three flats in measure 2, inside the first line, one sharp in measure 4, which starts the second line, and C major in measure 6.
+    // The first line ends with a courtesy key signature for measure 4.
+    document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(1, 1), int16_t(-3)));
+    document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(3, 1), int16_t(1)));
+    document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(5, 1), int16_t(0)));
     document.notify();
 
-    auto controller = test::makeController(std::move(document), {800, 500});
+    auto controller = test::makeController(std::move(document), {800, 1000});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "key-changes"));
     expectSameAfterSaving(*controller, "key-changes");
 }
@@ -645,7 +645,7 @@ TEST(SnapshotTest, TimeSignatures)
     }
     document.notify();
 
-    auto controller = test::makeController(std::move(document), {800, 200});
+    auto controller = test::makeController(std::move(document), {800, 300});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "time-signatures"));
     expectSameAfterSaving(*controller, "time-signatures");
 }
@@ -689,24 +689,24 @@ TEST(SnapshotTest, LineBreaks)
     auto voice = staff->voices[0];
     document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(0, 1), int16_t(2)));
 
-    // A scale up and down over twelve measures, with a half note tied over the first line break, which comes after measure 4.
+    // A scale up and down over twelve measures, with a half note tied over the first line break, which comes after measure 3.
     static constexpr NoteStep Steps[] = {NoteStep::D, NoteStep::E, NoteStep::F, NoteStep::G, NoteStep::A, NoteStep::B, NoteStep::C};
-    for (int i = 0; i < 8 * 4; ++i) {
-        if (i == 16) {
+    for (int i = 0; i < 6 * 4; ++i) {
+        if (i == 12) {
             continue;
         }
         auto step = i % 14 < 7 ? i % 7 : 6 - i % 7;
         auto octave = Steps[step] == NoteStep::C ? 5 : 4;
-        if (i == 15) {
-            insertNote(document, voice, {15, 4}, {{1, 2}, NoteValueBase::half, 0}, Steps[step], octave);
+        if (i == 11) {
+            insertNote(document, voice, {11, 4}, {{1, 2}, NoteValueBase::half, 0}, Steps[step], octave);
             continue;
         }
         insertQuarterNote(document, voice, {i, 4}, Steps[step], octave);
     }
 
-    // The bass clef from measure 9, which starts the third line: written before the barline at the end of the second line, and in the header of the third.
-    document.setClef(staff, std::make_shared<ClefEvent>(ID::generate(), Fraction(8, 1), ClefSign::F, 2));
-    for (int i = 8 * 4; i < 12 * 4; ++i) {
+    // The bass clef from measure 7, which starts the third line: written before the barline at the end of the second line, and in the header of the third.
+    document.setClef(staff, std::make_shared<ClefEvent>(ID::generate(), Fraction(6, 1), ClefSign::F, 2));
+    for (int i = 6 * 4; i < 12 * 4; ++i) {
         insertQuarterNote(document, voice, {i, 4}, Steps[i % 7], 3);
     }
     document.notify();
@@ -745,16 +745,16 @@ TEST(SnapshotTest, TabStaves)
     insertTabChord(document, bassVoice, {3, 4}, Quarter, {{{0, 3, NoteStep::A}, 1, 2}});
     insertTabChord(document, bassVoice, {1, 1}, Whole, {{{0, 2, NoteStep::E}, 4, 0}});
 
-    // Two sharps from measure 9, which starts the second line, so the first line ends with a courtesy key signature that the tab staves leave out.
+    // Two sharps from measure 5, which starts the second line, so the first line ends with a courtesy key signature that the tab staves leave out.
     for (int measure = 2; measure < 10; ++measure) {
         insertTabChord(document, guitarVoice, {measure, 1}, Whole, {{{0, 4, NoteStep::G}, 3, 0}});
         insertTabChord(document, bassVoice, {measure, 1}, Whole, {{{0, 2, NoteStep::G}, 3, 10}});
     }
     document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(0, 1), int16_t(0)));
-    document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(8, 1), int16_t(2)));
+    document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(4, 1), int16_t(2)));
     document.notify();
 
-    auto controller = test::makeController(std::move(document), {800, 800});
+    auto controller = test::makeController(std::move(document), {800, 1100});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "tab-staves"));
     expectSameAfterSaving(*controller, "tab-staves");
 }
@@ -790,7 +790,7 @@ TEST(SnapshotTest, TabRhythm)
     document.setMinimumMeasureCount(4);
     document.notify();
 
-    auto controller = test::makeController(std::move(document), {800, 400});
+    auto controller = test::makeController(std::move(document), {800, 700});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "tab-rhythm"));
     expectSameAfterSaving(*controller, "tab-rhythm");
 }

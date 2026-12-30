@@ -324,7 +324,7 @@ The reasons are in `docs/decisions/0066-piano-key-map.md` to `0068-piano-keys-by
 
 ## 18. Beams
 
-Step 18 is split in four.
+Step 18 is split in five.
 
 ## 18a. Beams on the five-line staff (done)
 
@@ -347,6 +347,12 @@ Step 18 is split in four.
 
 - A minimum gap between columns, so that a flag that no beam takes away does not touch the next note.
   See `docs/decisions/0062-stems-in-the-bounding-boxes.md`.
+
+## 18e. Spacing by the golden ratio (done)
+
+- The distance after a note follows its duration by the golden ratio, so that eighths and 16ths can be told apart.
+- The shortest note of all voices and parts sets the distance, and accidentals widen it only when they do not fit.
+- See `docs/decisions/0074-golden-ratio-spacing.md`.
 
 ## 19. Parts
 
@@ -510,6 +516,7 @@ No code in this step.
 
 - Print, and export PDF.
 - A setting for the paper and the staff size, likely saved in the file.
+  Reconsider the default staff height, which is 7 mm now.
 - Headers and footers: the title, the composer and the page numbers.
 
 ## 41. Layout control
