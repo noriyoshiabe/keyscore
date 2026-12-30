@@ -322,7 +322,7 @@ The reasons are in `docs/decisions/0066-piano-key-map.md` to `0068-piano-keys-by
 - Update the keys in `README.md`.
 - Check by hand that fast melodies and chords feel right, on JIS and US keyboards if possible.
 
-## 18. Beams
+## 18. Beams (done)
 
 Step 18 is split in five.
 
