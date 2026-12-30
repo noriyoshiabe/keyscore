@@ -4,7 +4,8 @@
 #include "QtConverter.h"
 #include "core/Document.h"
 #include "core/Editor.h"
-#include "core/Tuning.h"
+#include "core/PitchSpelling.h"
+#include "core/Type.h"
 
 #include <QCoreApplication>
 #include <QEvent>
@@ -104,6 +105,13 @@ protected:
         QMetaObject::invokeMethod(window, "saveAs", QVariant(QUrl::fromLocalFile(filePath)));
     }
 
+    // QTest sends no native key codes, which the note keys need.
+    static void typeKeys(QQuickWindow *window, const QString &keys)
+    {
+        auto sent = keyscript::send(window, keys);
+        EXPECT_TRUE(sent) << sent.error().toStdString();
+    }
+
     static bool dialogVisible(QQuickWindow *window, const char *name)
     {
         auto *dialog = window->findChild<QObject *>(name);
@@ -121,7 +129,7 @@ TEST_F(AppTest, NewDocumentIsUntitledAndMarkedWhenChanged)
 
     EXPECT_EQ(window->title(), "Untitled");
 
-    QTest::keyClick(window, Qt::Key_C);
+    typeKeys(window, "A");
 
     EXPECT_EQ(window->title(), "Untitled*");
 }
@@ -134,13 +142,12 @@ TEST_F(AppTest, TabReachesTheCanvas)
     ASSERT_TRUE(window);
     auto &editor = *canvas(window)->controller->editor;
     auto &document = *editor.document;
-    document.setTuning(document.parts[0], GuitarTuning.tuning);
-    document.setNotation(editor.cursorStaff(), StaffNotation::Both);
-    document.notify();
 
-    QTest::keyClick(window, Qt::Key_Tab);
+    typeKeys(window, "8 Enter A Tab");
 
-    EXPECT_EQ(editor.cursorRow(), StaffRow::Tab);
+    auto &events = document.parts[0]->staffs[0]->voices[0]->events;
+    ASSERT_EQ(events.size(), 1u);
+    EXPECT_EQ(events.begin()->second->duration, Fraction(1, 4));
     EXPECT_TRUE(canvas(window)->hasActiveFocus());
 }
 
@@ -152,7 +159,7 @@ TEST_F(AppTest, SaveWritesTheFileAndClearsTheMark)
     ASSERT_TRUE(window);
     EXPECT_EQ(window->title(), "score.json");
 
-    QTest::keyClick(window, Qt::Key_C);
+    typeKeys(window, "A");
     EXPECT_EQ(window->title(), "score.json*");
 
     QTest::keyClick(window, Qt::Key_S, Qt::ControlModifier);
@@ -180,7 +187,7 @@ TEST_F(AppTest, FailedSaveShowsTheError)
     manager->openFiles({});
     auto *window = onlyWindow();
     ASSERT_TRUE(window);
-    QTest::keyClick(window, Qt::Key_C);
+    typeKeys(window, "A");
 
     QTest::keyClick(window, Qt::Key_S, Qt::ControlModifier | Qt::ShiftModifier);
     ASSERT_TRUE(dialogVisible(window, "saveDialog"));
@@ -243,7 +250,7 @@ TEST_F(AppTest, OpenKeepsAnUntitledWindowWithChanges)
     manager->openFiles({});
     auto *untitled = onlyWindow();
     ASSERT_TRUE(untitled);
-    QTest::keyClick(untitled, Qt::Key_C);
+    typeKeys(untitled, "A");
 
     manager->open(QUrl::fromLocalFile(path), untitled);
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
@@ -266,7 +273,7 @@ TEST_F(AppTest, CloseOfAModifiedWindowAsks)
     manager->openFiles({});
     auto *window = onlyWindow();
     ASSERT_TRUE(window);
-    QTest::keyClick(window, Qt::Key_C);
+    typeKeys(window, "A");
 
     QTest::keyClick(window, Qt::Key_W, Qt::ControlModifier);
 
@@ -279,7 +286,7 @@ TEST_F(AppTest, CloseWithoutSavingClosesTheWindow)
     manager->openFiles({});
     auto *window = onlyWindow();
     ASSERT_TRUE(window);
-    QTest::keyClick(window, Qt::Key_C);
+    typeKeys(window, "A");
 
     QMetaObject::invokeMethod(window, "closeWithoutSaving");
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
@@ -293,7 +300,7 @@ TEST_F(AppTest, SaveAndCloseSavesToTheFile)
     manager->openFiles({path});
     auto *window = onlyWindow();
     ASSERT_TRUE(window);
-    QTest::keyClick(window, Qt::Key_C);
+    typeKeys(window, "A");
 
     QMetaObject::invokeMethod(window, "saveAndClose");
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
@@ -309,7 +316,7 @@ TEST_F(AppTest, SaveAndCloseOfAnUntitledDocumentClosesAfterTheSaveDialog)
     manager->openFiles({});
     auto *window = onlyWindow();
     ASSERT_TRUE(window);
-    QTest::keyClick(window, Qt::Key_C);
+    typeKeys(window, "A");
 
     QMetaObject::invokeMethod(window, "saveAndClose");
     ASSERT_TRUE(dialogVisible(window, "saveDialog"));
@@ -325,7 +332,7 @@ TEST_F(AppTest, CanceledSaveDialogKeepsTheWindowOpen)
     manager->openFiles({});
     auto *window = onlyWindow();
     ASSERT_TRUE(window);
-    QTest::keyClick(window, Qt::Key_C);
+    typeKeys(window, "A");
     auto *saveDialog = window->findChild<QObject *>("saveDialog");
     ASSERT_TRUE(saveDialog);
 
@@ -347,7 +354,7 @@ TEST_F(AppTest, QuitAsksTheWindowsWithChangesInTurn)
     manager->newDocument();
     // Only the active window takes keys, so the notes go in through the editors.
     for (auto &window : manager->windows()) {
-        canvas(window)->controller->editor->note(NoteStep::C);
+        canvas(window)->controller->editor->note(semitones({0, 4, NoteStep::C}));
     }
 
     QEvent quit(QEvent::Quit);
@@ -373,7 +380,7 @@ TEST_F(AppTest, CancelStopsTheQuit)
     manager->newDocument();
     // Only the active window takes keys, so the notes go in through the editors.
     for (auto &window : manager->windows()) {
-        canvas(window)->controller->editor->note(NoteStep::C);
+        canvas(window)->controller->editor->note(semitones({0, 4, NoteStep::C}));
     }
 
     QEvent quit(QEvent::Quit);
@@ -458,7 +465,7 @@ TEST_F(AppTest, FileWithNonASCIINameOpensAndSaves)
     ASSERT_TRUE(window);
     EXPECT_EQ(window->title(), QString::fromUtf8(u8"楽譜.json"));
 
-    QTest::keyClick(window, Qt::Key_C);
+    typeKeys(window, "A");
     QTest::keyClick(window, Qt::Key_S, Qt::ControlModifier);
 
     EXPECT_EQ(window->title(), QString::fromUtf8(u8"楽譜.json"));
@@ -470,11 +477,25 @@ TEST_F(AppTest, KeyScriptTypesTheKeys)
     auto *window = onlyWindow();
     ASSERT_TRUE(window);
 
-    auto sent = keyscript::send(window, "8 Enter C D Ctrl+Shift+S");
+    auto sent = keyscript::send(window, "8 Enter A ; Ctrl+Shift+S");
 
     ASSERT_TRUE(sent) << sent.error().toStdString();
-    EXPECT_EQ(canvas(window)->controller->editor->cursorVoice()->events.size(), 2u);
+    auto &events = canvas(window)->controller->editor->cursorVoice()->events;
+    ASSERT_EQ(events.size(), 2u);
+    EXPECT_EQ(events.rbegin()->second->as<NoteEvent>().notes[0]->pitch, (Pitch{0, 5, NoteStep::E}));
     EXPECT_TRUE(dialogVisible(window, "saveDialog"));
+}
+
+// Without a native key code, as on macOS the code 0 is the key `A`, these must not enter notes.
+TEST_F(AppTest, KeyScriptGivesOtherKeysNoPlace)
+{
+    manager->openFiles({});
+    auto *window = onlyWindow();
+    ASSERT_TRUE(window);
+
+    typeKeys(window, "8 Enter Right C Z Escape");
+
+    EXPECT_TRUE(canvas(window)->controller->editor->cursorVoice()->events.empty());
 }
 
 TEST_F(AppTest, KeyScriptRefusesAKeyItCannotRead)
@@ -483,7 +504,7 @@ TEST_F(AppTest, KeyScriptRefusesAKeyItCannotRead)
     auto *window = onlyWindow();
     ASSERT_TRUE(window);
 
-    auto sent = keyscript::send(window, "C Foo D");
+    auto sent = keyscript::send(window, "A Foo S");
 
     ASSERT_FALSE(sent);
     EXPECT_EQ(sent.error(), "Foo");

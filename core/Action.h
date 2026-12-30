@@ -50,18 +50,11 @@ struct std::formatter<Action> : util::plain_formatter {
 
 constexpr Action ActionClick = "Click"_Action;
 
-constexpr Action ActionNoteC = "NoteC"_Action;
-constexpr Action ActionNoteD = "NoteD"_Action;
-constexpr Action ActionNoteE = "NoteE"_Action;
-constexpr Action ActionNoteF = "NoteF"_Action;
-constexpr Action ActionNoteG = "NoteG"_Action;
-constexpr Action ActionNoteA = "NoteA"_Action;
-constexpr Action ActionNoteB = "NoteB"_Action;
+// The place of the key of the event gives the pitch.
+constexpr Action ActionNote = "Note"_Action;
 
-// Accidentals for the next note name. See docs/input.md.
-constexpr Action ActionNatural = "Natural"_Action;
-constexpr Action ActionFlat = "Flat"_Action;
-constexpr Action ActionSharp = "Sharp"_Action;
+// `0`, which is a fret on a tab row.
+constexpr Action ActionUsualSpelling = "UsualSpelling"_Action;
 
 // Starts a note value on every row, where the digits alone type frets on a tab row.
 constexpr Action ActionStartNoteValue = "StartNoteValue"_Action;
@@ -92,10 +85,9 @@ constexpr Action ActionNextScreen = "NextScreen"_Action;
 constexpr Action ActionStartOfPiece = "StartOfPiece"_Action;
 constexpr Action ActionEndOfPiece = "EndOfPiece"_Action;
 
-constexpr Action ActionStaffAbove = "StaffAbove"_Action;
-constexpr Action ActionStaffBelow = "StaffBelow"_Action;
+constexpr Action ActionRowAbove = "RowAbove"_Action;
+constexpr Action ActionRowBelow = "RowBelow"_Action;
 constexpr Action ActionNextVoice = "NextVoice"_Action;
-constexpr Action ActionSwitchRow = "SwitchRow"_Action;
 
 constexpr Action ActionPitchUp = "PitchUp"_Action;
 constexpr Action ActionPitchDown = "PitchDown"_Action;

@@ -53,7 +53,7 @@ public:
     // The string of the cursor on a tab row, within the strings of the tuning.
     int cursorString() const;
 
-    // The octave that note names enter on the staff of the cursor, from C to B.
+    // The octave of the first C of the note keys on the staff of the cursor.
     // It is not saved with the document. See docs/decisions/0010-octave-per-staff.md.
     int octave() const;
     // The note event right before the cursor in its voice, when it has notes.
@@ -74,12 +74,12 @@ public:
     void select(ID targetID);
     void deselect();
 
-    // `alter` is none to take the alter in effect.
+    // `semitones` is the pitch from C0, which gets its spelling from usualPitch.
     // Both return the ID of the note, which is the one already in the chord for a pitch it has.
     // None when the chord does not fit at the cursor, in a tuplet, and then `notice` says why. See ChordCommand::refusal.
-    std::optional<ID> beginChord(NoteStep step, std::optional<int> alter = std::nullopt);
-    ID addToChord(NoteStep step, std::optional<int> alter = std::nullopt);
-    // The note that `fret` plays on the string of the cursor, as beginChord and addToChord enter a note name.
+    std::optional<ID> beginChord(int semitones);
+    ID addToChord(int semitones);
+    // The note that `fret` plays on the string of the cursor, as beginChord and addToChord enter a pitch.
     std::optional<ID> beginFretChord(int fret);
     ID addFretToChord(int fret);
     // Moves notes of the open chord by `delta` steps, within its undo step.
@@ -93,7 +93,7 @@ public:
     // Enters a chord with the pitches of the chord before the cursor, tied to it.
     void tie();
     // A chord of one note, begun and finished at once.
-    void note(NoteStep step, std::optional<int> alter = std::nullopt);
+    void note(int semitones);
     void noteValue(NoteValue noteValue, std::optional<TupletRatio> tuplet = std::nullopt);
     // `direction` is 1 to the right and -1 to the left.
     // An event moves the cursor to the next start or end of an event in the voice, or to a barline in a gap.
@@ -102,13 +102,11 @@ public:
     void moveCursorByMeasure(int direction);
     // Moves the cursor to the start of the measure, or to the end of the piece when the measure is after it.
     void moveCursorToMeasure(int measureNumber);
-    // `direction` is 1 down and -1 up, through the staves of all parts in score order.
+    // `direction` is 1 down and -1 up, through the rows of the staves of all parts in score order.
     // The cursor keeps its voice and time.
-    void moveCursorToStaff(int direction);
+    void moveCursorToRow(int direction);
     // `direction` is 1 for the next voice and -1 for the one before, around the voices of the staff.
     void moveCursorToVoice(int direction);
-    // In a staff with both rows, moves the cursor to the other row.
-    void switchRow();
     // `direction` is 1 to the string below and -1 to the one above, within the strings of the tuning.
     void moveCursorToString(int direction);
     // Deletes the chord that ends at the cursor, or before it the one that starts there.

@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <format>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -100,6 +101,29 @@ enum class Key : uint16_t {
     Unknown,
 };
 
+// The place of a note key on the keyboard, named after the key there on a US keyboard.
+// They are in the order of the pitches, a semitone apart, from C. See docs/decisions/0068-piano-keys-by-place.md.
+enum class KeyPlace {
+    A,
+    W,
+    S,
+    E,
+    D,
+    F,
+    T,
+    G,
+    Y,
+    H,
+    U,
+    J,
+    K,
+    O,
+    L,
+    P,
+    Semicolon,
+    Quote,
+};
+
 enum class KeyModifier : uint16_t {
     None = 0,
     Shift = 1 << 0,
@@ -126,13 +150,15 @@ constexpr bool operator&(KeyModifier l, KeyModifier r)
 }
 
 struct KeyEvent : public Event {
-    KeyEvent(KeyEventType type, Key key, KeyModifier modifier, bool repeat)
-        : type(type), key(key), modifier(modifier), repeat(repeat) {}
+    KeyEvent(KeyEventType type, Key key, KeyModifier modifier, bool repeat, std::optional<KeyPlace> place = std::nullopt)
+        : type(type), key(key), modifier(modifier), repeat(repeat), place(place) {}
 
     KeyEventType type;
     Key key;
     KeyModifier modifier;
     bool repeat;
+    // None for a key that is not at the place of a note key.
+    std::optional<KeyPlace> place;
 
     std::string description() const override;
 };
@@ -241,6 +267,36 @@ struct std::formatter<Key> : util::plain_formatter {
         }
 #undef CASE
         throw std::logic_error("Unknown Key");
+    }
+};
+
+template <>
+struct std::formatter<KeyPlace> : util::plain_formatter {
+    auto format(const KeyPlace place, std::format_context &ctx) const
+    {
+#define CASE(v) case KeyPlace::v: return std::format_to(ctx.out(), "{}", #v)
+        switch (place) {
+            CASE(A);
+            CASE(W);
+            CASE(S);
+            CASE(E);
+            CASE(D);
+            CASE(F);
+            CASE(T);
+            CASE(G);
+            CASE(Y);
+            CASE(H);
+            CASE(U);
+            CASE(J);
+            CASE(K);
+            CASE(O);
+            CASE(L);
+            CASE(P);
+            CASE(Semicolon);
+            CASE(Quote);
+        }
+#undef CASE
+        throw std::logic_error("Unknown KeyPlace");
     }
 };
 

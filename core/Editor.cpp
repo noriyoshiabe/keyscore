@@ -172,9 +172,9 @@ void Editor::deselect()
     notify();
 }
 
-std::optional<ID> Editor::beginChord(NoteStep step, std::optional<int> alter)
+std::optional<ID> Editor::beginChord(int semitones)
 {
-    auto command = std::make_shared<ChordCommand>(*this, step, alter);
+    auto command = std::make_shared<ChordCommand>(*this, semitones);
     if (command->refusal()) {
         notice = command->refusal();
         return std::nullopt;
@@ -184,9 +184,9 @@ std::optional<ID> Editor::beginChord(NoteStep step, std::optional<int> alter)
     return openChord->firstNoteID();
 }
 
-ID Editor::addToChord(NoteStep step, std::optional<int> alter)
+ID Editor::addToChord(int semitones)
 {
-    auto id = openChord->addNote(*this, step, alter);
+    auto id = openChord->addNote(*this, semitones);
     trace("Add a note", *openChord);
     notify();
     return id;
@@ -274,9 +274,9 @@ void Editor::tie()
     finishChord();
 }
 
-void Editor::note(NoteStep step, std::optional<int> alter)
+void Editor::note(int semitones)
 {
-    if (beginChord(step, alter)) {
+    if (beginChord(semitones)) {
         finishChord();
     }
 }
@@ -364,35 +364,26 @@ void Editor::moveCursorToMeasure(int measureNumber)
     notify();
 }
 
-void Editor::moveCursorToStaff(int direction)
+void Editor::moveCursorToRow(int direction)
 {
-    std::vector<std::pair<int, int>> staves;
+    std::vector<std::tuple<int, int, StaffRow>> places;
     for (auto [partIndex, part] : util::enumerate(document->parts)) {
         for (auto [staffIndex, staff] : util::enumerate(part->staffs)) {
-            staves.push_back({static_cast<int>(partIndex), static_cast<int>(staffIndex)});
+            for (auto row : rowsOf(*staff)) {
+                places.emplace_back(static_cast<int>(partIndex), static_cast<int>(staffIndex), row);
+            }
         }
     }
 
-    auto it = std::ranges::find(staves, std::pair(cursor.part, cursor.staff));
-    auto index = std::clamp(static_cast<int>(it - staves.begin()) + direction, 0, static_cast<int>(staves.size()) - 1);
-    // The cursor goes to the same kind of row as the one it is on, which may differ from the one it was on before.
-    cursor.row = cursorRow();
-    std::tie(cursor.part, cursor.staff) = staves[index];
+    auto it = std::ranges::find(places, std::tuple(cursor.part, cursor.staff, cursorRow()));
+    auto index = std::clamp(static_cast<int>(it - places.begin()) + direction, 0, static_cast<int>(places.size()) - 1);
+    std::tie(cursor.part, cursor.staff, cursor.row) = places[index];
     notify();
 }
 
 void Editor::moveCursorToVoice(int direction)
 {
     cursor.voice = (cursor.voice + direction + VoiceCount) % VoiceCount;
-    notify();
-}
-
-void Editor::switchRow()
-{
-    if (rowsOf(*cursorStaff()).size() < 2) {
-        return;
-    }
-    cursor.row = cursorRow() == StaffRow::Standard ? StaffRow::Tab : StaffRow::Standard;
     notify();
 }
 

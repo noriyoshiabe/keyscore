@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Document.h"
 #include "Editor.h"
 #include "Event.h"
 #include "PitchSpelling.h"
@@ -34,9 +33,8 @@ public:
     virtual std::shared_ptr<State> moveCursorByEvent(int direction);
     virtual std::shared_ptr<State> moveCursorByMeasure(int direction);
     virtual std::shared_ptr<State> moveCursorToMeasure(int measureNumber);
-    virtual std::shared_ptr<State> moveCursorToStaff(int direction);
+    virtual std::shared_ptr<State> moveCursorToRow(int direction);
     virtual std::shared_ptr<State> moveCursorToVoice(int direction);
-    virtual std::shared_ptr<State> switchRow();
     virtual std::shared_ptr<State> moveCursorToString(int direction);
     virtual std::shared_ptr<State> moveOctave(int delta);
     virtual std::shared_ptr<State> moveNoteToString(int direction);
@@ -46,8 +44,8 @@ public:
     virtual std::shared_ptr<State> cycleNotation();
     virtual std::shared_ptr<State> openField(StructureField field);
 
-    // `alter` is none to take the alter in effect.
-    virtual std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) = 0;
+    // The note key plays its pitch in the octave of the staff.
+    virtual std::shared_ptr<State> note(KeyPlace place) = 0;
     // A fret on the string of the cursor, typed on a tab row.
     virtual std::shared_ptr<State> fret(int fret);
     virtual std::shared_ptr<State> rest() = 0;
@@ -60,7 +58,7 @@ public:
     virtual std::shared_ptr<State> cancel() = 0;
     virtual std::shared_ptr<State> backspace() = 0;
     virtual std::shared_ptr<State> deleteForward();
-    virtual std::shared_ptr<State> keyUp(Key key);
+    virtual std::shared_ptr<State> noteUp(KeyPlace place);
     // Finishes the open chord, if any, such as before a save.
     virtual std::shared_ptr<State> finishChord();
 
@@ -76,7 +74,7 @@ public:
 class NormalState : public State {
 public:
     std::shared_ptr<State> startNoteValue() override;
-    std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) override;
+    std::shared_ptr<State> note(KeyPlace place) override;
     // A fret enters a chord of one note, which stays open only in hold. Chords of frets are typed in hold.
     std::shared_ptr<State> fret(int fret) override;
     std::shared_ptr<State> rest() override;
@@ -92,15 +90,15 @@ public:
 // A rest or a tie finishes the chord, then follows it. The keys still down then belong to the finished chord.
 class ChordState : public State {
 public:
-    // The notes of the chord whose keys are down, by their steps.
-    std::map<NoteStep, ID> pressedNotes;
+    // The notes of the chord whose keys are down, by the places of the keys.
+    std::map<KeyPlace, ID> pressedNotes;
     // The note added to the chord last.
     ID lastNote;
 
     // Takes out the note added last. The chord is finished when the keys still down are up then.
     std::shared_ptr<State> undo() override;
     std::shared_ptr<State> redo() override;
-    // Moves the notes whose keys are down, so that a note can get an accidental before the next joins the chord.
+    // Moves the notes whose keys are down.
     // With no key down, as in hold, it moves the note added last.
     std::shared_ptr<State> movePitch(int delta, PitchStep step) override;
     std::shared_ptr<State> toggleHold() override;
@@ -108,13 +106,13 @@ public:
     std::shared_ptr<State> moveCursorByEvent(int direction) override;
     std::shared_ptr<State> moveCursorByMeasure(int direction) override;
     std::shared_ptr<State> moveCursorToMeasure(int measureNumber) override;
-    std::shared_ptr<State> moveCursorToStaff(int direction) override;
+    std::shared_ptr<State> moveCursorToRow(int direction) override;
     std::shared_ptr<State> moveCursorToVoice(int direction) override;
     // Finishes the chord first, since the open chord must stay the last command.
     std::shared_ptr<State> cycleNotation() override;
     std::shared_ptr<State> openField(StructureField field) override;
 
-    std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) override;
+    std::shared_ptr<State> note(KeyPlace place) override;
     std::shared_ptr<State> fret(int fret) override;
     std::shared_ptr<State> rest() override;
     std::shared_ptr<State> tie() override;
@@ -126,7 +124,7 @@ public:
     std::shared_ptr<State> cancel() override;
     std::shared_ptr<State> backspace() override;
     std::shared_ptr<State> deleteForward() override;
-    std::shared_ptr<State> keyUp(Key key) override;
+    std::shared_ptr<State> noteUp(KeyPlace place) override;
     std::shared_ptr<State> finishChord() override;
 
 private:
@@ -140,7 +138,7 @@ public:
     // Set when confirming failed. The keys stay, so they can be fixed.
     std::optional<std::string> error;
 
-    std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) override;
+    std::shared_ptr<State> note(KeyPlace place) override;
     std::shared_ptr<State> rest() override;
     std::shared_ptr<State> tie() override;
     std::shared_ptr<State> typeNoteValue(char key) override;
@@ -164,7 +162,7 @@ public:
     // `key` is a character of the keys in StructureInput.h.
     std::shared_ptr<State> typeKey(char key);
 
-    std::shared_ptr<State> note(NoteStep step, std::optional<int> alter) override;
+    std::shared_ptr<State> note(KeyPlace place) override;
     std::shared_ptr<State> rest() override;
     std::shared_ptr<State> tie() override;
     std::shared_ptr<State> typeNoteValue(char key) override;

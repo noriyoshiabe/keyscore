@@ -30,7 +30,7 @@ The code has two layers.
   It keeps the place and the size of the last window in `QSettings`, and opens the first window there and each next one a little below and right of the last.
   See `docs/decisions/0046-window-placement.md`.
   The app is the static library `keyscore-app` with its QML module, and `main.cpp` makes the executable.
-  With `--keys` or `--grab`, `main.cpp` opens the files on the offscreen platform, types the keys with `keyscript::send`, saves the window as an image, and quits, without the local server.
+  With `--keys` or `--grab`, `main.cpp` opens the files on the offscreen platform, types the keys with `keyscript::send`, which gives them the native key codes of a US keyboard, saves the window as an image, and quits, without the local server.
   The messages of its windows go to the log instead, so that they do not take the keys.
   See `docs/decisions/0042-scripted-runs.md`.
   The tests link the same library.
@@ -321,9 +321,12 @@ graph LR
   Every key is in `keyMap`, the keys of files and windows too.
   `Controller` sends the actions that need the app, such as `ActionSave`, along the chain to `appResponder`.
   See `docs/decisions/0038-file-commands.md`.
-- `Controller` also keeps the keys that are down, by key code.
+- A note key is found by its `KeyPlace`, its place on the keyboard, and not in `keyMap`.
+  `qtconv::keyPlace` finds the place from the native key code, with a table for macOS and one for Linux.
+  See `docs/decisions/0068-piano-keys-by-place.md`.
+- `Controller` also keeps the note keys that are down, by their places.
   A key-up does not go through `keyMap`.
-  It goes to `State::keyUp` with the key alone, so the modifiers at that moment do not matter.
+  It goes to `State::noteUp` with the place alone, so the modifiers at that moment do not matter.
   Auto repeat is ignored for note keys.
   When the canvas loses focus, the key-ups of the held keys never arrive, so `MainCanvas` calls `Controller::releaseAllKeys`.
 - `Controller` notifies its observers once after each input, so the status bar follows changes inside a state too.
@@ -339,10 +342,6 @@ graph LR
   `Controller` keeps the first digit `1` or `2` of a fret as `waitingFret`.
   Before the next key it passes the fret of one or two digits on, and then does the key as usual.
   So `Enter`, `Up` and `Down` confirm the fret first, and `Esc` and `Backspace` only take it back.
-- `Controller` keeps the accidental typed for the next note name as `pendingAlter`, and passes it to `State::note` with the note name.
-  An accidental key confirms a note value being typed first.
-  `Esc` and `Backspace` take the accidental back, and any other key that is not a note name or an accidental drops it.
-  On a tab row, the key of the natural types the digit `0`.
 - `Shift` + `M`, `K`, `C` and `B` open a field with `State::openField`, and `FieldState` holds its keys.
   While it is the state, `Controller` passes it the keys as characters, without `keyMap`, so that every key is text.
   `core/StructureInput.h` reads the keys, and `FieldState` calls `Editor::setTimeSignature`, `setKeySignature`, `setClef` or `setBarline`.
@@ -350,7 +349,7 @@ graph LR
   See `docs/decisions/0060-fields-for-structure.md`.
   `TimeSignatureCommand` moves the time signatures, key signatures and barlines after it to the times of their measure numbers in the new time.
   `KeySignatureCommand`, `BarlineCommand` and `ClefCommand` put or remove one at a time.
-- `Controller` looks up a note name with `Shift` as without it while `ChordState` is the state, so a `Shift` still down from `Shift` + `Up` does not turn it into a command.
+- `Controller` takes a note key with `Shift` as without it while `ChordState` is the state, so a `Shift` still down from `Shift` + `Up` does not turn it into a command.
 - `NormalState::fret` enters a chord of one note and finishes it at once, unless hold is on.
   `ChordState::fret` adds the note to the open chord, in place of a note on the same string.
   `fretPitch` in `core/PitchSpelling.h` spells the pitch of the string and the fret with `usualPitch`, which follows "Spelling" in `docs/input.md`.
@@ -399,11 +398,11 @@ graph LR
   When `canExtend` says the chord before and the cursor are on both sides of the edge of a tuplet, it enters a `ChordCommand` with the same pitches instead, and ties those notes to it.
   In slur, which `Editor::slur` keeps, a `ChordCommand` slurs its chord to the chord before when it is finished.
   It extends the slur that ends there, or starts one.
-  A chord with the same pitches makes the chord before longer instead, in the same way as `T`.
+  A chord with the same pitches makes the chord before longer instead, in the same way as `Tab`.
   These changes are in the undo step of the chord.
   `SystemView` draws a slur in the color of the cursor from the chord before the cursor to the cursor.
   It takes the octave from `Editor::octave`.
-  The accidental typed before the note name gives the alter, and without it `ContextResolver` gives the one in effect.
+  A note key gives the pitch in this octave, and `usualPitch` in `core/PitchSpelling.h` spells it.
 - `Editor` keeps an octave for each staff, by the staff ID.
   A staff without one uses the default of its clef.
   `Editor::moveOctave` changes only this octave, and leaves the notes entered.
@@ -444,9 +443,7 @@ graph LR
   `NotationCommand` gives a part without a tuning the guitar preset, and undo takes it back.
   It stands in for the commands to choose the notation and the tuning, which `docs/roadmap.md` plans in step 19.
 
-`Alt` + `Up` and `Down` move the cursor to the staff above or below, through all parts in score order.
-The cursor takes the kind of the row that it is on, and goes to that row if the staff has it.
-`Tab` moves it to the other row of a staff in `Both`.
+`Alt` + `Up` and `Down` move the cursor to the row above or below, through the rows of the staves of all parts in score order.
 On a tab row, `Controller` turns `Up` and `Down` into moves to the string above or below, instead of moves of the pitch.
 `Shift` + `V` moves it around the four voices of the staff.
 The cursor keeps its time and voice number.

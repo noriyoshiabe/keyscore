@@ -75,23 +75,22 @@ private:
     Controller(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font);
 
     std::vector<std::weak_ptr<Observer>> observers;
-    std::unordered_set<Key> pressedKeys;
+    // The note keys that are down.
+    std::unordered_set<KeyPlace> pressedPlaces;
     // The first digit of a fret on a tab row, 1 or 2, which waits for a second digit. See docs/tab.md.
     std::optional<int> waitingFret;
-    // The alter of the accidental typed for the next note name.
-    std::optional<int> pendingAlter;
 
     void notify();
     void changeState(std::shared_ptr<State> nextState);
     void actionClick(Responder &from, const Action &action);
+    // None for a key that does nothing.
+    std::optional<Action> actionFor(const KeyEvent &keyEvent) const;
     void keyDown(const KeyEvent &event);
     void keyUp(const KeyEvent &event);
     // `direction` is 1 down and -1 up.
     std::shared_ptr<State> moveCursorByScreen(int direction);
     // A digit, '.' or '/': a fret on a tab row, or else a key of a note value.
     std::shared_ptr<State> typeDigit(char key);
-    // `alter` is 0 for a natural, -1 for a flat and 1 for a sharp.
-    std::shared_ptr<State> typeAccidental(int alter);
     std::shared_ptr<State> typeFret(char key);
     void typeInField(FieldState &field, const KeyEvent &keyEvent);
     // Finishes the waiting fret with the key that follows it.

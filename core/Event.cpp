@@ -26,10 +26,11 @@ std::string MouseEvent::description() const
     return std::format("Mouse {} {} at {:.1f}, {:.1f}", type, button, point.x, point.y);
 }
 
-// Such as "Key Down Shift+C" or "Key Down Up (repeat)".
+// Such as "Key Down Shift+C", "Key Down Up (repeat)" or "Key Down Unknown at Semicolon".
 std::string KeyEvent::description() const
 {
     auto modifiers = modifier == KeyModifier::None ? "" : std::format("{}+", modifier);
     std::ranges::replace(modifiers, ',', '+');
-    return std::format("Key {} {}{}{}", type, modifiers, key, repeat ? " (repeat)" : "");
+    auto at = place ? std::format(" at {}", *place) : "";
+    return std::format("Key {} {}{}{}{}", type, modifiers, key, at, repeat ? " (repeat)" : "");
 }

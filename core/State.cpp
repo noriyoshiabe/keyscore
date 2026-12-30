@@ -1,6 +1,7 @@
 #include "State.h"
 
 #include "Document.h"
+#include "Editor.h"
 #include "Event.h"
 #include "NoteValueInput.h"
 #include "PitchSpelling.h"
@@ -15,26 +16,10 @@
 
 namespace {
 
-std::optional<NoteStep> noteStepFor(Key key)
+// The number of semitones from C0 that a note key plays in the octave of the staff.
+int pitchOf(KeyPlace place, const Editor &editor)
 {
-    switch (key) {
-    case Key::A:
-        return NoteStep::A;
-    case Key::B:
-        return NoteStep::B;
-    case Key::C:
-        return NoteStep::C;
-    case Key::D:
-        return NoteStep::D;
-    case Key::E:
-        return NoteStep::E;
-    case Key::F:
-        return NoteStep::F;
-    case Key::G:
-        return NoteStep::G;
-    default:
-        return std::nullopt;
-    }
+    return editor.octave() * 12 + static_cast<int>(place);
 }
 
 }
@@ -81,21 +66,15 @@ std::shared_ptr<State> State::moveCursorToMeasure(int measureNumber)
     return nullptr;
 }
 
-std::shared_ptr<State> State::moveCursorToStaff(int direction)
+std::shared_ptr<State> State::moveCursorToRow(int direction)
 {
-    editor->moveCursorToStaff(direction);
+    editor->moveCursorToRow(direction);
     return nullptr;
 }
 
 std::shared_ptr<State> State::moveCursorToVoice(int direction)
 {
     editor->moveCursorToVoice(direction);
-    return nullptr;
-}
-
-std::shared_ptr<State> State::switchRow()
-{
-    editor->switchRow();
     return nullptr;
 }
 
@@ -164,7 +143,7 @@ std::shared_ptr<State> State::deleteForward()
     return nullptr;
 }
 
-std::shared_ptr<State> State::keyUp(Key key)
+std::shared_ptr<State> State::noteUp(KeyPlace place)
 {
     return nullptr;
 }
@@ -174,14 +153,14 @@ std::shared_ptr<State> State::finishChord()
     return nullptr;
 }
 
-std::shared_ptr<State> NormalState::note(NoteStep step, std::optional<int> alter)
+std::shared_ptr<State> NormalState::note(KeyPlace place)
 {
-    auto id = editor->beginChord(step, alter);
+    auto id = editor->beginChord(pitchOf(place, *editor));
     if (!id) {
         return nullptr;
     }
     auto next = makeNext<ChordState>();
-    next->pressedNotes = {{step, *id}};
+    next->pressedNotes = {{place, *id}};
     next->lastNote = *id;
     return next;
 }
@@ -268,7 +247,7 @@ std::shared_ptr<State> ChordState::movePitch(int delta, PitchStep step)
     std::vector<ID> noteIDs = {lastNote};
     if (!pressedNotes.empty()) {
         noteIDs.clear();
-        for (auto &[pressedStep, id] : pressedNotes) {
+        for (auto &[place, id] : pressedNotes) {
             noteIDs.push_back(id);
         }
     }
@@ -276,10 +255,10 @@ std::shared_ptr<State> ChordState::movePitch(int delta, PitchStep step)
     return nullptr;
 }
 
-std::shared_ptr<State> ChordState::note(NoteStep step, std::optional<int> alter)
+std::shared_ptr<State> ChordState::note(KeyPlace place)
 {
-    lastNote = editor->addToChord(step, alter);
-    pressedNotes[step] = lastNote;
+    lastNote = editor->addToChord(pitchOf(place, *editor));
+    pressedNotes[place] = lastNote;
     return nullptr;
 }
 
@@ -323,7 +302,7 @@ std::shared_ptr<State> ChordState::moveCursorToMeasure(int measureNumber)
     return nullptr;
 }
 
-std::shared_ptr<State> ChordState::moveCursorToStaff(int direction)
+std::shared_ptr<State> ChordState::moveCursorToRow(int direction)
 {
     return nullptr;
 }
@@ -380,10 +359,9 @@ std::shared_ptr<State> ChordState::deleteForward()
     return nullptr;
 }
 
-std::shared_ptr<State> ChordState::keyUp(Key key)
+std::shared_ptr<State> ChordState::noteUp(KeyPlace place)
 {
-    auto step = noteStepFor(key);
-    if (!step || pressedNotes.erase(*step) == 0) {
+    if (pressedNotes.erase(place) == 0) {
         return nullptr;
     }
     return finishIfReleased();
@@ -404,13 +382,13 @@ std::shared_ptr<State> ChordState::finishIfReleased()
     return makeNext<NormalState>();
 }
 
-std::shared_ptr<State> NoteValueState::note(NoteStep step, std::optional<int> alter)
+std::shared_ptr<State> NoteValueState::note(KeyPlace place)
 {
     if (!confirmNoteValue()) {
         return nullptr;
     }
     auto normal = makeNext<NormalState>();
-    auto next = normal->note(step, alter);
+    auto next = normal->note(place);
     return next ? next : normal;
 }
 
@@ -483,7 +461,7 @@ std::shared_ptr<State> FieldState::typeKey(char key)
     return nullptr;
 }
 
-std::shared_ptr<State> FieldState::note(NoteStep step, std::optional<int> alter)
+std::shared_ptr<State> FieldState::note(KeyPlace place)
 {
     return nullptr;
 }

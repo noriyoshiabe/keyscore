@@ -17,10 +17,10 @@
 
 namespace {
 
-void type(Controller &controller, Key key, KeyModifier modifier = KeyModifier::None)
+void type(Controller &controller, test::Press key, KeyModifier modifier = KeyModifier::None)
 {
-    controller.window->dispatchKeyEvent(KeyEvent(KeyEventType::Down, key, modifier, false));
-    controller.window->dispatchKeyEvent(KeyEvent(KeyEventType::Up, key, modifier, false));
+    controller.window->dispatchKeyEvent(key.event(KeyEventType::Down, modifier));
+    controller.window->dispatchKeyEvent(key.event(KeyEventType::Up, modifier));
 }
 
 void insertNote(Document &document, std::shared_ptr<Voice> voice, Fraction time, NoteValue duration, NoteStep step, int octave)
@@ -136,15 +136,15 @@ TEST(SnapshotTest, KeyboardInput)
     auto controller = test::makeController(Document::newDocument(), {800, 200});
 
     type(*controller, Key::Num4);
-    for (auto key : {Key::C, Key::D, Key::E, Key::F}) {
+    for (auto key : {test::NoteC, test::NoteD, test::NoteE, test::NoteF}) {
         type(*controller, key);
     }
     type(*controller, Key::Num2);
-    type(*controller, Key::G);
-    type(*controller, Key::A);
+    type(*controller, test::NoteG);
+    type(*controller, test::NoteA);
     type(*controller, Key::Num8);
-    type(*controller, Key::B);
-    type(*controller, Key::C);
+    type(*controller, test::NoteB);
+    type(*controller, test::NoteC);
 
     EXPECT_TRUE(test::matchesSnapshot(*controller, "keyboard-input"));
     // The cursor and the selection are drawn, and a document read back has neither.
@@ -159,7 +159,7 @@ TEST(SnapshotTest, SlurInput)
     type(*controller, Key::Num4);
     type(*controller, Key::Enter);
     type(*controller, Key::S, KeyModifier::Shift);
-    for (auto key : {Key::C, Key::D, Key::D, Key::E, Key::F}) {
+    for (auto key : {test::NoteC, test::NoteD, test::NoteD, test::NoteE, test::NoteF}) {
         type(*controller, key);
     }
 
@@ -206,14 +206,14 @@ TEST(SnapshotTest, CursorMovesOnEveryEntryUpToTheEndOfTheMeasure)
 {
     struct Case {
         Key value;
-        Key entry;
+        test::Press entry;
         int count;
     };
     // Eighth and 16th notes, and eighth and quarter rests, each filling one measure.
-    for (auto [value, entry, count] : {Case{Key::Num8, Key::C, 8}, Case{Key::Num1, Key::C, 16}, Case{Key::Num8, Key::Space, 8}, Case{Key::Num4, Key::Space, 4}}) {
+    for (auto [value, entry, count] : {Case{Key::Num8, test::NoteC, 8}, Case{Key::Num1, test::NoteC, 16}, Case{Key::Num8, Key::Space, 8}, Case{Key::Num4, Key::Space, 4}}) {
         auto controller = test::makeController(Document::newDocument(), {800, 200});
         type(*controller, value);
-        if (value == Key::Num1 && entry == Key::C) {
+        if (value == Key::Num1) {
             type(*controller, Key::Num6);
         }
         type(*controller, Key::Enter);
@@ -245,7 +245,7 @@ TEST(SnapshotTest, RestInputAfterANote)
     auto controller = test::makeController(Document::newDocument(), {800, 200});
 
     // After a quarter and an eighth rest, the cursor is halfway in the quarter rest that is drawn from beat 2.
-    for (auto key : {Key::Num4, Key::Enter, Key::C, Key::Num8, Key::Space}) {
+    for (test::Press key : std::initializer_list<test::Press>{Key::Num4, Key::Enter, test::NoteC, Key::Num8, Key::Space}) {
         type(*controller, key);
     }
 
@@ -257,8 +257,8 @@ TEST(SnapshotTest, UndoRestoresPreviousState)
     auto controller = test::makeController(Document::newDocument(), {800, 200});
 
     type(*controller, Key::Num4);
-    type(*controller, Key::C);
-    type(*controller, Key::D);
+    type(*controller, test::NoteC);
+    type(*controller, test::NoteD);
     type(*controller, Key::Z, KeyModifier::Control);
 
     EXPECT_TRUE(test::matchesSnapshot(*controller, "undo"));
@@ -724,7 +724,7 @@ TEST(SnapshotTest, CursorOnATabRow)
     auto controller = test::makeController(std::move(document), {800, 300});
     auto &editor = *controller->editor;
     editor.cursor.time = {1, 4};
-    editor.switchRow();
+    editor.moveCursorToRow(1);
     editor.moveCursorToString(2);
     EXPECT_TRUE(test::matchesSnapshot(*controller, "cursor-on-a-tab-row"));
 }
@@ -748,7 +748,7 @@ TEST(SnapshotTest, CursorAtTheStartOfAMeasureOnATabRow)
     EXPECT_TRUE(test::matchesSnapshot(*controller, "cursor-at-the-start-of-a-measure-on-a-tab-row"));
 }
 
-TEST(SnapshotTest, StringsForNoteNames)
+TEST(SnapshotTest, StringsForNoteKeys)
 {
     Document document;
     document.setTimeSignature(std::make_shared<TimeSignature>(ID::generate(), Fraction(0, 1), int16_t(4), int16_t(4)));
@@ -759,30 +759,30 @@ TEST(SnapshotTest, StringsForNoteNames)
 
     // A scale from C4, then a C major chord and an A minor chord.
     type(*controller, Key::Num8);
-    for (auto key : {Key::C, Key::D, Key::E, Key::F, Key::G, Key::A, Key::B}) {
+    for (auto key : {test::NoteC, test::NoteD, test::NoteE, test::NoteF, test::NoteG, test::NoteA, test::NoteB}) {
         type(*controller, key);
     }
     type(*controller, Key::Up, KeyModifier::Shift);
-    type(*controller, Key::C);
+    type(*controller, test::NoteC);
     type(*controller, Key::Num2);
     type(*controller, Key::H, KeyModifier::Shift);
     type(*controller, Key::Down, KeyModifier::Shift);
-    for (auto key : {Key::C, Key::E, Key::G}) {
+    for (auto key : {test::NoteC, test::NoteE, test::NoteG}) {
         type(*controller, key);
     }
     type(*controller, Key::Up, KeyModifier::Shift);
-    for (auto key : {Key::C, Key::E, Key::Enter}) {
+    for (test::Press key : std::initializer_list<test::Press>{test::NoteC, test::NoteE, Key::Enter}) {
         type(*controller, key);
     }
     type(*controller, Key::Down, KeyModifier::Shift);
     type(*controller, Key::Down, KeyModifier::Shift);
-    type(*controller, Key::A);
+    type(*controller, test::NoteA);
     type(*controller, Key::Up, KeyModifier::Shift);
-    for (auto key : {Key::E, Key::A}) {
+    for (auto key : {test::NoteE, test::NoteA}) {
         type(*controller, key);
     }
     type(*controller, Key::Up, KeyModifier::Shift);
-    for (auto key : {Key::C, Key::E, Key::Enter}) {
+    for (test::Press key : std::initializer_list<test::Press>{test::NoteC, test::NoteE, Key::Enter}) {
         type(*controller, key);
     }
 

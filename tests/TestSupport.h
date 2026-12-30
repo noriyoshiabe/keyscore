@@ -2,6 +2,7 @@
 
 #include "core/Controller.h"
 #include "core/Document.h"
+#include "core/Event.h"
 #include "core/MusicFont.h"
 #include "core/Tuning.h"
 #include "core/Type.h"
@@ -13,9 +14,35 @@
 #include <expected>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace test {
+
+// The note keys of the white keys from C, in the octave of the staff.
+constexpr KeyPlace NoteC = KeyPlace::A;
+constexpr KeyPlace NoteD = KeyPlace::S;
+constexpr KeyPlace NoteE = KeyPlace::D;
+constexpr KeyPlace NoteF = KeyPlace::F;
+constexpr KeyPlace NoteG = KeyPlace::G;
+constexpr KeyPlace NoteA = KeyPlace::H;
+constexpr KeyPlace NoteB = KeyPlace::J;
+
+// A key to press, given by its key code or, for a note key, by its place.
+struct Press {
+    Press(Key key)
+        : key(key) {}
+    Press(KeyPlace place)
+        : place(place) {}
+
+    Key key = Key::Unknown;
+    std::optional<KeyPlace> place;
+
+    KeyEvent event(KeyEventType type, KeyModifier modifier = KeyModifier::None, bool repeat = false) const
+    {
+        return KeyEvent(type, key, modifier, repeat, place);
+    }
+};
 
 // Directory of the runtime resources copied next to the test executable.
 std::string resourcePath(const std::string &name);

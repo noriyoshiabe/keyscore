@@ -84,7 +84,7 @@ Entry entryAtCursor(const Editor &editor);
 // Both must be outside tuplets, or in the same one. See docs/decisions/0037-tie-chains.md.
 bool canExtend(const Voice &voice, const NoteEvent &before, Fraction cursorTime, const Entry &entry);
 
-// Makes the chord before the cursor longer by the selected note value, which `T` does instead of a tied chord.
+// Makes the chord before the cursor longer by the selected note value, which a tie does instead of a tied chord.
 class ExtendCommand : public Command {
 public:
     ExtendCommand(Editor &editor, std::shared_ptr<NoteEvent> before, Entry entry);
@@ -290,8 +290,8 @@ private:
 // addNote, undoStep, moveNotes and moveNoteToString change it within the same undo step, and finish moves the cursor past it.
 class ChordCommand : public Command {
 public:
-    // `alter` is none to take the alter in effect.
-    ChordCommand(Editor &editor, NoteStep step, std::optional<int> alter);
+    // A chord of the note `semitones` from C0.
+    ChordCommand(Editor &editor, int semitones);
     // A chord with the pitches of `tiedFrom`, which is tied to it.
     ChordCommand(Editor &editor, const NoteEvent &tiedFrom);
     // A chord of the note that `tab` plays.
@@ -303,8 +303,8 @@ public:
     // Why the chord does not fit at the cursor, or none when it fits.
     const std::optional<std::string> &refusal() const { return entry.refusal; }
 
-    // Returns the ID of the new note, or of the note in the chord that has the pitch already.
-    ID addNote(Editor &editor, NoteStep step, std::optional<int> alter);
+    // Returns the ID of the new note, or of the note in the chord that sounds the same already.
+    ID addNote(Editor &editor, int semitones);
     // Adds the note that `tab` plays, in place of the note on the same string, since a string plays one note at a time.
     ID addNote(Editor &editor, TabPosition tab);
     // Whether undo in the open chord takes back a step of it, instead of taking the chord out.
@@ -363,7 +363,7 @@ private:
     void slurToChordBefore(Editor &editor);
     void applySlur(Editor &editor);
 
-    std::shared_ptr<Note> makeNote(Editor &editor, NoteStep step, std::optional<int> alter) const;
+    std::shared_ptr<Note> makeNote(Editor &editor, int semitones) const;
     std::shared_ptr<Note> makeNote(Editor &editor, TabPosition tab) const;
 
     // A chord without notes yet, which the other constructors fill.

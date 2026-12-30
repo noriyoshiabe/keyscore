@@ -52,44 +52,44 @@ A file that does not open is reported in a message.
 To see what the app shows without a window on the screen, type keys and save the window as an image:
 
 ```sh
-./build/keyscore --keys "8 Enter C D E Shift+Up C" --grab out.png [file.json ...]
+./build/keyscore --keys "8 Enter A S D Shift+Up A" --grab out.png [file.json ...]
 ```
 
-Keys are separated by spaces, and written as Qt writes them, such as `C`, `Enter`, `Space` or `Ctrl+S`.
+Keys are separated by spaces, and written as Qt writes them, such as `A`, `Enter`, `Space` or `Ctrl+S`.
+They are the keys of a US keyboard, so `A` types a C.
 With these options, Keyscore runs on its own next to a running instance, and quits after the image.
 Messages, such as the warnings of a file, are printed to stderr instead of shown.
 
 A debug build prints a trace to stderr when `KEYSCORE_DEBUG` names its categories, separated by commas: `input` for keys and actions, `edit` for the edits, `layout` for the layout trees, `mnx` for the files read, or `all`.
 
 ```sh
-KEYSCORE_DEBUG=input,edit ./build/keyscore --keys "8 C D E" --grab out.png
+KEYSCORE_DEBUG=input,edit ./build/keyscore --keys "8 A S D" --grab out.png
 ```
 
 Current keys:
 
 | Key | Action |
 | --- | --- |
-| `C` `D` `E` `F` `G` `A` `B` | Enter a note at the cursor, in the octave of the staff. The key and the accidentals before it in the measure give the alter. |
-| `0` / `-` / `^` before a note name | Enter it with a natural / a flat / a sharp. The same key twice makes a double flat or a double sharp. The sharp is `=` on a US keyboard. |
-| Note names held together | Enter a chord. It is finished when all of the keys are up. |
+| `A` `S` `D` `F` `G` `H` `J` `K` `L` `;` `'` | Enter a note at the cursor: the white keys of a piano, from C in the octave of the staff. The keys are at these places of a US keyboard, so `'` is the key labeled `:` on a JIS keyboard. |
+| `W` `E` `T` `Y` `U` `O` `P` | Enter a note of the black keys above them. The key signature and the accidentals before it in the measure choose between a sharp and a flat. |
+| Note keys held together | Enter a chord. It is finished when all of the keys are up. |
 | `Space` | Enter a rest. In a chord, finish it first. |
-| `T` | Enter the chord before the cursor again, tied to it, with the current note value |
+| `Tab` | Enter the chord before the cursor again, tied to it, with the current note value |
 | `Shift+S` | Turn slur on or off. In slur, each new chord is slurred to the one before, or tied when it has the same pitches. |
 | `Shift+H` | Turn hold on or off. In hold, a chord stays open when its keys are up. |
 | `Enter` / `Esc` | In hold, finish / cancel the open chord |
 | `Shift+Up` / `Shift+Down` | Move the octave that the next notes are entered in |
 | `Up` / `Down` | Move the selected notes, or the note before the cursor, by a semitone |
 | `Ctrl+Up` / `Ctrl+Down` | Move the selected notes, or the note before the cursor, by an octave |
-| `1` `2` `4` `8` `1 6` `3 2` `6 4` `1 2 8` | Type a note value: whole to 128th. Dots follow, as in `4 .` for a dotted quarter, and then `/` and a tuplet number, as in `8 / 3` for an eighth triplet. A note name or `Enter` confirms it. `Q` before the digits does the same on every row, and is needed on a tab row. |
+| `1` `2` `4` `8` `1 6` `3 2` `6 4` `1 2 8` | Type a note value: whole to 128th. Dots follow, as in `4 .` for a dotted quarter, and then `/` and a tuplet number, as in `8 / 3` for an eighth triplet. A note key or `Enter` confirms it. `Q` before the digits does the same on every row, and is needed on a tab row. |
 | `Backspace` / `Delete` | Delete the chord or rest before / after the cursor. While typing a note value, `Backspace` removes the last key. |
-| `Esc` | Cancel the note value or the accidental being typed, or the chord in hold, or else clear the selection |
+| `Esc` | Cancel the note value being typed, or the chord in hold, or else clear the selection |
 | `Left` / `Right` | Move the cursor to the previous / next event boundary in the voice |
 | `Ctrl+Left` / `Ctrl+Right` | Move the cursor to the start of the measure / of the next measure |
 | `Page Up` / `Page Down` | Move the cursor a window up / down, to the start of a measure |
 | `Ctrl+Home` / `Ctrl+End` | Move the cursor to the start / end of the piece |
-| `Alt+Up` / `Alt+Down` | Move the cursor to the staff above / below |
+| `Alt+Up` / `Alt+Down` | Move the cursor to the row above / below. A staff with a five-line staff and a tab staff has two rows. |
 | `Shift+V` | Move the cursor to the next voice of the staff |
-| `Tab` | Move the cursor to the other row of a staff with a five-line staff and a tab staff |
 | `Up` / `Down` on a tab row | Move the cursor to the string above / below |
 | `Shift+Up` / `Shift+Down` on a tab row | Move the note on the string of the cursor to the string above / below that plays it |
 | `0` to `9` on a tab row | Enter a fret on the string of the cursor. `1` and `2` wait for a second digit, for 10 to 24. In hold, the frets make a chord. |

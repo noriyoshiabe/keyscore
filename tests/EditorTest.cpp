@@ -7,6 +7,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -19,6 +20,12 @@ std::shared_ptr<Editor> makeEditor()
     editor->document = std::make_shared<Document>(Document::newDocument());
     editor->noteValue({{1, 4}, NoteValueBase::quarter, 0});
     return editor;
+}
+
+// Enters the pitch in the octave of the staff.
+void enter(Editor &editor, NoteStep step, int alter = 0)
+{
+    editor.note(semitones({static_cast<int16_t>(alter), static_cast<int16_t>(editor.octave()), step}));
 }
 
 std::vector<Pitch> pitches(const Voice &voice)
@@ -48,11 +55,11 @@ TEST(EditorTest, NoteInsertsAndUndoRemovesTheGap)
     auto &voice = *editor->document->parts[0]->staffs[0]->voices[0];
 
     editor->noteValue({{1, 4}, NoteValueBase::quarter, 0});
-    editor->note(NoteStep::C);
-    editor->note(NoteStep::D);
+    enter(*editor, NoteStep::C);
+    enter(*editor, NoteStep::D);
 
     editor->cursor.time = {1, 4};
-    editor->note(NoteStep::E);
+    enter(*editor, NoteStep::E);
 
     EXPECT_EQ(steps(voice), (std::vector{NoteStep::C, NoteStep::E, NoteStep::D}));
     EXPECT_EQ(voice.events.rbegin()->first, Fraction(1, 2));
@@ -69,10 +76,10 @@ TEST(EditorTest, ChordDescribesItsNotesAndPlace)
 {
     auto editor = makeEditor();
     editor->cursor.time = {1, 2};
-    editor->beginChord(NoteStep::B, -1);
-    editor->addToChord(NoteStep::D, 1);
+    editor->beginChord(semitones({0, 4, NoteStep::B}));
+    editor->addToChord(semitones({1, 4, NoteStep::D}));
 
-    EXPECT_EQ(editor->openChord->description(), "Chord Bb4 D#4, 1/4, at part 1, staff 1, voice 1, time 1/2");
+    EXPECT_EQ(editor->openChord->description(), "Chord B4 D#4, 1/4, at part 1, staff 1, voice 1, time 1/2");
 }
 
 TEST(EditorTest, NoteEntersTheOctaveOfTheStaff)
@@ -81,7 +88,7 @@ TEST(EditorTest, NoteEntersTheOctaveOfTheStaff)
     auto &voice = *editor->cursorVoice();
 
     for (auto step : {NoteStep::C, NoteStep::E, NoteStep::G, NoteStep::B, NoteStep::A, NoteStep::F}) {
-        editor->note(step);
+        enter(*editor, step);
     }
 
     for (auto &pitch : pitches(voice)) {
@@ -94,10 +101,10 @@ TEST(EditorTest, MoveOctaveStaysForTheLaterNotes)
     auto editor = makeEditor();
 
     // The example in docs/input.md: B4, C5, D5.
-    editor->note(NoteStep::B);
+    enter(*editor, NoteStep::B);
     editor->moveOctave(1);
-    editor->note(NoteStep::C);
-    editor->note(NoteStep::D);
+    enter(*editor, NoteStep::C);
+    enter(*editor, NoteStep::D);
 
     std::vector<int> octaves;
     for (auto &pitch : pitches(*editor->cursorVoice())) {
@@ -130,7 +137,7 @@ TEST(EditorTest, MoveOctaveLeavesTheNotesEntered)
 {
     auto editor = makeEditor();
 
-    editor->note(NoteStep::B);
+    enter(*editor, NoteStep::B);
     editor->moveOctave(-1);
 
     EXPECT_EQ(pitches(*editor->cursorVoice())[0].octave, 4);
@@ -140,8 +147,9 @@ TEST(EditorTest, MoveOctaveLeavesTheNotesEntered)
 TEST(EditorTest, MovePitchByOctaveKeepsTheSpelling)
 {
     auto editor = makeEditor();
+    editor->document->setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(0, 1), -1));
 
-    editor->note(NoteStep::B, -1);
+    enter(*editor, NoteStep::B, -1);
     editor->movePitch(-1, PitchStep::Octave);
 
     auto pitch = pitches(*editor->cursorVoice())[0];
@@ -156,7 +164,7 @@ TEST(EditorTest, MovePitchMovesTheChordBeforeTheCursorBySemitones)
 {
     auto editor = makeEditor();
 
-    editor->note(NoteStep::C);
+    enter(*editor, NoteStep::C);
     editor->movePitch(1, PitchStep::Semitone);
 
     auto pitch = pitches(*editor->cursorVoice())[0];
@@ -181,7 +189,7 @@ TEST(EditorTest, MovePitchDownFromTheKeyGivesANatural)
     auto editor = makeEditor();
     editor->document->setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(0, 1), 1));
 
-    editor->note(NoteStep::F);
+    enter(*editor, NoteStep::F, 1);
     editor->movePitch(-1, PitchStep::Semitone);
 
     auto pitch = pitches(*editor->cursorVoice())[0];
@@ -192,8 +200,8 @@ TEST(EditorTest, MovePitchDownFromTheKeyGivesANatural)
 TEST(EditorTest, MovePitchActsOnTheSelection)
 {
     auto editor = makeEditor();
-    editor->note(NoteStep::C);
-    editor->note(NoteStep::E);
+    enter(*editor, NoteStep::C);
+    enter(*editor, NoteStep::E);
     auto &voice = *editor->cursorVoice();
 
     editor->select(voice.events.begin()->second->id);
@@ -211,22 +219,20 @@ TEST(EditorTest, OctaveFollowsTheClefByDefault)
     auto staff = editor->cursorStaff();
     editor->document->setClef(staff, std::make_shared<ClefEvent>(ID::generate(), Fraction(0, 1), ClefSign::F, 2));
 
-    editor->note(NoteStep::C);
+    enter(*editor, NoteStep::C);
 
     EXPECT_EQ(pitches(*editor->cursorVoice())[0].octave, 3);
 }
 
-TEST(EditorTest, NoteTakesTheAlterInEffect)
+TEST(EditorTest, NoteTakesTheSpellingOfTheKey)
 {
     auto editor = makeEditor();
-    editor->document->setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(0, 1), 1));
+    editor->document->setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(0, 1), -2));
 
-    editor->note(NoteStep::F);
-    editor->note(NoteStep::G);
+    enter(*editor, NoteStep::A, 1);
+    enter(*editor, NoteStep::G);
 
-    auto result = pitches(*editor->cursorVoice());
-    EXPECT_EQ(result[0].alter, 1);
-    EXPECT_EQ(result[1].alter, 0);
+    EXPECT_EQ(pitches(*editor->cursorVoice()), (std::vector{Pitch{-1, 4, NoteStep::B}, Pitch{0, 4, NoteStep::G}}));
 }
 
 TEST(EditorTest, NoteGoesToTheVoiceAtTheCursor)
@@ -237,7 +243,7 @@ TEST(EditorTest, NoteGoesToTheVoiceAtTheCursor)
 
     editor->cursor.voice = 1;
     editor->cursor.time = {1, 2};
-    editor->note(NoteStep::C);
+    enter(*editor, NoteStep::C);
 
     EXPECT_TRUE(staff->voices[0]->events.empty());
     ASSERT_EQ(otherVoice->events.size(), 1u);
@@ -252,7 +258,7 @@ TEST(EditorTest, NoteGoesToTheVoiceAtTheCursor)
 TEST(EditorTest, RepeatedPitchMovesAreOneUndoStep)
 {
     auto editor = makeEditor();
-    editor->note(NoteStep::C);
+    enter(*editor, NoteStep::C);
 
     editor->movePitch(1, PitchStep::Semitone);
     editor->movePitch(1, PitchStep::Semitone);
@@ -276,8 +282,8 @@ TEST(EditorTest, RepeatedPitchMovesAreOneUndoStep)
 TEST(EditorTest, PitchMovesOfOtherNotesAreSeparateUndoSteps)
 {
     auto editor = makeEditor();
-    editor->note(NoteStep::C);
-    editor->note(NoteStep::E);
+    enter(*editor, NoteStep::C);
+    enter(*editor, NoteStep::E);
     auto &voice = *editor->cursorVoice();
 
     editor->movePitch(1, PitchStep::Semitone);
@@ -294,10 +300,10 @@ TEST(EditorTest, MoveCursorByEventStopsAtEventsAndTheRestsInGaps)
 {
     auto editor = makeEditor();
     // A quarter, then a gap over the barline, then a half over the next barline.
-    editor->note(NoteStep::C);
+    enter(*editor, NoteStep::C);
     editor->cursor.time = {7, 4};
     editor->noteValue({{1, 2}, NoteValueBase::half, 0});
-    editor->note(NoteStep::D);
+    enter(*editor, NoteStep::D);
     editor->cursor.time = Fraction::zero();
 
     std::vector<Fraction> stops;
@@ -319,8 +325,8 @@ TEST(EditorTest, MoveCursorByMeasure)
 {
     auto editor = makeEditor();
     editor->noteValue({{1, 1}, NoteValueBase::whole, 0});
-    editor->note(NoteStep::C);
-    editor->note(NoteStep::D);
+    enter(*editor, NoteStep::C);
+    enter(*editor, NoteStep::D);
     editor->cursor.time = {5, 4};
 
     editor->moveCursorByMeasure(-1);
@@ -339,8 +345,8 @@ TEST(EditorTest, MoveCursorByMeasure)
 TEST(EditorTest, DeletingAChordRemovesTheTiesToIt)
 {
     auto editor = makeEditor();
-    editor->note(NoteStep::C);
-    editor->note(NoteStep::C);
+    enter(*editor, NoteStep::C);
+    enter(*editor, NoteStep::C);
     // A tie on some notes of a chord, or over the edge of a tuplet, is a tie between two events, as MNX can have.
     auto &first = editor->cursorVoice()->events.begin()->second->as<NoteEvent>();
     editor->document->setTied(first.notes[0], true);
@@ -359,13 +365,13 @@ TEST(EditorTest, ModifiedFollowsTheUndoHistoryFromTheLastSave)
     auto editor = makeEditor();
     EXPECT_FALSE(editor->isModified());
 
-    editor->note(NoteStep::C);
+    enter(*editor, NoteStep::C);
     EXPECT_TRUE(editor->isModified());
 
     editor->markSaved();
     EXPECT_FALSE(editor->isModified());
 
-    editor->note(NoteStep::D);
+    enter(*editor, NoteStep::D);
     EXPECT_TRUE(editor->isModified());
 
     editor->undo();
@@ -381,7 +387,7 @@ TEST(EditorTest, ModifiedFollowsTheUndoHistoryFromTheLastSave)
 TEST(EditorTest, PitchMoveAfterASaveIsAnotherUndoStep)
 {
     auto editor = makeEditor();
-    editor->note(NoteStep::C);
+    enter(*editor, NoteStep::C);
     editor->movePitch(1, PitchStep::Semitone);
     editor->markSaved();
 
@@ -424,8 +430,8 @@ TEST(EditorTest, CycleNotationGivesThePartTheGuitarTuning)
 TEST(EditorTest, CycleNotationGivesTheNotesStrings)
 {
     auto editor = makeEditor();
-    editor->note(NoteStep::C);
-    editor->note(NoteStep::G);
+    enter(*editor, NoteStep::C);
+    enter(*editor, NoteStep::G);
     auto &voice = *editor->cursorVoice();
 
     editor->cycleNotation();

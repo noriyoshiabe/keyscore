@@ -1,6 +1,5 @@
 #include "Command.h"
 
-#include "ContextResolver.h"
 #include "Cursor.h"
 #include "Document.h"
 #include "Editor.h"
@@ -12,7 +11,6 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <cstdint>
 #include <format>
 #include <iterator>
 #include <map>
@@ -232,10 +230,10 @@ ChordCommand::ChordCommand(Editor &editor)
     }
 }
 
-ChordCommand::ChordCommand(Editor &editor, NoteStep step, std::optional<int> alter)
+ChordCommand::ChordCommand(Editor &editor, int semitones)
     : ChordCommand(editor)
 {
-    noteEvent->notes.push_back(makeNote(editor, step, alter));
+    noteEvent->notes.push_back(makeNote(editor, semitones));
     steps.push_back({.note = noteEvent->notes.back(), .added = true});
     placeOnStrings(editor);
 }
@@ -322,10 +320,10 @@ void ChordCommand::undo(Editor &editor)
     editor.cursor = cursor;
 }
 
-ID ChordCommand::addNote(Editor &editor, NoteStep step, std::optional<int> alter)
+ID ChordCommand::addNote(Editor &editor, int semitones)
 {
-    auto note = makeNote(editor, step, alter);
-    auto samePitch = [&](auto &other) { return other->pitch.step == note->pitch.step && semitones(other->pitch) == semitones(note->pitch); };
+    auto note = makeNote(editor, semitones);
+    auto samePitch = [&](auto &other) { return ::semitones(other->pitch) == semitones; };
     if (auto it = std::ranges::find_if(noteEvent->notes, samePitch); it != noteEvent->notes.end()) {
         return (*it)->id;
     }
@@ -525,14 +523,11 @@ std::string ChordCommand::description() const
     return std::format("Chord {}, {}, at {}", notesText(noteEvent->notes), noteEvent->duration, place(cursor, cursor.time));
 }
 
-std::shared_ptr<Note> ChordCommand::makeNote(Editor &editor, NoteStep step, std::optional<int> alter) const
+std::shared_ptr<Note> ChordCommand::makeNote(Editor &editor, int semitones) const
 {
-    auto octave = editor.octave();
     auto note = std::make_shared<Note>();
     note->id = ID::generate();
-    note->pitch.alter = static_cast<int16_t>(alter.value_or(ContextResolver(*editor.document).alterAt(*editor.cursorStaff(), cursor.time, step, octave)));
-    note->pitch.octave = static_cast<int16_t>(octave);
-    note->pitch.step = step;
+    note->pitch = usualPitch(*editor.document, *editor.cursorStaff(), cursor.time, semitones);
     return note;
 }
 

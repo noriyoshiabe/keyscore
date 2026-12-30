@@ -17,10 +17,10 @@
 
 namespace {
 
-void type(Controller &controller, Key key)
+void type(Controller &controller, test::Press key)
 {
-    controller.window->dispatchKeyEvent(KeyEvent(KeyEventType::Down, key, KeyModifier::None, false));
-    controller.window->dispatchKeyEvent(KeyEvent(KeyEventType::Up, key, KeyModifier::None, false));
+    controller.window->dispatchKeyEvent(key.event(KeyEventType::Down));
+    controller.window->dispatchKeyEvent(key.event(KeyEventType::Up));
 }
 
 // The center of the first view showing a T, in the coordinates of the parent of `view`.
@@ -65,7 +65,7 @@ std::shared_ptr<Controller> makeControllerWithOneNote()
 {
     auto controller = test::makeController(Document::newDocument(), {800, 200});
     type(*controller, Key::Num4);
-    type(*controller, Key::C);
+    type(*controller, test::NoteC);
     controller->window->layout();
     return controller;
 }
@@ -156,7 +156,7 @@ TEST(SelectionTest, ClickAfterScrollingSelectsTheNoteOnTheSecondPage)
     auto controller = test::makeController(Document::newDocument(), {800, 200});
     type(*controller, Key::Num1);
     for (int i = 0; i < 30; ++i) {
-        type(*controller, Key::C);
+        type(*controller, test::NoteC);
     }
     controller->window->layout();
     auto &window = *controller->window;

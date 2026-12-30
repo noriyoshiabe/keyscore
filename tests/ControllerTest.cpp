@@ -6,6 +6,7 @@
 #include "core/Event.h"
 #include "core/Layout.h"
 #include "core/LayoutInflater.h"
+#include "core/PitchSpelling.h"
 #include "core/Responder.h"
 #include "core/Tuning.h"
 #include "core/Type.h"
@@ -22,49 +23,57 @@
 #include <iterator>
 #include <map>
 #include <memory>
-#include <string>
 #include <utility>
 #include <vector>
 
 namespace {
+
+using namespace test;
 
 std::shared_ptr<Controller> makeController()
 {
     return test::makeController(Document::newDocument(), {800, 200});
 }
 
-void send(Controller &controller, KeyEventType type, Key key, bool repeat = false, KeyModifier modifier = KeyModifier::None)
+void send(Controller &controller, KeyEventType type, Press key, bool repeat = false, KeyModifier modifier = KeyModifier::None)
 {
-    controller.window->dispatchKeyEvent(KeyEvent(type, key, modifier, repeat));
+    controller.window->dispatchKeyEvent(key.event(type, modifier, repeat));
 }
 
-void type(Controller &controller, Key key)
+void type(Controller &controller, Press key)
 {
     send(controller, KeyEventType::Down, key);
     send(controller, KeyEventType::Up, key);
 }
 
-void type(Controller &controller, Key key, KeyModifier modifier)
+void type(Controller &controller, Press key, KeyModifier modifier)
 {
     send(controller, KeyEventType::Down, key, false, modifier);
     send(controller, KeyEventType::Up, key, false, modifier);
 }
 
-void type(Controller &controller, std::initializer_list<Key> keys)
+void type(Controller &controller, std::initializer_list<Press> keys)
 {
     for (auto key : keys) {
         type(controller, key);
     }
 }
 
-void down(Controller &controller, Key key, KeyModifier modifier = KeyModifier::None)
+void down(Controller &controller, Press key, KeyModifier modifier = KeyModifier::None)
 {
     send(controller, KeyEventType::Down, key, false, modifier);
 }
 
-void up(Controller &controller, Key key, KeyModifier modifier = KeyModifier::None)
+void up(Controller &controller, Press key, KeyModifier modifier = KeyModifier::None)
 {
     send(controller, KeyEventType::Up, key, false, modifier);
+}
+
+void typeField(Controller &controller, Key opener, std::initializer_list<Press> keys)
+{
+    type(controller, opener, KeyModifier::Shift);
+    type(controller, keys);
+    type(controller, Key::Enter);
 }
 
 std::vector<Pitch> chordPitches(const VoiceEvent &event)
@@ -99,7 +108,7 @@ std::shared_ptr<Controller> makeGuitarController(int fifths = 0)
 {
     auto controller = makeTabController(fifths);
     type(*controller, Key::Down, KeyModifier::Alt);
-    type(*controller, Key::Tab);
+    type(*controller, Key::Down, KeyModifier::Alt);
     return controller;
 }
 
@@ -137,10 +146,10 @@ TEST(ControllerTest, RepeatedNoteKeyInsertsOneNote)
 {
     auto controller = makeController();
 
-    send(*controller, KeyEventType::Down, Key::C);
-    send(*controller, KeyEventType::Down, Key::C, true);
-    send(*controller, KeyEventType::Down, Key::C, true);
-    send(*controller, KeyEventType::Up, Key::C);
+    send(*controller, KeyEventType::Down, NoteC);
+    send(*controller, KeyEventType::Down, NoteC, true);
+    send(*controller, KeyEventType::Down, NoteC, true);
+    send(*controller, KeyEventType::Up, NoteC);
 
     EXPECT_EQ(cursorVoice(*controller).events.size(), 1u);
 }
@@ -150,17 +159,17 @@ TEST(ControllerTest, RepeatedKeyUpKeepsTheChordOpen)
     auto controller = makeController();
     type(*controller, {Key::Num4, Key::Enter});
 
-    down(*controller, Key::C);
-    send(*controller, KeyEventType::Up, Key::C, true);
-    send(*controller, KeyEventType::Down, Key::C, true);
-    down(*controller, Key::E);
+    down(*controller, NoteC);
+    send(*controller, KeyEventType::Up, NoteC, true);
+    send(*controller, KeyEventType::Down, NoteC, true);
+    down(*controller, NoteE);
 
     auto &events = cursorVoice(*controller).events;
     ASSERT_EQ(events.size(), 1u);
     EXPECT_EQ(chordPitches(*events.begin()->second).size(), 2u);
 
-    up(*controller, Key::C);
-    up(*controller, Key::E);
+    up(*controller, NoteC);
+    up(*controller, NoteE);
 
     EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
 }
@@ -169,17 +178,17 @@ TEST(ControllerTest, KeyUpOfAKeyNotPressedIsIgnored)
 {
     auto controller = makeController();
 
-    down(*controller, Key::C);
-    up(*controller, Key::E);
+    down(*controller, NoteC);
+    up(*controller, NoteE);
 
     EXPECT_EQ(controller->editor->cursor.time, Fraction(0, 1));
 }
 
-TEST(ControllerTest, NoteNameConfirmsTheTypedNoteValue)
+TEST(ControllerTest, NoteKeyConfirmsTheTypedNoteValue)
 {
     auto controller = makeController();
 
-    type(*controller, {Key::Num1, Key::Num6, Key::C});
+    type(*controller, {Key::Num1, Key::Num6, NoteC});
 
     auto &events = cursorVoice(*controller).events;
     ASSERT_EQ(events.size(), 1u);
@@ -212,12 +221,12 @@ TEST(ControllerTest, InvalidNoteValueKeepsTheKeysAndIgnoresTheNote)
 {
     auto controller = makeController();
 
-    type(*controller, {Key::Num3, Key::C});
+    type(*controller, {Key::Num3, NoteC});
 
     EXPECT_TRUE(cursorVoice(*controller).events.empty());
     EXPECT_EQ(controller->statusText(), "Note value: whole    Typing: 3 (3 is not a note value)    Octave: 4    Voice: 1");
 
-    type(*controller, {Key::Backspace, Key::Num2, Key::C});
+    type(*controller, {Key::Backspace, Key::Num2, NoteC});
 
     auto &events = cursorVoice(*controller).events;
     ASSERT_EQ(events.size(), 1u);
@@ -229,7 +238,7 @@ TEST(ControllerTest, EscapeKeepsTheOldNoteValue)
     auto controller = makeController();
     type(*controller, {Key::Num8, Key::Enter});
 
-    type(*controller, {Key::Num1, Key::Num6, Key::Escape, Key::C});
+    type(*controller, {Key::Num1, Key::Num6, Key::Escape, NoteC});
 
     auto &events = cursorVoice(*controller).events;
     ASSERT_EQ(events.size(), 1u);
@@ -245,128 +254,87 @@ TEST(ControllerTest, BackspaceOverTheLastKeyEndsTheTyping)
     EXPECT_EQ(controller->statusText(), "Note value: whole    Octave: 4    Voice: 1");
 }
 
-std::vector<int> cursorVoiceAlters(Controller &controller)
-{
-    std::vector<int> alters;
-    for (auto &[time, event] : cursorVoice(controller).events) {
-        for (auto &note : event->as<NoteEvent>().notes) {
-            alters.push_back(note->pitch.alter);
-        }
-    }
-    return alters;
-}
-
-TEST(ControllerTest, AccidentalKeysBeforeNoteNamesWriteAccidentals)
-{
-    auto controller = makeController();
-    type(*controller, {Key::Num8, Key::Enter});
-
-    type(*controller, {Key::AsciiCircum, Key::C});
-    type(*controller, {Key::Minus, Key::E});
-    type(*controller, {Key::AsciiCircum, Key::AsciiCircum, Key::F});
-    type(*controller, {Key::Minus, Key::Minus, Key::B});
-    type(*controller, Key::C);
-    type(*controller, {Key::Num0, Key::C});
-    type(*controller, {Key::Equal, Key::D});
-
-    // The plain C takes the sharp before it in the measure.
-    EXPECT_EQ(cursorVoiceAlters(*controller), (std::vector{1, -1, 2, -2, 1, 0, 1}));
-}
-
-TEST(ControllerTest, ThirdAccidentalKeyKeepsTheDoubleOneAndAnotherKeyReplacesIt)
-{
-    auto controller = makeController();
-    type(*controller, {Key::Num8, Key::Enter});
-
-    type(*controller, {Key::AsciiCircum, Key::AsciiCircum, Key::AsciiCircum});
-    EXPECT_EQ(controller->statusText(), "Note value: eighth    Accidental: double sharp    Octave: 4    Voice: 1");
-    type(*controller, Key::C);
-    type(*controller, {Key::AsciiCircum, Key::Minus, Key::D});
-
-    EXPECT_EQ(cursorVoiceAlters(*controller), (std::vector{2, -1}));
-    EXPECT_EQ(controller->statusText(), "Note value: eighth    Octave: 4    Voice: 1");
-}
-
-TEST(ControllerTest, EscapeAndBackspaceTakeBackTheAccidental)
-{
-    auto controller = makeController();
-    type(*controller, {Key::Num8, Key::Enter, Key::C});
-
-    type(*controller, {Key::AsciiCircum, Key::Escape, Key::D});
-    type(*controller, {Key::Minus, Key::Backspace, Key::E});
-
-    // Backspace took back only the accidental, and deleted no note.
-    EXPECT_EQ(cursorVoiceAlters(*controller), (std::vector{0, 0, 0}));
-}
-
-TEST(ControllerTest, OtherKeysDropTheAccidental)
-{
-    auto controller = makeController();
-    type(*controller, {Key::Num8, Key::Enter, Key::C});
-
-    type(*controller, {Key::AsciiCircum, Key::Left, Key::D});
-
-    EXPECT_EQ(cursorVoiceAlters(*controller), (std::vector{0, 0}));
-}
-
-TEST(ControllerTest, AccidentalKeyConfirmsTheNoteValueBeingTyped)
-{
-    auto controller = makeController();
-
-    type(*controller, {Key::Num8, Key::AsciiCircum, Key::C});
-
-    auto &events = cursorVoice(*controller).events;
-    ASSERT_EQ(events.size(), 1u);
-    EXPECT_EQ(events.begin()->second->duration, Fraction(1, 8));
-    EXPECT_EQ(cursorVoiceAlters(*controller), (std::vector{1}));
-
-    // A note value that does not confirm keeps its keys, and the accidental is ignored.
-    type(*controller, {Key::Num3, Key::Minus});
-    EXPECT_EQ(controller->statusText(), "Note value: eighth    Typing: 3 (3 is not a note value)    Octave: 4    Voice: 1");
-}
-
-TEST(ControllerTest, AccidentalInAChordGoesToTheNextNoteAdded)
+TEST(ControllerTest, NoteKeyWithShiftJoinsAnOpenChord)
 {
     auto controller = makeController();
     type(*controller, {Key::Num4, Key::Enter});
 
-    down(*controller, Key::C);
-    type(*controller, Key::Minus);
-    down(*controller, Key::E);
-    up(*controller, Key::C);
-    up(*controller, Key::E);
-
-    EXPECT_EQ(cursorVoiceAlters(*controller), (std::vector{0, -1}));
-}
-
-TEST(ControllerTest, NoteNameWithShiftJoinsAnOpenChord)
-{
-    auto controller = makeController();
-    type(*controller, {Key::Num4, Key::Enter});
-
-    // Shift is still down from Shift + Up when the next note name goes down.
-    down(*controller, Key::C);
+    // Shift is still down from Shift + Up when the next note key goes down.
+    down(*controller, NoteC);
     type(*controller, Key::Up, KeyModifier::Shift);
-    down(*controller, Key::E, KeyModifier::Shift);
-    up(*controller, Key::C);
-    up(*controller, Key::E);
+    down(*controller, NoteE, KeyModifier::Shift);
+    up(*controller, NoteC);
+    up(*controller, NoteE);
 
     auto &events = cursorVoice(*controller).events;
     ASSERT_EQ(events.size(), 1u);
     EXPECT_EQ(chordPitches(*events.begin()->second), (std::vector{Pitch{0, 4, NoteStep::C}, Pitch{0, 5, NoteStep::E}}));
 
-    // Without an open chord, Shift with a note name is not a note.
-    type(*controller, Key::D, KeyModifier::Shift);
+    // Without an open chord, Shift with a note key is not a note.
+    type(*controller, NoteD, KeyModifier::Shift);
     EXPECT_EQ(events.size(), 1u);
 }
 
-TEST(ControllerTest, FlatAndSharpDoNothingOnATabRow)
+TEST(ControllerTest, NoteKeysPlayTheKeysOfAPianoFromTheOctaveOfTheStaff)
 {
-    auto controller = makeGuitarController();
+    auto controller = makeController();
+    type(*controller, {Key::Num1, Key::Num6, Key::Enter});
 
-    type(*controller, {Key::Minus, Key::AsciiCircum});
+    for (auto place : {KeyPlace::A, KeyPlace::W, KeyPlace::S, KeyPlace::E, KeyPlace::D, KeyPlace::F, KeyPlace::T, KeyPlace::G, KeyPlace::Y,
+                       KeyPlace::H, KeyPlace::U, KeyPlace::J, KeyPlace::K, KeyPlace::O, KeyPlace::L, KeyPlace::P, KeyPlace::Semicolon, KeyPlace::Quote}) {
+        type(*controller, place);
+    }
 
-    EXPECT_EQ(controller->statusText().find("Accidental"), std::string::npos);
+    std::vector<int> played;
+    for (auto &[time, event] : cursorVoice(*controller).events) {
+        played.push_back(semitones(chordPitches(*event)[0]));
+    }
+    auto c4 = semitones({0, 4, NoteStep::C});
+    ASSERT_EQ(played.size(), 18u);
+    for (int i = 0; i < 18; ++i) {
+        EXPECT_EQ(played[i], c4 + i);
+    }
+}
+
+TEST(ControllerTest, NoteKeysAreSpelledByTheKeyAndTheMeasure)
+{
+    auto controller = makeController();
+    typeField(*controller, Key::K, {Key::F});
+    type(*controller, {Key::Num4, Key::Enter});
+
+    // B flat of the key, a B natural, then the B flat again with an accidental, and D flat.
+    type(*controller, {KeyPlace::U, KeyPlace::J, KeyPlace::U, KeyPlace::W});
+
+    std::vector<Pitch> pitches;
+    for (auto &[time, event] : cursorVoice(*controller).events) {
+        pitches.push_back(chordPitches(*event)[0]);
+    }
+    EXPECT_EQ(pitches, (std::vector{Pitch{-1, 4, NoteStep::B}, Pitch{0, 4, NoteStep::B}, Pitch{-1, 4, NoteStep::B}, Pitch{-1, 4, NoteStep::D}}));
+}
+
+TEST(ControllerTest, ModifiersTurnANoteKeyIntoACommand)
+{
+    auto controller = makeController();
+    auto press = Press(Key::S);
+    press.place = KeyPlace::S;
+
+    type(*controller, press, KeyModifier::Shift);
+    EXPECT_TRUE(controller->editor->slur);
+    type(*controller, press, KeyModifier::Control);
+    type(*controller, press, KeyModifier::Alt);
+    EXPECT_TRUE(cursorVoice(*controller).events.empty());
+
+    type(*controller, press);
+    EXPECT_EQ(chordPitches(*cursorVoice(*controller).events.begin()->second), (std::vector{Pitch{0, 4, NoteStep::D}}));
+}
+
+TEST(ControllerTest, LettersAwayFromTheNoteKeysEnterNoNotes)
+{
+    auto controller = makeController();
+
+    // The label of a key does not make it a note.
+    type(*controller, {Key::C, Key::B, Key::A, Key::R});
+
     EXPECT_TRUE(cursorVoice(*controller).events.empty());
 }
 
@@ -375,22 +343,22 @@ TEST(ControllerTest, HeldNoteKeysEnterAChord)
     auto controller = makeController();
     type(*controller, {Key::Num4, Key::Enter});
 
-    down(*controller, Key::C);
-    down(*controller, Key::E);
-    down(*controller, Key::G);
-    up(*controller, Key::C);
-    up(*controller, Key::E);
+    down(*controller, NoteC);
+    down(*controller, NoteE);
+    down(*controller, NoteG);
+    up(*controller, NoteC);
+    up(*controller, NoteE);
 
     auto &events = cursorVoice(*controller).events;
     ASSERT_EQ(events.size(), 1u);
     EXPECT_EQ(chordPitches(*events.begin()->second).size(), 3u);
     EXPECT_EQ(controller->editor->cursor.time, Fraction(0, 1));
 
-    up(*controller, Key::G);
+    up(*controller, NoteG);
 
     EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
 
-    type(*controller, Key::D);
+    type(*controller, NoteD);
 
     EXPECT_EQ(events.size(), 2u);
 }
@@ -400,11 +368,11 @@ TEST(ControllerTest, ChordIsOneUndoStep)
     auto controller = makeController();
     type(*controller, {Key::Num4, Key::Enter});
 
-    down(*controller, Key::C);
-    down(*controller, Key::E);
-    up(*controller, Key::E);
-    up(*controller, Key::C);
-    type(*controller, Key::D);
+    down(*controller, NoteC);
+    down(*controller, NoteE);
+    up(*controller, NoteE);
+    up(*controller, NoteC);
+    type(*controller, NoteD);
     type(*controller, Key::Z, KeyModifier::Control);
 
     auto &events = cursorVoice(*controller).events;
@@ -428,13 +396,13 @@ TEST(ControllerTest, ShiftUpInAnOpenChordMovesOnlyTheOctave)
     auto controller = makeController();
 
     // A chord that spans octaves: C4, G4 and C5.
-    down(*controller, Key::C);
-    down(*controller, Key::G);
-    up(*controller, Key::C);
+    down(*controller, NoteC);
+    down(*controller, NoteG);
+    up(*controller, NoteC);
     type(*controller, Key::Up, KeyModifier::Shift);
-    down(*controller, Key::C);
-    up(*controller, Key::G);
-    up(*controller, Key::C);
+    down(*controller, NoteC);
+    up(*controller, NoteG);
+    up(*controller, NoteC);
 
     auto &events = cursorVoice(*controller).events;
     ASSERT_EQ(events.size(), 1u);
@@ -450,9 +418,9 @@ TEST(ControllerTest, ShiftUpMovesOnlyTheOctaveForTheNextNotes)
 {
     auto controller = makeController();
 
-    type(*controller, {Key::C});
+    type(*controller, {NoteC});
     type(*controller, Key::Up, KeyModifier::Shift);
-    type(*controller, {Key::C});
+    type(*controller, {NoteC});
 
     std::vector<int> octaves;
     for (auto &[time, event] : cursorVoice(*controller).events) {
@@ -465,10 +433,10 @@ TEST(ControllerTest, CtrlUpMovesTheChordBeforeTheCursorByAnOctave)
 {
     auto controller = makeController();
 
-    down(*controller, Key::C);
-    down(*controller, Key::E);
-    up(*controller, Key::C);
-    up(*controller, Key::E);
+    down(*controller, NoteC);
+    down(*controller, NoteE);
+    up(*controller, NoteC);
+    up(*controller, NoteE);
     type(*controller, Key::Up, KeyModifier::Control);
     type(*controller, Key::Up, KeyModifier::Control);
 
@@ -488,13 +456,13 @@ TEST(ControllerTest, UpInAnOpenChordMovesThePressedNotes)
 {
     auto controller = makeController();
 
-    down(*controller, Key::C);
-    down(*controller, Key::E);
-    up(*controller, Key::C);
+    down(*controller, NoteC);
+    down(*controller, NoteE);
+    up(*controller, NoteC);
     type(*controller, Key::Up);
-    down(*controller, Key::G);
-    up(*controller, Key::E);
-    up(*controller, Key::G);
+    down(*controller, NoteG);
+    up(*controller, NoteE);
+    up(*controller, NoteG);
 
     auto pitches = chordPitches(*cursorVoice(*controller).events.begin()->second);
     ASSERT_EQ(pitches.size(), 3u);
@@ -512,9 +480,9 @@ TEST(ControllerTest, NoteValueKeysAreIgnoredInAChord)
     auto controller = makeController();
     type(*controller, {Key::Num4, Key::Enter});
 
-    down(*controller, Key::C);
+    down(*controller, NoteC);
     type(*controller, Key::Num8);
-    up(*controller, Key::C);
+    up(*controller, NoteC);
 
     EXPECT_EQ(cursorVoice(*controller).events.begin()->second->duration, Fraction(1, 4));
     EXPECT_EQ(controller->statusText(), "Note value: quarter    Octave: 4    Voice: 1");
@@ -525,12 +493,12 @@ TEST(ControllerTest, FocusLossFinishesTheChord)
     auto controller = makeController();
     type(*controller, {Key::Num4, Key::Enter});
 
-    down(*controller, Key::C);
-    down(*controller, Key::E);
+    down(*controller, NoteC);
+    down(*controller, NoteE);
     controller->releaseAllKeys();
 
     EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
-    type(*controller, Key::G);
+    type(*controller, NoteG);
     EXPECT_EQ(cursorVoice(*controller).events.size(), 2u);
 }
 
@@ -538,7 +506,7 @@ TEST(ControllerTest, SpaceInsertsARestAsEmptyTime)
 {
     auto controller = makeController();
 
-    type(*controller, {Key::Num8, Key::Space, Key::C});
+    type(*controller, {Key::Num8, Key::Space, NoteC});
 
     EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{1, 8}}));
     EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
@@ -566,7 +534,7 @@ TEST(ControllerTest, SpacePastTheEndAddsMeasures)
 TEST(ControllerTest, SpaceWithATupletValueStartsAnEmptyTuplet)
 {
     auto controller = makeController();
-    type(*controller, {Key::Num8, Key::Slash, Key::Num3, Key::Space, Key::C, Key::D});
+    type(*controller, {Key::Num8, Key::Slash, Key::Num3, Key::Space, NoteC, NoteD});
 
     auto &voice = cursorVoice(*controller);
     ASSERT_EQ(voice.tuplets.size(), 1u);
@@ -577,7 +545,7 @@ TEST(ControllerTest, SpaceWithATupletValueStartsAnEmptyTuplet)
 TEST(ControllerTest, NoteWithoutTheRatioOfTheTupletIsRefused)
 {
     auto controller = makeController();
-    type(*controller, {Key::Num8, Key::Slash, Key::Num3, Key::Space, Key::Num4, Key::Enter, Key::C});
+    type(*controller, {Key::Num8, Key::Slash, Key::Num3, Key::Space, Key::Num4, Key::Enter, NoteC});
 
     EXPECT_TRUE(cursorVoice(*controller).events.empty());
     EXPECT_EQ(controller->statusText(), "Note value: quarter    Octave: 4    Voice: 1    The tuplet here is 3:2, so type a note value with / 3");
@@ -589,7 +557,7 @@ TEST(ControllerTest, NoteWithoutTheRatioOfTheTupletIsRefused)
 TEST(ControllerTest, NoteInAFullPartOfATupletIsRefused)
 {
     auto controller = makeController();
-    type(*controller, {Key::Num8, Key::Slash, Key::Num3, Key::Enter, Key::C, Key::D, Key::E, Key::Left, Key::F});
+    type(*controller, {Key::Num8, Key::Slash, Key::Num3, Key::Enter, NoteC, NoteD, NoteE, Key::Left, NoteF});
 
     EXPECT_EQ(cursorVoice(*controller).events.size(), 3u);
     EXPECT_EQ(controller->editor->notice, "The tuplet has no empty part here");
@@ -598,7 +566,7 @@ TEST(ControllerTest, NoteInAFullPartOfATupletIsRefused)
 TEST(ControllerTest, RestLongerThanTheEmptyPartOfATupletIsRefused)
 {
     auto controller = makeController();
-    type(*controller, {Key::Num8, Key::Slash, Key::Num3, Key::Enter, Key::C, Key::Num2, Key::Slash, Key::Num3, Key::Space});
+    type(*controller, {Key::Num8, Key::Slash, Key::Num3, Key::Enter, NoteC, Key::Num2, Key::Slash, Key::Num3, Key::Space});
 
     EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 12));
     EXPECT_EQ(controller->editor->notice, "The note value is longer than the empty part of the tuplet");
@@ -607,8 +575,8 @@ TEST(ControllerTest, RestLongerThanTheEmptyPartOfATupletIsRefused)
 TEST(ControllerTest, BackspaceTakesOutATupletWithOnlyRests)
 {
     auto controller = makeController();
-    type(*controller, {Key::Num4, Key::Enter, Key::C, Key::Num8, Key::Slash, Key::Num3, Key::Space});
-    type(*controller, {Key::Num4, Key::Enter, Key::Right, Key::Right, Key::D});
+    type(*controller, {Key::Num4, Key::Enter, NoteC, Key::Num8, Key::Slash, Key::Num3, Key::Space});
+    type(*controller, {Key::Num4, Key::Enter, Key::Right, Key::Right, NoteD});
     auto &voice = cursorVoice(*controller);
     ASSERT_EQ(voice.tuplets.size(), 1u);
     ASSERT_EQ(eventTimes(*controller), (std::vector<Fraction>{{0, 1}, {1, 2}}));
@@ -625,13 +593,13 @@ TEST(ControllerTest, SpaceInAChordFinishesItThenInsertsARest)
     auto controller = makeController();
     type(*controller, {Key::Num4, Key::Enter});
 
-    down(*controller, Key::C);
-    down(*controller, Key::E);
+    down(*controller, NoteC);
+    down(*controller, NoteE);
     type(*controller, Key::Space);
-    up(*controller, Key::C);
-    down(*controller, Key::G);
-    up(*controller, Key::E);
-    up(*controller, Key::G);
+    up(*controller, NoteC);
+    down(*controller, NoteG);
+    up(*controller, NoteE);
+    up(*controller, NoteG);
 
     std::vector<std::size_t> sizes;
     for (auto &[time, event] : cursorVoice(*controller).events) {
@@ -660,7 +628,7 @@ TEST(ControllerTest, HoldKeepsTheChordOpenUntilEnter)
     type(*controller, {Key::Num4, Key::Enter});
     type(*controller, Key::H, KeyModifier::Shift);
 
-    type(*controller, {Key::C, Key::E});
+    type(*controller, {NoteC, NoteE});
 
     auto &events = cursorVoice(*controller).events;
     ASSERT_EQ(events.size(), 1u);
@@ -672,7 +640,7 @@ TEST(ControllerTest, HoldKeepsTheChordOpenUntilEnter)
 
     EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
 
-    type(*controller, {Key::G, Key::Enter});
+    type(*controller, {NoteG, Key::Enter});
 
     EXPECT_EQ(events.size(), 2u);
 }
@@ -682,9 +650,9 @@ TEST(ControllerTest, ChordInHoldSpansOctaves)
     auto controller = makeController();
     type(*controller, Key::H, KeyModifier::Shift);
 
-    type(*controller, {Key::C, Key::G});
+    type(*controller, {NoteC, NoteG});
     type(*controller, Key::Up, KeyModifier::Shift);
-    type(*controller, {Key::C, Key::C, Key::Enter});
+    type(*controller, {NoteC, NoteC, Key::Enter});
 
     std::vector<int> octaves;
     for (auto &pitch : chordPitches(*cursorVoice(*controller).events.begin()->second)) {
@@ -696,10 +664,10 @@ TEST(ControllerTest, ChordInHoldSpansOctaves)
 TEST(ControllerTest, EscapeInHoldTakesTheChordOut)
 {
     auto controller = makeController();
-    type(*controller, {Key::Num4, Key::Enter, Key::D});
+    type(*controller, {Key::Num4, Key::Enter, NoteD});
     type(*controller, Key::H, KeyModifier::Shift);
 
-    type(*controller, {Key::C, Key::E, Key::Escape});
+    type(*controller, {NoteC, NoteE, Key::Escape});
 
     auto &events = cursorVoice(*controller).events;
     EXPECT_EQ(events.size(), 1u);
@@ -713,10 +681,10 @@ TEST(ControllerTest, EscapeInHoldTakesTheChordOut)
 TEST(ControllerTest, UndoInHoldTakesOutTheNoteAddedLast)
 {
     auto controller = makeController();
-    type(*controller, {Key::Num4, Key::Enter, Key::D});
+    type(*controller, {Key::Num4, Key::Enter, NoteD});
     type(*controller, Key::H, KeyModifier::Shift);
 
-    type(*controller, {Key::C, Key::E, Key::G});
+    type(*controller, {NoteC, NoteE, NoteG});
     type(*controller, Key::Z, KeyModifier::Control);
 
     auto &events = cursorVoice(*controller).events;
@@ -739,7 +707,7 @@ TEST(ControllerTest, UndoInHoldTakesOutTheNoteAddedLast)
     EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
     EXPECT_TRUE(controller->editor->hold);
 
-    type(*controller, {Key::A, Key::Enter});
+    type(*controller, {NoteA, Key::Enter});
 
     ASSERT_EQ(events.size(), 2u);
     EXPECT_EQ(chordPitches(*std::next(events.begin())->second).size(), 1u);
@@ -751,7 +719,7 @@ TEST(ControllerTest, UndoAfterEnterInHoldTakesOutTheWholeChord)
     auto controller = makeController();
     type(*controller, Key::H, KeyModifier::Shift);
 
-    type(*controller, {Key::C, Key::E, Key::G, Key::Enter});
+    type(*controller, {NoteC, NoteE, NoteG, Key::Enter});
     type(*controller, Key::Z, KeyModifier::Control);
 
     EXPECT_TRUE(cursorVoice(*controller).events.empty());
@@ -762,17 +730,17 @@ TEST(ControllerTest, UndoWithKeysDownTakesOutTheNoteAddedLast)
     auto controller = makeController();
     type(*controller, {Key::Num4, Key::Enter});
 
-    down(*controller, Key::C);
-    down(*controller, Key::E);
+    down(*controller, NoteC);
+    down(*controller, NoteE);
     type(*controller, Key::Z, KeyModifier::Control);
-    up(*controller, Key::E);
+    up(*controller, NoteE);
 
     auto &events = cursorVoice(*controller).events;
     ASSERT_EQ(events.size(), 1u);
     EXPECT_EQ(chordPitches(*events.begin()->second).size(), 1u);
     EXPECT_EQ(controller->editor->cursor.time, Fraction(0, 1));
 
-    up(*controller, Key::C);
+    up(*controller, NoteC);
 
     EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
 }
@@ -782,24 +750,23 @@ TEST(ControllerTest, TurningHoldOffFinishesAReleasedChord)
     auto controller = makeController();
     type(*controller, {Key::Num4, Key::Enter});
     type(*controller, Key::H, KeyModifier::Shift);
-    type(*controller, Key::C);
+    type(*controller, NoteC);
     type(*controller, Key::H, KeyModifier::Shift);
 
     EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
     EXPECT_FALSE(controller->editor->hold);
 }
 
-TEST(ControllerTest, TMakesTheChordBeforeLonger)
+TEST(ControllerTest, TabMakesTheChordBeforeLonger)
 {
     auto controller = makeController();
     type(*controller, {Key::Num4, Key::Enter});
 
-    down(*controller, Key::C);
-    type(*controller, Key::Minus);
-    down(*controller, Key::E);
-    up(*controller, Key::C);
-    up(*controller, Key::E);
-    type(*controller, {Key::Num8, Key::T});
+    down(*controller, NoteC);
+    down(*controller, NoteE);
+    up(*controller, NoteC);
+    up(*controller, NoteE);
+    type(*controller, {Key::Num8, Key::Tab});
 
     auto &events = cursorVoice(*controller).events;
     ASSERT_EQ(events.size(), 1u);
@@ -814,25 +781,25 @@ TEST(ControllerTest, TMakesTheChordBeforeLonger)
     EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
 }
 
-TEST(ControllerTest, TInAChordFinishesItThenMakesItLonger)
+TEST(ControllerTest, TabInAChordFinishesItThenMakesItLonger)
 {
     auto controller = makeController();
     type(*controller, {Key::Num4, Key::Enter});
 
-    down(*controller, Key::C);
-    type(*controller, Key::T);
-    up(*controller, Key::C);
+    down(*controller, NoteC);
+    type(*controller, Key::Tab);
+    up(*controller, NoteC);
 
     auto &events = cursorVoice(*controller).events;
     ASSERT_EQ(events.size(), 1u);
     EXPECT_EQ(events.begin()->second->duration, Fraction(1, 2));
 }
 
-TEST(ControllerTest, TAfterATupletEntersATiedChord)
+TEST(ControllerTest, TabAfterATupletEntersATiedChord)
 {
     auto controller = makeController();
-    type(*controller, {Key::Num8, Key::Slash, Key::Num3, Key::Enter, Key::C, Key::D, Key::E});
-    type(*controller, {Key::Num4, Key::Enter, Key::T});
+    type(*controller, {Key::Num8, Key::Slash, Key::Num3, Key::Enter, NoteC, NoteD, NoteE});
+    type(*controller, {Key::Num4, Key::Enter, Key::Tab});
 
     // A note cannot be one event in and out of a tuplet, so E is tied to a new E.
     auto &events = cursorVoice(*controller).events;
@@ -843,11 +810,11 @@ TEST(ControllerTest, TAfterATupletEntersATiedChord)
     EXPECT_TRUE(std::prev(events.end(), 2)->second->as<NoteEvent>().notes[0]->tied);
 }
 
-TEST(ControllerTest, TWithoutAChordBeforeDoesNothing)
+TEST(ControllerTest, TabWithoutAChordBeforeDoesNothing)
 {
     auto controller = makeController();
 
-    type(*controller, {Key::Num4, Key::Enter, Key::C, Key::Space, Key::T});
+    type(*controller, {Key::Num4, Key::Enter, NoteC, Key::Space, Key::Tab});
 
     EXPECT_EQ(cursorVoice(*controller).events.size(), 1u);
 }
@@ -857,7 +824,7 @@ TEST(ControllerTest, SlurJoinsConsecutiveChords)
     auto controller = makeController();
     type(*controller, {Key::Num4, Key::Enter});
     type(*controller, Key::S, KeyModifier::Shift);
-    type(*controller, {Key::C, Key::D, Key::E});
+    type(*controller, {NoteC, NoteD, NoteE});
 
     auto &voice = cursorVoice(*controller);
     auto idAt = [&](Fraction time) { return voice.events.find(time)->second->id; };
@@ -887,7 +854,7 @@ TEST(ControllerTest, SlurMakesTheSamePitchesLongerAndGoesOn)
     auto controller = makeController();
     type(*controller, {Key::Num4, Key::Enter});
     type(*controller, Key::S, KeyModifier::Shift);
-    type(*controller, {Key::C, Key::D, Key::D, Key::E});
+    type(*controller, {NoteC, NoteD, NoteD, NoteE});
 
     auto &voice = cursorVoice(*controller);
     EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{0, 1}, {1, 4}, {3, 4}}));
@@ -909,7 +876,7 @@ TEST(ControllerTest, RestBreaksTheSlur)
     auto controller = makeController();
     type(*controller, {Key::Num4, Key::Enter});
     type(*controller, Key::S, KeyModifier::Shift);
-    type(*controller, {Key::C, Key::Space, Key::D});
+    type(*controller, {NoteC, Key::Space, NoteD});
 
     EXPECT_TRUE(cursorVoice(*controller).slurs.empty());
 }
@@ -920,7 +887,7 @@ TEST(ControllerTest, ShiftVCyclesThroughTheFourVoices)
 
     type(*controller, Key::V, KeyModifier::Shift);
     type(*controller, Key::V, KeyModifier::Shift);
-    type(*controller, Key::C);
+    type(*controller, NoteC);
 
     auto &staff = *controller->editor->cursorStaff();
     EXPECT_EQ(controller->editor->cursor.voice, 2);
@@ -965,7 +932,7 @@ TEST(ControllerTest, AltUpAndDownMoveBetweenStavesInScoreOrder)
 TEST(ControllerTest, BackspaceDeletesTheChordBeforeTheCursor)
 {
     auto controller = makeController();
-    type(*controller, {Key::Num4, Key::Enter, Key::C, Key::D, Key::E, Key::Backspace});
+    type(*controller, {Key::Num4, Key::Enter, NoteC, NoteD, NoteE, Key::Backspace});
 
     EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{0, 1}, {1, 4}}));
     EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 2));
@@ -985,7 +952,7 @@ TEST(ControllerTest, BackspaceDeletesTheChordBeforeTheCursor)
 TEST(ControllerTest, DeleteDeletesTheChordAfterTheCursor)
 {
     auto controller = makeController();
-    type(*controller, {Key::Num4, Key::Enter, Key::C, Key::D, Key::E, Key::Left, Key::Left, Key::Delete});
+    type(*controller, {Key::Num4, Key::Enter, NoteC, NoteD, NoteE, Key::Left, Key::Left, Key::Delete});
 
     auto &events = cursorVoice(*controller).events;
     EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{0, 1}, {1, 4}}));
@@ -996,7 +963,7 @@ TEST(ControllerTest, DeleteDeletesTheChordAfterTheCursor)
 TEST(ControllerTest, BackspaceInAGapTakesOutTheRestBefore)
 {
     auto controller = makeController();
-    type(*controller, {Key::Num4, Key::Enter, Key::C, Key::Space, Key::D, Key::Left, Key::Backspace});
+    type(*controller, {Key::Num4, Key::Enter, NoteC, Key::Space, NoteD, Key::Left, Key::Backspace});
 
     EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{0, 1}, {1, 4}}));
     EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
@@ -1009,7 +976,7 @@ TEST(ControllerTest, BackspaceInAGapTakesOutTheRestBefore)
 TEST(ControllerTest, DeleteInAGapTakesOutTheRestAfter)
 {
     auto controller = makeController();
-    type(*controller, {Key::Num4, Key::Enter, Key::C, Key::Space, Key::D, Key::Left, Key::Left, Key::Delete});
+    type(*controller, {Key::Num4, Key::Enter, NoteC, Key::Space, NoteD, Key::Left, Key::Left, Key::Delete});
 
     EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{0, 1}, {1, 4}}));
     EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
@@ -1018,7 +985,7 @@ TEST(ControllerTest, DeleteInAGapTakesOutTheRestAfter)
 TEST(ControllerTest, BackspaceAfterTheLastNoteOnlyMovesTheCursor)
 {
     auto controller = makeController();
-    type(*controller, {Key::Num4, Key::Enter, Key::C, Key::Right, Key::Backspace});
+    type(*controller, {Key::Num4, Key::Enter, NoteC, Key::Right, Key::Backspace});
 
     EXPECT_EQ(eventTimes(*controller), (std::vector<Fraction>{{0, 1}}));
     EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 4));
@@ -1029,7 +996,7 @@ TEST(ControllerTest, DeletingAChordShortensItsSlurAndRemovesTiesToIt)
     auto controller = makeController();
     type(*controller, {Key::Num4, Key::Enter});
     type(*controller, Key::S, KeyModifier::Shift);
-    type(*controller, {Key::C, Key::D, Key::E});
+    type(*controller, {NoteC, NoteD, NoteE});
     auto &voice = cursorVoice(*controller);
     auto idAt = [&](Fraction time) { return voice.events.find(time)->second->id; };
 
@@ -1053,7 +1020,7 @@ TEST(ControllerTest, DeletingAChordShortensItsSlurAndRemovesTiesToIt)
 TEST(ControllerTest, EscapeClearsTheSelection)
 {
     auto controller = makeController();
-    type(*controller, {Key::C, Key::Escape});
+    type(*controller, {NoteC, Key::Escape});
 
     EXPECT_TRUE(controller->editor->selectedIDs.empty());
 }
@@ -1074,9 +1041,9 @@ std::vector<std::pair<Fraction, Fraction>> eventSpans(Controller &controller)
 TEST(ControllerTest, TupletValueStartsATupletAndFillsIt)
 {
     auto controller = makeController();
-    type(*controller, {Key::Num4, Key::Enter, Key::C, Key::D, Key::Left});
+    type(*controller, {Key::Num4, Key::Enter, NoteC, NoteD, Key::Left});
 
-    type(*controller, {Key::Num8, Key::Slash, Key::Num3, Key::E});
+    type(*controller, {Key::Num8, Key::Slash, Key::Num3, NoteE});
 
     // The triplet takes a quarter at once, and D moves after it.
     auto &tuplets = cursorVoice(*controller).tuplets;
@@ -1087,7 +1054,7 @@ TEST(ControllerTest, TupletValueStartsATupletAndFillsIt)
     EXPECT_EQ(controller->statusText(), "Note value: eighth 3:2    Octave: 4    Voice: 1");
 
     // A 16th of a triplet fills the same tuplet, and moves nothing.
-    type(*controller, {Key::Num1, Key::Num6, Key::Slash, Key::Num3, Key::F, Key::G});
+    type(*controller, {Key::Num1, Key::Num6, Key::Slash, Key::Num3, NoteF, NoteG});
 
     EXPECT_EQ(eventSpans(*controller), (std::vector<std::pair<Fraction, Fraction>>{
                                            {{0, 1}, {1, 4}}, {{1, 4}, {1, 12}}, {{1, 3}, {1, 24}}, {{3, 8}, {1, 24}}, {{1, 2}, {1, 4}}}));
@@ -1097,7 +1064,7 @@ TEST(ControllerTest, TupletValueStartsATupletAndFillsIt)
 TEST(ControllerTest, FullTupletIsFollowedByANewOne)
 {
     auto controller = makeController();
-    type(*controller, {Key::Num8, Key::Slash, Key::Num3, Key::C, Key::D, Key::E, Key::F});
+    type(*controller, {Key::Num8, Key::Slash, Key::Num3, NoteC, NoteD, NoteE, NoteF});
 
     auto &tuplets = cursorVoice(*controller).tuplets;
     ASSERT_EQ(tuplets.size(), 2u);
@@ -1107,12 +1074,12 @@ TEST(ControllerTest, FullTupletIsFollowedByANewOne)
 TEST(ControllerTest, ChordWithoutRoomInATupletIsNotEntered)
 {
     auto controller = makeController();
-    type(*controller, {Key::Num8, Key::Slash, Key::Num3, Key::C});
+    type(*controller, {Key::Num8, Key::Slash, Key::Num3, NoteC});
 
     // No ratio, another ratio, and a value longer than the empty part.
-    type(*controller, {Key::Num8, Key::Enter, Key::D});
-    type(*controller, {Key::Num8, Key::Slash, Key::Num5, Key::D});
-    type(*controller, {Key::Num2, Key::Slash, Key::Num3, Key::D});
+    type(*controller, {Key::Num8, Key::Enter, NoteD});
+    type(*controller, {Key::Num8, Key::Slash, Key::Num5, NoteD});
+    type(*controller, {Key::Num2, Key::Slash, Key::Num3, NoteD});
 
     EXPECT_EQ(cursorVoice(*controller).events.size(), 1u);
     EXPECT_EQ(controller->editor->cursor.time, Fraction(1, 12));
@@ -1121,8 +1088,8 @@ TEST(ControllerTest, ChordWithoutRoomInATupletIsNotEntered)
 TEST(ControllerTest, DeletingInATupletLeavesItsPlaceUntilTheLastNote)
 {
     auto controller = makeController();
-    type(*controller, {Key::Num4, Key::Enter, Key::C, Key::F, Key::Left});
-    type(*controller, {Key::Num8, Key::Slash, Key::Num3, Key::D, Key::E});
+    type(*controller, {Key::Num4, Key::Enter, NoteC, NoteF, Key::Left});
+    type(*controller, {Key::Num8, Key::Slash, Key::Num3, NoteD, NoteE});
 
     type(*controller, {Key::Left, Key::Backspace});
 
@@ -1147,7 +1114,7 @@ TEST(ControllerTest, ArrowsInHoldMoveTheNoteAddedLast)
 {
     auto controller = makeController();
     type(*controller, Key::H, KeyModifier::Shift);
-    type(*controller, {Key::C, Key::Up, Key::E});
+    type(*controller, {NoteC, Key::Up, NoteE});
     type(*controller, Key::Up, KeyModifier::Control);
     type(*controller, Key::Enter);
 
@@ -1167,7 +1134,7 @@ TEST(ControllerTest, SaveFinishesTheOpenChord)
     auto controller = makeController();
     type(*controller, {Key::Num4, Key::Enter});
     type(*controller, Key::H, KeyModifier::Shift);
-    type(*controller, Key::C);
+    type(*controller, NoteC);
     ASSERT_TRUE(controller->editor->openChord);
 
     auto saved = controller->save(dir.filePath("document.json").toStdString());
@@ -1176,7 +1143,7 @@ TEST(ControllerTest, SaveFinishesTheOpenChord)
     EXPECT_FALSE(controller->editor->openChord);
     EXPECT_FALSE(controller->editor->isModified());
 
-    type(*controller, Key::E);
+    type(*controller, NoteE);
 
     EXPECT_EQ(cursorVoice(*controller).events.size(), 2u);
     EXPECT_TRUE(controller->editor->isModified());
@@ -1187,7 +1154,7 @@ TEST(ControllerTest, FailedSaveLeavesTheDocumentModified)
     QTemporaryDir dir;
     ASSERT_TRUE(dir.isValid());
     auto controller = makeController();
-    type(*controller, {Key::Num4, Key::Enter, Key::C});
+    type(*controller, {Key::Num4, Key::Enter, NoteC});
 
     auto saved = controller->save(dir.filePath("missing/document.json").toStdString());
 
@@ -1260,7 +1227,7 @@ TEST(ControllerTest, ScrollStaysWithinThePages)
     auto controller = test::makeController(Document::newDocument(), {800, 200});
     type(*controller, Key::Num1);
     for (int i = 0; i < 30; ++i) {
-        type(*controller, Key::C);
+        type(*controller, NoteC);
     }
     auto &window = *controller->window;
     window.layout();
@@ -1311,7 +1278,7 @@ struct ScrollingController {
         controller->document->addObserver(layoutOnChange);
         type(*controller, Key::Num1);
         for (int i = 0; i < 40; ++i) {
-            type(*controller, Key::C);
+            type(*controller, NoteC);
         }
     }
 
@@ -1397,19 +1364,24 @@ TEST(ControllerTest, PageDownStopsAtTheLastSystem)
     EXPECT_TRUE(scrolling.showsCursor());
 }
 
-TEST(ControllerTest, TabSwitchesTheRowOfAStaffWithBoth)
+TEST(ControllerTest, AltUpAndDownMoveBetweenRows)
 {
     auto controller = makeTabController();
     auto &editor = *controller->editor;
+    using Place = std::pair<int, StaffRow>;
 
-    type(*controller, Key::Tab);
-    EXPECT_EQ(editor.cursorRow(), StaffRow::Standard);
+    std::vector<Place> places;
+    for (auto key : {Key::Down, Key::Down, Key::Down, Key::Down, Key::Up, Key::Up, Key::Up, Key::Up}) {
+        type(*controller, key, KeyModifier::Alt);
+        places.push_back({editor.cursor.part, editor.cursorRow()});
+    }
 
-    type(*controller, Key::Down, KeyModifier::Alt);
-    type(*controller, Key::Tab);
-    EXPECT_EQ(editor.cursorRow(), StaffRow::Tab);
-    type(*controller, Key::Tab);
-    EXPECT_EQ(editor.cursorRow(), StaffRow::Standard);
+    // The first part has a five-line staff, the guitar both rows, and the bass a tab row.
+    auto first = Place(0, StaffRow::Standard);
+    auto guitar = Place(1, StaffRow::Standard);
+    auto guitarTab = Place(1, StaffRow::Tab);
+    auto bass = Place(2, StaffRow::Tab);
+    EXPECT_EQ(places, (std::vector{guitar, guitarTab, bass, bass, guitarTab, guitar, first, first}));
 }
 
 TEST(ControllerTest, UpAndDownOnATabRowChooseTheString)
@@ -1417,8 +1389,8 @@ TEST(ControllerTest, UpAndDownOnATabRowChooseTheString)
     auto controller = makeTabController();
     auto &editor = *controller->editor;
     type(*controller, Key::Down, KeyModifier::Alt);
-    type(*controller, Key::C);
-    type(*controller, Key::Tab);
+    type(*controller, NoteC);
+    type(*controller, Key::Down, KeyModifier::Alt);
 
     for (int i = 0; i < 7; ++i) {
         type(*controller, Key::Down);
@@ -1433,25 +1405,6 @@ TEST(ControllerTest, UpAndDownOnATabRowChooseTheString)
     EXPECT_EQ(editor.cursorString(), 4);
 }
 
-TEST(ControllerTest, AltUpAndDownKeepTheKindOfRow)
-{
-    auto controller = makeTabController();
-    auto &editor = *controller->editor;
-    type(*controller, Key::Down, KeyModifier::Alt);
-    type(*controller, Key::Tab);
-
-    type(*controller, Key::Down, KeyModifier::Alt);
-    EXPECT_EQ(editor.cursorRow(), StaffRow::Tab);
-    type(*controller, Key::Up, KeyModifier::Alt);
-    EXPECT_EQ(editor.cursorRow(), StaffRow::Tab);
-
-    // The staff above has only a five-line staff, so the cursor comes back on the standard row.
-    type(*controller, Key::Up, KeyModifier::Alt);
-    EXPECT_EQ(editor.cursorRow(), StaffRow::Standard);
-    type(*controller, Key::Down, KeyModifier::Alt);
-    EXPECT_EQ(editor.cursorRow(), StaffRow::Standard);
-}
-
 TEST(ControllerTest, StatusTellsTheRowOfAStaffWithATabRow)
 {
     auto controller = makeTabController();
@@ -1460,7 +1413,7 @@ TEST(ControllerTest, StatusTellsTheRowOfAStaffWithATabRow)
     type(*controller, Key::Down, KeyModifier::Alt);
     EXPECT_EQ(controller->statusText(), "Note value: whole    Octave: 4    Voice: 1    Row: standard");
 
-    type(*controller, Key::Tab);
+    type(*controller, Key::Down, KeyModifier::Alt);
     type(*controller, Key::Down);
     EXPECT_EQ(controller->statusText(), "Note value: whole    Octave: 4    Voice: 1    Row: tab    String: 2");
 }
@@ -1474,7 +1427,7 @@ TEST(ControllerTest, QStartsANoteValueOnEveryRow)
     EXPECT_EQ(controller->editor->selectedNoteValue.base, NoteValueBase::eighth);
 
     type(*controller, Key::Down, KeyModifier::Alt);
-    type(*controller, Key::Tab);
+    type(*controller, Key::Down, KeyModifier::Alt);
     type(*controller, {Key::Q, Key::Num1, Key::Num6, Key::Enter});
     EXPECT_EQ(controller->editor->selectedNoteValue.base, NoteValueBase::_16th);
 }
@@ -1483,7 +1436,7 @@ TEST(ControllerTest, DigitsAloneTypeNoNoteValueOnATabRow)
 {
     auto controller = makeTabController();
     type(*controller, Key::Down, KeyModifier::Alt);
-    type(*controller, Key::Tab);
+    type(*controller, Key::Down, KeyModifier::Alt);
     type(*controller, {Key::Period, Key::Slash});
     EXPECT_EQ(controller->statusText(), "Note value: whole    Octave: 4    Voice: 1    Row: tab    String: 1");
 }
@@ -1569,7 +1522,7 @@ TEST(ControllerTest, FretsInHoldMakeAChord)
 
 TEST(ControllerTest, FretsAreSpelledByTheKey)
 {
-    auto spelled = [](int fifths, int string, std::initializer_list<Key> keys) {
+    auto spelled = [](int fifths, int string, std::initializer_list<Press> keys) {
         auto controller = makeGuitarController(fifths);
         for (int i = 1; i < string; ++i) {
             type(*controller, Key::Down);
@@ -1587,32 +1540,32 @@ TEST(ControllerTest, FretsAreSpelledByTheKey)
     EXPECT_EQ(spelled(-1, 2, {Key::Num0}), (Pitch{0, 4, NoteStep::B}));
 }
 
-TEST(ControllerTest, NoteNamesGetStrings)
+TEST(ControllerTest, NoteKeysGetStrings)
 {
     auto controller = makeTabController();
     type(*controller, Key::Down, KeyModifier::Alt);
-    type(*controller, {Key::Num8, Key::C, Key::D, Key::E});
+    type(*controller, {Key::Num8, NoteC, NoteD, NoteE});
 
     // D is an open string, so the hand stays at the C for the E.
     EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{5, 3}, {4, 0}, {4, 2}}));
 }
 
-TEST(ControllerTest, NoteNamesOnATabRowGetStrings)
+TEST(ControllerTest, NoteKeysOnATabRowGetStrings)
 {
     auto controller = makeGuitarController();
-    type(*controller, Key::G);
+    type(*controller, NoteG);
 
     EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{3, 0}}));
 }
 
-TEST(ControllerTest, ChordOfNoteNamesGetsStringsAsAWhole)
+TEST(ControllerTest, ChordOfNoteKeysGetsStringsAsAWhole)
 {
     auto controller = makeTabController();
     type(*controller, Key::Down, KeyModifier::Alt);
     type(*controller, Key::H, KeyModifier::Shift);
-    type(*controller, {Key::C, Key::E, Key::G});
+    type(*controller, {NoteC, NoteE, NoteG});
     type(*controller, Key::Up, KeyModifier::Shift);
-    type(*controller, {Key::C, Key::E, Key::Enter});
+    type(*controller, {NoteC, NoteE, Key::Enter});
 
     EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{5, 3}, {4, 2}, {3, 0}, {2, 1}, {1, 0}}));
 }
@@ -1623,7 +1576,7 @@ TEST(ControllerTest, FretInAChordKeepsItsString)
     type(*controller, Key::H, KeyModifier::Shift);
     type(*controller, {Key::Down, Key::Down, Key::Down, Key::Num7});
     // E4 would take the D string, which the fret has.
-    type(*controller, Key::E);
+    type(*controller, NoteE);
     type(*controller, Key::Enter);
 
     EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{4, 7}, {5, 7}}));
@@ -1633,7 +1586,7 @@ TEST(ControllerTest, PitchMoveKeepsTheStringWhileItCan)
 {
     auto controller = makeTabController();
     type(*controller, Key::Down, KeyModifier::Alt);
-    type(*controller, Key::C);
+    type(*controller, NoteC);
     type(*controller, Key::Up);
     EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{5, 4}}));
 
@@ -1657,7 +1610,7 @@ TEST(ControllerTest, TieKeepsTheStrings)
     auto controller = makeGuitarController();
     type(*controller, {Key::Q, Key::Num4, Key::Enter});
     type(*controller, {Key::Down, Key::Num5});
-    type(*controller, {Key::Q, Key::Num8, Key::Slash, Key::Num3, Key::Enter, Key::T});
+    type(*controller, {Key::Q, Key::Num8, Key::Slash, Key::Num3, Key::Enter, Key::Tab});
 
     EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{2, 5}, {2, 5}}));
 }
@@ -1715,13 +1668,13 @@ TEST(ControllerTest, NoteMovedInAnOpenChordKeepsItsString)
 {
     auto controller = makeGuitarController();
     type(*controller, Key::H, KeyModifier::Shift);
-    type(*controller, Key::C);
+    type(*controller, NoteC);
     for (int i = 0; i < 4; ++i) {
         type(*controller, Key::Down);
     }
     type(*controller, Key::Down, KeyModifier::Shift);
     // The G chooses the strings again, and the moved C keeps its string.
-    type(*controller, {Key::G, Key::Enter});
+    type(*controller, {NoteG, Key::Enter});
 
     EXPECT_EQ(voiceTabs(*controller), (std::vector<TabPosition>{{6, 8}, {3, 0}}));
 }
@@ -1771,7 +1724,7 @@ TEST(ControllerTest, DebugKeyCyclesTheNotation)
 
     // An open chord is finished first, and is an undo step of its own.
     type(*controller, Key::H, KeyModifier::Shift);
-    type(*controller, {Key::C, Key::E});
+    type(*controller, {NoteC, NoteE});
     type(*controller, Key::T, KeyModifier::Control | KeyModifier::Shift);
     EXPECT_EQ(staff.notation, StaffNotation::Tab);
     EXPECT_FALSE(controller->editor->openChord);
@@ -1784,13 +1737,6 @@ TEST(ControllerTest, DebugKeyCyclesTheNotation)
 #endif
 
 namespace {
-
-void typeField(Controller &controller, Key opener, std::initializer_list<Key> keys)
-{
-    type(controller, opener, KeyModifier::Shift);
-    type(controller, keys);
-    type(controller, Key::Enter);
-}
 
 template <typename T>
 std::vector<Fraction> timesOf(const std::map<Fraction, std::shared_ptr<T>> &changes)
@@ -1807,7 +1753,7 @@ std::vector<Fraction> timesOf(const std::map<Fraction, std::shared_ptr<T>> &chan
 TEST(ControllerTest, TimeSignatureGoesToTheStartOfTheMeasureOfTheCursor)
 {
     auto controller = makeController();
-    type(*controller, {Key::Num4, Key::Enter, Key::C, Key::D, Key::E, Key::F, Key::G});
+    type(*controller, {Key::Num4, Key::Enter, NoteC, NoteD, NoteE, NoteF, NoteG});
 
     type(*controller, Key::M, KeyModifier::Shift);
     type(*controller, {Key::Num3, Key::Slash, Key::Num4});
@@ -1902,7 +1848,7 @@ TEST(ControllerTest, ClefGoesToTheTimeOfTheCursor)
 {
     auto controller = makeController();
     auto &clefEvents = controller->editor->cursorStaff()->clefEvents;
-    type(*controller, {Key::Num4, Key::Enter, Key::C, Key::D});
+    type(*controller, {Key::Num4, Key::Enter, NoteC, NoteD});
 
     typeField(*controller, Key::C, {Key::F});
     ASSERT_EQ(timesOf(clefEvents), (std::vector{Fraction(0), Fraction(1, 2)}));
@@ -1958,7 +1904,7 @@ TEST(ControllerTest, FieldFinishesTheOpenChordFirst)
 {
     auto controller = makeController();
     type(*controller, Key::H, KeyModifier::Shift);
-    type(*controller, {Key::C, Key::E});
+    type(*controller, {NoteC, NoteE});
 
     typeField(*controller, Key::M, {Key::Num3, Key::Slash, Key::Num4});
 
