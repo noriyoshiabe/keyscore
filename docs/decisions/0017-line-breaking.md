@@ -1,6 +1,7 @@
 # 0017. Break lines greedily and stretch the springs
 
 Status: accepted.
+Superseded in part by 0075: the distances between the notes stretch, not only the free space.
 Date: 2026-11-08.
 
 ## Context

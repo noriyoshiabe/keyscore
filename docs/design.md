@@ -222,7 +222,7 @@ graph LR
 4. `LayoutAligner` puts the elements of all parts in a measure into shared columns (`Alignment`).
    Each `ElementLayout` gives its column with `alignmentKey`, and the space around it with `margin` and `length`, how long a note event or a rest lasts.
    The shortest note or rest that sounds at a column sets the distance to the next column, by the golden ratio.
-   The `spring` of the column is what is left of this distance after the noteheads, the accidentals of the next column and a minimum gap.
+   The noteheads, the accidentals of the next column and a minimum gap stand inside this distance, and widen it only when they do not fit.
    The gap is the right margin of a note event, and never shrinks.
    See `docs/decisions/0073-minimum-gap-between-notes.md` and `docs/decisions/0074-golden-ratio-spacing.md`.
    A column aligns the origins of its elements, such as noteheads.
@@ -249,11 +249,11 @@ graph LR
    Its row of a tab staff is empty, and only the lines go on there.
    See `docs/decisions/0020-key-changes.md`.
 7. Each line becomes a `SystemLayout`: the header of its first measure, then its measures, and the courtesy key signature if it has one.
-   `SystemLayout::justify` stretches the springs of every line but the last, so the line fills the width between the page margins.
+   `SystemLayout::justify` multiplies the distances of every line but the last by one factor, so the line fills the width between the page margins.
    `SystemLayout::arrange` places the header and the measures side by side.
    The rows of the staves of a measure stand one under the other, each 6 staff spaces under the bottom line of the row above.
    The tab staff of a staff in `Both` stands 5 staff spaces under its five-line staff.
-   See `docs/decisions/0017-line-breaking.md`.
+   See `docs/decisions/0017-line-breaking.md` and `docs/decisions/0075-stretch-distances.md`.
 8. `LayoutTieConnector` finds where each tie starts and ends, in the coordinates of the systems.
    It walks the note events of each voice in order.
    A tie between pieces of one note event ends on the same note of the next piece.

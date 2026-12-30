@@ -1,6 +1,7 @@
 # 0073. A minimum gap after every note
 
 Status: accepted.
+Superseded in part by 0075: the space after a note is the larger of the two when the columns are placed.
 Date: 2026-12-30.
 
 ## Context

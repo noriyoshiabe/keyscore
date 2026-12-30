@@ -71,9 +71,9 @@ std::optional<float> cursorX(const StaffLayout &staffLayout, const ViewContext &
                 stops.emplace_back(key.first, alignment->x - Gap);
             }
         }
-        // Where a note at the start would be: after the clef, key and time signature, with their springs.
+        // Where a note at the start would be: after the clef, key and time signature, with the space after them.
         else if (key.first == Fraction::zero()) {
-            afterStart = alignment->x + alignment->width + alignment->margin.right + alignment->spring * measureLayout->springFactor - Gap;
+            afterStart = alignment->x + alignment->width + alignment->margin.right + alignment->spaceAfter(measureLayout->distanceFactor) - Gap;
         }
     }
 

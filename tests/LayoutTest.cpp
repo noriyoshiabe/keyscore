@@ -86,7 +86,6 @@ std::vector<std::shared_ptr<SystemLayout>> systemsOf(Document document)
 }
 
 // The distances between the notes of voice 1 in the first measure, from notehead to notehead.
-// The document has one line, which is not stretched.
 std::vector<float> noteDistances(Document document)
 {
     auto systems = systemsOf(std::move(document));
@@ -278,7 +277,7 @@ TEST(LayoutTest, StemsEndAtTheirBeamInAStretchedLine)
     auto systems = systemsOf(std::move(document));
     ASSERT_LT(1, systems.size());
     auto &measure = systems[0]->children[1]->as<MeasureLayout>();
-    EXPECT_NE(measure.springFactor, 1);
+    EXPECT_NE(measure.distanceFactor, 1);
     auto &staff = measure.children[0]->as<StaffLayout>();
     ASSERT_EQ(staff.beams.size(), 2);
     for (const std::shared_ptr<Beam> &beam : staff.beams) {
@@ -290,7 +289,7 @@ TEST(LayoutTest, StemsEndAtTheirBeamInAStretchedLine)
     }
 }
 
-TEST(LayoutTest, KeepsAGapBetweenNotesWhoseSpringsShrinkToNothing)
+TEST(LayoutTest, KeepsAGapBetweenNotesInALineThatIsTooWide)
 {
     auto document = Document::newDocument();
     for (int i = 0; i < 16; ++i) {
@@ -302,7 +301,7 @@ TEST(LayoutTest, KeepsAGapBetweenNotesWhoseSpringsShrinkToNothing)
 
     auto layout = inflate(std::move(document), pageFormat(25));
     auto &measure = layout->children[0]->children[0]->children[1]->as<MeasureLayout>();
-    ASSERT_EQ(measure.springFactor, 0);
+    ASSERT_EQ(measure.distanceFactor, 0);
     const NoteEventLayout *previous = nullptr;
     for (auto &element : measure.children[0]->children) {
         if (!element->is<NoteEventLayout>()) {
@@ -331,6 +330,34 @@ TEST(LayoutTest, SpacesNotesByTheGoldenRatio)
     EXPECT_NEAR(distances[0] / distances[1], 1.618, 0.001);
     EXPECT_NEAR(distances[1] / distances[2], 1.618, 0.001);
     EXPECT_NEAR(distances[2] / distances[3], 1.618, 0.001);
+}
+
+TEST(LayoutTest, KeepsTheGoldenRatioInAStretchedLine)
+{
+    // Eighths and 16ths in every measure, and a sharp on the third eighth, which fits in its distance.
+    auto document = Document::newDocument();
+    for (int measure = 0; measure < 8; ++measure) {
+        for (int i = 0; i < 4; ++i) {
+            insertNote(document, Fraction(measure * 8 + i, 8), {{1, 8}, NoteValueBase::eighth, 0});
+        }
+        for (int i = 0; i < 8; ++i) {
+            insertNote(document, Fraction(measure * 16 + 8 + i, 16), {{1, 16}, NoteValueBase::_16th, 0});
+        }
+    }
+    document.parts[0]->staffs[0]->voices[0]->events.find({1, 4})->second->as<NoteEvent>().notes[0]->pitch.alter = 1;
+    document.notify();
+
+    auto systems = systemsOf(document);
+    ASSERT_LT(1, systems.size());
+    EXPECT_LT(1.1f, systems[0]->children[1]->as<MeasureLayout>().distanceFactor);
+    auto format = pageFormat(PageWidth);
+    EXPECT_NEAR(systems[0]->bBox.width(), format.size.width - format.margin * 2, 0.01);
+
+    auto distances = noteDistances(std::move(document));
+    ASSERT_EQ(distances.size(), 11);
+    for (int i = 0; i < 4; ++i) {
+        EXPECT_NEAR(distances[i] / distances[5], 1.618, 0.001);
+    }
 }
 
 TEST(LayoutTest, SpacesNotesByTheShortestOfAllVoices)

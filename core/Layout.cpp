@@ -45,7 +45,7 @@ float clefMiddle(const Glyph &glyph)
     return (glyph.bBox.SW.x + glyph.bBox.NE.x) / 2;
 }
 
-// The space after a note or a rest that does not shrink with the springs, so that short notes and their flags stay apart.
+// The space after a note or a rest that never shrinks, so that short notes and their flags stay apart.
 constexpr float MinNoteGap = 0.5;
 
 Margin marginOfVoiceEvent(Fraction time)
@@ -190,22 +190,44 @@ std::string SystemLayout::name() const
     return "SystemLayout";
 }
 
-// The width of a measure grows by springLength() for each unit of springFactor.
-// So the natural width W, at a factor of 1, becomes `width` at the factor 1 + (width - W) / S, where S is the sum of springLength().
+// Finds the factor k at which the free spaces of the columns, max(0, d * k - o), fill the line,
+// where d is the `distance` of a column and o its `occupied`.
+// If a set of columns fills the free width T alone, sum(d * k - o) = T, so k = (T + sum(o)) / sum(d).
+// This starts with every column, and drops those that k leaves without free space.
+// They counted as negative space, so k only falls when they are dropped, and none of them comes back.
 void SystemLayout::justify(float width)
 {
-    float natural = 0;
-    float springs = 0;
+    std::vector<const Alignment *> stretching;
+    float minimumWidth = 0;
     for (auto &child : children) {
         auto &columns = child->as<ColumnsLayout>();
-        natural += columns.naturalWidth();
-        springs += columns.springLength();
+        minimumWidth += columns.widthAt(0);
+        // The space after the last column is not part of the width.
+        for (auto it = columns.alignments.begin(); it != columns.alignments.end() && std::next(it) != columns.alignments.end(); ++it) {
+            auto &alignment = *it->second;
+            if (alignment.distance > 0) {
+                stretching.push_back(&alignment);
+            }
+        }
     }
-    if (springs <= 0) {
+    if (stretching.empty()) {
         return;
     }
 
-    auto factor = std::max(0.0f, 1 + (width - natural) / springs);
+    float factor = 0;
+    auto freeWidth = width - minimumWidth;
+    while (freeWidth > 0 && !stretching.empty()) {
+        float distances = 0;
+        float occupied = 0;
+        for (auto *alignment : stretching) {
+            distances += alignment->distance;
+            occupied += alignment->occupied;
+        }
+        factor = (freeWidth + occupied) / distances;
+        if (std::erase_if(stretching, [&](auto *alignment) { return alignment->spaceAfter(factor) <= 0; }) == 0) {
+            break;
+        }
+    }
     for (auto &child : children) {
         child->as<ColumnsLayout>().placeColumns(factor);
     }
@@ -334,28 +356,19 @@ void SystemLayout::drawSlur(DrawContext &dc, const Curve &slur) const
     drawCurve(dc, slur, slurDepth(slur), ctx->slurEndpointThickness(), ctx->slurMidpointThickness());
 }
 
-float ColumnsLayout::naturalWidth() const
+float ColumnsLayout::widthAt(float factor) const
 {
-    return width() - (springFactor - 1) * springLength();
-}
-
-float ColumnsLayout::springLength() const
-{
-    if (alignments.empty()) {
-        return 0;
-    }
-
-    float length = 0;
-    for (auto &[_, alignment] : alignments) {
-        length += alignment->spring;
-    }
+    auto result = width();
     // The space after the last column is not part of the width.
-    return length - alignments.rbegin()->second->spring;
+    for (auto it = alignments.begin(); it != alignments.end() && std::next(it) != alignments.end(); ++it) {
+        result += it->second->spaceAfter(factor) - it->second->spaceAfter(distanceFactor);
+    }
+    return result;
 }
 
 void ColumnsLayout::placeColumns(float factor)
 {
-    springFactor = factor;
+    distanceFactor = factor;
 
     std::map<AlignmentKey, float> moves;
     float x = 0;
@@ -363,7 +376,7 @@ void ColumnsLayout::placeColumns(float factor)
         auto newX = x + alignment->margin.left;
         moves[key] = newX - alignment->x;
         alignment->x = newX;
-        x = alignment->x + alignment->width + alignment->margin.right + alignment->spring * factor;
+        x = alignment->x + alignment->width + alignment->margin.right + alignment->spaceAfter(factor);
     }
 
     auto fit = [](Layout &layout, float width) {

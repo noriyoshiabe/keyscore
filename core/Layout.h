@@ -7,6 +7,7 @@
 #include "Type.h"
 #include "Util.h"
 
+#include <algorithm>
 #include <map>
 #include <memory>
 #include <optional>
@@ -42,8 +43,13 @@ struct Alignment {
     float leading = 0;
     std::vector<std::weak_ptr<const Layout>> layouts;
     Margin margin;
-    // The space after the right margin at a springFactor of 1, which stretches and shrinks with the line.
-    float spring = 0;
+    // The distance from the origin of the column to that of the next one in a line that is not stretched, and zero if nothing stretches.
+    float distance = 0;
+    // The part of the distance that the elements and the margins fill, which does not stretch.
+    float occupied = 0;
+
+    // The free space after the right margin when the distances of the line are multiplied by `factor`.
+    float spaceAfter(float factor) const { return std::max(0.0f, distance * factor - occupied); }
 
     inline AlignmentKey key()
     {
@@ -154,8 +160,8 @@ public:
     // The digits of the number side by side, or an empty size without a number.
     Size tupletNumberSize(int number) const;
 
-    // Stretches the springs of all measures by one factor, so that the system becomes `width` wide.
-    // A system that is too wide shrinks, down to no springs at all.
+    // Multiplies the distances between the columns of all measures by one factor, so that the system becomes `width` wide.
+    // A system that is too wide shrinks, down to no free space at all.
     void justify(float width);
     // Places the header, the measures and the courtesy key signature side by side and fits bBox around them.
     void arrange();
@@ -174,16 +180,14 @@ public:
 class ColumnsLayout : public Layout {
 public:
     std::map<AlignmentKey, std::shared_ptr<Alignment>> alignments;
-    // How far the springs are stretched. 1 is their natural length.
-    float springFactor = 1;
+    // What the distances between the columns are multiplied by. 1 is a line that is not stretched.
+    float distanceFactor = 1;
 
     virtual float width() const;
-    // The width with the springs at their natural length, whatever springFactor is now.
-    float naturalWidth() const;
-    // How much the width grows when springFactor grows by 1.
-    float springLength() const;
+    // The width with the distances multiplied by `factor`, whatever distanceFactor is now.
+    float widthAt(float factor) const;
 
-    // Places the columns with the springs stretched by `factor`, moves the elements with them, and sizes the staves and itself.
+    // Places the columns with the distances multiplied by `factor`, moves the elements with them, and sizes the staves and itself.
     // It can be called again with another factor.
     void placeColumns(float factor);
 

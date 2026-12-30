@@ -352,7 +352,8 @@ Step 18 is split in five.
 
 - The distance after a note follows its duration by the golden ratio, so that eighths and 16ths can be told apart.
 - The shortest note of all voices and parts sets the distance, and accidentals widen it only when they do not fit.
-- See `docs/decisions/0074-golden-ratio-spacing.md`.
+- Stretched lines keep the ratio.
+- See `docs/decisions/0074-golden-ratio-spacing.md` and `0075-stretch-distances.md`.
 
 ## 19. Parts
 

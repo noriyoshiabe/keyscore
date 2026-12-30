@@ -1,6 +1,7 @@
 # 0074. Space notes by the golden ratio
 
 Status: accepted.
+Superseded in part by 0075: stretched lines keep the golden ratio too.
 Date: 2026-12-30.
 
 ## Context

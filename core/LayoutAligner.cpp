@@ -39,10 +39,10 @@ std::optional<Fraction> shortestLengthAt(const ColumnsLayout &columnsLayout, Fra
     return shortest;
 }
 
-// The spring of a column of notes is what is left of the distance to the next column after all that has a fixed width:
+// Sets the distance from each column of notes to the next one, and what of it does not stretch:
 // the noteheads with their dots and flags, the right margin, and the accidentals of the next column.
 // So these widen the distance only when they do not fit in it.
-void setSprings(ColumnsLayout &columnsLayout)
+void setDistances(ColumnsLayout &columnsLayout)
 {
     auto &alignments = columnsLayout.alignments;
     for (auto it = alignments.begin(); it != alignments.end(); ++it) {
@@ -58,8 +58,8 @@ void setSprings(ColumnsLayout &columnsLayout)
 
         // A column can come before the shortest note ends, as with a triplet against eighths. It gets its share of the distance.
         auto untilNext = next->second->time - alignment.time;
-        auto distance = untilNext < *shortest ? distanceAfter(*shortest) * (untilNext / *shortest).toFloat() : distanceAfter(untilNext);
-        alignment.spring = std::max(0.0f, distance - (alignment.width - alignment.leading) - alignment.margin.right - next->second->leading);
+        alignment.distance = untilNext < *shortest ? distanceAfter(*shortest) * (untilNext / *shortest).toFloat() : distanceAfter(untilNext);
+        alignment.occupied = alignment.width - alignment.leading + alignment.margin.right + next->second->leading;
     }
 }
 
@@ -105,6 +105,6 @@ void LayoutAligner::process(ColumnsLayout &columnsLayout)
         }
     }
 
-    setSprings(columnsLayout);
+    setDistances(columnsLayout);
     columnsLayout.placeColumns(1);
 }
