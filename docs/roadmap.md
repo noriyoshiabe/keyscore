@@ -311,8 +311,8 @@ Goal: enter a song with several parts, such as guitar and bass, from the start t
 Implement the keys of `docs/input.md` and `docs/tab.md` that this step names.
 The reasons are in `docs/decisions/0066-piano-key-map.md` to `0068-piano-keys-by-place.md`.
 
-- Match the note keys by their place on the keyboard, with a table of native key codes for macOS first.
-  Windows and Linux follow with the checks of step 53.
+- Match the note keys by their place on the keyboard, with tables of native key codes for macOS and Linux.
+  Windows follows with the checks of step 53.
 - The home row and the row above as a piano keyboard, from C in the octave of the staff, on standard and tab rows.
   Remove the note names on the letters.
 - Spell the pitch of a note key by the rules in "Spelling" in `docs/input.md`, and spell frets by the same rules.
@@ -577,7 +577,7 @@ Keyscore is built on macOS first, with the other systems in mind, and checked on
 - Build and test with GCC, Clang and MSVC, and check that the snapshots match.
 - A GitHub Actions workflow for Linux and Windows.
 - Keep the extended attributes of a saved file on Linux, and replace it with `ReplaceFileW` on Windows, as `copyfile` does on macOS.
-- The native key codes of the piano keys (`docs/decisions/0068-piano-keys-by-place.md`), MIDI input and output, and audio output.
+- The native key codes of the piano keys on Windows (`docs/decisions/0068-piano-keys-by-place.md`), MIDI input and output, and audio output.
 
 ## 54. Names
 
