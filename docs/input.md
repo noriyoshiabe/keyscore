@@ -146,6 +146,7 @@ See `docs/decisions/0066-piano-key-map.md`.
 
 - They act on the same notes as `Up` and `Down` (see "Changing the pitch"): the selected notes, or else the chord before the cursor.
   While a chord is open, they act on the notes whose keys are down, or on the note added last.
+- The notes tied to such a note change with it, so that the ties stay.
 - A spelling needs at most a double flat or a double sharp.
   A key that would need more does nothing for that note.
   So pressing `-` again goes on, as E sharp, F, G double flat, and stops there.

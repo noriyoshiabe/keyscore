@@ -121,7 +121,7 @@ public:
     void moveOctave(int delta);
     // Moves the selected notes, or the chord before the cursor, by `delta` steps.
     void movePitch(int delta, PitchStep step);
-    // Changes the spelling of the notes that movePitch moves. It adds no undo step when every note keeps its spelling.
+    // Changes the spelling of the notes that movePitch moves, and of the notes tied to them. It adds no undo step when every note keeps its spelling.
     void respell(Spelling spelling);
     // Moves the note on the string of the cursor, in the open chord or else in the chord before the cursor, to the next string that plays its pitch.
     // `direction` is 1 to the strings below and -1 to those above. Strings that other notes of the chord use are skipped.

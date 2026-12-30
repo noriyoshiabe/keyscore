@@ -391,7 +391,6 @@ Split into more lettered steps when it starts, if it is large.
 ## 25. Bug fixes and refactoring
 
 - Fix the bugs found in this phase.
-- [ ] A change of the spelling of a note tied by `Note::tied`, such as over the edge of a tuplet, hides its tie, since a tie needs the same spelling on both notes.
 - Review the code added in this phase, and refactor where it has grown.
   `Controller` and `Editor` are likely candidates after steps 17 and 19.
 

@@ -374,6 +374,37 @@ TEST(ControllerTest, SpellingAfterAPitchMoveIsAnotherUndoStep)
     EXPECT_EQ(chordPitches(event), (std::vector{Pitch{1, 4, NoteStep::C}}));
 }
 
+TEST(ControllerTest, SpellingKeysRespellTheNotesTiedToTheChord)
+{
+    auto controller = makeController();
+    // A C sharp on each side of the start of a triplet, tied, after a C sharp that is not.
+    type(*controller, {Key::Num4, KeyPlace::W, Key::Space, KeyPlace::W, Key::Num8, Key::Slash, Key::Num3, Key::Tab});
+    auto pitches = [&] {
+        std::vector<Pitch> pitches;
+        for (auto &[time, event] : cursorVoice(*controller).events) {
+            pitches.push_back(chordPitches(*event)[0]);
+        }
+        return pitches;
+    };
+    auto cSharp = Pitch{1, 4, NoteStep::C};
+    auto dFlat = Pitch{-1, 4, NoteStep::D};
+    ASSERT_EQ(pitches(), (std::vector{cSharp, cSharp, cSharp}));
+
+    // From the end of the tie.
+    type(*controller, Key::Minus);
+    EXPECT_EQ(pitches(), (std::vector{cSharp, dFlat, dFlat}));
+    type(*controller, Key::Num0);
+    EXPECT_EQ(pitches(), (std::vector{cSharp, cSharp, cSharp}));
+
+    // From its start.
+    type(*controller, {Key::Left, Key::Minus});
+    EXPECT_EQ(pitches(), (std::vector{cSharp, dFlat, dFlat}));
+
+    // Both ends are one undo step.
+    type(*controller, Key::Z, KeyModifier::Control);
+    EXPECT_EQ(pitches(), (std::vector{cSharp, cSharp, cSharp}));
+}
+
 TEST(ControllerTest, SpellingThatChangesNothingIsNoUndoStep)
 {
     auto controller = makeController();

@@ -434,6 +434,7 @@ graph LR
   `spellPitch` in `core/PitchSpelling.h` spells the pitch after a semitone, and an octave keeps the spelling.
   Moves of the same notes one after another, such as from a held arrow key, join one `PitchCommand`, so one undo takes them all back.
   `Editor::respell` uses it too, for `-`, `^` and `0`, with the pitches of `respelledPitch`.
+  It changes the notes tied by `Note::tied` together, because such a tie joins notes of the same spelling.
   Changes of spelling join in the same way, but not with moves.
 - `Editor::isModified` tells whether the document differs from the last save.
   `Editor::markSaved` keeps the command at the top of the undo stack, and the document is modified while the top is another one.

@@ -31,6 +31,41 @@ void trace(std::string_view what, const Command &command)
     util::debugln(util::debug_category::edit, "{}: {}", what, command.description());
 }
 
+// The note of `event` that a tie between it and an event next to it joins to a note of `pitch`, or nullptr.
+std::shared_ptr<Note> noteWithPitch(const VoiceEvent &event, const Pitch &pitch)
+{
+    if (!event.is<NoteEvent>()) {
+        return nullptr;
+    }
+    auto &notes = event.as<NoteEvent>().notes;
+    auto it = std::ranges::find_if(notes, [&](auto &note) { return note->pitch == pitch; });
+    return it == notes.end() ? nullptr : *it;
+}
+
+// The notes that ties join with `note`, and `note` itself, in order of time.
+std::vector<std::shared_ptr<Note>> tiedNotes(const Voice &voice, const std::shared_ptr<Note> &note)
+{
+    auto touches = [](const VoiceEvent &before, const VoiceEvent &after) { return before.time + before.duration == after.time; };
+    auto event = voice.events.find(note->parent.lock()->time);
+
+    std::vector<std::shared_ptr<Note>> notes = {note};
+    for (auto it = event; it != voice.events.begin() && touches(*std::prev(it)->second, *it->second); --it) {
+        auto before = noteWithPitch(*std::prev(it)->second, note->pitch);
+        if (!before || !before->tied) {
+            break;
+        }
+        notes.insert(notes.begin(), before);
+    }
+    for (auto it = event; notes.back()->tied && std::next(it) != voice.events.end() && touches(*it->second, *std::next(it)->second); ++it) {
+        auto after = noteWithPitch(*std::next(it)->second, note->pitch);
+        if (!after) {
+            break;
+        }
+        notes.push_back(after);
+    }
+    return notes;
+}
+
 }
 
 Editor::Editor()
@@ -496,7 +531,12 @@ void Editor::respell(Spelling spelling)
 {
     std::vector<std::pair<std::shared_ptr<Note>, Pitch>> newPitches;
     for (auto &note : pitchTargets()) {
-        newPitches.push_back({note, respelledPitch(*document, *note, spelling)});
+        // A tie joins notes of the same spelling, so the notes tied to this one change with it.
+        auto tied = tiedNotes(*note->parent.lock()->parent.lock(), note);
+        auto pitch = respelledPitch(*document, *tied.front(), spelling);
+        for (auto &tiedNote : tied) {
+            newPitches.push_back({tiedNote, pitch});
+        }
     }
 
     auto changes = std::ranges::any_of(newPitches, [](auto &pair) { return pair.first->pitch != pair.second; });
