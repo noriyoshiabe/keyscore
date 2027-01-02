@@ -4,6 +4,7 @@
 #include "Type.h"
 #include "Util.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <filesystem>
@@ -218,6 +219,9 @@ struct Staff {
 
 struct Part {
     ID id;
+    // Such as "Guitar", and "Gt." for the systems after the first. Empty when the part has no name.
+    std::string name;
+    std::string shortName;
     // The written pitch of each string, from string 1, the highest, down.
     // Empty when the part has no tablature.
     std::vector<Pitch> tuning;
@@ -277,8 +281,14 @@ public:
     // See docs/decisions/0034-number-of-measures.md.
     void setMinimumMeasureCount(int count);
     void addPart(std::shared_ptr<Part> part);
+    void insertPart(std::shared_ptr<Part> part, std::size_t index);
+    // The piece can become shorter when the part reaches past the others. Use setMinimumMeasureCount to keep its measures.
+    void removePart(std::shared_ptr<Part> part);
+    void movePart(std::shared_ptr<Part> part, std::size_t index);
+    void setPartName(std::shared_ptr<Part> part, std::string name, std::string shortName);
     // Gives the staff its VoiceCount voices.
     void addStaff(std::shared_ptr<Part> part, std::shared_ptr<Staff> staff);
+    void removeStaff(std::shared_ptr<Staff> staff);
     void setTuning(std::shared_ptr<Part> part, std::vector<Pitch> tuning);
     void setOctaveTransposition(std::shared_ptr<Part> part, int octaves);
     void setNotation(std::shared_ptr<Staff> staff, StaffNotation notation);
@@ -619,6 +629,8 @@ struct std::formatter<Part> : util::plain_formatter {
     {
         auto b = util::indent_string_builder();
         b.appendln("id: {}", part.id);
+        b.appendln("name: {}", part.name);
+        b.appendln("shortName: {}", part.shortName);
         b.appendln("tuning:");
         b.indent([&]() {
             for (auto &pitch : part.tuning) {

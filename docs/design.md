@@ -55,7 +55,7 @@ graph TD
 ```
 
 - Time is a `Fraction` of a whole note.
-- A `Part` has one or more `Staff`s.
+- A `Part` has a name and a short name, which can be empty, and one or more `Staff`s.
   Clefs and voices belong to a staff.
   Every staff has four voices, numbered 1 to 4, which `Document::addStaff` creates.
   An empty voice draws nothing.

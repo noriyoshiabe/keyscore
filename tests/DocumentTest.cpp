@@ -251,3 +251,22 @@ TEST_F(DocumentTest, TuningAndNotationCoverTheWholePiece)
     EXPECT_EQ(staff->notation, StaffNotation::Both);
     EXPECT_EQ(observer->notified.back(), (ChangeSet{{0, 1}, std::nullopt}));
 }
+
+TEST_F(DocumentTest, PartsAreInsertedMovedAndRemoved)
+{
+    auto above = std::make_shared<Part>();
+    auto below = std::make_shared<Part>();
+    document.insertPart(above, 0);
+    document.addPart(below);
+    EXPECT_EQ(document.parts, (std::vector{above, part, below}));
+
+    document.movePart(above, 2);
+    EXPECT_EQ(document.parts, (std::vector{part, below, above}));
+
+    document.removePart(below);
+    EXPECT_EQ(document.parts, (std::vector{part, above}));
+
+    document.notify();
+    ASSERT_EQ(observer->notified.size(), 1u);
+    EXPECT_EQ(observer->notified[0], (ChangeSet{Fraction::zero(), std::nullopt}));
+}

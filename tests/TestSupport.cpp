@@ -192,7 +192,7 @@ std::string describe(const Document &document)
         std::format_to(out, "barline {} {}\n", time, barline->barline);
     }
     for (auto &part : document.parts) {
-        std::format_to(out, "part {}", part->octaveTransposition);
+        std::format_to(out, "part \"{}\" \"{}\" {}", part->name, part->shortName, part->octaveTransposition);
         for (auto &pitch : part->tuning) {
             std::format_to(out, " {}{}{}", pitch.step, pitch.alter, pitch.octave);
         }

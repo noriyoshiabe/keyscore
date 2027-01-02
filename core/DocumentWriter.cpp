@@ -156,6 +156,13 @@ std::expected<MNX::Part, std::string> DocumentWriter::writePart(const Part &part
     MNX::Part mnxPart;
     mnxPart.measures.resize(measureCount);
 
+    if (!part.name.empty()) {
+        mnxPart.name = part.name;
+    }
+    if (!part.shortName.empty()) {
+        mnxPart.shortName = part.shortName;
+    }
+
     // MNX numbers the staves from 1, and leaves the number out where a part has one staff.
     auto hasStaves = 1 < part.staffs.size();
     if (hasStaves) {

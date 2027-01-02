@@ -359,6 +359,8 @@ template <>
 struct nlohmann::adl_serializer<MNX::Part> {
     static void from_json(const nlohmann::json &j, auto &v)
     {
+        v.name = j.value("name", std::optional<std::string>(std::nullopt));
+        v.shortName = j.value("shortName", std::optional<std::string>(std::nullopt));
         v.staves = j.value("staves", std::optional<int>(std::nullopt));
         v.transposition = j.value("transposition", std::optional<MNX::PartTransposition>(std::nullopt));
         // The vendor data of others is not read, and is lost on save.
@@ -368,6 +370,10 @@ struct nlohmann::adl_serializer<MNX::Part> {
 
     static void to_json(nlohmann::json &j, const auto &v)
     {
+        if (v.name)
+            j["name"] = v.name.value();
+        if (v.shortName)
+            j["shortName"] = v.shortName.value();
         if (v.staves)
             j["staves"] = v.staves.value();
         if (v.transposition)

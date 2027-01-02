@@ -387,6 +387,7 @@ std::expected<void, std::string> DocumentParser::parsePart(const MNX::Part &mnxP
     part->id = ID::generate();
 
     document.addPart(part);
+    document.setPartName(part, mnxPart.name.value_or(""), mnxPart.shortName.value_or(""));
 
     auto staves = mnxPart.staves.value_or(1);
     if (!between(staves, 1, 16)) {

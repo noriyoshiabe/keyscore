@@ -5,6 +5,7 @@
 #include "Type.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <expected>
 #include <filesystem>
 #include <iterator>
@@ -243,7 +244,31 @@ void Document::setMinimumMeasureCount(int count)
 
 void Document::addPart(std::shared_ptr<Part> part)
 {
-    parts.push_back(part);
+    insertPart(std::move(part), parts.size());
+}
+
+void Document::insertPart(std::shared_ptr<Part> part, std::size_t index)
+{
+    parts.insert(parts.begin() + static_cast<std::ptrdiff_t>(index), std::move(part));
+    recordChange({Fraction::zero(), std::nullopt});
+}
+
+void Document::removePart(std::shared_ptr<Part> part)
+{
+    std::erase(parts, part);
+    recordChange({Fraction::zero(), std::nullopt});
+}
+
+void Document::movePart(std::shared_ptr<Part> part, std::size_t index)
+{
+    std::erase(parts, part);
+    insertPart(std::move(part), index);
+}
+
+void Document::setPartName(std::shared_ptr<Part> part, std::string name, std::string shortName)
+{
+    part->name = std::move(name);
+    part->shortName = std::move(shortName);
     recordChange({Fraction::zero(), std::nullopt});
 }
 
@@ -257,6 +282,12 @@ void Document::addStaff(std::shared_ptr<Part> part, std::shared_ptr<Staff> staff
         staff->voices.push_back(voice);
     }
     part->staffs.push_back(staff);
+    recordChange({Fraction::zero(), std::nullopt});
+}
+
+void Document::removeStaff(std::shared_ptr<Staff> staff)
+{
+    std::erase(staff->parent.lock()->staffs, staff);
     recordChange({Fraction::zero(), std::nullopt});
 }
 

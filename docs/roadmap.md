@@ -359,7 +359,7 @@ Step 18 is split in five.
 
 Step 19 is split in five.
 
-## 19a. Parts in the model and in MNX
+## 19a. Parts in the model and in MNX (done)
 
 - A name and a short name on a part, read and written as `name` and `shortName` of MNX.
 - Methods of `Document` to add a part at a place, to remove one and to move one.

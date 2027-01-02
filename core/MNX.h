@@ -172,6 +172,8 @@ struct MNX {
     };
 
     struct Part {
+        std::optional<std::string> name;
+        std::optional<std::string> shortName;
         // One when not given.
         std::optional<int> staves;
         std::optional<PartTransposition> transposition;

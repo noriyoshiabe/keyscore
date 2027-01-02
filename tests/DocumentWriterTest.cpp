@@ -347,3 +347,16 @@ TEST(DocumentWriterTest, TablatureReadsBack)
     EXPECT_EQ(test::describe(*reloaded), test::describe(*document));
     EXPECT_EQ(test::mnx(*reloaded), test::mnx(*document));
 }
+
+TEST(DocumentWriterTest, NamesOfPartsReadBack)
+{
+    auto document = Document::newDocument();
+    EXPECT_FALSE(write(document).parts[0].name);
+    EXPECT_FALSE(write(document).parts[0].shortName);
+
+    document.setPartName(document.parts[0], "Guitar", "Gt.");
+    auto reloaded = test::reloaded(document);
+    ASSERT_TRUE(reloaded) << reloaded.error();
+    EXPECT_EQ(reloaded->parts[0]->name, "Guitar");
+    EXPECT_EQ(reloaded->parts[0]->shortName, "Gt.");
+}
