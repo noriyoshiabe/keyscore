@@ -364,7 +364,7 @@ Step 19 is split in five.
 - A name and a short name on a part, read and written as `name` and `shortName` of MNX.
 - Methods of `Document` to add a part at a place, to remove one and to move one.
 
-## 19b. The start of a system
+## 19b. The start of a system (done)
 
 - A line at the left of each system that joins all staves.
 - A brace for the staves of a keyboard, and a bracket for a five-line staff with its tab staff.

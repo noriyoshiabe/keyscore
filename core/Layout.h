@@ -140,6 +140,24 @@ struct TupletBracket {
     bool numberOnly = false;
 };
 
+// What joins the rows of a part at the start of a system.
+// See docs/decisions/0077-start-of-a-system.md.
+enum class PartSymbol {
+    None,
+    // For a five-line staff with its tab staff.
+    Bracket,
+    // For the staves of a keyboard.
+    Brace,
+};
+
+// What stands left of the rows of a part in a system.
+struct PartStart {
+    PartSymbol symbol = PartSymbol::None;
+    // The top line of the first row and the bottom line of the last, in the coordinates of the system.
+    float top = 0;
+    float bottom = 0;
+};
+
 // A page, with its bBox from the origin to its size.
 class PageLayout : public Layout {
 public:
@@ -152,6 +170,10 @@ public:
     std::vector<Curve> ties;
     std::vector<Curve> slurs;
     std::vector<TupletBracket> tuplets;
+    // The parts in score order.
+    std::vector<PartStart> partStarts;
+    // The space left of the staves for the part starts.
+    float indent = 0;
 
     std::string name() const override;
 
@@ -160,10 +182,10 @@ public:
     // The digits of the number side by side, or an empty size without a number.
     Size tupletNumberSize(int number) const;
 
-    // Multiplies the distances between the columns of all measures by one factor, so that the system becomes `width` wide.
+    // Multiplies the distances between the columns of all measures by one factor, so that the system becomes `width` wide with its indent.
     // A system that is too wide shrinks, down to no free space at all.
     void justify(float width);
-    // Places the header, the measures and the courtesy key signature side by side and fits bBox around them.
+    // Places the header, the measures and the courtesy key signature side by side after the indent, and fits bBox around them.
     void arrange();
     // Grows bBox over the ties, the slurs and the tuplet brackets, which the connectors add after arrange.
     void fitConnections();
@@ -174,6 +196,12 @@ public:
     float headerRight() const;
     float right() const;
     void draw(DrawContext &dc) const override;
+
+    // The space that the part starts take left of the staves.
+    static float indentFor(LayoutContext &ctx, const std::vector<PartStart> &partStarts);
+
+private:
+    void drawPartStart(DrawContext &dc, const PartStart &partStart) const;
 };
 
 // A layout whose staves share columns of elements: a measure or a system header.
@@ -200,6 +228,8 @@ public:
     int measureNumber;
 
     std::string name() const override;
+    // Draws the barlines between the rows of a part. The rows draw their own.
+    void draw(DrawContext &dc) const override;
 };
 
 // The clef and the key signature of each staff at the start of a system.

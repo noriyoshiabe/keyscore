@@ -59,4 +59,6 @@ public:
     float slurEndpointThickness();
     float slurMidpointThickness();
     float tupletBracketThickness();
+    float bracketThickness();
+    float thinBarlineThickness();
 };

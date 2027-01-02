@@ -249,7 +249,10 @@ graph LR
    Its row of a tab staff is empty, and only the lines go on there.
    See `docs/decisions/0020-key-changes.md`.
 7. Each line becomes a `SystemLayout`: the header of its first measure, then its measures, and the courtesy key signature if it has one.
-   `SystemLayout::justify` multiplies the distances of every line but the last by one factor, so the line fills the width between the page margins.
+   They stand after an indent, in which the system draws the `PartStart` of each part: a brace or a bracket.
+   The system also draws the line that joins its rows, and `MeasureLayout` the pieces of the barlines between the rows of a part.
+   See `docs/decisions/0077-start-of-a-system.md`.
+   `SystemLayout::justify` multiplies the distances of every line but the last by one factor, so the line fills the width between the page margins with its indent.
    `SystemLayout::arrange` places the header and the measures side by side.
    The rows of the staves of a measure stand one under the other, each 6 staff spaces under the bottom line of the row above.
    The tab staff of a staff in `Both` stands 5 staff spaces under its five-line staff.

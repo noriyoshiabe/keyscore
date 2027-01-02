@@ -621,7 +621,7 @@ TEST(SnapshotTest, KeyChanges)
     document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(5, 1), int16_t(0)));
     document.notify();
 
-    auto controller = test::makeController(std::move(document), {800, 1000});
+    auto controller = test::makeController(std::move(document), {815, 1000});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "key-changes"));
     expectSameAfterSaving(*controller, "key-changes");
 }
@@ -754,7 +754,7 @@ TEST(SnapshotTest, TabStaves)
     document.setKeySignature(std::make_shared<KeySignature>(ID::generate(), Fraction(4, 1), int16_t(2)));
     document.notify();
 
-    auto controller = test::makeController(std::move(document), {800, 1100});
+    auto controller = test::makeController(std::move(document), {810, 1100});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "tab-staves"));
     expectSameAfterSaving(*controller, "tab-staves");
 }
@@ -980,3 +980,34 @@ INSTANTIATE_TEST_SUITE_P(W3C, MNXSnapshotTest,
                              }
                              return name;
                          });
+
+TEST(SnapshotTest, StartOfASystem)
+{
+    // A melody over a piano and a guitar: a brace, a bracket, and barlines through the rows of each part.
+    auto document = Document::newDocument();
+    auto melody = document.parts[0]->staffs[0];
+
+    auto piano = std::make_shared<Part>();
+    piano->id = ID::generate();
+    document.addPart(piano);
+    for (auto [sign, staffPosition] : {std::pair(ClefSign::G, -2), std::pair(ClefSign::F, 2)}) {
+        auto staff = std::make_shared<Staff>();
+        staff->id = ID::generate();
+        document.addStaff(piano, staff);
+        document.setClef(staff, std::make_shared<ClefEvent>(ID::generate(), Fraction::zero(), sign, staffPosition));
+    }
+
+    auto guitar = test::addTabPart(document, GuitarTuning, StaffNotation::Both);
+    document.setClef(guitar, std::make_shared<ClefEvent>(ID::generate(), Fraction::zero(), ClefSign::G, -2));
+
+    for (int i = 0; i < 6 * 4; ++i) {
+        insertQuarterNote(document, melody->voices[0], {i, 4}, NoteStep::A, 4);
+    }
+    document.setBarline(std::make_shared<Barline>(ID::generate(), Fraction(2, 1), BarlineType::_double));
+    document.setBarline(std::make_shared<Barline>(ID::generate(), Fraction(5, 1), BarlineType::final));
+    document.notify();
+
+    auto controller = test::makeController(std::move(document), {800, 1100});
+    EXPECT_TRUE(test::matchesSnapshot(*controller, "start-of-a-system"));
+    expectSameAfterSaving(*controller, "start-of-a-system");
+}

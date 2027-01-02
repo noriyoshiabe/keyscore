@@ -264,3 +264,13 @@ float LayoutContext::tupletBracketThickness()
 {
     return font->engravingDefaults.tupletBracketThickness;
 }
+
+float LayoutContext::bracketThickness()
+{
+    return font->engravingDefaults.bracketThickness;
+}
+
+float LayoutContext::thinBarlineThickness()
+{
+    return font->engravingDefaults.thinBarlineThickness;
+}

@@ -15,6 +15,9 @@
 using json = nlohmann::json;
 
 enum class GlyphID : char32_t {
+    brace = 0xE000,
+    bracketTop = 0xE003,
+    bracketBottom = 0xE004,
     gClef = 0xE050,
     cClef = 0xE05C,
     fClef = 0xE062,
@@ -92,6 +95,9 @@ struct GlyphName {
 #define Entry(id) { GlyphID::id, #id }
 
 inline const GlyphName GlyphNames[] = {
+    Entry(brace),
+    Entry(bracketTop),
+    Entry(bracketBottom),
     Entry(gClef),
     Entry(cClef),
     Entry(fClef),
@@ -203,6 +209,7 @@ struct EngravingDefaults {
     float slurEndpointThickness;
     float slurMidpointThickness;
     float tupletBracketThickness;
+    float bracketThickness;
 };
 
 struct GlyphsWithAnchors {

@@ -9,7 +9,7 @@ public:
         float width;
         // The width when the measure starts a line, where the system header shows its key change.
         float widthAtLineStart;
-        // The width of the system header when a line starts with this measure.
+        // The width of the system header when a line starts with this measure, with the indent before it.
         float headerWidth;
         // The width of the courtesy key signature at the end of a line before this measure, or 0 when it has no key change.
         float courtesyWidth = 0;

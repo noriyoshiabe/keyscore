@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdlib>
 #include <format>
 #include <functional>
@@ -18,6 +19,7 @@
 #include <memory>
 #include <optional>
 #include <ranges>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -128,6 +130,33 @@ BBox curveBox(const Curve &curve, float depth, float endpoint)
 constexpr float TieDepth = 0.5;
 constexpr float TupletHookLength = 0.6;
 
+// The space between the symbol of a part and the line at the start of the system.
+constexpr float PartSymbolGap = 0.4;
+// How far a bracket goes past the outer lines of its staves, before its tips.
+constexpr float BracketOverhang = 0.25;
+
+// The brace is drawn for one staff, 4 staff spaces high, and grows with the height of its staves.
+float braceScale(const Glyph &brace, const PartStart &partStart)
+{
+    return (partStart.top - partStart.bottom) / brace.bBox.height();
+}
+
+float symbolWidth(LayoutContext &ctx, const PartStart &partStart)
+{
+    switch (partStart.symbol) {
+    case PartSymbol::None:
+        return 0;
+    case PartSymbol::Bracket:
+        return ctx.bracketThickness() + PartSymbolGap;
+    case PartSymbol::Brace:
+        {
+            auto &brace = ctx.font->glyphs.at(GlyphID::brace);
+            return brace.bBox.width() * braceScale(brace, partStart) + PartSymbolGap;
+        }
+    }
+    throw std::logic_error("Unknown PartSymbol");
+}
+
 // A longer slur bows deeper, within limits that keep short slurs visible and long ones flat.
 float slurDepth(const Curve &slur)
 {
@@ -215,7 +244,7 @@ void SystemLayout::justify(float width)
     }
 
     float factor = 0;
-    auto freeWidth = width - minimumWidth;
+    auto freeWidth = width - indent - minimumWidth;
     while (freeWidth > 0 && !stretching.empty()) {
         float distances = 0;
         float occupied = 0;
@@ -235,7 +264,7 @@ void SystemLayout::justify(float width)
 
 void SystemLayout::arrange()
 {
-    float x = 0;
+    float x = indent;
     bBox = {};
     for (auto &child : children) {
         auto &columns = child->as<ColumnsLayout>();
@@ -243,6 +272,21 @@ void SystemLayout::arrange()
         x += columns.width();
         bBox |= columns.bBox + columns.position;
     }
+    for (auto &partStart : partStarts) {
+        if (partStart.symbol == PartSymbol::Bracket) {
+            auto tip = BracketOverhang + ctx->font->glyphs.at(GlyphID::bracketTop).bBox.height();
+            bBox |= BBox{{0, partStart.bottom - tip}, {indent, partStart.top + tip}};
+        }
+    }
+}
+
+float SystemLayout::indentFor(LayoutContext &ctx, const std::vector<PartStart> &partStarts)
+{
+    float width = 0;
+    for (auto &partStart : partStarts) {
+        width = std::max(width, symbolWidth(ctx, partStart));
+    }
+    return width;
 }
 
 float SystemLayout::topLine() const
@@ -316,6 +360,53 @@ void SystemLayout::draw(DrawContext &dc) const
     for (auto &tuplet : tuplets) {
         drawTuplet(dc, tuplet);
     }
+
+    // The line that joins all rows. A system of one row has none.
+    if (1 < children.front()->children.size()) {
+        dc.save();
+        auto thickness = ctx->thinBarlineThickness();
+        auto capExtra = ctx->staffLineThickness() / 2;
+        dc.setStrokeWidth(thickness);
+        dc.strokeLine({indent + thickness / 2, bottomLine() - capExtra}, {indent + thickness / 2, topLine() + capExtra});
+        dc.restore();
+    }
+    for (auto &partStart : partStarts) {
+        drawPartStart(dc, partStart);
+    }
+}
+
+void SystemLayout::drawPartStart(DrawContext &dc, const PartStart &partStart) const
+{
+    auto left = indent - symbolWidth(*ctx, partStart);
+    switch (partStart.symbol) {
+    case PartSymbol::None:
+        return;
+    case PartSymbol::Bracket:
+        {
+            auto thickness = ctx->bracketThickness();
+            auto top = partStart.top + BracketOverhang;
+            auto bottom = partStart.bottom - BracketOverhang;
+            dc.save();
+            dc.setStrokeWidth(thickness);
+            dc.strokeLine({left + thickness / 2, bottom}, {left + thickness / 2, top});
+            dc.restore();
+            dc.fillGlyphAt(ctx->font->glyphs.at(GlyphID::bracketTop), {left, top});
+            dc.fillGlyphAt(ctx->font->glyphs.at(GlyphID::bracketBottom), {left, bottom});
+            return;
+        }
+    case PartSymbol::Brace:
+        {
+            auto &brace = ctx->font->glyphs.at(GlyphID::brace);
+            auto scale = braceScale(brace, partStart);
+            dc.save();
+            dc.translate({left, partStart.bottom});
+            dc.scale({scale, scale});
+            dc.fillGlyphAt(brace, {-brace.bBox.SW.x, -brace.bBox.SW.y});
+            dc.restore();
+            return;
+        }
+    }
+    throw std::logic_error("Unknown PartSymbol");
 }
 
 // The number stands in a gap in the middle of the bracket, centered on its line.
@@ -424,6 +515,32 @@ void ColumnsLayout::centerInMeasure(Layout &element) const
 std::string MeasureLayout::name() const
 {
     return "MeasureLayout";
+}
+
+void MeasureLayout::draw(DrawContext &dc) const
+{
+    dc.save();
+    for (std::size_t i = 0; i + 1 < children.size(); ++i) {
+        auto &above = children[i]->as<StaffLayout>();
+        auto &below = children[i + 1]->as<StaffLayout>();
+        if (above.partIndex != below.partIndex) {
+            continue;
+        }
+        auto top = above.position.y + above.bottomLine();
+        auto bottom = below.position.y + below.topLine();
+        for (auto &element : above.children) {
+            if (!element->is<BarlineLayout>()) {
+                continue;
+            }
+            auto left = element->as<BarlineLayout>().origin().x;
+            for (auto [x, thickness] : ctx->barlineLines(element->as<BarlineLayout>().barline->barline)) {
+                dc.setStrokeWidth(thickness);
+                auto center = left + x + thickness / 2;
+                dc.strokeLine({center, bottom}, {center, top});
+            }
+        }
+    }
+    dc.restore();
 }
 
 std::string SystemHeaderLayout::name() const

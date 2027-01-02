@@ -171,6 +171,24 @@ std::optional<int> writtenAlter(const ContextResolver &resolver, const Staff &st
     return note.pitch.alter;
 }
 
+// The starts of the parts next to the rows of `header`, in score order.
+std::vector<PartStart> partStartsOf(const SystemHeaderLayout &header, const Document &document)
+{
+    std::vector<PartStart> partStarts(document.parts.size());
+    for (auto &child : header.children) {
+        auto &row = child->as<StaffLayout>();
+        auto &partStart = partStarts.at(row.partIndex);
+        if (row.staffIndex == 0 && row.rowIndex == 0) {
+            partStart.top = row.position.y + row.topLine();
+        }
+        else {
+            partStart.symbol = row.staffIndex == 0 ? PartSymbol::Bracket : PartSymbol::Brace;
+        }
+        partStart.bottom = row.position.y + row.bottomLine();
+    }
+    return partStarts;
+}
+
 }
 
 PageFormat PageFormat::a4()
@@ -233,8 +251,10 @@ std::shared_ptr<Layout> LayoutInflater::inflate(const PageFormat &pageFormat)
         }
         courtesies.push_back(courtesy);
 
+        auto indent = SystemLayout::indentFor(*ctx, partStartsOf(*header, *ctx->document));
+
         // A measure or a header from the cache may still be stretched for the line it was in before.
-        widths.push_back({measureLayout->widthAt(1), measureLayoutAtLineStart->widthAt(1), header->widthAt(1), courtesy ? courtesy->width() : 0});
+        widths.push_back({measureLayout->widthAt(1), measureLayoutAtLineStart->widthAt(1), indent + header->widthAt(1), courtesy ? courtesy->width() : 0});
     }
 
     measureLayoutCache.endRun();
@@ -261,6 +281,8 @@ std::shared_ptr<Layout> LayoutInflater::inflate(const PageFormat &pageFormat)
 
         auto system = std::make_shared<SystemLayout>();
         system->ctx = ctx;
+        system->partStarts = partStartsOf(*headers[start], *ctx->document);
+        system->indent = SystemLayout::indentFor(*ctx, system->partStarts);
         headers[start]->parent = system;
         system->children.push_back(headers[start]);
         for (auto i = start; i < end; ++i) {
