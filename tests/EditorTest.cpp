@@ -1,6 +1,7 @@
 #include "core/Editor.h"
 #include "core/Cursor.h"
 #include "core/Document.h"
+#include "core/Instrument.h"
 #include "core/PitchSpelling.h"
 #include "core/Tuning.h"
 #include "core/Type.h"
@@ -459,4 +460,166 @@ TEST(EditorTest, CycleNotationKeepsATuning)
 
     editor->undo();
     EXPECT_EQ(part->tuning, Bass4Tuning.tuning);
+}
+
+TEST(EditorTest, AddPartPutsItNextToThePartOfTheCursor)
+{
+    auto editor = makeEditor();
+    auto &parts = editor->document->parts;
+    auto first = parts[0];
+    enter(*editor, NoteStep::C);
+
+    editor->addPart(Guitar, 1);
+    ASSERT_EQ(parts.size(), 2u);
+    auto guitar = parts[1];
+    EXPECT_EQ(guitar->name, "Guitar");
+    EXPECT_EQ(guitar->tuning, GuitarTuning.tuning);
+    EXPECT_EQ(guitar->octaveTransposition, -1);
+    EXPECT_EQ(guitar->staffs[0]->notation, StaffNotation::Both);
+    EXPECT_EQ(editor->cursor, (Cursor{.part = 1, .time = {1, 4}}));
+
+    editor->addPart(Keyboard, -1);
+    ASSERT_EQ(parts.size(), 3u);
+    EXPECT_EQ(parts[0], first);
+    EXPECT_EQ(parts[2], guitar);
+    ASSERT_EQ(parts[1]->staffs.size(), 2u);
+    EXPECT_EQ(parts[1]->staffs[1]->clefEvents.begin()->second->sign, ClefSign::F);
+    EXPECT_EQ(editor->cursor.part, 1);
+
+    // The notes entered in a new part come back with it.
+    enter(*editor, NoteStep::D);
+    editor->undo();
+    editor->undo();
+    EXPECT_EQ(parts, (std::vector{first, guitar}));
+    EXPECT_EQ(editor->cursor.part, 1);
+    editor->redo();
+    editor->redo();
+    EXPECT_EQ(steps(*parts[1]->staffs[0]->voices[0]), std::vector{NoteStep::D});
+}
+
+TEST(EditorTest, RemovePartKeepsTheMeasures)
+{
+    auto editor = makeEditor();
+    auto &document = *editor->document;
+    EXPECT_FALSE(editor->removePart());
+
+    editor->addPart(Vocals, 1);
+    editor->noteValue({{1, 1}, NoteValueBase::whole, 0});
+    enter(*editor, NoteStep::C);
+    enter(*editor, NoteStep::D);
+    editor->select(editor->cursorVoice()->events.begin()->second->id);
+    auto cursor = editor->cursor;
+    ASSERT_EQ(document.measureCount(), 2);
+
+    EXPECT_TRUE(editor->removePart());
+    EXPECT_EQ(document.parts.size(), 1u);
+    EXPECT_EQ(document.measureCount(), 2);
+    EXPECT_EQ(editor->cursor.part, 0);
+    EXPECT_TRUE(editor->selectedIDs.empty());
+
+    editor->undo();
+    EXPECT_EQ(document.parts.size(), 2u);
+    EXPECT_EQ(document.minimumMeasureCount(), 1);
+    EXPECT_EQ(editor->cursor, cursor);
+    EXPECT_EQ(editor->selectedIDs.size(), 1u);
+}
+
+TEST(EditorTest, MovePartTakesTheCursorAlong)
+{
+    auto editor = makeEditor();
+    auto &parts = editor->document->parts;
+    auto first = parts[0];
+    editor->addPart(Vocals, 1);
+    auto vocals = parts[1];
+
+    editor->movePart(-1);
+    EXPECT_EQ(parts, (std::vector{vocals, first}));
+    EXPECT_EQ(editor->cursor.part, 0);
+    // Nothing is above.
+    editor->movePart(-1);
+    EXPECT_EQ(parts, (std::vector{vocals, first}));
+
+    editor->undo();
+    EXPECT_EQ(parts, (std::vector{first, vocals}));
+    EXPECT_EQ(editor->cursor.part, 1);
+}
+
+TEST(EditorTest, SetInstrumentGivesTheNotesStringsAndUndoTakesThemBack)
+{
+    auto editor = makeEditor();
+    auto &part = *editor->document->parts[0];
+    enter(*editor, NoteStep::C);
+    enter(*editor, NoteStep::G);
+    auto tabs = [&] {
+        std::vector<std::optional<TabPosition>> result;
+        for (auto &[time, event] : part.staffs[0]->voices[0]->events) {
+            result.push_back(event->as<NoteEvent>().notes[0]->tab);
+        }
+        return result;
+    };
+    using Tabs = std::vector<std::optional<TabPosition>>;
+
+    EXPECT_TRUE(editor->setInstrument(Guitar));
+    EXPECT_EQ(part.name, "Guitar");
+    EXPECT_EQ(part.staffs[0]->notation, StaffNotation::Both);
+    EXPECT_EQ(tabs(), (Tabs{TabPosition{5, 3}, TabPosition{3, 0}}));
+
+    // The instrument that the part already has adds no undo step.
+    EXPECT_TRUE(editor->setInstrument(Guitar));
+    editor->undo();
+    EXPECT_EQ(part.name, "");
+    EXPECT_TRUE(part.tuning.empty());
+    EXPECT_EQ(part.octaveTransposition, 0);
+    EXPECT_EQ(part.staffs[0]->notation, StaffNotation::Standard);
+    EXPECT_EQ(tabs(), (Tabs{std::nullopt, std::nullopt}));
+}
+
+TEST(EditorTest, ATuningKeepsThePitchesAndTheStringsThatPlayThem)
+{
+    auto editor = makeEditor();
+    auto &part = *editor->document->parts[0];
+    ASSERT_TRUE(editor->setInstrument(Guitar));
+    editor->document->setNotation(part.staffs[0], StaffNotation::Tab);
+    editor->cursor.string = 6;
+    ASSERT_TRUE(editor->beginFretChord(3));
+    editor->finishChord();
+    auto &note = *editor->chordBeforeCursor()->notes[0];
+    auto pitch = note.pitch;
+
+    EXPECT_TRUE(editor->setInstrument(GuitarDropD));
+    EXPECT_EQ(note.pitch, pitch);
+    EXPECT_EQ(note.tab, (TabPosition{6, 5}));
+    // The notation chosen for the staff stays.
+    EXPECT_EQ(part.staffs[0]->notation, StaffNotation::Tab);
+
+    EXPECT_TRUE(editor->setInstrument(Vocals));
+    EXPECT_FALSE(note.tab);
+    EXPECT_EQ(part.staffs[0]->notation, StaffNotation::Standard);
+
+    editor->undo();
+    EXPECT_EQ(note.tab, (TabPosition{6, 5}));
+}
+
+TEST(EditorTest, SetInstrumentAddsAndRemovesStaves)
+{
+    auto editor = makeEditor();
+    auto &part = *editor->document->parts[0];
+    ASSERT_TRUE(editor->setInstrument(Keyboard));
+    ASSERT_EQ(part.staffs.size(), 2u);
+    auto bassStaff = part.staffs[1];
+
+    editor->moveCursorToRow(1);
+    enter(*editor, NoteStep::C);
+    EXPECT_FALSE(editor->setInstrument(Vocals));
+    EXPECT_EQ(part.staffs.size(), 2u);
+
+    editor->undo();
+    EXPECT_TRUE(editor->setInstrument(Vocals));
+    EXPECT_EQ(part.staffs.size(), 1u);
+    EXPECT_EQ(editor->cursor.staff, 0);
+
+    editor->undo();
+    EXPECT_EQ(part.staffs.size(), 2u);
+    EXPECT_EQ(part.staffs[1], bassStaff);
+    EXPECT_EQ(editor->cursor.staff, 1);
 }

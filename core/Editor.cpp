@@ -3,6 +3,7 @@
 #include "Command.h"
 #include "ContextResolver.h"
 #include "Document.h"
+#include "Instrument.h"
 #include "PitchSpelling.h"
 #include "RhythmSpelling.h"
 #include "StringAssignment.h"
@@ -11,13 +12,16 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <expected>
 #include <format>
 #include <iterator>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <set>
 #include <stack>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 #include <tuple>
 #include <utility>
@@ -64,6 +68,16 @@ std::vector<std::shared_ptr<Note>> tiedNotes(const Voice &voice, const std::shar
         notes.push_back(after);
     }
     return notes;
+}
+
+// Whether a part has everything that a change to `instrument` would give it.
+bool isInstrument(const Part &part, const Instrument &instrument)
+{
+    auto hasClef = [](const std::shared_ptr<Staff> &staff, const Instrument::Clef &clef) {
+        auto it = staff->clefEvents.find(Fraction::zero());
+        return it != staff->clefEvents.end() && it->second->sign == clef.sign && it->second->staffPosition == clef.staffPosition;
+    };
+    return part.name == instrument.name && part.shortName == instrument.shortName && part.tuning == instrument.tuning.tuning && part.octaveTransposition == instrument.tuning.octaveTransposition && std::ranges::equal(part.staffs, instrument.clefs, hasClef);
 }
 
 }
@@ -688,6 +702,44 @@ void Editor::setBarline(BarlineType barline)
     }
     auto newBarline = inEffect ? nullptr : std::make_shared<Barline>(ID::generate(), time, barline);
     execute(std::make_shared<BarlineCommand>(*this, time, newBarline));
+}
+
+void Editor::addPart(const Instrument &instrument, int direction)
+{
+    execute(std::make_shared<AddPartCommand>(*this, instrument, 0 < direction ? cursor.part + 1 : cursor.part));
+}
+
+std::expected<void, std::string> Editor::removePart()
+{
+    if (document->parts.size() == 1) {
+        return std::unexpected("the last part cannot be removed");
+    }
+    execute(std::make_shared<RemovePartCommand>(*this));
+    return {};
+}
+
+void Editor::movePart(int direction)
+{
+    auto index = cursor.part + direction;
+    if (0 <= index && index < std::ssize(document->parts)) {
+        execute(std::make_shared<MovePartCommand>(*this, index));
+    }
+}
+
+std::expected<void, std::string> Editor::setInstrument(const Instrument &instrument)
+{
+    auto part = document->parts.at(cursor.part);
+    auto hasNotes = [](const std::shared_ptr<Staff> &staff) {
+        return std::ranges::any_of(staff->voices, [](auto &voice) { return !voice->events.empty(); });
+    };
+    if (std::ranges::any_of(part->staffs | std::views::drop(instrument.clefs.size()), hasNotes)) {
+        return std::unexpected("a staff that would be removed has notes");
+    }
+    if (isInstrument(*part, instrument)) {
+        return {};
+    }
+    execute(std::make_shared<InstrumentCommand>(*this, part, instrument));
+    return {};
 }
 
 // Holding Up or Down repeats the move, and one undo should take back all of it.

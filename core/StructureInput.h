@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Document.h"
+#include "Instrument.h"
 
 #include <expected>
 #include <string>
@@ -12,6 +13,9 @@ enum class StructureField {
     KeySignature,
     Clef,
     Barline,
+    PartBelow,
+    PartAbove,
+    Instrument,
 };
 
 struct TypedTimeSignature {
@@ -34,6 +38,9 @@ std::expected<int, std::string> parseKeySignature(std::string_view keys);
 std::expected<TypedClef, std::string> parseClef(std::string_view keys);
 // "R", "D" or "F".
 std::expected<BarlineType, std::string> parseBarline(std::string_view keys);
+
+// "G" a guitar, "GD" one in drop D, "B" a bass, "B5" one with five strings, "V" vocals or "K" a keyboard.
+std::expected<Instrument, std::string> parseInstrument(std::string_view keys);
 
 // A name for the status bar, such as "Time signature".
 std::string fieldName(StructureField field);

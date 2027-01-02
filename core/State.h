@@ -7,6 +7,7 @@
 #include "Type.h"
 #include "Util.h"
 
+#include <expected>
 #include <map>
 #include <memory>
 #include <optional>
@@ -44,6 +45,7 @@ public:
     virtual std::shared_ptr<State> toggleHold();
     virtual std::shared_ptr<State> toggleSlur();
     virtual std::shared_ptr<State> cycleNotation();
+    virtual std::shared_ptr<State> movePart(int direction);
     virtual std::shared_ptr<State> openField(StructureField field);
 
     // The note key plays its pitch in the octave of the staff.
@@ -114,6 +116,7 @@ public:
     std::shared_ptr<State> moveCursorToVoice(int direction) override;
     // Finishes the chord first, since the open chord must stay the last command.
     std::shared_ptr<State> cycleNotation() override;
+    std::shared_ptr<State> movePart(int direction) override;
     std::shared_ptr<State> openField(StructureField field) override;
 
     std::shared_ptr<State> note(KeyPlace place) override;
@@ -156,7 +159,7 @@ private:
     bool confirmNoteValue();
 };
 
-// A field of the status area is open, for a time signature, a key signature, a clef or a barline.
+// A field of the status area is open, for one of the values of StructureField.
 // Controller passes it the keys as characters, and no other action. See docs/decisions/0060-fields-for-structure.md.
 class FieldState : public State {
 public:
@@ -179,4 +182,5 @@ public:
 private:
     // Puts the value in the document, or sets `error`.
     bool confirmField();
+    std::expected<void, std::string> confirmPart(int direction);
 };

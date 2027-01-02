@@ -91,7 +91,7 @@ graph TD
   See `docs/decisions/0025-slurs-in-voices.md`.
 - A `Part` can have a tuning: the written pitch of each string, from string 1, the highest, down.
   It also has a transposition in octaves, -1 for a guitar or a bass, which sound an octave below how they are written.
-  `core/Tuning.h` has the presets of `docs/tab.md`.
+  `core/Tuning.h` has the presets of `docs/tab.md`, and `core/Instrument.h` the instruments that parts are made from.
   A `Note` can have a tab position, a string and a fret, next to its pitch.
   See `docs/decisions/0048-tab-positions-on-notes.md`.
 - A `Staff` has a notation: `Standard`, `Tab` or `Both`.
@@ -360,13 +360,17 @@ graph LR
   `Controller` keeps the first digit `1` or `2` of a fret as `waitingFret`.
   Before the next key it passes the fret of one or two digits on, and then does the key as usual.
   So `Enter`, `Up` and `Down` confirm the fret first, and `Esc` and `Backspace` only take it back.
-- `Shift` + `M`, `K`, `C` and `B` open a field with `State::openField`, and `FieldState` holds its keys.
+- `Shift` + `M`, `K`, `C`, `B`, `P`, `O` and `I` open a field with `State::openField`, and `FieldState` holds its keys.
   While it is the state, `Controller` passes it the keys as characters, without `keyMap`, so that every key is text.
   `core/StructureInput.h` reads the keys, and `FieldState` calls `Editor::setTimeSignature`, `setKeySignature`, `setClef` or `setBarline`.
   They find the place for the cursor, and put the value there, or remove the one there when the value is already in effect before it.
   See `docs/decisions/0060-fields-for-structure.md`.
   `TimeSignatureCommand` moves the time signatures, key signatures and barlines after it to the times of their measure numbers in the new time.
   `KeySignatureCommand`, `BarlineCommand` and `ClefCommand` put or remove one at a time.
+  The fields for parts call `Editor::addPart`, `removePart` and `setInstrument`.
+  The last two can refuse, and the field shows why.
+  `AddPartCommand`, `RemovePartCommand`, `MovePartCommand` and `InstrumentCommand` keep the parts and staves that they take out, so that undo and redo bring back the objects that other commands hold.
+  See `docs/decisions/0079-commands-for-parts.md`.
 - `Controller` takes a note key with `Shift` as without it while `ChordState` is the state, so a `Shift` still down from `<` or `>` does not turn it into a command.
 - `NormalState::fret` enters a chord of one note and finishes it at once, unless hold is on.
   `ChordState::fret` adds the note to the open chord, in place of a note on the same string.

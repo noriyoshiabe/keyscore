@@ -2,6 +2,7 @@
 
 #include "Cursor.h"
 #include "Document.h"
+#include "Instrument.h"
 #include "Type.h"
 
 #include <cstddef>
@@ -167,6 +168,92 @@ private:
     int oldOctaveTransposition;
     // The notes of the part that got tab positions with the new tuning.
     std::vector<std::shared_ptr<Note>> placedNotes;
+};
+
+// Adds a part for an instrument at an index, and moves the cursor to its first staff.
+class AddPartCommand : public Command {
+public:
+    AddPartCommand(Editor &editor, const Instrument &instrument, int index);
+
+    void execute(Editor &editor) override;
+    void undo(Editor &editor) override;
+    // The later commands hold the staves and the voices of the part, so the same part comes back.
+    void redo(Editor &editor) override;
+
+    std::string description() const override;
+
+private:
+    std::shared_ptr<Part> part;
+    Instrument instrument;
+    int index;
+    Cursor cursor;
+};
+
+// Removes the part of the cursor. The piece keeps its measures, also those that only this part reached.
+class RemovePartCommand : public Command {
+public:
+    RemovePartCommand(Editor &editor);
+
+    void execute(Editor &editor) override;
+    void undo(Editor &editor) override;
+
+    std::string description() const override;
+
+private:
+    std::shared_ptr<Part> part;
+    std::unordered_set<ID> selectedIDs;
+    Cursor cursor;
+    int minimumMeasureCount;
+};
+
+// Moves the part of the cursor to another index, with the cursor.
+class MovePartCommand : public Command {
+public:
+    MovePartCommand(Editor &editor, int index);
+
+    void execute(Editor &editor) override;
+    void undo(Editor &editor) override;
+
+    std::string description() const override;
+
+private:
+    std::shared_ptr<Part> part;
+    int index;
+    Cursor cursor;
+};
+
+// Changes a part to another instrument. The notes keep their written pitches.
+// A note stays on its string if the string plays it in the new tuning, and gets a string again otherwise.
+class InstrumentCommand : public Command {
+public:
+    InstrumentCommand(Editor &editor, std::shared_ptr<Part> part, const Instrument &instrument);
+
+    void execute(Editor &editor) override;
+    void undo(Editor &editor) override;
+
+    std::string description() const override;
+
+private:
+    struct OldStaff {
+        std::shared_ptr<Staff> staff;
+        StaffNotation notation;
+        std::shared_ptr<ClefEvent> clef;
+    };
+
+    std::shared_ptr<Part> part;
+    Instrument instrument;
+    std::unordered_set<ID> selectedIDs;
+    Cursor cursor;
+    // The staves with the instrument, of which those that the part did not have are new.
+    std::vector<std::shared_ptr<Staff>> staffs;
+    std::vector<std::shared_ptr<ClefEvent>> clefs;
+
+    std::string oldName;
+    std::string oldShortName;
+    std::vector<Pitch> oldTuning;
+    int oldOctaveTransposition;
+    std::vector<OldStaff> oldStaffs;
+    std::vector<std::pair<std::shared_ptr<Note>, std::optional<TabPosition>>> oldTabs;
 };
 
 // Puts a time signature at the start of a measure, in place of the one there, or removes the one there when `timeSignature` is null.

@@ -175,7 +175,8 @@ They do not change when other notes change.
 - A note that no string can play gets no tab position.
 - While a chord is open, its strings are chosen again whenever a note is added, taken out or moved.
   A note entered by fret keeps its string, and so does a note tied from the chord before, as `Tab` enters it.
-- A part that gets a tuning, such as by the debug key of the notation, gives strings to the notes that it has.
+- A part that gets a tuning gives strings to the notes that it has.
+- With another tuning, a note stays on its string if the string plays its pitch, and gets a string again otherwise (`docs/decisions/0079-commands-for-parts.md`).
 
 ## Saving
 

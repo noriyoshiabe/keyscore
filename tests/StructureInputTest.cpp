@@ -64,3 +64,16 @@ TEST(StructureInputTest, ReadsABarlineByItsLetter)
     EXPECT_FALSE(parseBarline("DD"));
     EXPECT_FALSE(parseBarline(""));
 }
+
+TEST(StructureInputTest, ReadsAnInstrumentByItsLetters)
+{
+    EXPECT_EQ(parseInstrument("G")->name, "Guitar");
+    EXPECT_EQ(parseInstrument("GD")->tuning.name, "Guitar, drop D");
+    EXPECT_EQ(parseInstrument("B")->tuning.tuning.size(), 4u);
+    EXPECT_EQ(parseInstrument("B5")->tuning.tuning.size(), 5u);
+    EXPECT_EQ(parseInstrument("V")->clefs.size(), 1u);
+    EXPECT_EQ(parseInstrument("K")->clefs.size(), 2u);
+    for (auto keys : {"", "-", "D", "G5", "VV"}) {
+        EXPECT_FALSE(parseInstrument(keys)) << keys;
+    }
+}

@@ -3,6 +3,7 @@
 #include "Cursor.h"
 #include "Document.h"
 #include "Editor.h"
+#include "Instrument.h"
 #include "PitchSpelling.h"
 #include "StringAssignment.h"
 #include "Tuning.h"
@@ -48,6 +49,47 @@ std::string notesText(const std::vector<std::shared_ptr<Note>> &notes)
 std::string place(const Cursor &cursor, Fraction time)
 {
     return std::format("part {}, staff {}, voice {}, time {}", cursor.part + 1, cursor.staff + 1, cursor.voice + 1, time);
+}
+
+template <typename T>
+std::shared_ptr<T> at(const std::map<Fraction, std::shared_ptr<T>> &changes, Fraction time)
+{
+    auto it = changes.find(time);
+    return it == changes.end() ? nullptr : it->second;
+}
+
+std::shared_ptr<Staff> makeStaff()
+{
+    auto staff = std::make_shared<Staff>();
+    staff->id = ID::generate();
+    return staff;
+}
+
+std::shared_ptr<ClefEvent> makeClefAtStart(const Instrument::Clef &clef)
+{
+    return std::make_shared<ClefEvent>(ClefEvent{.id = ID::generate(), .time = Fraction::zero(), .sign = clef.sign, .staffPosition = clef.staffPosition});
+}
+
+// Band scores write a guitar and a bass with both staves.
+StaffNotation usualNotation(const Instrument &instrument)
+{
+    return instrument.tuning.tuning.empty() ? StaffNotation::Standard : StaffNotation::Both;
+}
+
+// The note events of a part, each voice in order of time.
+std::vector<std::shared_ptr<NoteEvent>> chordsOf(const Part &part)
+{
+    std::vector<std::shared_ptr<NoteEvent>> chords;
+    for (auto &staff : part.staffs) {
+        for (auto &voice : staff->voices) {
+            for (auto &[time, event] : voice->events) {
+                if (event->is<NoteEvent>()) {
+                    chords.push_back(std::static_pointer_cast<NoteEvent>(event));
+                }
+            }
+        }
+    }
+    return chords;
 }
 
 }
@@ -632,6 +674,198 @@ std::string DeleteEventCommand::description() const
     return std::format("Delete {}, {}, at {}", noteEvent ? notesText(noteEvent->notes) : "the event", event->duration, place(cursor, event->time));
 }
 
+AddPartCommand::AddPartCommand(Editor &editor, const Instrument &instrument, int index)
+    : part(std::make_shared<Part>()), instrument(instrument), index(index), cursor(editor.cursor)
+{
+    part->id = ID::generate();
+}
+
+void AddPartCommand::execute(Editor &editor)
+{
+    auto &document = *editor.document;
+    for (auto &clef : instrument.clefs) {
+        auto staff = makeStaff();
+        document.addStaff(part, staff);
+        document.setClef(staff, makeClefAtStart(clef));
+        document.setNotation(staff, usualNotation(instrument));
+    }
+    document.setPartName(part, instrument.name, instrument.shortName);
+    document.setTuning(part, instrument.tuning.tuning);
+    document.setOctaveTransposition(part, instrument.tuning.octaveTransposition);
+    redo(editor);
+}
+
+void AddPartCommand::undo(Editor &editor)
+{
+    editor.document->removePart(part);
+    editor.document->notify();
+    editor.cursor = cursor;
+}
+
+void AddPartCommand::redo(Editor &editor)
+{
+    editor.document->insertPart(part, index);
+    editor.document->notify();
+    editor.cursor = {.part = index, .time = cursor.time};
+}
+
+std::string AddPartCommand::description() const
+{
+    return std::format("Add part {}, {}", index + 1, instrument.name);
+}
+
+RemovePartCommand::RemovePartCommand(Editor &editor)
+    : part(editor.document->parts.at(editor.cursor.part)), selectedIDs(editor.selectedIDs), cursor(editor.cursor), minimumMeasureCount(editor.document->minimumMeasureCount())
+{
+}
+
+void RemovePartCommand::execute(Editor &editor)
+{
+    auto &document = *editor.document;
+    document.setMinimumMeasureCount(document.measureCount());
+    document.removePart(part);
+    document.notify();
+
+    editor.selectedIDs.clear();
+    // The cursor goes to the part that takes the place, or to the one above after the last part.
+    editor.cursor = {.part = std::min(cursor.part, static_cast<int>(document.parts.size()) - 1), .time = cursor.time};
+}
+
+void RemovePartCommand::undo(Editor &editor)
+{
+    auto &document = *editor.document;
+    document.insertPart(part, cursor.part);
+    document.setMinimumMeasureCount(minimumMeasureCount);
+    document.notify();
+
+    editor.selectedIDs = selectedIDs;
+    editor.cursor = cursor;
+}
+
+std::string RemovePartCommand::description() const
+{
+    return std::format("Remove part {}, {}", cursor.part + 1, part->name);
+}
+
+MovePartCommand::MovePartCommand(Editor &editor, int index)
+    : part(editor.document->parts.at(editor.cursor.part)), index(index), cursor(editor.cursor)
+{
+}
+
+void MovePartCommand::execute(Editor &editor)
+{
+    editor.document->movePart(part, index);
+    editor.document->notify();
+    editor.cursor = cursor;
+    editor.cursor.part = index;
+}
+
+void MovePartCommand::undo(Editor &editor)
+{
+    editor.document->movePart(part, cursor.part);
+    editor.document->notify();
+    editor.cursor = cursor;
+}
+
+std::string MovePartCommand::description() const
+{
+    return std::format("Move part {} to {}", cursor.part + 1, index + 1);
+}
+
+InstrumentCommand::InstrumentCommand(Editor &editor, std::shared_ptr<Part> part, const Instrument &instrument)
+    : part(part), instrument(instrument), selectedIDs(editor.selectedIDs), cursor(editor.cursor), oldName(part->name), oldShortName(part->shortName), oldTuning(part->tuning), oldOctaveTransposition(part->octaveTransposition)
+{
+    for (std::size_t i = 0; i < instrument.clefs.size(); ++i) {
+        staffs.push_back(i < part->staffs.size() ? part->staffs[i] : makeStaff());
+        clefs.push_back(makeClefAtStart(instrument.clefs[i]));
+    }
+    for (auto &staff : part->staffs) {
+        oldStaffs.push_back({staff, staff->notation, at(staff->clefEvents, Fraction::zero())});
+    }
+    for (auto &chord : chordsOf(*part)) {
+        for (auto &note : chord->notes) {
+            oldTabs.push_back({note, note->tab});
+        }
+    }
+}
+
+void InstrumentCommand::execute(Editor &editor)
+{
+    auto &document = *editor.document;
+    document.setPartName(part, instrument.name, instrument.shortName);
+    document.setTuning(part, instrument.tuning.tuning);
+    document.setOctaveTransposition(part, instrument.tuning.octaveTransposition);
+
+    while (staffs.size() < part->staffs.size()) {
+        document.removeStaff(part->staffs.back());
+    }
+    for (std::size_t i = 0; i < staffs.size(); ++i) {
+        if (part->staffs.size() <= i) {
+            document.addStaff(part, staffs[i]);
+        }
+        document.setClef(staffs[i], clefs[i]);
+        // A part that had a tuning and has one again keeps the notation that was chosen for it.
+        if (oldTuning.empty() || instrument.tuning.tuning.empty()) {
+            document.setNotation(staffs[i], usualNotation(instrument));
+        }
+    }
+
+    for (auto &[note, tab] : oldTabs) {
+        auto played = tab && tab->string <= std::ssize(part->tuning);
+        document.setTab(note, played ? tabPositionOn(part->tuning, tab->string, note->pitch) : std::nullopt);
+    }
+    if (!part->tuning.empty()) {
+        for (auto &chord : chordsOf(*part)) {
+            auto tabs = chooseStrings(*chord->parent.lock(), chord->time, chord->notes, [](const Note &note) { return note.tab.has_value(); });
+            for (std::size_t i = 0; i < chord->notes.size(); ++i) {
+                document.setTab(chord->notes[i], tabs[i]);
+            }
+        }
+    }
+    document.notify();
+
+    editor.selectedIDs.clear();
+    editor.cursor = cursor;
+    editor.cursor.staff = std::min(cursor.staff, static_cast<int>(staffs.size()) - 1);
+}
+
+void InstrumentCommand::undo(Editor &editor)
+{
+    auto &document = *editor.document;
+    document.setPartName(part, oldName, oldShortName);
+    document.setTuning(part, oldTuning);
+    document.setOctaveTransposition(part, oldOctaveTransposition);
+
+    while (oldStaffs.size() < part->staffs.size()) {
+        document.removeStaff(part->staffs.back());
+    }
+    for (std::size_t i = 0; i < oldStaffs.size(); ++i) {
+        auto &[staff, notation, clef] = oldStaffs[i];
+        if (part->staffs.size() <= i) {
+            document.addStaff(part, staff);
+        }
+        document.setNotation(staff, notation);
+        if (clef) {
+            document.setClef(staff, clef);
+        }
+        else {
+            document.removeClef(staff, Fraction::zero());
+        }
+    }
+    for (auto &[note, tab] : oldTabs) {
+        document.setTab(note, tab);
+    }
+    document.notify();
+
+    editor.selectedIDs = selectedIDs;
+    editor.cursor = cursor;
+}
+
+std::string InstrumentCommand::description() const
+{
+    return std::format("Change {} to {}", oldName.empty() ? "a part" : oldName, instrument.tuning.name.empty() ? instrument.name : instrument.tuning.name);
+}
+
 NotationCommand::NotationCommand(std::shared_ptr<Staff> staff, StaffNotation notation)
     : staff(staff), part(staff->parent.lock()), notation(notation), oldNotation(staff->notation), oldTuning(part->tuning), oldOctaveTransposition(part->octaveTransposition)
 {
@@ -777,13 +1011,6 @@ template <typename T>
 std::map<Fraction, std::shared_ptr<T>> fromTime(const std::map<Fraction, std::shared_ptr<T>> &changes, Fraction time)
 {
     return {changes.lower_bound(time), changes.end()};
-}
-
-template <typename T>
-std::shared_ptr<T> at(const std::map<Fraction, std::shared_ptr<T>> &changes, Fraction time)
-{
-    auto it = changes.find(time);
-    return it == changes.end() ? nullptr : it->second;
 }
 
 template <typename T>

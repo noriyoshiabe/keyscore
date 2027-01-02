@@ -77,6 +77,12 @@ constexpr Action ActionTimeSignatureField = "TimeSignatureField"_Action;
 constexpr Action ActionKeySignatureField = "KeySignatureField"_Action;
 constexpr Action ActionClefField = "ClefField"_Action;
 constexpr Action ActionBarlineField = "BarlineField"_Action;
+constexpr Action ActionPartBelowField = "PartBelowField"_Action;
+constexpr Action ActionPartAboveField = "PartAboveField"_Action;
+constexpr Action ActionInstrumentField = "InstrumentField"_Action;
+
+constexpr Action ActionMovePartUp = "MovePartUp"_Action;
+constexpr Action ActionMovePartDown = "MovePartDown"_Action;
 
 constexpr Action ActionPreviousEvent = "PreviousEvent"_Action;
 constexpr Action ActionNextEvent = "NextEvent"_Action;

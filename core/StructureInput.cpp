@@ -1,6 +1,7 @@
 #include "StructureInput.h"
 
 #include "Document.h"
+#include "Instrument.h"
 
 #include <charconv>
 #include <expected>
@@ -156,6 +157,29 @@ std::expected<BarlineType, std::string> parseBarline(std::string_view keys)
     return std::unexpected(std::format("{} is not a barline", keys));
 }
 
+std::expected<Instrument, std::string> parseInstrument(std::string_view keys)
+{
+    if (keys == "G") {
+        return Guitar;
+    }
+    if (keys == "GD") {
+        return GuitarDropD;
+    }
+    if (keys == "B") {
+        return Bass4;
+    }
+    if (keys == "B5") {
+        return Bass5;
+    }
+    if (keys == "V") {
+        return Vocals;
+    }
+    if (keys == "K") {
+        return Keyboard;
+    }
+    return std::unexpected(std::format("{} is not an instrument", keys));
+}
+
 std::string fieldName(StructureField field)
 {
     switch (field) {
@@ -167,6 +191,12 @@ std::string fieldName(StructureField field)
         return "Clef";
     case StructureField::Barline:
         return "Barline";
+    case StructureField::PartBelow:
+        return "Add a part below";
+    case StructureField::PartAbove:
+        return "Add a part above";
+    case StructureField::Instrument:
+        return "Instrument";
     }
     throw std::logic_error("Unknown StructureField");
 }

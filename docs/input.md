@@ -345,6 +345,35 @@ The notes stay at their times.
 After a new time signature the barlines move, and the notes are written in the new measures.
 The time signatures, key signatures and barlines after it keep their measure numbers.
 
+## Parts
+
+| Keys | Action |
+| --- | --- |
+| `Shift` + `P` | Type an instrument, to add a part below the part of the cursor. |
+| `Shift` + `O` | The same, above the part of the cursor. |
+| `Shift` + `I` | Type an instrument, to change the part of the cursor to it. |
+| `Alt` + `Shift` + `Up` / `Down` | Move the part of the cursor above the part before / below the part after. |
+
+The fields work as those for time signatures do.
+See `docs/decisions/0079-commands-for-parts.md`.
+
+| Typed | Instrument | Staves |
+| --- | --- | --- |
+| `G` | Guitar | G clef, and a tab staff |
+| `G` `D` | Guitar in drop D | G clef, and a tab staff |
+| `B` | Bass with 4 strings | F clef, and a tab staff |
+| `B` `5` | Bass with 5 strings | F clef, and a tab staff |
+| `V` | Vocals | G clef |
+| `K` | Keyboard | G clef and F clef |
+
+- `-` in the fields of `Shift` + `P` and `Shift` + `O` removes the part of the cursor.
+  The piece keeps its measures.
+  The last part cannot be removed.
+- The cursor goes to the new part, at the same time.
+- `Shift` + `I` keeps the written pitches of the notes.
+  In a new tuning, a note stays on its string if the string plays it, and gets a string again otherwise (`docs/tab.md`).
+- From a keyboard to an instrument with one staff, the lower staff must be empty.
+
 ## Other keys
 
 | Keys | Action |

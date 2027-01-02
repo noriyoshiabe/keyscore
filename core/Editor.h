@@ -3,10 +3,12 @@
 #include "Command.h"
 #include "Cursor.h"
 #include "Document.h"
+#include "Instrument.h"
 #include "PitchSpelling.h"
 #include "RhythmSpelling.h"
 #include "Type.h"
 
+#include <expected>
 #include <memory>
 #include <optional>
 #include <stack>
@@ -136,6 +138,15 @@ public:
     void setKeySignature(int fifths);
     void setClef(ClefSign sign, int staffPosition);
     void setBarline(BarlineType barline);
+    // Adds a part next to the part of the cursor, and moves the cursor to it. `direction` is 1 below and -1 above.
+    void addPart(const Instrument &instrument, int direction);
+    // Removes the part of the cursor. The last part of the piece cannot be removed.
+    std::expected<void, std::string> removePart();
+    // Moves the part of the cursor past the next one, 1 down or -1 up. The cursor goes with it.
+    void movePart(int direction);
+    // Changes the part of the cursor to another instrument, with its name, tuning, staves and the clefs at the start.
+    // The notes keep their written pitches. Staves that the instrument does not have must be empty.
+    std::expected<void, std::string> setInstrument(const Instrument &instrument);
 
 private:
     std::vector<std::weak_ptr<Observer>> observers;

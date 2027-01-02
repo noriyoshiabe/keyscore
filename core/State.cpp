@@ -3,12 +3,14 @@
 #include "Document.h"
 #include "Editor.h"
 #include "Event.h"
+#include "Instrument.h"
 #include "NoteValueInput.h"
 #include "PitchSpelling.h"
 #include "StructureInput.h"
 #include "Type.h"
 
 #include <algorithm>
+#include <expected>
 #include <memory>
 #include <optional>
 #include <string>
@@ -123,6 +125,12 @@ std::shared_ptr<State> State::toggleSlur()
 std::shared_ptr<State> State::cycleNotation()
 {
     editor->cycleNotation();
+    return nullptr;
+}
+
+std::shared_ptr<State> State::movePart(int direction)
+{
+    editor->movePart(direction);
     return nullptr;
 }
 
@@ -333,6 +341,13 @@ std::shared_ptr<State> ChordState::cycleNotation()
 {
     editor->finishChord();
     editor->cycleNotation();
+    return makeNext<NormalState>();
+}
+
+std::shared_ptr<State> ChordState::movePart(int direction)
+{
+    editor->finishChord();
+    editor->movePart(direction);
     return makeNext<NormalState>();
 }
 
@@ -558,7 +573,30 @@ bool FieldState::confirmField()
             failure = barline.error();
         }
         break;
+    case StructureField::PartBelow:
+    case StructureField::PartAbove:
+        if (auto result = confirmPart(field == StructureField::PartBelow ? 1 : -1); !result) {
+            failure = result.error();
+        }
+        break;
+    case StructureField::Instrument:
+        {
+            auto result = parseInstrument(keys).and_then([&](const Instrument &instrument) { return editor->setInstrument(instrument); });
+            if (!result) {
+                failure = result.error();
+            }
+            break;
+        }
     }
     error = failure;
     return !failure;
+}
+
+// `-` removes the part of the cursor, and an instrument adds a part next to it.
+std::expected<void, std::string> FieldState::confirmPart(int direction)
+{
+    if (keys == "-") {
+        return editor->removePart();
+    }
+    return parseInstrument(keys).transform([&](const Instrument &instrument) { editor->addPart(instrument, direction); });
 }

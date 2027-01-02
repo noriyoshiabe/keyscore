@@ -377,13 +377,13 @@ Step 19 is split in five.
   A piece with one part shows no name.
 - Parts with the same name are numbered when they are drawn, such as "Guitar 1" and "Guitar 2".
 
-## 19d. Commands for parts
+## 19d. Commands for parts (done)
 
 - `Shift` + `P` and `Shift` + `O` open a field to add a part under or above the part of the cursor: guitar, bass, vocals or keyboard.
   The field also removes the part of the cursor.
 - `Alt` + `Shift` + `Up` and `Down` move the part of the cursor.
 - `Shift` + `I` opens a field to change the instrument of a part, with its tuning.
-- Each is an action of its own behind the field, so that the command search of step 22 can offer it.
+- Each is a method of `Editor` of its own behind the field, so that the command search of step 22 can offer it.
 
 ## 19e. Commands for the notation
 

@@ -79,6 +79,12 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::K), ActionKeySignatureField});
     keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::C), ActionClefField});
     keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::B), ActionBarlineField});
+    // As `O` opens a line above in Vim.
+    keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::O), ActionPartAboveField});
+    keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::P), ActionPartBelowField});
+    keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::I), ActionInstrumentField});
+    keyMap.insert({KeyEquivalent(KeyModifier::Alt | KeyModifier::Shift, Key::Up), ActionMovePartUp});
+    keyMap.insert({KeyEquivalent(KeyModifier::Alt | KeyModifier::Shift, Key::Down), ActionMovePartDown});
 
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Left), ActionPreviousEvent});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Right), ActionNextEvent});
@@ -168,6 +174,9 @@ bool ignoresRepeat(const Action &action)
     case ActionKeySignatureField:
     case ActionClefField:
     case ActionBarlineField:
+    case ActionPartBelowField:
+    case ActionPartAboveField:
+    case ActionInstrumentField:
     case ActionCycleNotation:
     case ActionNewDocument:
     case ActionOpen:
@@ -209,10 +218,14 @@ std::optional<char> fieldKey(Key key)
         return 'F';
     case Key::G:
         return 'G';
+    case Key::K:
+        return 'K';
     case Key::P:
         return 'P';
     case Key::R:
         return 'R';
+    case Key::V:
+        return 'V';
     case Key::Slash:
         return '/';
     case Key::Minus:
@@ -376,6 +389,21 @@ void Controller::keyDown(const KeyEvent &keyEvent)
         break;
     case ActionBarlineField:
         nextState = state->openField(StructureField::Barline);
+        break;
+    case ActionPartBelowField:
+        nextState = state->openField(StructureField::PartBelow);
+        break;
+    case ActionPartAboveField:
+        nextState = state->openField(StructureField::PartAbove);
+        break;
+    case ActionInstrumentField:
+        nextState = state->openField(StructureField::Instrument);
+        break;
+    case ActionMovePartUp:
+        nextState = state->movePart(-1);
+        break;
+    case ActionMovePartDown:
+        nextState = state->movePart(1);
         break;
     case ActionPreviousEvent:
         nextState = state->moveCursorByEvent(-1);

@@ -23,6 +23,7 @@
 #include <iterator>
 #include <map>
 #include <memory>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -2033,6 +2034,51 @@ TEST(ControllerTest, FieldKeepsKeysThatAreNotValidAndEscapeCancelsIt)
     EXPECT_TRUE(cursorVoice(*controller).events.empty());
     EXPECT_TRUE(controller->document->keySignatures.empty());
     EXPECT_EQ(controller->statusText(), "Note value: whole    Octave: 4    Voice: 1");
+}
+
+TEST(ControllerTest, PartFieldsAddAndRemoveParts)
+{
+    auto controller = makeController();
+    auto &parts = controller->document->parts;
+    auto names = [&] {
+        std::vector<std::string> result;
+        for (auto &part : parts) {
+            result.push_back(part->name);
+        }
+        return result;
+    };
+
+    typeField(*controller, Key::I, {Key::G});
+    typeField(*controller, Key::P, {Key::B});
+    typeField(*controller, Key::O, {Key::K});
+    EXPECT_EQ(names(), (std::vector<std::string>{"Guitar", "Keyboard", "Bass"}));
+
+    type(*controller, Key::Up, KeyModifier::Alt | KeyModifier::Shift);
+    EXPECT_EQ(names(), (std::vector<std::string>{"Keyboard", "Guitar", "Bass"}));
+    type(*controller, Key::Down, KeyModifier::Alt | KeyModifier::Shift);
+    EXPECT_EQ(names(), (std::vector<std::string>{"Guitar", "Keyboard", "Bass"}));
+
+    typeField(*controller, Key::P, {Key::Minus});
+    EXPECT_EQ(names(), (std::vector<std::string>{"Guitar", "Bass"}));
+    typeField(*controller, Key::P, {Key::Minus});
+    EXPECT_EQ(names(), (std::vector<std::string>{"Guitar"}));
+
+    // The last part stays, and the field shows why.
+    typeField(*controller, Key::P, {Key::Minus});
+    EXPECT_EQ(parts.size(), 1u);
+    EXPECT_NE(controller->statusText().find("the last part cannot be removed"), std::string::npos);
+}
+
+TEST(ControllerTest, MovingAPartFinishesTheOpenChordFirst)
+{
+    auto controller = makeController();
+    typeField(*controller, Key::P, {Key::V});
+    type(*controller, Key::H, KeyModifier::Shift);
+    type(*controller, {NoteC, NoteE});
+    type(*controller, Key::Up, KeyModifier::Alt | KeyModifier::Shift);
+    EXPECT_FALSE(controller->editor->openChord);
+    EXPECT_EQ(controller->document->parts[0]->name, "Vocals");
+    EXPECT_EQ(chordPitches(*cursorVoice(*controller).events.begin()->second).size(), 2u);
 }
 
 TEST(ControllerTest, FieldFinishesTheOpenChordFirst)
