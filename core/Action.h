@@ -84,6 +84,7 @@ constexpr Action ActionNotationField = "NotationField"_Action;
 
 constexpr Action ActionMovePartUp = "MovePartUp"_Action;
 constexpr Action ActionMovePartDown = "MovePartDown"_Action;
+constexpr Action ActionRemovePart = "RemovePart"_Action;
 
 constexpr Action ActionPreviousEvent = "PreviousEvent"_Action;
 constexpr Action ActionNextEvent = "NextEvent"_Action;

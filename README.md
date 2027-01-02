@@ -98,10 +98,11 @@ Current keys:
 | `Shift+K` | Type a key signature by its major key, such as `- E` for E flat major, then `Enter`. It goes to the start of the measure of the cursor. |
 | `Shift+C` | Type a clef, `G`, `F`, `C` or `P` with the line as a digit if needed, then `Enter`. It goes to the cursor. |
 | `Shift+B` | Type a barline, `R` regular, `D` double or `F` final, then `Enter`. It is the first one at the cursor or after it. |
-| `Shift+P` / `Shift+O` | Type an instrument to add a part below / above the part of the cursor, then `Enter`: `G` guitar, `G D` guitar in drop D, `B` bass, `B 5` bass with 5 strings, `V` vocals or `K` keyboard. `-` removes the part of the cursor. |
+| `Shift+P` / `Shift+O` | Type an instrument to add a part below / above the part of the cursor, then `Enter`: `G` guitar, `G D` guitar in drop D, `B` bass, `B 5` bass with 5 strings, `V` vocals or `K` keyboard. |
 | `Shift+I` | Type an instrument, as above, to change the part of the cursor to it, with its tuning. |
 | `Shift+N` | Type the notation of the staff of the cursor, then `Enter`: `S` five-line staff, `T` tab staff or `B` both. |
 | `Alt+Shift+Up` / `Alt+Shift+Down` | Move the part of the cursor up / down |
+| `Alt+Shift+Backspace` / `Alt+Shift+Delete` | Remove the part of the cursor |
 | `Ctrl+Z` | Undo |
 | `Ctrl+Shift+Z` | Redo |
 | `Ctrl+N` | New document, in a new window |

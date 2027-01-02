@@ -456,7 +456,10 @@ TEST(EditorTest, RemovePartKeepsTheMeasures)
 {
     auto editor = makeEditor();
     auto &document = *editor->document;
-    EXPECT_FALSE(editor->removePart());
+    editor->removePart();
+    EXPECT_EQ(document.parts.size(), 1u);
+    EXPECT_TRUE(editor->notice);
+    EXPECT_FALSE(editor->isModified());
 
     editor->addPart(Vocals, 1);
     editor->noteValue({{1, 1}, NoteValueBase::whole, 0});
@@ -466,7 +469,7 @@ TEST(EditorTest, RemovePartKeepsTheMeasures)
     auto cursor = editor->cursor;
     ASSERT_EQ(document.measureCount(), 2);
 
-    EXPECT_TRUE(editor->removePart());
+    editor->removePart();
     EXPECT_EQ(document.parts.size(), 1u);
     EXPECT_EQ(document.measureCount(), 2);
     EXPECT_EQ(editor->cursor.part, 0);

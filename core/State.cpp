@@ -10,7 +10,6 @@
 #include "Type.h"
 
 #include <algorithm>
-#include <expected>
 #include <memory>
 #include <optional>
 #include <string>
@@ -125,6 +124,12 @@ std::shared_ptr<State> State::toggleSlur()
 std::shared_ptr<State> State::movePart(int direction)
 {
     editor->movePart(direction);
+    return nullptr;
+}
+
+std::shared_ptr<State> State::removePart()
+{
+    editor->removePart();
     return nullptr;
 }
 
@@ -335,6 +340,13 @@ std::shared_ptr<State> ChordState::movePart(int direction)
 {
     editor->finishChord();
     editor->movePart(direction);
+    return makeNext<NormalState>();
+}
+
+std::shared_ptr<State> ChordState::removePart()
+{
+    editor->finishChord();
+    editor->removePart();
     return makeNext<NormalState>();
 }
 
@@ -562,8 +574,11 @@ bool FieldState::confirmField()
         break;
     case StructureField::PartBelow:
     case StructureField::PartAbove:
-        if (auto result = confirmPart(field == StructureField::PartBelow ? 1 : -1); !result) {
-            failure = result.error();
+        if (auto instrument = parseInstrument(keys)) {
+            editor->addPart(*instrument, field == StructureField::PartBelow ? 1 : -1);
+        }
+        else {
+            failure = instrument.error();
         }
         break;
     case StructureField::Instrument:
@@ -579,13 +594,4 @@ bool FieldState::confirmField()
     }
     error = failure;
     return !failure;
-}
-
-// `-` removes the part of the cursor, and an instrument adds a part next to it.
-std::expected<void, std::string> FieldState::confirmPart(int direction)
-{
-    if (keys == "-") {
-        return editor->removePart();
-    }
-    return parseInstrument(keys).transform([&](const Instrument &instrument) { editor->addPart(instrument, direction); });
 }

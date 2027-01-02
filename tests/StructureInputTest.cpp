@@ -73,7 +73,7 @@ TEST(StructureInputTest, ReadsAnInstrumentByItsLetters)
     EXPECT_EQ(parseInstrument("B5")->tuning.tuning.size(), 5u);
     EXPECT_EQ(parseInstrument("V")->clefs.size(), 1u);
     EXPECT_EQ(parseInstrument("K")->clefs.size(), 2u);
-    for (auto keys : {"", "-", "D", "G5", "VV"}) {
+    for (auto keys : {"", "D", "G5", "VV"}) {
         EXPECT_FALSE(parseInstrument(keys)) << keys;
     }
 }

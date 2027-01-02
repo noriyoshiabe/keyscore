@@ -86,6 +86,8 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::N), ActionNotationField});
     keyMap.insert({KeyEquivalent(KeyModifier::Alt | KeyModifier::Shift, Key::Up), ActionMovePartUp});
     keyMap.insert({KeyEquivalent(KeyModifier::Alt | KeyModifier::Shift, Key::Down), ActionMovePartDown});
+    keyMap.insert({KeyEquivalent(KeyModifier::Alt | KeyModifier::Shift, Key::Backspace), ActionRemovePart});
+    keyMap.insert({KeyEquivalent(KeyModifier::Alt | KeyModifier::Shift, Key::Delete), ActionRemovePart});
 
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Left), ActionPreviousEvent});
     keyMap.insert({KeyEquivalent(KeyModifier::None, Key::Right), ActionNextEvent});
@@ -175,6 +177,7 @@ bool ignoresRepeat(const Action &action)
     case ActionPartAboveField:
     case ActionInstrumentField:
     case ActionNotationField:
+    case ActionRemovePart:
     case ActionNewDocument:
     case ActionOpen:
     case ActionSave:
@@ -408,6 +411,9 @@ void Controller::keyDown(const KeyEvent &keyEvent)
         break;
     case ActionMovePartDown:
         nextState = state->movePart(1);
+        break;
+    case ActionRemovePart:
+        nextState = state->removePart();
         break;
     case ActionPreviousEvent:
         nextState = state->moveCursorByEvent(-1);

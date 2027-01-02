@@ -15,10 +15,11 @@ Until now only a file could have more.
   `O` opens a line above in Vim, and is next to `P`.
 - The instruments are presets: `G` a guitar, `GD` one in drop D, `B` a bass, `B5` one with five strings, `V` vocals and `K` a keyboard.
   A guitar and a bass get both staves, as Japanese band scores have them.
-- `-` in these fields removes the part of the cursor.
+- `Alt` + `Shift` + `Backspace` or `Delete` removes the part of the cursor.
   The last part stays.
   The piece keeps its measures, so that removing a part does not cut the others short.
 - `Alt` + `Shift` + `Up` and `Down` move the part of the cursor, as `Alt` with them moves the cursor.
+  So `Alt` + `Shift` with a key acts on the part itself.
 - `Shift` + `I` changes the instrument of the part: its name, its tuning, its staves and the clefs at the start.
   - The notes keep their written pitches.
   - A note stays on its string if the string plays it in the new tuning, with the fret that it then has.
@@ -36,8 +37,10 @@ Until now only a file could have more.
 - Keep the frets when the tuning changes, and change the pitches.
   It fits a song that is played with the same fingers on a guitar tuned down.
   But a wrong choice of tuning is found after notes are entered, and then the notes should stay.
-- An own key to remove a part.
-  It would be pressed by mistake, and it is rare.
+- `-` in the fields that add a part, to remove one.
+  It saves a key, but a field that says to add a part is no place to look for it.
+- Ask before a part is removed.
+  Three keys together are hard to press by mistake, and undo brings the part back.
 - Only one field that always adds under the cursor, and a move after it.
   Vocals over a guitar would take two steps.
 - Give a part without a tuning the guitar when it gets a tab staff, as a key in debug builds did.

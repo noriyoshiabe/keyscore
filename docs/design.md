@@ -367,8 +367,8 @@ graph LR
   See `docs/decisions/0060-fields-for-structure.md`.
   `TimeSignatureCommand` moves the time signatures, key signatures and barlines after it to the times of their measure numbers in the new time.
   `KeySignatureCommand`, `BarlineCommand` and `ClefCommand` put or remove one at a time.
-  The fields for parts call `Editor::addPart`, `removePart`, `setInstrument` and `setNotation`.
-  The last three can refuse, and the field shows why.
+  The fields for parts call `Editor::addPart`, `setInstrument` and `setNotation`.
+  The last two can refuse, and the field shows why.
   `AddPartCommand`, `RemovePartCommand`, `MovePartCommand` and `InstrumentCommand` keep the parts and staves that they take out, so that undo and redo bring back the objects that other commands hold.
   See `docs/decisions/0079-commands-for-parts.md`.
 - `Controller` takes a note key with `Shift` as without it while `ChordState` is the state, so a `Shift` still down from `<` or `>` does not turn it into a command.

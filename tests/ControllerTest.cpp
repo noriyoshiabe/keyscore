@@ -2039,7 +2039,7 @@ TEST(ControllerTest, FieldKeepsKeysThatAreNotValidAndEscapeCancelsIt)
     EXPECT_EQ(controller->statusText(), "Note value: whole    Octave: 4    Voice: 1");
 }
 
-TEST(ControllerTest, PartFieldsAddAndRemoveParts)
+TEST(ControllerTest, KeysAddMoveAndRemoveParts)
 {
     auto controller = makeController();
     auto &parts = controller->document->parts;
@@ -2061,15 +2061,18 @@ TEST(ControllerTest, PartFieldsAddAndRemoveParts)
     type(*controller, Key::Down, KeyModifier::Alt | KeyModifier::Shift);
     EXPECT_EQ(names(), (std::vector<std::string>{"Guitar", "Keyboard", "Bass"}));
 
-    typeField(*controller, Key::P, {Key::Minus});
+    type(*controller, Key::Backspace, KeyModifier::Alt | KeyModifier::Shift);
     EXPECT_EQ(names(), (std::vector<std::string>{"Guitar", "Bass"}));
-    typeField(*controller, Key::P, {Key::Minus});
+
+    // Held down, the key removes one part.
+    down(*controller, Key::Delete, KeyModifier::Alt | KeyModifier::Shift);
+    send(*controller, KeyEventType::Down, Key::Delete, true, KeyModifier::Alt | KeyModifier::Shift);
     EXPECT_EQ(names(), (std::vector<std::string>{"Guitar"}));
 
-    // The last part stays, and the field shows why.
-    typeField(*controller, Key::P, {Key::Minus});
+    // The last part stays, and the status bar says why.
+    type(*controller, Key::Delete, KeyModifier::Alt | KeyModifier::Shift);
     EXPECT_EQ(parts.size(), 1u);
-    EXPECT_NE(controller->statusText().find("the last part cannot be removed"), std::string::npos);
+    EXPECT_NE(controller->statusText().find("The last part cannot be removed"), std::string::npos);
 }
 
 TEST(ControllerTest, MovingAPartFinishesTheOpenChordFirst)

@@ -692,13 +692,14 @@ void Editor::addPart(const Instrument &instrument, int direction)
     execute(std::make_shared<AddPartCommand>(*this, instrument, 0 < direction ? cursor.part + 1 : cursor.part));
 }
 
-std::expected<void, std::string> Editor::removePart()
+void Editor::removePart()
 {
     if (document->parts.size() == 1) {
-        return std::unexpected("the last part cannot be removed");
+        notice = "The last part cannot be removed";
+        notify();
+        return;
     }
     execute(std::make_shared<RemovePartCommand>(*this));
-    return {};
 }
 
 void Editor::movePart(int direction)

@@ -354,6 +354,7 @@ The time signatures, key signatures and barlines after it keep their measure num
 | `Shift` + `I` | Type an instrument, to change the part of the cursor to it. |
 | `Shift` + `N` | Type the notation of the staff of the cursor: `S` a five-line staff, `T` a tab staff or `B` both. |
 | `Alt` + `Shift` + `Up` / `Down` | Move the part of the cursor above the part before / below the part after. |
+| `Alt` + `Shift` + `Backspace` / `Delete` | Remove the part of the cursor. Both keys do the same. |
 
 The fields work as those for time signatures do.
 See `docs/decisions/0079-commands-for-parts.md`.
@@ -367,8 +368,7 @@ See `docs/decisions/0079-commands-for-parts.md`.
 | `V` | Vocals | G clef |
 | `K` | Keyboard | G clef and F clef |
 
-- `-` in the fields of `Shift` + `P` and `Shift` + `O` removes the part of the cursor.
-  The piece keeps its measures.
+- The piece keeps its measures when a part is removed.
   The last part cannot be removed.
 - The cursor goes to the new part, at the same time.
 - `Shift` + `I` keeps the written pitches of the notes.
