@@ -47,7 +47,7 @@ The beat of `0035` does not fit beams as it is: in 5/8 and 7/8 it is one eighth,
 ## Consequences
 
 - The beams always show the meter, and follow a change of the time signature.
-- A piece with other groups, such as 2 + 3 in 5/8, cannot show them until roadmap step 41.
+- A piece with other groups, such as 2 + 3 in 5/8, cannot show them until roadmap step 42.
 - A file with its own beams is drawn with those of these rules.
 - The key of a measure in the layout cache has the beams.
   The length of the measure is not enough, because 3/4 and 6/8 are as long.

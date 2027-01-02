@@ -28,4 +28,4 @@ A line that is too wide for the page can also shrink its springs to nothing.
 
 - Short notes and their flags stay apart, whatever the width of the line.
 - The ledger lines of two neighboring notes need more than this gap, and still touch on 16ths and shorter notes.
-  This is in roadmap step 25.
+  This is in roadmap step 26.

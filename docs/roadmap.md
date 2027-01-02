@@ -302,7 +302,7 @@ Check a bug off when it is fixed.
 - [x] An error in a file does not say where it is.
   Add the part and the measure to the errors of `DocumentParser`.
 
-## Phase 3: steps 17 to 25
+## Phase 3: steps 17 to 26
 
 Goal: enter a song with several parts, such as guitar and bass, from the start to the end, in a score that reads well.
 
@@ -312,7 +312,7 @@ Implement the keys of `docs/input.md` and `docs/tab.md` that this step names.
 The reasons are in `docs/decisions/0066-piano-key-map.md` to `0068-piano-keys-by-place.md`.
 
 - Match the note keys by their place on the keyboard, with tables of native key codes for macOS and Linux.
-  Windows follows with the checks of step 53.
+  Windows follows with the checks of step 54.
 - The home row and the row above as a piano keyboard, from C in the octave of the staff, on standard and tab rows.
   Remove the note names on the letters.
 - Spell the pitch of a note key by the rules in "Spelling" in `docs/input.md`, and spell frets by the same rules.
@@ -357,11 +357,39 @@ Step 18 is split in five.
 
 ## 19. Parts
 
-- Commands to add and remove parts, with presets of instruments, such as guitar, bass, vocals and keyboard.
-- The name of each part at the start of each system.
-- Brackets that group staves, and a grand staff with a brace for a keyboard.
-- Commands to choose the notation of a staff and the tuning of a part.
-  They replace the debug key of step 14b.
+Step 19 is split in five.
+
+## 19a. Parts in the model and in MNX
+
+- A name and a short name on a part, read and written as `name` and `shortName` of MNX.
+- Methods of `Document` to add a part at a place, to remove one and to move one.
+
+## 19b. The start of a system
+
+- A line at the left of each system that joins all staves.
+- A brace for the staves of a keyboard, and a bracket for a five-line staff with its tab staff.
+- Barlines that go through the staves of a part.
+
+## 19c. The names of parts
+
+- The text font Edwin.
+- The name of each part at the start of the first system, and the short name at the others.
+  A piece with one part shows no name.
+- Parts with the same name are numbered when they are drawn, such as "Guitar 1" and "Guitar 2".
+
+## 19d. Commands for parts
+
+- `Shift` + `P` and `Shift` + `O` open a field to add a part under or above the part of the cursor: guitar, bass, vocals or keyboard.
+  The field also removes the part of the cursor.
+- `Alt` + `Shift` + `Up` and `Down` move the part of the cursor.
+- `Shift` + `I` opens a field to change the instrument of a part, with its tuning.
+- Each is an action of its own behind the field, so that the command search of step 22 can offer it.
+
+## 19e. Commands for the notation
+
+- `Shift` + `N` opens a field to choose the notation of a staff.
+- A change of tuning keeps the pitches, and chooses the frets again.
+- Remove the debug key of step 14b.
 
 ## 20. Range selection, copy and paste: design
 
@@ -376,7 +404,16 @@ No code in this step.
 
 Build the design of step 20.
 
-## 22. The structure of a piece
+## 22. Command search
+
+- `/` while nothing is being typed opens a list of the commands, as in Claude Code.
+  Typing narrows it, and the chosen command runs.
+- A command that has a key shows it next to its name, so that the keys are learned on the way.
+- The list comes from the same actions as `keyMap`, and has commands without keys too, such as one to add a guitar.
+- Discuss first how the list looks, which commands show in which state, and how to search in Japanese.
+- It comes before the steps that add many commands that are hard to give keys.
+
+## 23. The structure of a piece
 
 - Pickup measures, which are shorter than the time signature, at the start of the piece and of a section.
   A key change before a pickup inside the piece stands inside a measure.
@@ -388,16 +425,16 @@ Build the design of step 20.
 - Rehearsal marks and measure numbers.
 - A command to insert or remove time in every voice at once, such as to bring the notes back to their measures after a time signature changes.
 
-## 23. Collisions between voices
+## 24. Collisions between voices
 
 - Notehead offsets and rest positions when voices of a staff meet.
 
-## 24. Tablature, second version
+## 25. Tablature, second version
 
 Step 24 is split in two.
 24a designs the techniques, and 24b builds them with the rest of the tab staff.
 
-## 24a. Techniques of tablature: design
+## 25a. Techniques of tablature: design
 
 Discuss in the project, then extend `docs/tab.md` and write decision records, as was done in step 13.
 No code in this step.
@@ -406,14 +443,14 @@ No code in this step.
 - How each is kept in the model and saved in MNX, likely in vendor data in `_x`.
 - How bends are written on the standard staff.
 
-## 24b. Tablature, second version
+## 25b. Tablature, second version
 
 Split into more lettered steps when it starts, if it is large.
 
 - Settings for no rhythm in `both`, tied frets in parentheses and double stems for half notes.
-- The techniques of step 24a, in the order of `docs/tab.md`.
+- The techniques of step 25a, in the order of `docs/tab.md`.
 
-## 25. Bug fixes and refactoring
+## 26. Bug fixes and refactoring
 
 - Fix the bugs found in this phase.
 - [ ] The ledger lines of neighboring 16ths and shorter notes touch.
@@ -421,76 +458,78 @@ Split into more lettered steps when it starts, if it is large.
 - Review the code added in this phase, and refactor where it has grown.
   `Controller` and `Editor` are likely candidates after steps 17 and 19.
 
-## Phase 4: steps 26 to 33
+## Phase 4: steps 27 to 34
 
 Goal: write a band score with vocals, guitar, bass and drums.
 
-## 26. Drums
+## 27. Drums
 
 - A percussion staff, with the instruments of a drum kit on its lines and spaces, and their noteheads.
 - Read and write the notes of a drum kit, which `DocumentParser` skips now.
 
-## 27. Chord symbols
+## 28. Chord symbols
 
 - Chord symbols over the staff, and chord diagrams for guitar.
 
-## 28. Slashes, repeated measures and multimeasure rests
+## 29. Slashes, repeated measures and multimeasure rests
 
 - Slash notation for rhythm parts.
 - Measure repeat signs.
 - Multimeasure rests.
 
-## 29. Markings
+## 30. Markings
 
 Split into lettered steps when it starts.
 
 - Articulations, dynamics and hairpins, tempo, lyrics and grace notes.
 - Fermatas, octave lines such as 8va, and glissandos.
 - Text on a staff and on a system.
+- A Japanese font next to Edwin, and a field that takes text from an input method.
+  The names of parts can then be typed too.
 
-## 30. Transposing instruments
+## 31. Transposing instruments
 
 - The key of each part from the key of the piece and its transposition.
 - A switch between written and sounding pitch.
   Until then, only octave transpositions are read, from step 14a.
 
-## 31. Distances between staves
+## 32. Distances between staves
 
 - Distances between staves from what they hold, as LilyPond does, instead of fixed gaps.
   For example, notes on ledger lines under a five-line staff push the tab staff under it down.
 
-## 32. More of the review of the keys
+## 33. More of the review of the keys
 
 - A key for the voice before, and whether a note value always starts with `Q`.
 - Uses for the free plain letters `Z` `X` `C` `V` `B` `N` `M` `R` `I`.
   See `docs/decisions/0059-accidental-keys-and-shift-commands.md` and `0066-piano-key-map.md`.
 
-## 33. Bug fixes and refactoring
+## 34. Bug fixes and refactoring
 
 - Fix the bugs found in this phase.
 - Review the code added in this phase, and refactor where it has grown.
   `Layout.cpp` is a likely candidate.
 
-## Phase 5: steps 34 to 48
+## Phase 5: steps 35 to 49
 
 Goal: listen to a score to check it, print it, and exchange it with other software.
 
-## 34. Reading MNX, and what a save loses
+## 35. Reading MNX, and what a save loses
 
 - `DocumentParser` keeps its place in `current*` members, so the order of its steps is not seen in the code.
   Pass the context of a part or a measure explicitly instead.
 - Notation is skipped in two places: `MNX.cpp` drops the content of a tuplet other than events, and `DocumentParser` skips the rest.
   Let `MNX` follow the file, and decide what to skip only in `DocumentParser`.
-- Shape the reader so that the MusicXML reader of step 35 can share it.
+- Shape the reader so that the MusicXML reader of step 36 can share it.
 - A save loses what Keyscore does not read, such as layouts and the vendor data of others.
   Decide whether to keep it or to warn when such a file opens, and build that.
 
-## 35. MusicXML
+## 36. MusicXML
 
 - Read and write MusicXML, by converting it to and from a `Document`.
   MNX stays the format of Keyscore.
 
-## 36. Playback: design
+## 37. Playback: design
 
 Discuss in the project, then write decision records.
 No code in this step.
@@ -499,27 +538,27 @@ No code in this step.
 - The synthesizer in the app is FluidSynth, behind a small interface.
 - Choose the SoundFont that comes with the app, by its sound, size and license.
 
-## 37. Playback
+## 38. Playback
 
-- Build the design of step 36: FluidSynth, and output to external MIDI devices with RtMidi.
+- Build the design of step 37: FluidSynth, and output to external MIDI devices with RtMidi.
 
-## 38. Export
+## 39. Export
 
 - MIDI.
 - Audio, from the synthesizer in the app.
 - Images of a range or a page, as PNG and SVG.
 
-## 39. MIDI keyboard input
+## 40. MIDI keyboard input
 
 - Enter notes from a MIDI keyboard, with RtMidi.
 
-## 40. Printing and PDF
+## 41. Printing and PDF
 
 - Print, and export PDF.
 - A setting for the paper and the staff size, likely saved in the file.
 - Headers and footers: the title, the composer and the page numbers.
 
-## 41. Layout control
+## 42. Layout control
 
 - System breaks and page breaks set by the user.
 - Moving items by hand.
@@ -527,80 +566,80 @@ No code in this step.
   See `docs/decisions/0070-beams-by-the-beats.md`.
 - Hiding empty staves.
 
-## 42. Parts
+## 43. Parts
 
 - Print and export each part on its own.
 
-## 43. Transposing a range
+## 44. Transposing a range
 
 - Transpose the selection or the whole piece by an interval.
 
-## 44. Zoom
+## 45. Zoom
 
 - Zoom keys, and a horizontal scroll for a page wider than the window.
   The pages fill the width of the window until then.
 
-## 45. Menus, key settings and help
+## 46. Menus, key settings and help
 
-- A menu bar or a command palette, made from the same actions as `keyMap`, for commands without keys and for the conventions of macOS.
+- A menu bar, made from the same actions as `keyMap` and the command search of step 22, for the conventions of macOS.
   The menu bar is in the window on Windows and Linux, and at the top of the screen on macOS.
   Check that `Alt` alone, which focuses a menu bar in the window on Windows, does not get in the way of `Alt` with other keys.
   Decide whether the app keeps running on macOS when the last window closes.
 - A setting to choose the keys, from the same actions.
 - A list of the keys as help, and a window for the settings.
 
-## 46. Autosave and recent files
+## 47. Autosave and recent files
 
 - Save a copy of the document in the background, and offer it after a crash.
 - A list of recent files.
 
-## 47. Localization
+## 48. Localization
 
 - English is the base language, and Japanese comes with the release.
 - The core writes the text of the status bar, the notices and the warnings of a file, and the app writes the text of its menus and dialogs.
   Decide whether the core translates its text with a catalog of its own, so that another front end than Qt can share it, or gives the front end the kinds and the values to translate.
   The warnings of a file are kept as kinds and numbers for this.
 
-## 48. Bug fixes and refactoring
+## 49. Bug fixes and refactoring
 
 - Fix the bugs found in this phase.
 - Review the code added in this phase, and refactor where it has grown.
 
-## Phase 6: steps 49 to 52
+## Phase 6: steps 50 to 53
 
 Goal: use Keyscore on real songs, and fix and polish what comes up.
 No new features are planned.
 A feature that the user test shows the release cannot do without is added in this phase as a new step.
 Other features go into "Later" for after the release.
 
-## 49. Code review
+## 50. Code review
 
 - Read the whole code, list what to refactor, and do it.
 
-## 50. User test
+## 51. User test
 
 - Enter real songs from the start to the end: a song led by guitar, a band song with drums, and a song with vocals and keyboard.
 - If needed, ask a few people to try it.
 - List the problems that come up, and sort the missing features into those the release needs and those that can wait.
 
-## 51. Fixes and polish
+## 52. Fixes and polish
 
-- Fix the bugs of step 50, and polish the feel of the keys and the look of the score.
+- Fix the bugs of step 51, and polish the feel of the keys and the look of the score.
 - Move the ends of beams to sit on, hang from or straddle the staff lines, so that no thin gap is left between them.
 
-## 52. Speed
+## 53. Speed
 
 - Measure large scores, and fix what is slow.
 - Debug output that stays small for large scores.
   Print the document, the layout plan and the layout and view trees only when asked, such as by a key in debug builds, instead of on every layout.
   Keep it in `core/` without Qt.
 
-## Phase 7: steps 53 to 56
+## Phase 7: steps 54 to 57
 
 Goal: release Keyscore under the GPL for macOS, Windows and Linux.
 No new features.
 
-## 53. Linux and Windows
+## 54. Linux and Windows
 
 Keyscore is built on macOS first, with the other systems in mind, and checked on them all at once.
 
@@ -609,7 +648,7 @@ Keyscore is built on macOS first, with the other systems in mind, and checked on
 - Keep the extended attributes of a saved file on Linux, and replace it with `ReplaceFileW` on Windows, as `copyfile` does on macOS.
 - The native key codes of the piano keys on Windows (`docs/decisions/0068-piano-keys-by-place.md`), MIDI input and output, and audio output.
 
-## 54. Names
+## 55. Names
 
 - Give the organization name, the organization domain and the bundle ID at build time, as CMake cache variables.
   Their defaults are the names that `main.cpp` sets for `QSettings` now: the organization `abechan0212` under the domain `abechan0212.com`.
@@ -617,13 +656,13 @@ Keyscore is built on macOS first, with the other systems in mind, and checked on
   Derive the bundle ID of macOS from the same domain, so that the settings and the bundle agree.
   A change of these names moves the settings, so decide them before the release.
 
-## 55. Packages
+## 56. Packages
 
 - macOS: a signed and notarized app.
 - Windows: an installer.
 - Linux: a package.
 
-## 56. License and documents
+## 57. License and documents
 
 - The GPL notice, likely version 3 or later, which also allows code under the Apache License 2.0.
 - The notices of what comes with the app, such as FluidSynth, the SoundFont and the fonts.

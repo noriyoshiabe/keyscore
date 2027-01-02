@@ -36,5 +36,5 @@ Since beams never cross a barline (`0070`), a beam belongs to one measure layout
 
 - Slurs and tuplet brackets clear the beams, because they use the boxes of the note events.
 - The ends of a beam can leave a thin gap to a staff line.
-  Moving them to sit on, hang from or straddle the lines is in roadmap step 51.
+  Moving them to sit on, hang from or straddle the lines is in roadmap step 52.
 - A beam has no ID, so it cannot be selected.

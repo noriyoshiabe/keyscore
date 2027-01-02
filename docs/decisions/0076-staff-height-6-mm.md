@@ -15,7 +15,7 @@ The spacing of `0074` takes more room, so a line on A4 paper holds only four mea
 
 ## Alternatives
 
-- Keep 7 mm until the setting of roadmap step 40.
+- Keep 7 mm until the setting of roadmap step 41.
   Every score would have few measures in a line until then.
 - Keep 7 mm and make the distances of `0074` smaller.
   A 16th has almost no free space to give, so the ratio would be lost there first.
