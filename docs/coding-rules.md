@@ -10,7 +10,7 @@
   Check the compiler support table on cppreference when unsure.
   For example, GCC 14 cannot `std::format` a `std::vector`.
 - Who checks which compiler:
-  - The maintainer builds with Apple Clang.
+  - The maintainer builds on Linux with GCC or on macOS with Apple Clang, whichever is in use at the time.
   - AI agents in the cloud build and test with GCC 14 and Clang 19.
   - MSVC is checked with a GitHub Actions Windows build before each release, not on every commit.
 - The app needs Qt 6.7 or later.

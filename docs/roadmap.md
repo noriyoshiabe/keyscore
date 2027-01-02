@@ -355,7 +355,7 @@ Step 18 is split in five.
 - Stretched lines keep the ratio.
 - See `docs/decisions/0074-golden-ratio-spacing.md` and `0075-stretch-distances.md`.
 
-## 19. Parts
+## 19. Parts (done)
 
 Step 19 is split in five.
 
@@ -380,8 +380,7 @@ Step 19 is split in five.
 ## 19d. Commands for parts (done)
 
 - `Shift` + `P` and `Shift` + `O` open a field to add a part under or above the part of the cursor: guitar, bass, vocals or keyboard.
-  The field also removes the part of the cursor.
-- `Alt` + `Shift` + `Up` and `Down` move the part of the cursor.
+- `Alt` + `Shift` + `Up` and `Down` move the part of the cursor, and `Backspace` or `Delete` with them removes it.
 - `Shift` + `I` opens a field to change the instrument of a part, with its tuning.
 - Each is a method of `Editor` of its own behind the field, so that the command search of step 22 can offer it.
 
@@ -431,10 +430,10 @@ Build the design of step 20.
 
 ## 25. Tablature, second version
 
-Step 24 is split in two.
-24a designs the techniques, and 24b builds them with the rest of the tab staff.
+Step 25 is split in two.
+25a designs the techniques and the tunings, and 25b builds them with the rest of the tab staff.
 
-## 25a. Techniques of tablature: design
+## 25a. Techniques and tunings of tablature: design
 
 Discuss in the project, then extend `docs/tab.md` and write decision records, as was done in step 13.
 No code in this step.
@@ -442,6 +441,11 @@ No code in this step.
 - How to enter each technique of `docs/tab.md`, such as bends with their amounts, hammer-ons, slides, dead notes and palm mutes.
 - How each is kept in the model and saved in MNX, likely in vendor data in `_x`.
 - How bends are written on the standard staff.
+- Tunings a half step or a whole step down, tunings typed by the user, and a capo: how to enter them, and how the score names them.
+- A choice for each part of how such a tuning is written.
+  The default is as it is played, such as E for the open string that sounds E flat, as Japanese band scores do.
+  The other is as it sounds.
+- Whether a part can be tuned down after its notes are entered, keeping the frets instead of the pitches.
 
 ## 25b. Tablature, second version
 
@@ -449,6 +453,9 @@ Split into more lettered steps when it starts, if it is large.
 
 - Settings for no rhythm in `both`, tied frets in parentheses and double stems for half notes.
 - The techniques of step 25a, in the order of `docs/tab.md`.
+- The tunings and the capo of step 25a, written as they are played or as they sound.
+  Written as played, a part has a transposition that is not by octaves, and a key of its own from the key of the piece.
+  This replaces `docs/decisions/0052-octave-transpositions.md`.
 
 ## 26. Bug fixes and refactoring
 
@@ -489,9 +496,8 @@ Split into lettered steps when it starts.
 
 ## 31. Transposing instruments
 
-- The key of each part from the key of the piece and its transposition.
+- The transpositions and the keys of parts from step 25b, for instruments such as a clarinet or a saxophone.
 - A switch between written and sounding pitch.
-  Until then, only octave transpositions are read, from step 14a.
 
 ## 32. Distances between staves
 
@@ -639,12 +645,14 @@ Other features go into "Later" for after the release.
 Goal: release Keyscore under the GPL for macOS, Windows and Linux.
 No new features.
 
-## 54. Linux and Windows
+## 54. macOS, Linux and Windows
 
-Keyscore is built on macOS first, with the other systems in mind, and checked on them all at once.
+Keyscore is built on one system at a time, whichever the maintainer uses then, with the others in mind.
+What can differ between systems, such as keys, files and sound, is checked on all of them here at the latest.
 
 - Build and test with GCC, Clang and MSVC, and check that the snapshots match.
-- A GitHub Actions workflow for Linux and Windows.
+- Check the keys by hand on each system, such as `Alt` + `Shift` with the arrows, `Backspace` and `Delete`.
+- A GitHub Actions workflow for macOS, Linux and Windows.
 - Keep the extended attributes of a saved file on Linux, and replace it with `ReplaceFileW` on Windows, as `copyfile` does on macOS.
 - The native key codes of the piano keys on Windows (`docs/decisions/0068-piano-keys-by-place.md`), MIDI input and output, and audio output.
 

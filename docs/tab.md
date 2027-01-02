@@ -32,7 +32,7 @@ A band score shows a guitar and a bass as a standard staff with a tab staff unde
 | Bass, 5 strings | G3 D3 A2 E2 B1 | octave down |
 
 The highest fret is 24.
-A capo comes later.
+Tunings a half step or a whole step down, tunings typed by the user and a capo come in roadmap step 25.
 
 ## Staves
 
