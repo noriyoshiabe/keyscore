@@ -44,7 +44,6 @@ public:
     virtual std::shared_ptr<State> respell(Spelling spelling);
     virtual std::shared_ptr<State> toggleHold();
     virtual std::shared_ptr<State> toggleSlur();
-    virtual std::shared_ptr<State> cycleNotation();
     virtual std::shared_ptr<State> movePart(int direction);
     virtual std::shared_ptr<State> openField(StructureField field);
 
@@ -115,7 +114,6 @@ public:
     std::shared_ptr<State> moveCursorToRow(int direction) override;
     std::shared_ptr<State> moveCursorToVoice(int direction) override;
     // Finishes the chord first, since the open chord must stay the last command.
-    std::shared_ptr<State> cycleNotation() override;
     std::shared_ptr<State> movePart(int direction) override;
     std::shared_ptr<State> openField(StructureField field) override;
 

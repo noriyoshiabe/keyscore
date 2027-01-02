@@ -122,12 +122,6 @@ std::shared_ptr<State> State::toggleSlur()
     return nullptr;
 }
 
-std::shared_ptr<State> State::cycleNotation()
-{
-    editor->cycleNotation();
-    return nullptr;
-}
-
 std::shared_ptr<State> State::movePart(int direction)
 {
     editor->movePart(direction);
@@ -335,13 +329,6 @@ std::shared_ptr<State> ChordState::moveCursorToRow(int direction)
 std::shared_ptr<State> ChordState::moveCursorToVoice(int direction)
 {
     return nullptr;
-}
-
-std::shared_ptr<State> ChordState::cycleNotation()
-{
-    editor->finishChord();
-    editor->cycleNotation();
-    return makeNext<NormalState>();
 }
 
 std::shared_ptr<State> ChordState::movePart(int direction)
@@ -580,13 +567,15 @@ bool FieldState::confirmField()
         }
         break;
     case StructureField::Instrument:
-        {
-            auto result = parseInstrument(keys).and_then([&](const Instrument &instrument) { return editor->setInstrument(instrument); });
-            if (!result) {
-                failure = result.error();
-            }
-            break;
+        if (auto result = parseInstrument(keys).and_then([&](const Instrument &instrument) { return editor->setInstrument(instrument); }); !result) {
+            failure = result.error();
         }
+        break;
+    case StructureField::Notation:
+        if (auto result = parseNotation(keys).and_then([&](StaffNotation notation) { return editor->setNotation(notation); }); !result) {
+            failure = result.error();
+        }
+        break;
     }
     error = failure;
     return !failure;

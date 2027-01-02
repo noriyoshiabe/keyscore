@@ -80,6 +80,7 @@ constexpr Action ActionBarlineField = "BarlineField"_Action;
 constexpr Action ActionPartBelowField = "PartBelowField"_Action;
 constexpr Action ActionPartAboveField = "PartAboveField"_Action;
 constexpr Action ActionInstrumentField = "InstrumentField"_Action;
+constexpr Action ActionNotationField = "NotationField"_Action;
 
 constexpr Action ActionMovePartUp = "MovePartUp"_Action;
 constexpr Action ActionMovePartDown = "MovePartDown"_Action;
@@ -105,9 +106,6 @@ constexpr Action ActionOctaveUp = "OctaveUp"_Action;
 constexpr Action ActionOctaveDown = "OctaveDown"_Action;
 constexpr Action ActionNoteToStringAbove = "NoteToStringAbove"_Action;
 constexpr Action ActionNoteToStringBelow = "NoteToStringBelow"_Action;
-
-// Only debug builds have a key for it. See Editor::cycleNotation.
-constexpr Action ActionCycleNotation = "CycleNotation"_Action;
 
 constexpr Action ActionUndo = "Undo"_Action;
 constexpr Action ActionRedo = "Redo"_Action;

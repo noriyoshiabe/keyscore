@@ -360,15 +360,15 @@ graph LR
   `Controller` keeps the first digit `1` or `2` of a fret as `waitingFret`.
   Before the next key it passes the fret of one or two digits on, and then does the key as usual.
   So `Enter`, `Up` and `Down` confirm the fret first, and `Esc` and `Backspace` only take it back.
-- `Shift` + `M`, `K`, `C`, `B`, `P`, `O` and `I` open a field with `State::openField`, and `FieldState` holds its keys.
+- `Shift` + `M`, `K`, `C`, `B`, `P`, `O`, `I` and `N` open a field with `State::openField`, and `FieldState` holds its keys.
   While it is the state, `Controller` passes it the keys as characters, without `keyMap`, so that every key is text.
   `core/StructureInput.h` reads the keys, and `FieldState` calls `Editor::setTimeSignature`, `setKeySignature`, `setClef` or `setBarline`.
   They find the place for the cursor, and put the value there, or remove the one there when the value is already in effect before it.
   See `docs/decisions/0060-fields-for-structure.md`.
   `TimeSignatureCommand` moves the time signatures, key signatures and barlines after it to the times of their measure numbers in the new time.
   `KeySignatureCommand`, `BarlineCommand` and `ClefCommand` put or remove one at a time.
-  The fields for parts call `Editor::addPart`, `removePart` and `setInstrument`.
-  The last two can refuse, and the field shows why.
+  The fields for parts call `Editor::addPart`, `removePart`, `setInstrument` and `setNotation`.
+  The last three can refuse, and the field shows why.
   `AddPartCommand`, `RemovePartCommand`, `MovePartCommand` and `InstrumentCommand` keep the parts and staves that they take out, so that undo and redo bring back the objects that other commands hold.
   See `docs/decisions/0079-commands-for-parts.md`.
 - `Controller` takes a note key with `Shift` as without it while `ChordState` is the state, so a `Shift` still down from `<` or `>` does not turn it into a command.
@@ -444,7 +444,7 @@ graph LR
   `chooseStrings` in `core/StringAssignment.h` tries every way to put a chord on the strings, and takes the cheapest by the cost of `docs/decisions/0051-string-assignment.md`.
   Its weights are constants in `core/StringAssignment.cpp`.
   `ChordCommand` chooses again on every change of the open chord, and keeps the strings of the notes in `fixedNotes`: those entered by fret, tied from the chord before, or moved to a string by hand.
-  `NotationCommand` gives strings to the notes of a part when it gives the part a tuning.
+  `InstrumentCommand` gives strings to the notes of a part when it gives the part a tuning.
   See `docs/decisions/0057-strings-while-entering.md`.
 - On a tab row, `Controller` turns `Shift` + `Up` and `Down` into `Editor::moveNoteToString`.
   It moves the note on the string of the cursor, in the open chord or in the chord before the cursor, to the next free string that plays its pitch, and the cursor goes with it.
@@ -463,10 +463,6 @@ graph LR
   So undo back to the place of the save makes it unmodified again.
   A save also ends the joining of pitch moves, so that a move after it is another undo step.
   `Controller::save` finishes the open chord first, then saves, so the file has what the window shows.
-- In debug builds, `Ctrl` + `Shift` + `T` changes the notation of the staff of the cursor: standard, both, tab, then standard again.
-  It finishes an open chord first, because the open chord must stay the last command on the undo stack.
-  `NotationCommand` gives a part without a tuning the guitar preset, and undo takes it back.
-  It stands in for the commands to choose the notation and the tuning, which `docs/roadmap.md` plans in step 19.
 
 `Alt` + `Up` and `Down` move the cursor to the row above or below, through the rows of the staves of all parts in score order.
 On a tab row, `Controller` turns `Up` and `Down` into moves to the string above or below, instead of moves of the pitch.

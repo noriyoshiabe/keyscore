@@ -16,6 +16,7 @@ enum class StructureField {
     PartBelow,
     PartAbove,
     Instrument,
+    Notation,
 };
 
 struct TypedTimeSignature {
@@ -41,6 +42,9 @@ std::expected<BarlineType, std::string> parseBarline(std::string_view keys);
 
 // "G" a guitar, "GD" one in drop D, "B" a bass, "B5" one with five strings, "V" vocals or "K" a keyboard.
 std::expected<Instrument, std::string> parseInstrument(std::string_view keys);
+
+// "S" a five-line staff, "T" a tab staff or "B" both.
+std::expected<StaffNotation, std::string> parseNotation(std::string_view keys);
 
 // A name for the status bar, such as "Time signature".
 std::string fieldName(StructureField field);

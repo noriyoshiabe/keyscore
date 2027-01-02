@@ -1849,28 +1849,31 @@ TEST(ControllerTest, UndoInAChordTakesBackAMoveToAString)
     EXPECT_TRUE(controller->editor->openChord);
 }
 
-#ifndef NDEBUG
-TEST(ControllerTest, DebugKeyCyclesTheNotation)
+TEST(ControllerTest, NotationFieldChangesTheStaffOfTheCursor)
 {
     auto controller = makeController();
     auto &staff = *controller->document->parts[0]->staffs[0];
 
-    type(*controller, Key::T, KeyModifier::Control | KeyModifier::Shift);
-    EXPECT_EQ(staff.notation, StaffNotation::Both);
+    // Without strings, the field stays open and shows why.
+    typeField(*controller, Key::N, {Key::T});
+    EXPECT_NE(controller->statusText().find("no strings"), std::string::npos);
+    type(*controller, Key::Escape);
+
+    typeField(*controller, Key::I, {Key::G});
+    typeField(*controller, Key::N, {Key::T});
+    EXPECT_EQ(staff.notation, StaffNotation::Tab);
 
     // An open chord is finished first, and is an undo step of its own.
     type(*controller, Key::H, KeyModifier::Shift);
     type(*controller, {NoteC, NoteE});
-    type(*controller, Key::T, KeyModifier::Control | KeyModifier::Shift);
-    EXPECT_EQ(staff.notation, StaffNotation::Tab);
+    typeField(*controller, Key::N, {Key::S});
+    EXPECT_EQ(staff.notation, StaffNotation::Standard);
     EXPECT_FALSE(controller->editor->openChord);
-    EXPECT_EQ(chordPitches(*cursorVoice(*controller).events.begin()->second).size(), 2u);
 
     type(*controller, Key::Z, KeyModifier::Control);
-    EXPECT_EQ(staff.notation, StaffNotation::Both);
+    EXPECT_EQ(staff.notation, StaffNotation::Tab);
     EXPECT_EQ(cursorVoice(*controller).events.size(), 1u);
 }
-#endif
 
 namespace {
 

@@ -43,6 +43,7 @@ Each staff has a notation: `standard`, `tab` or `both`.
 - `both` draws a standard staff and a tab staff under it, from the same voices.
   They always agree, because there is only one set of notes.
 - A staff of a part with a tuning can be `tab` or `both`.
+  `Shift` + `I` gives a part an instrument with a tuning, and `Shift` + `N` changes the notation of a staff (`docs/input.md`).
 
 The rows of a staff are the staves that it draws: one for `standard` and `tab`, two for `both`.
 

@@ -77,3 +77,12 @@ TEST(StructureInputTest, ReadsAnInstrumentByItsLetters)
         EXPECT_FALSE(parseInstrument(keys)) << keys;
     }
 }
+
+TEST(StructureInputTest, ReadsANotationByItsLetter)
+{
+    EXPECT_EQ(parseNotation("S"), StaffNotation::Standard);
+    EXPECT_EQ(parseNotation("T"), StaffNotation::Tab);
+    EXPECT_EQ(parseNotation("B"), StaffNotation::Both);
+    EXPECT_FALSE(parseNotation(""));
+    EXPECT_FALSE(parseNotation("TS"));
+}

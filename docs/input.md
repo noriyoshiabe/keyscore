@@ -352,6 +352,7 @@ The time signatures, key signatures and barlines after it keep their measure num
 | `Shift` + `P` | Type an instrument, to add a part below the part of the cursor. |
 | `Shift` + `O` | The same, above the part of the cursor. |
 | `Shift` + `I` | Type an instrument, to change the part of the cursor to it. |
+| `Shift` + `N` | Type the notation of the staff of the cursor: `S` a five-line staff, `T` a tab staff or `B` both. |
 | `Alt` + `Shift` + `Up` / `Down` | Move the part of the cursor above the part before / below the part after. |
 
 The fields work as those for time signatures do.
@@ -372,6 +373,7 @@ See `docs/decisions/0079-commands-for-parts.md`.
 - The cursor goes to the new part, at the same time.
 - `Shift` + `I` keeps the written pitches of the notes.
   In a new tuning, a note stays on its string if the string plays it, and gets a string again otherwise (`docs/tab.md`).
+- A tab staff needs an instrument with strings.
 - From a keyboard to an instrument with one staff, the lower staff must be empty.
 
 ## Other keys

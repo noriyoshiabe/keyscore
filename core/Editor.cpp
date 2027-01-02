@@ -607,23 +607,6 @@ void Editor::moveNoteToString(int direction)
     notify();
 }
 
-void Editor::cycleNotation()
-{
-    auto staff = cursorStaff();
-    auto next = [&] {
-        switch (staff->notation) {
-        case StaffNotation::Standard:
-            return StaffNotation::Both;
-        case StaffNotation::Both:
-            return StaffNotation::Tab;
-        case StaffNotation::Tab:
-            return StaffNotation::Standard;
-        }
-        throw std::logic_error("Unknown StaffNotation");
-    }();
-    execute(std::make_shared<NotationCommand>(staff, next));
-}
-
 void Editor::setTimeSignature(int count, int unit)
 {
     auto &timeTable = document->timeTable;
@@ -739,6 +722,18 @@ std::expected<void, std::string> Editor::setInstrument(const Instrument &instrum
         return {};
     }
     execute(std::make_shared<InstrumentCommand>(*this, part, instrument));
+    return {};
+}
+
+std::expected<void, std::string> Editor::setNotation(StaffNotation notation)
+{
+    auto staff = cursorStaff();
+    if (notation != StaffNotation::Standard && document->parts.at(cursor.part)->tuning.empty()) {
+        return std::unexpected("the instrument has no strings for a tab staff");
+    }
+    if (staff->notation != notation) {
+        execute(std::make_shared<NotationCommand>(staff, notation));
+    }
     return {};
 }
 

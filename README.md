@@ -100,6 +100,7 @@ Current keys:
 | `Shift+B` | Type a barline, `R` regular, `D` double or `F` final, then `Enter`. It is the first one at the cursor or after it. |
 | `Shift+P` / `Shift+O` | Type an instrument to add a part below / above the part of the cursor, then `Enter`: `G` guitar, `G D` guitar in drop D, `B` bass, `B 5` bass with 5 strings, `V` vocals or `K` keyboard. `-` removes the part of the cursor. |
 | `Shift+I` | Type an instrument, as above, to change the part of the cursor to it, with its tuning. |
+| `Shift+N` | Type the notation of the staff of the cursor, then `Enter`: `S` five-line staff, `T` tab staff or `B` both. |
 | `Alt+Shift+Up` / `Alt+Shift+Down` | Move the part of the cursor up / down |
 | `Ctrl+Z` | Undo |
 | `Ctrl+Shift+Z` | Redo |

@@ -180,6 +180,20 @@ std::expected<Instrument, std::string> parseInstrument(std::string_view keys)
     return std::unexpected(std::format("{} is not an instrument", keys));
 }
 
+std::expected<StaffNotation, std::string> parseNotation(std::string_view keys)
+{
+    if (keys == "S") {
+        return StaffNotation::Standard;
+    }
+    if (keys == "T") {
+        return StaffNotation::Tab;
+    }
+    if (keys == "B") {
+        return StaffNotation::Both;
+    }
+    return std::unexpected(std::format("{} is not a notation", keys));
+}
+
 std::string fieldName(StructureField field)
 {
     switch (field) {
@@ -197,6 +211,8 @@ std::string fieldName(StructureField field)
         return "Add a part above";
     case StructureField::Instrument:
         return "Instrument";
+    case StructureField::Notation:
+        return "Notation";
     }
     throw std::logic_error("Unknown StructureField");
 }

@@ -129,8 +129,6 @@ public:
     // `direction` is 1 to the strings below and -1 to those above. Strings that other notes of the chord use are skipped.
     // The cursor goes with the note. When no string is left, nothing changes, and `notice` says why.
     void moveNoteToString(int direction);
-    // Changes the notation of the staff of the cursor: standard, both, tab, then standard again.
-    void cycleNotation();
     // These put a value at the place for the cursor that docs/input.md gives, in place of the one there.
     // A value already in effect before the place removes the one there instead.
     // They change nothing, and add no undo step, when the value is already in effect at the place.
@@ -147,6 +145,8 @@ public:
     // Changes the part of the cursor to another instrument, with its name, tuning, staves and the clefs at the start.
     // The notes keep their written pitches. Staves that the instrument does not have must be empty.
     std::expected<void, std::string> setInstrument(const Instrument &instrument);
+    // Changes what the staff of the cursor draws. A tab staff needs a part with a tuning.
+    std::expected<void, std::string> setNotation(StaffNotation notation);
 
 private:
     std::vector<std::weak_ptr<Observer>> observers;

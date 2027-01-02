@@ -148,8 +148,6 @@ private:
 };
 
 // Changes the notation of a staff.
-// A part without a tuning gets the guitar preset, so that a tab staff has strings to draw.
-// TODO: Replace it with commands to choose the notation and the tuning. Until then only a key in debug builds uses it.
 class NotationCommand : public Command {
 public:
     NotationCommand(std::shared_ptr<Staff> staff, StaffNotation notation);
@@ -161,13 +159,8 @@ public:
 
 private:
     std::shared_ptr<Staff> staff;
-    std::shared_ptr<Part> part;
     StaffNotation notation;
     StaffNotation oldNotation;
-    std::vector<Pitch> oldTuning;
-    int oldOctaveTransposition;
-    // The notes of the part that got tab positions with the new tuning.
-    std::vector<std::shared_ptr<Note>> placedNotes;
 };
 
 // Adds a part for an instrument at an index, and moves the cursor to its first staff.

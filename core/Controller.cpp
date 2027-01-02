@@ -83,6 +83,7 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::O), ActionPartAboveField});
     keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::P), ActionPartBelowField});
     keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::I), ActionInstrumentField});
+    keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::N), ActionNotationField});
     keyMap.insert({KeyEquivalent(KeyModifier::Alt | KeyModifier::Shift, Key::Up), ActionMovePartUp});
     keyMap.insert({KeyEquivalent(KeyModifier::Alt | KeyModifier::Shift, Key::Down), ActionMovePartDown});
 
@@ -110,10 +111,6 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     }
     keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::Up), ActionNoteToStringAbove});
     keyMap.insert({KeyEquivalent(KeyModifier::Shift, Key::Down), ActionNoteToStringBelow});
-
-#ifndef NDEBUG
-    keyMap.insert({KeyEquivalent(KeyModifier::Control | KeyModifier::Shift, Key::T), ActionCycleNotation});
-#endif
 
     keyMap.insert({KeyEquivalent(KeyModifier::Control, Key::Z), ActionUndo});
     keyMap.insert({KeyEquivalent(KeyModifier::Control | KeyModifier::Shift, Key::Z), ActionRedo});
@@ -177,7 +174,7 @@ bool ignoresRepeat(const Action &action)
     case ActionPartBelowField:
     case ActionPartAboveField:
     case ActionInstrumentField:
-    case ActionCycleNotation:
+    case ActionNotationField:
     case ActionNewDocument:
     case ActionOpen:
     case ActionSave:
@@ -224,6 +221,10 @@ std::optional<char> fieldKey(Key key)
         return 'P';
     case Key::R:
         return 'R';
+    case Key::S:
+        return 'S';
+    case Key::T:
+        return 'T';
     case Key::V:
         return 'V';
     case Key::Slash:
@@ -399,6 +400,9 @@ void Controller::keyDown(const KeyEvent &keyEvent)
     case ActionInstrumentField:
         nextState = state->openField(StructureField::Instrument);
         break;
+    case ActionNotationField:
+        nextState = state->openField(StructureField::Notation);
+        break;
     case ActionMovePartUp:
         nextState = state->movePart(-1);
         break;
@@ -463,9 +467,6 @@ void Controller::keyDown(const KeyEvent &keyEvent)
         break;
     case ActionNoteToStringBelow:
         nextState = onTabRow ? state->moveNoteToString(1) : nullptr;
-        break;
-    case ActionCycleNotation:
-        nextState = state->cycleNotation();
         break;
     case ActionUndo:
         nextState = state->undo();

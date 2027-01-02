@@ -385,7 +385,7 @@ Step 19 is split in five.
 - `Shift` + `I` opens a field to change the instrument of a part, with its tuning.
 - Each is a method of `Editor` of its own behind the field, so that the command search of step 22 can offer it.
 
-## 19e. Commands for the notation
+## 19e. Commands for the notation (done)
 
 - `Shift` + `N` opens a field to choose the notation of a staff.
 - A change of tuning keeps the pitches, and chooses the frets again.

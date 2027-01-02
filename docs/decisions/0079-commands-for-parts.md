@@ -27,6 +27,8 @@ Until now only a file could have more.
   - A part that had a tuning and gets another keeps its notation.
   - A staff that the instrument does not have is removed.
     If it has notes, the change is refused.
+- `Shift` + `N` changes the notation of the staff of the cursor: `S` a five-line staff, `T` a tab staff or `B` both.
+  A part without a tuning has no strings for a tab staff, so `T` and `B` are refused there.
 - Undo brings back the same objects, because later commands on the undo stack hold them.
 
 ## Alternatives
@@ -38,6 +40,8 @@ Until now only a file could have more.
   It would be pressed by mistake, and it is rare.
 - Only one field that always adds under the cursor, and a move after it.
   Vocals over a guitar would take two steps.
+- Give a part without a tuning the guitar when it gets a tab staff, as a key in debug builds did.
+  A wrong guess, such as for a bass, would be hard to see.
 - Names typed by the user.
   Japanese names need a field that takes text from an input method, which comes with the lyrics in roadmap step 30.
 

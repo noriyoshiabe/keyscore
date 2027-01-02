@@ -867,44 +867,18 @@ std::string InstrumentCommand::description() const
 }
 
 NotationCommand::NotationCommand(std::shared_ptr<Staff> staff, StaffNotation notation)
-    : staff(staff), part(staff->parent.lock()), notation(notation), oldNotation(staff->notation), oldTuning(part->tuning), oldOctaveTransposition(part->octaveTransposition)
+    : staff(staff), notation(notation), oldNotation(staff->notation)
 {
 }
 
 void NotationCommand::execute(Editor &editor)
 {
-    // The notes entered before the part had a tuning get strings, so that the tab staff shows them.
-    if (oldTuning.empty()) {
-        editor.document->setTuning(part, GuitarTuning.tuning);
-        editor.document->setOctaveTransposition(part, GuitarTuning.octaveTransposition);
-        placedNotes.clear();
-        for (auto &partStaff : part->staffs) {
-            for (auto &voice : partStaff->voices) {
-                for (auto &[time, event] : voice->events) {
-                    if (!event->is<NoteEvent>()) {
-                        continue;
-                    }
-                    auto &notes = event->as<NoteEvent>().notes;
-                    auto tabs = chooseStrings(*voice, time, notes, [](const Note &) { return false; });
-                    for (std::size_t i = 0; i < notes.size(); ++i) {
-                        editor.document->setTab(notes[i], tabs[i]);
-                        placedNotes.push_back(notes[i]);
-                    }
-                }
-            }
-        }
-    }
     editor.document->setNotation(staff, notation);
     editor.document->notify();
 }
 
 void NotationCommand::undo(Editor &editor)
 {
-    for (auto &note : placedNotes) {
-        editor.document->setTab(note, std::nullopt);
-    }
-    editor.document->setTuning(part, oldTuning);
-    editor.document->setOctaveTransposition(part, oldOctaveTransposition);
     editor.document->setNotation(staff, oldNotation);
     editor.document->notify();
 }
