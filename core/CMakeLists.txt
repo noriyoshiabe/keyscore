@@ -32,6 +32,7 @@ set(SOURCES
   DocumentWriter.cpp
   Editor.cpp
   Event.cpp
+  FontFile.cpp
   Layout.cpp
   LayoutAligner.cpp
   LayoutContext.cpp
@@ -47,6 +48,7 @@ set(SOURCES
   MusicFont.cpp
   NoteValueInput.cpp
   StructureInput.cpp
+  TextFont.cpp
   PitchSpelling.cpp
   Responder.cpp
   RhythmSpelling.cpp

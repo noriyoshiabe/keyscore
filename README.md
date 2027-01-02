@@ -2,7 +2,7 @@
 
 Keyscore is a music notation editor that you drive with the keyboard.
 It reads and writes [MNX](https://w3c.github.io/mnx/docs/), the W3C JSON format for music notation.
-It draws music with the [SMuFL](https://www.smufl.org/) font Bravura.
+It draws music with the [SMuFL](https://www.smufl.org/) font Bravura, and text with the font Edwin.
 
 The project is at an early stage.
 Many notations are not supported yet.
@@ -19,7 +19,7 @@ Target platforms are macOS, Windows and Linux.
 - FreeType.
 - clang-format 18 or later, to format code.
 - Network access at the first configure.
-  CMake downloads Bravura, the MNX schema and examples, nlohmann/json, json-schema-validator and GoogleTest.
+  CMake downloads Bravura, Edwin, the MNX schema and examples, nlohmann/json, json-schema-validator and GoogleTest.
 
 ## Build
 
@@ -36,7 +36,7 @@ CMake options:
 | `KEYSCORE_BUILD_TESTS` | `ON` | Build the tests. |
 | `KEYSCORE_WARNINGS_AS_ERRORS` | `OFF` | Treat compiler warnings in Keyscore code as errors. |
 
-The build copies the font into a `resources` folder next to each binary.
+The build copies the fonts into a `resources` folder next to each binary.
 
 ## Run
 

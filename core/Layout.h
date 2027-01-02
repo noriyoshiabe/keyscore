@@ -152,6 +152,8 @@ enum class PartSymbol {
 
 // What stands left of the rows of a part in a system.
 struct PartStart {
+    // Empty when no name is shown.
+    std::string name{};
     PartSymbol symbol = PartSymbol::None;
     // The top line of the first row and the bottom line of the last, in the coordinates of the system.
     float top = 0;

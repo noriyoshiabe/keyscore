@@ -370,7 +370,7 @@ Step 19 is split in five.
 - A brace for the staves of a keyboard, and a bracket for a five-line staff with its tab staff.
 - Barlines that go through the staves of a part.
 
-## 19c. The names of parts
+## 19c. The names of parts (done)
 
 - The text font Edwin.
 - The name of each part at the start of the first system, and the short name at the others.

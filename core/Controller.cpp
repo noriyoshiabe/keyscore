@@ -13,6 +13,7 @@
 #include "Responder.h"
 #include "State.h"
 #include "StructureInput.h"
+#include "TextFont.h"
 #include "Type.h"
 #include "Util.h"
 #include "View.h"
@@ -31,14 +32,14 @@
 #include <utility>
 #include <vector>
 
-std::shared_ptr<Controller> Controller::create(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font)
+std::shared_ptr<Controller> Controller::create(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font, std::shared_ptr<const TextFont> textFont)
 {
-    auto controller = std::make_shared<Controller>(Controller(document, font));
+    auto controller = std::make_shared<Controller>(Controller(document, font, textFont));
     controller->window->controller = controller;
     return controller;
 }
 
-Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font)
+Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font, std::shared_ptr<const TextFont> textFont)
     : document(document)
 {
     editor = std::make_shared<Editor>();
@@ -46,7 +47,7 @@ Controller::Controller(std::shared_ptr<Document> document, std::shared_ptr<const
     state = std::make_shared<NormalState>();
     state->editor = editor;
 
-    layoutCtx = std::make_shared<LayoutContext>(document, font);
+    layoutCtx = std::make_shared<LayoutContext>(document, font, textFont);
     viewCtx = std::make_shared<ViewContext>(document, editor, state);
 
     window = std::make_shared<Window>();

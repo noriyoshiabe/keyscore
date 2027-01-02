@@ -3,6 +3,7 @@
 #include "core/Document.h"
 #include "core/MusicFont.h"
 #include "core/ParseWarning.h"
+#include "core/TextFont.h"
 
 #include <QLocalServer>
 #include <QObject>
@@ -33,7 +34,7 @@ public:
     // Returns false when no instance is running.
     static bool forwardFiles(const QStringList &filePaths);
 
-    // Throws when the font in the resources does not load.
+    // Throws when a font in the resources does not load.
     // With `settings`, a window opens where the last window was, as large as it was.
     // Without them, as in the tests and scripted runs, the windows open at the size of DocumentWindow.qml.
     explicit DocumentManager(QQmlEngine *engine, QSettings *settings = nullptr, QObject *parent = nullptr);
@@ -75,6 +76,7 @@ private:
 
     std::vector<QPointer<QQuickWindow>> documentWindows;
     std::shared_ptr<const MusicFont> font;
+    std::shared_ptr<const TextFont> textFont;
     QString resourceDir;
     // Set from a quit until a window cancels it.
     bool quitting = false;

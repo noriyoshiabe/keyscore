@@ -8,6 +8,7 @@
 #include "MusicFont.h"
 #include "Responder.h"
 #include "State.h"
+#include "TextFont.h"
 #include "ViewContext.h"
 #include "Window.h"
 
@@ -44,7 +45,7 @@ public:
         virtual void update(Controller &controller) = 0;
     };
 
-    static std::shared_ptr<Controller> create(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font);
+    static std::shared_ptr<Controller> create(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font, std::shared_ptr<const TextFont> textFont);
 
     std::shared_ptr<Document> document;
     std::shared_ptr<Editor> editor;
@@ -72,7 +73,7 @@ public:
     std::shared_ptr<Responder> nextResponder() override;
 
 private:
-    Controller(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font);
+    Controller(std::shared_ptr<Document> document, std::shared_ptr<const MusicFont> font, std::shared_ptr<const TextFont> textFont);
 
     std::vector<std::weak_ptr<Observer>> observers;
     // The note keys that are down.

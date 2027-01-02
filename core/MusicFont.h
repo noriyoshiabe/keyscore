@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Path.h"
 #include "Type.h"
 
 #include <nlohmann/json.hpp>
@@ -9,8 +10,6 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
-#include <variant>
-#include <vector>
 
 using json = nlohmann::json;
 
@@ -165,25 +164,6 @@ inline const GlyphName GlyphNames[] = {
 };
 
 #undef Entry
-
-struct MoveTo {
-    Point to;
-};
-struct LineTo {
-    Point to;
-};
-struct ConicTo {
-    Point control;
-    Point to;
-};
-struct CubicTo {
-    Point control1;
-    Point control2;
-    Point to;
-};
-
-using PathCommand = std::variant<MoveTo, LineTo, ConicTo, CubicTo>;
-using Path = std::vector<PathCommand>;
 
 struct Glyph {
     GlyphID id;

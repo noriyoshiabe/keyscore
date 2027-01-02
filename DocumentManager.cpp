@@ -7,6 +7,7 @@
 #include "core/Document.h"
 #include "core/MusicFont.h"
 #include "core/ParseWarning.h"
+#include "core/TextFont.h"
 #include "core/Util.h"
 
 #include <QCoreApplication>
@@ -146,6 +147,12 @@ DocumentManager::DocumentManager(QQmlEngine *engine, QSettings *settings, QObjec
         throw util::runtime_error("MusicFont::load() failed.: {}", font.error());
     }
     this->font = std::make_shared<MusicFont>(std::move(font.value()));
+
+    auto textFont = TextFont::load(qtconv::path(resourceDir + "/Edwin-Roman.otf"));
+    if (!textFont) {
+        throw util::runtime_error("TextFont::load() failed.: {}", textFont.error());
+    }
+    this->textFont = std::make_shared<TextFont>(std::move(textFont.value()));
 
     QCoreApplication::instance()->installEventFilter(this);
 }
@@ -377,7 +384,7 @@ QQuickWindow *DocumentManager::createWindow(Document document, const QString &fi
         window->setGeometry(*geometry);
     }
 
-    auto controller = Controller::create(std::make_shared<Document>(std::move(document)), font);
+    auto controller = Controller::create(std::make_shared<Document>(std::move(document)), font, textFont);
     controller->window->setWindowSize(qtconv::size(window->size()));
     controller->window->layout();
 

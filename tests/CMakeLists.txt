@@ -38,6 +38,7 @@ add_executable(keyscore-tests
     StructureInputTest.cpp
     PitchSpellingTest.cpp
     StringAssignmentTest.cpp
+    TextFontTest.cpp
     ControllerTest.cpp
     SelectionTest.cpp
     MNXExamplesTest.cpp

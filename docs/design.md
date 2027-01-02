@@ -249,7 +249,10 @@ graph LR
    Its row of a tab staff is empty, and only the lines go on there.
    See `docs/decisions/0020-key-changes.md`.
 7. Each line becomes a `SystemLayout`: the header of its first measure, then its measures, and the courtesy key signature if it has one.
-   They stand after an indent, in which the system draws the `PartStart` of each part: a brace or a bracket.
+   They stand after an indent, in which the system draws the `PartStart` of each part: a brace or a bracket, and the name of the part.
+   `shownPartNames` gives the full names for the first system and the short ones for the others, and numbers parts with the same name.
+   `TextFont` gives the widths and the outlines of the text.
+   See `docs/decisions/0078-text-font.md`.
    The system also draws the line that joins its rows, and `MeasureLayout` the pieces of the barlines between the rows of a part.
    See `docs/decisions/0077-start-of-a-system.md`.
    `SystemLayout::justify` multiplies the distances of every line but the last by one factor, so the line fills the width between the page margins with its indent.

@@ -20,6 +20,7 @@
 #include <cstdlib>
 #include <format>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -171,10 +172,35 @@ std::optional<int> writtenAlter(const ContextResolver &resolver, const Staff &st
     return note.pitch.alter;
 }
 
-// The starts of the parts next to the rows of `header`, in score order.
-std::vector<PartStart> partStartsOf(const SystemHeaderLayout &header, const Document &document)
+// The names to draw for the parts, in score order: the full ones for the first system, and the short ones for the others.
+// Parts with the same name are numbered, and a part alone in the piece shows no name.
+std::vector<std::string> shownPartNames(const Document &document, bool inFirstSystem)
 {
-    std::vector<PartStart> partStarts(document.parts.size());
+    std::vector<std::string> names(document.parts.size());
+    if (document.parts.size() < 2) {
+        return names;
+    }
+
+    std::map<std::string, int> counts;
+    std::map<std::string, int> numbers;
+    auto nameOf = [&](const Part &part) { return inFirstSystem ? part.name : part.shortName; };
+    for (auto &part : document.parts) {
+        ++counts[nameOf(*part)];
+    }
+    for (std::size_t i = 0; i < names.size(); ++i) {
+        auto name = nameOf(*document.parts[i]);
+        names[i] = name.empty() || counts[name] < 2 ? name : std::format("{} {}", name, ++numbers[name]);
+    }
+    return names;
+}
+
+// The starts of the parts next to the rows of `header`, in score order.
+std::vector<PartStart> partStartsOf(const SystemHeaderLayout &header, const Document &document, bool inFirstSystem)
+{
+    std::vector<PartStart> partStarts;
+    for (auto &name : shownPartNames(document, inFirstSystem)) {
+        partStarts.push_back({.name = name});
+    }
     for (auto &child : header.children) {
         auto &row = child->as<StaffLayout>();
         auto &partStart = partStarts.at(row.partIndex);
@@ -251,7 +277,7 @@ std::shared_ptr<Layout> LayoutInflater::inflate(const PageFormat &pageFormat)
         }
         courtesies.push_back(courtesy);
 
-        auto indent = SystemLayout::indentFor(*ctx, partStartsOf(*header, *ctx->document));
+        auto indent = SystemLayout::indentFor(*ctx, partStartsOf(*header, *ctx->document, measureNumber == 1));
 
         // A measure or a header from the cache may still be stretched for the line it was in before.
         widths.push_back({measureLayout->widthAt(1), measureLayoutAtLineStart->widthAt(1), indent + header->widthAt(1), courtesy ? courtesy->width() : 0});
@@ -281,7 +307,7 @@ std::shared_ptr<Layout> LayoutInflater::inflate(const PageFormat &pageFormat)
 
         auto system = std::make_shared<SystemLayout>();
         system->ctx = ctx;
-        system->partStarts = partStartsOf(*headers[start], *ctx->document);
+        system->partStarts = partStartsOf(*headers[start], *ctx->document, start == 0);
         system->indent = SystemLayout::indentFor(*ctx, system->partStarts);
         headers[start]->parent = system;
         system->children.push_back(headers[start]);

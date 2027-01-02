@@ -68,7 +68,7 @@ Document quarterNotes(std::optional<Fraction> halfAt = std::nullopt)
 std::shared_ptr<Layout> inflate(Document document, const PageFormat &format)
 {
     LayoutInflater inflater;
-    inflater.ctx = std::make_shared<LayoutContext>(std::make_shared<const Document>(std::move(document)), test::font());
+    inflater.ctx = std::make_shared<LayoutContext>(std::make_shared<const Document>(std::move(document)), test::font(), test::textFont());
     return inflater.inflate(format);
 }
 
@@ -110,7 +110,7 @@ struct Relayout {
     explicit Relayout(Document source)
         : document(std::make_shared<Document>(std::move(source)))
     {
-        inflater.ctx = std::make_shared<LayoutContext>(document, test::font());
+        inflater.ctx = std::make_shared<LayoutContext>(document, test::font(), test::textFont());
     }
 
     // The headers and the measures of all systems.

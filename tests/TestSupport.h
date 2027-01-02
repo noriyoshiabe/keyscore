@@ -4,6 +4,7 @@
 #include "core/Document.h"
 #include "core/Event.h"
 #include "core/MusicFont.h"
+#include "core/TextFont.h"
 #include "core/Tuning.h"
 #include "core/Type.h"
 
@@ -48,6 +49,7 @@ struct Press {
 std::string resourcePath(const std::string &name);
 
 std::shared_ptr<const MusicFont> font();
+std::shared_ptr<const TextFont> textFont();
 
 std::shared_ptr<Controller> makeController(Document document, Size windowSize);
 

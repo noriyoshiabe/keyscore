@@ -1342,7 +1342,7 @@ TEST(ControllerTest, HeldFileKeyIsSentOnce)
 
 TEST(ControllerTest, ResizeScalesThePagesWithoutALayout)
 {
-    auto controller = Controller::create(std::make_shared<Document>(Document::newDocument()), test::font());
+    auto controller = Controller::create(std::make_shared<Document>(Document::newDocument()), test::font(), test::textFont());
     auto &window = *controller->window;
     // The paper has a gap on both sides.
     auto pageWidth = PageFormat::a4().size.width + LayoutInflater::PageGap * 2;

@@ -2,6 +2,7 @@
 
 #include "Document.h"
 #include "MusicFont.h"
+#include "TextFont.h"
 #include "Type.h"
 
 #include <memory>
@@ -19,6 +20,7 @@ public:
 
     std::shared_ptr<const Document> document;
     std::shared_ptr<const MusicFont> font;
+    std::shared_ptr<const TextFont> textFont;
 
     GlyphID glyphIDFor(ClefSign clefSign);
     GlyphID glyphIDFor(NoteValueBase noteValueBase);

@@ -983,13 +983,24 @@ INSTANTIATE_TEST_SUITE_P(W3C, MNXSnapshotTest,
 
 TEST(SnapshotTest, StartOfASystem)
 {
-    // A melody over a piano and a guitar: a brace, a bracket, and barlines through the rows of each part.
+    // Two voices over a piano and a guitar: a brace, a bracket, and barlines through the rows of each part.
+    // The voices have the same name, so they are numbered. The guitar has no short name.
     auto document = Document::newDocument();
+    document.setPartName(document.parts[0], "Vocals", "Vo.");
     auto melody = document.parts[0]->staffs[0];
+
+    auto harmony = std::make_shared<Part>();
+    harmony->id = ID::generate();
+    document.addPart(harmony);
+    document.setPartName(harmony, "Vocals", "Vo.");
+    auto harmonyStaff = std::make_shared<Staff>();
+    harmonyStaff->id = ID::generate();
+    document.addStaff(harmony, harmonyStaff);
 
     auto piano = std::make_shared<Part>();
     piano->id = ID::generate();
     document.addPart(piano);
+    document.setPartName(piano, "Piano", "Pno.");
     for (auto [sign, staffPosition] : {std::pair(ClefSign::G, -2), std::pair(ClefSign::F, 2)}) {
         auto staff = std::make_shared<Staff>();
         staff->id = ID::generate();
@@ -999,6 +1010,7 @@ TEST(SnapshotTest, StartOfASystem)
 
     auto guitar = test::addTabPart(document, GuitarTuning, StaffNotation::Both);
     document.setClef(guitar, std::make_shared<ClefEvent>(ID::generate(), Fraction::zero(), ClefSign::G, -2));
+    document.setPartName(document.parts.back(), "Guitar", "");
 
     for (int i = 0; i < 6 * 4; ++i) {
         insertQuarterNote(document, melody->voices[0], {i, 4}, NoteStep::A, 4);
@@ -1007,7 +1019,7 @@ TEST(SnapshotTest, StartOfASystem)
     document.setBarline(std::make_shared<Barline>(ID::generate(), Fraction(5, 1), BarlineType::final));
     document.notify();
 
-    auto controller = test::makeController(std::move(document), {800, 1100});
+    auto controller = test::makeController(std::move(document), {900, 1300});
     EXPECT_TRUE(test::matchesSnapshot(*controller, "start-of-a-system"));
     expectSameAfterSaving(*controller, "start-of-a-system");
 }

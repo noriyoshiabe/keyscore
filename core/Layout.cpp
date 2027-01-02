@@ -5,6 +5,8 @@
 #include "DrawContext.h"
 #include "LayoutContext.h"
 #include "MusicFont.h"
+#include "Path.h"
+#include "TextFont.h"
 #include "Type.h"
 #include "Util.h"
 
@@ -21,7 +23,9 @@
 #include <ranges>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 constexpr float DefaultMargin = 0.5;
@@ -135,6 +139,32 @@ constexpr float PartSymbolGap = 0.4;
 // How far a bracket goes past the outer lines of its staves, before its tips.
 constexpr float BracketOverhang = 0.25;
 
+// The em of the names of the parts, which is 3 mm with the staff size of the app.
+constexpr float PartNameSize = 2;
+// The space between the name of a part and its symbol.
+constexpr float PartNameGap = 1;
+
+// Draws a text from `origin`, the left of its baseline.
+void drawText(DrawContext &dc, const TextFont &font, std::string_view text, Point origin, float size)
+{
+    dc.fillPath([&]() {
+        auto x = origin.x;
+        for (auto *glyph : font.glyphsFor(text)) {
+            auto at = [&](Point p) { return Point(x + p.x * size, origin.y + p.y * size); };
+            auto visitor = util::overloaded{
+                [&](const MoveTo &c) { dc.moveTo(at(c.to)); },
+                [&](const LineTo &c) { dc.lineTo(at(c.to)); },
+                [&](const ConicTo &c) { dc.curveTo(at(c.control), at(c.to)); },
+                [&](const CubicTo &c) { dc.cubicTo(at(c.control1), at(c.control2), at(c.to)); },
+            };
+            for (auto &command : glyph->path) {
+                std::visit(visitor, command);
+            }
+            x += glyph->advanceWidth * size;
+        }
+    });
+}
+
 // The brace is drawn for one staff, 4 staff spaces high, and grows with the height of its staves.
 float braceScale(const Glyph &brace, const PartStart &partStart)
 {
@@ -155,6 +185,15 @@ float symbolWidth(LayoutContext &ctx, const PartStart &partStart)
         }
     }
     throw std::logic_error("Unknown PartSymbol");
+}
+
+float symbolsWidth(LayoutContext &ctx, const std::vector<PartStart> &partStarts)
+{
+    float width = 0;
+    for (auto &partStart : partStarts) {
+        width = std::max(width, symbolWidth(ctx, partStart));
+    }
+    return width;
 }
 
 // A longer slur bows deeper, within limits that keep short slurs visible and long ones flat.
@@ -282,11 +321,13 @@ void SystemLayout::arrange()
 
 float SystemLayout::indentFor(LayoutContext &ctx, const std::vector<PartStart> &partStarts)
 {
-    float width = 0;
+    float namesWidth = 0;
     for (auto &partStart : partStarts) {
-        width = std::max(width, symbolWidth(ctx, partStart));
+        if (!partStart.name.empty()) {
+            namesWidth = std::max(namesWidth, ctx.textFont->width(partStart.name) * PartNameSize + PartNameGap);
+        }
     }
-    return width;
+    return namesWidth + symbolsWidth(ctx, partStarts);
 }
 
 float SystemLayout::topLine() const
@@ -377,6 +418,14 @@ void SystemLayout::draw(DrawContext &dc) const
 
 void SystemLayout::drawPartStart(DrawContext &dc, const PartStart &partStart) const
 {
+    // The names end at one place, left of the widest symbol, and stand in the middle of the rows of their parts.
+    if (!partStart.name.empty()) {
+        auto &font = *ctx->textFont;
+        auto right = indent - symbolsWidth(*ctx, partStarts) - PartNameGap;
+        auto baseline = (partStart.top + partStart.bottom - font.capHeight() * PartNameSize) / 2;
+        drawText(dc, font, partStart.name, {right - font.width(partStart.name) * PartNameSize, baseline}, PartNameSize);
+    }
+
     auto left = indent - symbolWidth(*ctx, partStart);
     switch (partStart.symbol) {
     case PartSymbol::None:

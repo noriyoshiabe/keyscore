@@ -8,6 +8,7 @@
 #include "core/MusicFont.h"
 #include "core/ParseWarning.h"
 #include "core/Tuning.h"
+#include "core/TextFont.h"
 #include "core/Type.h"
 #include "core/Util.h"
 
@@ -130,9 +131,21 @@ std::shared_ptr<const MusicFont> font()
     return cached;
 }
 
+std::shared_ptr<const TextFont> textFont()
+{
+    static auto cached = [] {
+        auto loaded = TextFont::load(resourcePath("Edwin-Roman.otf"));
+        if (!loaded) {
+            throw std::runtime_error(loaded.error());
+        }
+        return std::make_shared<const TextFont>(std::move(loaded.value()));
+    }();
+    return cached;
+}
+
 std::shared_ptr<Controller> makeController(Document document, Size windowSize)
 {
-    auto controller = Controller::create(std::make_shared<Document>(std::move(document)), font());
+    auto controller = Controller::create(std::make_shared<Document>(std::move(document)), font(), textFont());
     // A page as large as the window, at 10 pixels per staff space, with small margins, keeps the snapshots small.
     controller->window->pageFormat = {windowSize / 10, 2};
     controller->window->showsPaper = false;
